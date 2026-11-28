@@ -1,0 +1,190 @@
+tap	13.3086						New Game Button	(402.16, 287.84)
+tap	13.8090	Preparation	0	150	20	0	flame	(572.97, 424.05)
+tap	13.8090	Preparation	0	150	20	0	Confirm Element Button	(1115.68, 255.41)
+png	14.3010	Preparation	0	150	20	0	01-idle-preparation	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+world	14.3341	Preparation	0	150	20	0	(0, -2)	(725.13, 502.19)		0
+png	14.4782	Preparation	0	150	20	0	02-invalid-path	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+world	14.5083	Preparation	0	150	20	0	(2, 1)	(762.56, 371.71)		80
+tap	14.6283	Preparation	0	150	20	0	Catalog flame	(114.59, 108.11)
+tap	14.6283	Preparation	0	80	20	0	Confirm Button	(1323.24, 108.11)
+tap	14.9285	Combat	0	80	20	0	Start Wave Button	(1283.24, 817.84)
+tap	28.4996	Preparation	399	105	16	1	Next Wave Button	(1283.24, 817.84)
+earned	28.8499	Preparation	399	105	16	1	after wave 1: tick=399, gold=105
+frame	28.8881	Preparation	399	105	16	1	0	02-invalid-path
+frame	29.0056	Preparation	399	105	16	1	1	02-invalid-path
+frame	29.0056	Preparation	399	105	16	1	2	02-invalid-path
+frame	29.0504	Preparation	399	105	16	1	3	02-invalid-path
+frame	29.1168	Preparation	399	105	16	1	4	02-invalid-path
+frame	29.1838	Preparation	399	105	16	1	5	02-invalid-path
+frame	29.2504	Preparation	399	105	16	1	6	02-invalid-path
+frame	29.3169	Preparation	399	105	16	1	7	02-invalid-path
+frame	29.3835	Preparation	399	105	16	1	8	02-invalid-path
+world	29.4000	Preparation	399	105	16	1	(-4, 0)	(949.74, 554.38)		79
+mark-allocations	29.4000	Preparation	399	105	16	1	1000 steady=0; 1000 changed=0
+frame	29.4504	Preparation	399	105	16	1	9	02-invalid-path
+frame	29.5171	Preparation	399	105	16	1	10	02-invalid-path
+png	29.5548	Preparation	399	105	16	1	03-build-drawer	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+frame	29.5879	Preparation	399	105	16	1	11	03-build-drawer
+frame	29.6505	Preparation	399	105	16	1	12	03-build-drawer
+frame	29.7169	Preparation	399	105	16	1	13	03-build-drawer
+frame	29.7836	Preparation	399	105	16	1	14	03-build-drawer
+frame	29.8499	Preparation	399	105	16	1	15	03-build-drawer
+frame	29.9172	Preparation	399	105	16	1	16	03-build-drawer
+frame	29.9840	Preparation	399	105	16	1	17	03-build-drawer
+frame	30.0505	Preparation	399	105	16	1	18	03-build-drawer
+tap	30.1049	Preparation	399	105	16	1	Catalog tide	(248.65, 108.11)
+frame	30.1169	Preparation	399	105	16	1	19	03-build-drawer
+frame	30.1835	Preparation	399	105	16	1	20	03-build-drawer
+png	30.2470	Preparation	399	105	16	1	04-locked	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+frame	30.2799	Preparation	399	105	16	1	21	04-locked
+frame	30.3167	Preparation	399	105	16	1	22	04-locked
+frame	30.3836	Preparation	399	105	16	1	23	04-locked
+frame	30.4501	Preparation	399	105	16	1	24	04-locked
+frame	30.5172	Preparation	399	105	16	1	25	04-locked
+frame	30.5834	Preparation	399	105	16	1	26	04-locked
+tap	30.5975	Preparation	399	105	16	1	Catalog flame	(114.59, 108.11)
+frame	30.6504	Preparation	399	105	16	1	27	04-locked
+frame	30.7167	Preparation	399	105	16	1	28	04-locked
+png	30.7391	Preparation	399	105	16	1	05-preview-and-range	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+frame	30.7837	Preparation	399	105	16	1	29	05-preview-and-range
+frame	30.8500	Preparation	399	105	16	1	30	05-preview-and-range
+frame	30.9168	Preparation	399	105	16	1	31	05-preview-and-range
+frame	30.9834	Preparation	399	105	16	1	32	05-preview-and-range
+frame	31.0500	Preparation	399	105	16	1	33	05-preview-and-range
+frame	31.1170	Preparation	399	105	16	1	34	05-preview-and-range
+frame	31.1837	Preparation	399	105	16	1	35	05-preview-and-range
+frame	31.2502	Preparation	399	105	16	1	36	05-preview-and-range
+frame	31.3168	Preparation	399	105	16	1	37	05-preview-and-range
+frame	31.3835	Preparation	399	105	16	1	38	05-preview-and-range
+frame	31.4504	Preparation	399	105	16	1	39	05-preview-and-range
+tap	31.4896	Preparation	399	105	16	1	Cancel Button	(1481.08, 108.11)
+frame	31.5171	Preparation	399	105	16	1	40	05-preview-and-range
+frame	31.5834	Preparation	399	105	16	1	41	05-preview-and-range
+png	31.6314	Preparation	399	105	16	1	06-cancel	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+frame	31.6614	Preparation	399	105	16	1	42	06-cancel
+frame	31.7172	Preparation	399	105	16	1	43	06-cancel
+frame	31.7833	Preparation	399	105	16	1	44	06-cancel
+frame	31.8499	Preparation	399	105	16	1	45	06-cancel
+frame	31.9171	Preparation	399	105	16	1	46	06-cancel
+frame	31.9837	Preparation	399	105	16	1	47	06-cancel
+frame	32.0501	Preparation	399	105	16	1	48	06-cancel
+world	32.0817	Preparation	399	105	16	1	(2, 1)	(762.56, 371.71)	1	0
+frame	32.1172	Preparation	399	105	16	1	49	06-cancel
+frame	32.1838	Preparation	399	105	16	1	50	06-cancel
+png	32.2238	Preparation	399	105	16	1	07-occupied	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+frame	32.2549	Preparation	399	105	16	1	51	07-occupied
+frame	32.3169	Preparation	399	105	16	1	52	07-occupied
+frame	32.3841	Preparation	399	105	16	1	53	07-occupied
+frame	32.4501	Preparation	399	105	16	1	54	07-occupied
+frame	32.5169	Preparation	399	105	16	1	55	07-occupied
+frame	32.5833	Preparation	399	105	16	1	56	07-occupied
+frame	32.6504	Preparation	399	105	16	1	57	07-occupied
+frame	32.7170	Preparation	399	105	16	1	58	07-occupied
+tap	32.7742	Preparation	399	0	16	1	Upgrade Button	(1420.54, 105.95)
+frame	32.7838	Preparation	399	0	16	1	59	07-occupied
+frame	32.8501	Preparation	399	0	16	1	60	07-occupied
+frame	32.9170	Preparation	399	0	16	1	61	07-occupied
+png	32.9183	Preparation	399	0	16	1	08-upgrade	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+frame	32.9837	Preparation	399	0	16	1	62	08-upgrade
+frame	33.0500	Preparation	399	0	16	1	63	08-upgrade
+frame	33.1169	Preparation	399	0	16	1	64	08-upgrade
+frame	33.1834	Preparation	399	0	16	1	65	08-upgrade
+frame	33.2501	Preparation	399	0	16	1	66	08-upgrade
+frame	33.3172	Preparation	399	0	16	1	67	08-upgrade
+frame	33.3836	Preparation	399	0	16	1	68	08-upgrade
+frame	33.4505	Preparation	399	0	16	1	69	08-upgrade
+frame	33.5167	Preparation	399	0	16	1	70	08-upgrade
+tap	33.5186	Preparation	399	0	16	1	Sell Button	(1144.87, 105.95)
+frame	33.5834	Preparation	399	0	16	1	71	08-upgrade
+frame	33.6501	Preparation	399	0	16	1	72	08-upgrade
+png	33.6603	Preparation	399	0	16	1	09-sell-confirmation	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+frame	33.7168	Preparation	399	0	16	1	73	09-sell-confirmation
+frame	33.7836	Preparation	399	0	16	1	74	09-sell-confirmation
+frame	33.8504	Preparation	399	0	16	1	75	09-sell-confirmation
+frame	33.9168	Preparation	399	0	16	1	76	09-sell-confirmation
+frame	33.9833	Preparation	399	0	16	1	77	09-sell-confirmation
+frame	34.0503	Preparation	399	0	16	1	78	09-sell-confirmation
+tap	34.1107	Preparation	399	122	16	1	Confirm Sell Button	(979.46, 353.78)
+frame	34.1167	Preparation	399	122	16	1	79	09-sell-confirmation
+frame	34.1839	Preparation	399	122	16	1	80	09-sell-confirmation
+frame	34.2501	Preparation	399	122	16	1	81	09-sell-confirmation
+png	34.2551	Preparation	399	122	16	1	10-sold	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+frame	34.3169	Preparation	399	122	16	1	82	10-sold
+frame	34.3835	Preparation	399	122	16	1	83	10-sold
+frame	34.4500	Preparation	399	122	16	1	84	10-sold
+frame	34.5168	Preparation	399	122	16	1	85	10-sold
+frame	34.5835	Preparation	399	122	16	1	86	10-sold
+frame	34.6504	Preparation	399	122	16	1	87	10-sold
+world	34.7052	Preparation	399	122	16	1	(-4, 0)	(949.74, 554.38)		80
+frame	34.7166	Preparation	399	122	16	1	88	10-sold
+frame	34.7833	Preparation	399	122	16	1	89	10-sold
+tap	34.8255	Preparation	399	122	16	1	Catalog flame	(114.59, 108.11)
+frame	34.8501	Preparation	399	122	16	1	90	10-sold
+frame	34.9169	Preparation	399	122	16	1	91	10-sold
+frame	34.9837	Preparation	399	122	16	1	92	10-sold
+frame	35.0501	Preparation	399	122	16	1	93	10-sold
+frame	35.1169	Preparation	399	122	16	1	94	10-sold
+frame	35.1835	Preparation	399	122	16	1	95	10-sold
+tap	35.2259	Preparation	399	52	16	1	Confirm Button	(1323.24, 108.11)
+frame	35.2503	Preparation	399	52	16	1	96	10-sold
+frame	35.3166	Preparation	399	52	16	1	97	10-sold
+png	35.3695	Preparation	399	52	16	1	11-built	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+frame	35.4001	Preparation	399	52	16	1	98	11-built
+frame	35.4521	Preparation	399	52	16	1	99	11-built
+frame	35.5169	Preparation	399	52	16	1	100	11-built
+frame	35.5835	Preparation	399	52	16	1	101	11-built
+frame	35.6504	Preparation	399	52	16	1	102	11-built
+frame	35.7169	Preparation	399	52	16	1	103	11-built
+frame	35.7833	Preparation	399	52	16	1	104	11-built
+frame	35.8500	Preparation	399	52	16	1	105	11-built
+tap	35.8695	Combat	399	52	16	1	Start Wave Button	(1283.24, 817.84)
+frame	35.9169	Combat	400	52	16	1	106	11-built
+frame	35.9834	Combat	402	52	16	1	107	11-built
+frame	36.0503	Combat	404	52	16	1	108	11-built
+frame	36.1168	Combat	406	52	16	1	109	11-built
+frame	36.1833	Combat	408	52	16	1	110	11-built
+frame	36.2502	Combat	410	52	16	1	111	11-built
+frame	36.3168	Combat	412	52	16	1	112	11-built
+frame	36.3836	Combat	414	52	16	1	113	11-built
+frame	36.4502	Combat	416	52	16	1	114	11-built
+frame	36.5169	Combat	418	52	16	1	115	11-built
+frame	36.5835	Combat	420	52	16	1	116	11-built
+frame	36.6499	Combat	422	52	16	1	117	11-built
+frame	36.7169	Combat	424	52	16	1	118	11-built
+frame	36.7839	Combat	426	52	16	1	119	11-built
+frame	36.9581	Combat	431	52	16	1	120	11-built
+frame	36.9581	Combat	431	52	16	1	121	11-built
+frame	36.9837	Combat	432	52	16	1	122	11-built
+frame	37.0499	Combat	434	52	16	1	123	11-built
+frame	37.1168	Combat	436	52	16	1	124	11-built
+frame	37.1839	Combat	438	52	16	1	125	11-built
+frame	37.2504	Combat	440	52	16	1	126	11-built
+frame	37.3166	Combat	442	52	16	1	127	11-built
+frame	37.3838	Combat	444	52	16	1	128	11-built
+frame	37.4504	Combat	446	52	16	1	129	11-built
+frame	37.5168	Combat	448	52	16	1	130	11-built
+frame	37.5834	Combat	450	52	16	1	131	11-built
+frame	37.6502	Combat	452	52	16	1	132	11-built
+png	37.7115	Combat	454	52	16	1	12-combat	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+frame	37.7422	Combat	455	52	16	1	133	12-combat
+frame	37.7835	Combat	456	52	16	1	134	12-combat
+frame	37.8500	Combat	458	52	16	1	135	12-combat
+frame	37.9172	Combat	460	52	16	1	136	12-combat
+frame	37.9838	Combat	462	52	16	1	137	12-combat
+frame	38.0503	Combat	464	52	16	1	138	12-combat
+frame	38.1166	Combat	466	52	16	1	139	12-combat
+frame	38.1834	Combat	468	52	16	1	140	12-combat
+frame	38.2502	Combat	470	52	16	1	141	12-combat
+frame	38.3168	Combat	472	52	16	1	142	12-combat
+frame	38.3833	Combat	474	52	16	1	143	12-combat
+frame	38.4500	Combat	476	52	16	1	144	12-combat
+frame	38.5166	Combat	478	52	16	1	145	12-combat
+frame	38.5838	Combat	480	52	16	1	146	12-combat
+frame	38.6501	Combat	482	52	16	1	147	12-combat
+frame	38.7168	Combat	484	52	16	1	148	12-combat
+frame	38.7834	Combat	486	52	16	1	149	12-combat
+frame	38.8503	Combat	488	52	16	1	150	12-combat
+tap	38.9298	Combat	490	52	16	1	Pause Button	(1513.51, 817.84)
+tap	39.2804	Combat	490	52	16	1	Main Menu Button	(800.00, 349.46)
+tap	39.7308						Continue Button	(402.16, 428.38)
+png	40.3721	Preparation	399	52	16	1	13-continue	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)

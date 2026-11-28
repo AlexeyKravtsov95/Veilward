@@ -1,0 +1,99 @@
+tap	74.0218						New Game Button	(402.16, 287.84)
+tap	74.5221	Preparation	0	150	20	0	flame	(572.97, 424.05)
+tap	74.5221	Preparation	0	150	20	0	Confirm Element Button	(1115.68, 255.41)
+world	75.3727	Preparation	0	150	20	0	(3, 3)	(800.00, 293.42)		80
+tap	75.4928	Preparation	0	150	20	0	Catalog flame	(114.59, 108.11)
+target	75.6131	Preparation	0	150	20	0	baseline	Catalog flame	129.73x134.05pt
+target	75.6131	Preparation	0	150	20	0	baseline	Catalog tide	129.73x134.05pt
+target	75.6131	Preparation	0	150	20	0	baseline	Catalog gale	129.73x134.05pt
+target	75.6131	Preparation	0	150	20	0	baseline	Catalog stone	129.73x134.05pt
+target	75.6131	Preparation	0	150	20	0	baseline	Catalog steam	129.73x134.05pt
+target	75.6131	Preparation	0	150	20	0	baseline	Catalog storm	129.73x134.05pt
+target	75.6131	Preparation	0	150	20	0	baseline	Confirm Button	142.70x129.73pt
+target	75.6131	Preparation	0	150	20	0	baseline	Cancel Button	147.03x129.73pt
+png	75.7559	Preparation	0	150	20	0	baseline-drawer	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	75.7896	Preparation	0	150	20	0	Cancel Button	(1481.08, 108.11)
+world	75.9397	Preparation	0	150	20	0	(-4, 0)	(949.74, 554.38)		80
+tap	76.0600	Preparation	0	150	20	0	Catalog flame	(114.59, 108.11)
+target	76.0600	Preparation	0	150	20	0	baseline	Catalog flame	129.73x134.05pt
+target	76.0600	Preparation	0	150	20	0	baseline	Catalog tide	129.73x134.05pt
+target	76.0600	Preparation	0	150	20	0	baseline	Catalog gale	129.73x134.05pt
+target	76.0600	Preparation	0	150	20	0	baseline	Catalog stone	129.73x134.05pt
+target	76.0600	Preparation	0	150	20	0	baseline	Catalog steam	129.73x134.05pt
+target	76.0600	Preparation	0	150	20	0	baseline	Catalog storm	129.73x134.05pt
+target	76.0600	Preparation	0	150	20	0	baseline	Confirm Button	142.70x129.73pt
+target	76.0600	Preparation	0	150	20	0	baseline	Cancel Button	147.03x129.73pt
+png	76.2020	Preparation	0	150	20	0	baseline-center	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	76.2351	Preparation	0	150	20	0	Cancel Button	(1481.08, 108.11)
+world	76.9861	Preparation	0	150	20	0	(3, 3)	(568.00, 208.66)		80
+tap	77.1066	Preparation	0	150	20	0	Catalog flame	(81.36, 76.76)
+target	77.2270	Preparation	0	150	20	0	narrow	Catalog flame	46.05x47.59pt
+target	77.2270	Preparation	0	150	20	0	narrow	Catalog tide	46.05x47.59pt
+target	77.2270	Preparation	0	150	20	0	narrow	Catalog gale	46.05x47.59pt
+target	77.2270	Preparation	0	150	20	0	narrow	Catalog stone	46.05x47.59pt
+target	77.2270	Preparation	0	150	20	0	narrow	Catalog steam	46.05x47.59pt
+target	77.2270	Preparation	0	150	20	0	narrow	Catalog storm	46.05x47.59pt
+target	77.2270	Preparation	0	150	20	0	narrow	Confirm Button	50.66x46.05pt
+target	77.2270	Preparation	0	150	20	0	narrow	Cancel Button	52.19x46.05pt
+png	77.3694	Preparation	0	150	20	0	narrow-drawer	1136x640	(x:0.00, y:0.00, width:1136.00, height:640.00)
+tap	77.3881	Preparation	0	150	20	0	Cancel Button	(1051.57, 76.76)
+world	77.5385	Preparation	0	150	20	0	(-4, 0)	(674.48, 394.23)		80
+tap	77.6587	Preparation	0	150	20	0	Catalog flame	(81.36, 76.76)
+target	77.6587	Preparation	0	150	20	0	narrow	Catalog flame	46.05x47.59pt
+target	77.6587	Preparation	0	150	20	0	narrow	Catalog tide	46.05x47.59pt
+target	77.6587	Preparation	0	150	20	0	narrow	Catalog gale	46.05x47.59pt
+target	77.6587	Preparation	0	150	20	0	narrow	Catalog stone	46.05x47.59pt
+target	77.6587	Preparation	0	150	20	0	narrow	Catalog steam	46.05x47.59pt
+target	77.6587	Preparation	0	150	20	0	narrow	Catalog storm	46.05x47.59pt
+target	77.6587	Preparation	0	150	20	0	narrow	Confirm Button	50.66x46.05pt
+target	77.6587	Preparation	0	150	20	0	narrow	Cancel Button	52.19x46.05pt
+png	77.8010	Preparation	0	150	20	0	narrow-center	1136x640	(x:0.00, y:0.00, width:1136.00, height:640.00)
+tap	77.8192	Preparation	0	150	20	0	Cancel Button	(1051.57, 76.76)
+world	78.5705	Preparation	0	150	20	0	(3, 3)	(1278.00, 384.39)		80
+tap	78.6911	Preparation	0	150	20	0	Catalog flame	(343.64, 825.30)
+target	78.8111	Preparation	0	150	20	0	modern	Catalog flame	58.95x60.92pt
+target	78.8111	Preparation	0	150	20	0	modern	Catalog tide	58.95x60.92pt
+target	78.8111	Preparation	0	150	20	0	modern	Catalog gale	58.95x60.92pt
+target	78.8111	Preparation	0	150	20	0	modern	Catalog stone	58.95x60.92pt
+target	78.8111	Preparation	0	150	20	0	modern	Catalog steam	58.95x60.92pt
+target	78.8111	Preparation	0	150	20	0	modern	Catalog storm	58.95x60.92pt
+target	78.8111	Preparation	0	150	20	0	modern	Confirm Button	64.85x58.95pt
+target	78.8111	Preparation	0	150	20	0	modern	Cancel Button	66.81x58.95pt
+png	78.9531	Preparation	0	150	20	0	modern-drawer	2556x1179	(x:132.00, y:63.00, width:2292.00, height:1116.00)
+tap	79.0190	Preparation	0	150	20	0	Cancel Button	(2206.46, 825.30)
+world	79.1692	Preparation	0	150	20	0	(-4, 0)	(1474.16, 726.24)		80
+tap	79.2895	Preparation	0	150	20	0	Catalog flame	(343.64, 210.38)
+target	79.2895	Preparation	0	150	20	0	modern	Catalog flame	58.95x60.92pt
+target	79.2895	Preparation	0	150	20	0	modern	Catalog tide	58.95x60.92pt
+target	79.2895	Preparation	0	150	20	0	modern	Catalog gale	58.95x60.92pt
+target	79.2895	Preparation	0	150	20	0	modern	Catalog stone	58.95x60.92pt
+target	79.2895	Preparation	0	150	20	0	modern	Catalog steam	58.95x60.92pt
+target	79.2895	Preparation	0	150	20	0	modern	Catalog storm	58.95x60.92pt
+target	79.2895	Preparation	0	150	20	0	modern	Confirm Button	64.85x58.95pt
+target	79.2895	Preparation	0	150	20	0	modern	Cancel Button	66.81x58.95pt
+png	79.4317	Preparation	0	150	20	0	modern-center	2556x1179	(x:132.00, y:63.00, width:2292.00, height:1116.00)
+tap	79.4951	Preparation	0	150	20	0	Cancel Button	(2206.46, 147.38)
+world	80.2455	Preparation	0	150	20	0	(3, 3)	(1024.00, 500.78)		80
+tap	80.3660	Preparation	0	150	20	0	Catalog flame	(146.68, 178.38)
+target	80.4864	Preparation	0	150	20	0	ipad	Catalog flame	83.03x85.79pt
+target	80.4864	Preparation	0	150	20	0	ipad	Catalog tide	83.03x85.79pt
+target	80.4864	Preparation	0	150	20	0	ipad	Catalog gale	83.03x85.79pt
+target	80.4864	Preparation	0	150	20	0	ipad	Catalog stone	83.03x85.79pt
+target	80.4864	Preparation	0	150	20	0	ipad	Catalog steam	83.03x85.79pt
+target	80.4864	Preparation	0	150	20	0	ipad	Catalog storm	83.03x85.79pt
+target	80.4864	Preparation	0	150	20	0	ipad	Confirm Button	91.33x83.03pt
+target	80.4864	Preparation	0	150	20	0	ipad	Cancel Button	94.10x83.03pt
+png	80.6284	Preparation	0	150	20	0	ipad-drawer	2048x1536	(x:0.00, y:40.00, width:2048.00, height:1496.00)
+tap	80.6956	Preparation	0	150	20	0	Cancel Button	(1895.78, 138.38)
+world	80.8457	Preparation	0	150	20	0	(-4, 0)	(1279.56, 946.15)		80
+tap	80.9659	Preparation	0	150	20	0	Catalog flame	(146.68, 178.38)
+target	80.9659	Preparation	0	150	20	0	ipad	Catalog flame	83.03x85.79pt
+target	80.9659	Preparation	0	150	20	0	ipad	Catalog tide	83.03x85.79pt
+target	80.9659	Preparation	0	150	20	0	ipad	Catalog gale	83.03x85.79pt
+target	80.9659	Preparation	0	150	20	0	ipad	Catalog stone	83.03x85.79pt
+target	80.9659	Preparation	0	150	20	0	ipad	Catalog steam	83.03x85.79pt
+target	80.9659	Preparation	0	150	20	0	ipad	Catalog storm	83.03x85.79pt
+target	80.9659	Preparation	0	150	20	0	ipad	Confirm Button	91.33x83.03pt
+target	80.9659	Preparation	0	150	20	0	ipad	Cancel Button	94.10x83.03pt
+png	81.1083	Preparation	0	150	20	0	ipad-center	2048x1536	(x:0.00, y:40.00, width:2048.00, height:1496.00)
+tap	81.1749	Preparation	0	150	20	0	Cancel Button	(1895.78, 138.38)

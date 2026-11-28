@@ -1,0 +1,34 @@
+fixture	12.3583	Preparation	0	20000	20	0	historical all-open sandbox with 20000 injected gold, production scene and model paths
+world	12.6583	Preparation	0	19480	20	0	(2, -3)	(612.82, 476.10)	1	0
+png	12.8041	Preparation	0	19480	20	0	adjacent-l1	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	12.9543	Preparation	0	19480	20	0	Close Tower Button	(915.68, 105.95)
+world	13.4048	Preparation	0	18700	20	0	(2, -3)	(612.82, 476.10)	1	0
+png	13.5465	Preparation	0	18700	20	0	adjacent-l2	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	13.6966	Preparation	0	18700	20	0	Close Tower Button	(915.68, 105.95)
+world	14.1475	Preparation	0	17660	20	0	(2, -3)	(612.82, 476.10)	1	0
+png	14.2895	Preparation	0	17660	20	0	adjacent-l3	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	14.4396	Preparation	0	17660	20	0	Close Tower Button	(915.68, 105.95)
+world	14.5896	Preparation	0	17660	20	0	(1, 1)	(800.00, 397.81)		74
+tap	14.7096	Preparation	0	17660	20	0	Catalog flame	(114.59, 108.11)
+png	14.8517	Preparation	0	17660	20	0	preview-flame	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	14.8851	Preparation	0	17660	20	0	Cancel Button	(1481.08, 108.11)
+world	15.0055	Preparation	0	17660	20	0	(1, 1)	(800.00, 397.81)		74
+tap	15.1259	Preparation	0	17660	20	0	Catalog tide	(248.65, 108.11)
+png	15.2687	Preparation	0	17660	20	0	preview-tide	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	15.3021	Preparation	0	17660	20	0	Cancel Button	(1481.08, 108.11)
+world	15.4222	Preparation	0	17660	20	0	(1, 1)	(800.00, 397.81)		74
+tap	15.5425	Preparation	0	17660	20	0	Catalog gale	(382.70, 108.11)
+png	15.6851	Preparation	0	17660	20	0	preview-gale	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	15.7190	Preparation	0	17660	20	0	Cancel Button	(1481.08, 108.11)
+world	15.8393	Preparation	0	17660	20	0	(1, 1)	(800.00, 397.81)		74
+tap	15.9595	Preparation	0	17660	20	0	Catalog stone	(516.76, 108.11)
+png	16.1012	Preparation	0	17660	20	0	preview-stone	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	16.1352	Preparation	0	17660	20	0	Cancel Button	(1481.08, 108.11)
+world	16.2556	Preparation	0	17660	20	0	(1, 1)	(800.00, 397.81)		74
+tap	16.3758	Preparation	0	17660	20	0	Catalog steam	(650.81, 108.11)
+png	16.5172	Preparation	0	17660	20	0	preview-steam	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	16.5504	Preparation	0	17660	20	0	Cancel Button	(1481.08, 108.11)
+world	16.6705	Preparation	0	17660	20	0	(1, 1)	(800.00, 397.81)		74
+tap	16.7913	Preparation	0	17660	20	0	Catalog storm	(784.86, 108.11)
+png	16.9332	Preparation	0	17660	20	0	preview-storm	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	16.9676	Preparation	0	17660	20	0	Cancel Button	(1481.08, 108.11)
