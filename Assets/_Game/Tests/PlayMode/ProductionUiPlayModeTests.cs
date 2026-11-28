@@ -299,6 +299,106 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Art105_FreeCellMarksFollowPointerDrawerAndSessionLifecycle()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            Click(Find<Button>("New Game Button"));
+            yield return null;
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            ConfirmStartingElement(battle);
+            yield return null;
+            var placement = battle.GetComponent<BattlePlacementController>();
+            var overlay = Find<BuildCellOverlay>("Selection Highlight");
+            var phase = Find<Text>("Battle Phase");
+            var preview = Find<FlameModelBinding>("Tower Preview");
+
+            void Tap(GridCoordinate cell)
+            {
+                var center = battle.Simulation.Grid.Map.GetCellCenter(cell);
+                var screen = Camera.main.WorldToScreenPoint(new Vector3(center.X, 0, center.Y));
+                Assert.That(Hits(screen), Is.Empty, $"world touch for {cell}");
+                Send(placement, screen, TouchPhase.Began);
+                Send(placement, screen, TouchPhase.Ended);
+            }
+
+            Assert.That(phase.text, Is.EqualTo("Tap a free cell"));
+            Assert.That(overlay.isActiveAndEnabled, Is.False);
+            Tap(FirstCell);
+            yield return null;
+            Assert.That(phase.text, Is.EqualTo("Prepare"));
+            Assert.That(overlay.AvailableMarkCount, Is.GreaterThan(0));
+            Click(Find<Button>("Catalog tide"));
+            Assert.That(preview.gameObject.activeSelf, Is.False);
+            Assert.That(overlay.AvailableMarkCount, Is.GreaterThan(0), "locked school leaves the selected footprint");
+            yield return null;
+            Tap(SecondCell);
+            Assert.That(placement.SelectedCell, Is.EqualTo(SecondCell));
+            Assert.That(preview.gameObject.activeSelf, Is.False);
+            yield return null;
+            Click(Find<Button>("Catalog flame"));
+            Assert.That(preview.gameObject.activeSelf, Is.True);
+            Assert.That(preview.Model.position.y, Is.EqualTo(BuildCellOverlay.IslandSurfaceY).Within(.0001f));
+
+            var cancel = Find<Button>("Cancel Button");
+            var cancelPosition = ScreenPoint((RectTransform)cancel.transform);
+            Send(placement, cancelPosition, TouchPhase.Began);
+            Click(cancel);
+            Send(placement, cancelPosition, TouchPhase.Ended);
+            Assert.That(placement.HasSelection, Is.False);
+            Assert.That(overlay.isActiveAndEnabled, Is.False);
+            Assert.That(preview.gameObject.activeSelf, Is.False);
+            Assert.That(battle.Simulation.State.Towers, Is.Empty);
+            yield return null;
+
+            Tap(FirstCell);
+            yield return null;
+            Click(Find<Button>("Catalog flame"));
+            var pause = battle.GetComponent<BattlePauseController>();
+            pause.OnApplicationPause(true);
+            Assert.That(overlay.isActiveAndEnabled, Is.False);
+            Assert.That(preview.gameObject.activeSelf, Is.False);
+            pause.OnApplicationPause(false);
+            pause.OnApplicationFocus(true);
+            yield return null;
+            Click(Find<Button>("Resume Button"));
+            yield return null;
+            Tap(FirstCell);
+            yield return null;
+            Click(Find<Button>("Catalog flame"));
+            Click(Find<Button>("Confirm Button"));
+            Assert.That(battle.Simulation.State.Towers.Count, Is.EqualTo(1));
+            Assert.That(overlay.isActiveAndEnabled, Is.False);
+            yield return null;
+
+            Tap(FirstCell);
+            Assert.That(placement.SelectedTowerId.HasValue, Is.True);
+            Assert.That(overlay.AvailableMarkCount, Is.Zero);
+            yield return null;
+            Click(Find<Button>("Close Tower Button"));
+            Click(Find<Button>("Start Wave Button"));
+            yield return null;
+            Assert.That(phase.text, Is.EqualTo("In battle"));
+            Tap(SecondCell);
+            Assert.That(overlay.isActiveAndEnabled, Is.False);
+            Click(Find<Button>("Pause Button"));
+            yield return null;
+            Click(Find<Button>("Main Menu Button"));
+            yield return null;
+            yield return null;
+            Assert.That(overlay == null, Is.True, "the old overlay and its meshes belonged to the unloaded scene");
+            Click(Find<Button>("Continue Button"));
+            yield return null;
+            yield return null;
+            battle = Object.FindFirstObjectByType<BattleSceneController>();
+            Assert.That(battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Preparation));
+            Assert.That(battle.Simulation.State.Towers.Count, Is.EqualTo(1));
+            Assert.That(Find<BuildCellOverlay>("Selection Highlight").isActiveAndEnabled, Is.False);
+            Assert.That(Find<Text>("Battle Phase").text, Is.EqualTo("Tap a free cell"));
+        }
+
+        [UnityTest]
         public IEnumerator UiRework107_CatalogLeavesSelectedCentralBuildCellVisible()
         {
             yield return SceneManager.LoadSceneAsync("Battle");
@@ -376,6 +476,8 @@ namespace Veilward.Tests.PlayMode
             Click(build);
             Assert.That(simulation.State.Towers, Is.Empty);
             Assert.That(simulation.State.Gold, Is.EqualTo(10));
+            Assert.That(Find<FlameModelBinding>("Tower Preview").gameObject.activeSelf, Is.True);
+            Assert.That(Find<BuildCellOverlay>("Selection Highlight").AvailableMarkCount, Is.GreaterThan(0));
         }
 
         [UnityTest]

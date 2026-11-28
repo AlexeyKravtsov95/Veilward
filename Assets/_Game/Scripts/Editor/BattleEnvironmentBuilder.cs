@@ -65,16 +65,6 @@ namespace Veilward.Editor
                     throw new InvalidOperationException("Import ART4 environment kit first: " + name);
             var root = new GameObject(RootName);
             Place("Environment_SanctuaryIsland", Vector3.zero, root.transform);
-            var sockets = Child("Build Sockets", root.transform);
-            for (var y = map.Origin.Y; y < map.Origin.Y + map.Height; y++)
-            for (var x = map.Origin.X; x < map.Origin.X + map.Width; x++)
-            {
-                var cell = new GridCoordinate(x, y);
-                if (simulation.Grid.GetState(cell) == GridCellState.Blocked) continue;
-                var p = map.GetCellCenter(cell);
-                var socket = Place("Environment_BuildSocket", new Vector3(p.X, 0, p.Y), sockets);
-                socket.name = $"Socket_{x}_{y}";
-            }
             var path = simulation.Path; var route = Child("Sanctuary Route", root.transform);
             for (var distance = 0f; distance <= path.TotalLength; distance += map.CellSize)
             {
