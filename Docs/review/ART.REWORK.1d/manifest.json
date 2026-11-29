@@ -1,0 +1,123 @@
+{
+  "source": "aff0401db56972daa0a469f2a52719f5cf049539",
+  "baseline": "1170f9a57f2eafa5b9bf64dac66e17919ada6e72",
+  "trees": {
+    "Assets": "459eef1a7bd120faab101acbfb831d67519327b6",
+    "Packages": "b65db5755220f30fc7fc670e9500944e03d1ae82",
+    "ProjectSettings": "440b100237428f8ec6b59f8e226b7ecead7ba6e7",
+    "ArtSource": "595d947f49242a24749340e82a3d61af28726533",
+    "Scripts": "b472c01c410e37614f4869a0affdc0087981c904"
+  },
+  "carry": {
+    "Assets/Settings/Mobile_RPAsset.asset": "2d5182d2b8884ac88bc6ed033a0a722c23cfb15a7bc8b7daa38db37227bafd09",
+    "Assets/_Game/Art/Materials/GrayboxSelection.mat": "6107f7e1b6deb79ceb4489599637fdb16c5e01870013e0cc3a71d2c50b35ad65",
+    "Assets/_Game/Art/Materials/GrayboxTower.mat": "71ced636160a68dca7cf26fd2338913b0d0620aeb891c4ea106d7cacba94f275",
+    "Assets/_Game/Art/Materials/GrayboxTowerPreview.mat": "1b49d268ffb66f7e898a81d0a4a7b02e404d14dc7d884cae98cac05bdfa4ce70"
+  },
+  "png": {
+    "earned/01-steam-preview.png": [
+      1600,
+      900
+    ],
+    "earned/02-steam-built-l1.png": [
+      1600,
+      900
+    ],
+    "earned/03-steam-shot-intrinsic-inspector.png": [
+      1600,
+      900
+    ],
+    "earned/04-steam-upgrade-l2.png": [
+      1600,
+      900
+    ],
+    "earned/05-steam-sell-continue.png": [
+      1600,
+      900
+    ],
+    "fixture/01-steam-l1-l2-l3-and-four-families.png": [
+      1600,
+      900
+    ],
+    "fixture/02-steam-l1-selected.png": [
+      1600,
+      900
+    ],
+    "fixture/03-steam-l2-selected.png": [
+      1600,
+      900
+    ],
+    "fixture/04-steam-l3-selected.png": [
+      1600,
+      900
+    ],
+    "fixture/05-steam-shot-reaction-inspector.png": [
+      1600,
+      900
+    ],
+    "fixture/06-dense-combat-occlusion-boss.png": [
+      1600,
+      900
+    ],
+    "profiles/baseline-1600x900.png": [
+      1600,
+      900
+    ],
+    "profiles/ipad-2048x1536.png": [
+      2048,
+      1536
+    ],
+    "profiles/modern-2556x1179.png": [
+      2556,
+      1179
+    ],
+    "profiles/narrow-1136x640.png": [
+      1136,
+      640
+    ]
+  },
+  "video": {
+    "path": "play/gameview.mp4",
+    "codec": "h264",
+    "width": 1600,
+    "height": 900,
+    "seconds": 13.4,
+    "frames": 201
+  },
+  "artifacts": {
+    "README.md": "355ad92b5c332e2a4228752ff84e47486097ff17c80f3f90117530183d83d47e",
+    "earned/01-steam-preview.png": "ab87c2a6f17e2bcff584b241e114c830736eeb444446f99f4076febf3f290d62",
+    "earned/02-steam-built-l1.png": "6d9f96c5e6ab11f425685bba0c71882296a773eafd0fcc33eef71f0dd89bfedc",
+    "earned/03-steam-shot-intrinsic-inspector.png": "b51573a8d2ccad3086c500bfe8951eaa2894b0a93a06f689c81a518c03d41994",
+    "earned/04-steam-upgrade-l2.png": "ef9f5786e22d09c1d19674d508cec431b8cad40113498e097d21e73124b3d8fc",
+    "earned/05-steam-sell-continue.png": "5ca0aaca9eb0c960c073099351439e2ad3fe213f9da89d30332212802e4ae777",
+    "earned/events.tsv": "2391d43ed15a1b740a65ce0ac4bde1b26cb128c4f453493590b81c04d4467ac6",
+    "fixture/01-steam-l1-l2-l3-and-four-families.png": "ddce517c8a5bfe066c756ccfccb1483287b248fec194d3940ec9dcc29777e183",
+    "fixture/02-steam-l1-selected.png": "cae49da7f0c5962eaef009188e825bcf2263f8fa154c8d29ac5fc3672f381668",
+    "fixture/03-steam-l2-selected.png": "8b1d4856e0f782dc05f673cae308b7dc987aef995513e0619520a9e9ae24f959",
+    "fixture/04-steam-l3-selected.png": "ff345d79a8dd327ac68271ec61ae308df5006fdab78cbc0949e9c378532b4d65",
+    "fixture/05-steam-shot-reaction-inspector.png": "16f753fe5f7a462b4038b7f35d813a266a4b919a1f1579c531e4e782fe20bd53",
+    "fixture/06-dense-combat-occlusion-boss.png": "e01e399c3cf046dd37be2a0c4bc4787d71ea6b879b5dfeb6c4076bcbcc1e499e",
+    "fixture/events.tsv": "438b2ea5091f6ef58371fb3d41e80deb7035eb92c5a0df3d1783cea60c3bc22a",
+    "play/events.tsv": "f599adcb976c2622a3b79e6a719144010174153512585ce59101da15fc41838b",
+    "play/gameview.mp4": "987d8ba0b0e2218d97f72e38964435832809eb48775c5f6c5e76834acce72621",
+    "profiles/baseline-1600x900.png": "6ca3f19be3e2ff0f497cc1658c9211dfbcfdfa5ff9b245301de518800da18a62",
+    "profiles/events.tsv": "4435f534acab8c9f924b14d7019894af5f612e7340be23808e5ec444098a3936",
+    "profiles/ipad-2048x1536.png": "87b58777bdf025d39465f47ac1fc51806bf3d8f744753e43fa2eeb20dd271637",
+    "profiles/modern-2556x1179.png": "d9e9f5c40ad5ec77890fa01d5bfadcaf4d695d075da125f6e0b35b50b50b014b",
+    "profiles/narrow-1136x640.png": "75f40dc7eeac0a04f7fd36f4929638d93f33756419d1e4b7e5ca8f6aa4d153d5",
+    "reports/EditMode.json": "4d5200b7eedb69032bab66b830ef9dc90646b9af79a778517414d0acb61d247c",
+    "reports/PlayMode.json": "bfd8cb171bbcd4969ce9646e2031bc8949652074798d86c015fa8422d779d4c1",
+    "reports/compile.json": "557b4b332f7528cefa6e865b86ceadbd17bf1074d7d7ba0c72199248f6e2b2dd",
+    "reports/edit-restored.tsv": "9f9c1e575c32ed8cadc761130041f7058a8251aaace113cbb961bc2c01048203",
+    "reports/render-inputs.json": "53caefe6c6bbf0a51577ad29b89897ca19f0c507d94a817d399c9e2ff408acf8",
+    "reports/roundtrip.json": "8b4a26760fec948793c53b12a05fceda843fd707290612d7e5149fb3d2708179",
+    "reports/sprite-regeneration.json": "5cdb33e27502aad11249bb47bfed5c9aa6b6b007c86e28e2e86199b95b75bd02",
+    "reports/static.txt": "0bada4977c38de8cc56cde6b9e8f165e4a0dd1042967215baae7f23b528c38f5",
+    "reports/video.json": "864659e9ece44e5d3bd3a630b874fa68b7ccb45c8209a8074f82c3361afbbd40",
+    "tools/RebuildCheck.cs": "4ba7f2925b6df20cedb2c57c0079f19f63d0bf4ee7c99001eb9eccf78b341083",
+    "tools/RenderInputs.cs": "c8aa177eb9632e81b7d580c3f75716549083f32eff901db5729ca4634c916f9b",
+    "tools/SteamArtCapture.cs": "33cca228feb0ac3f772014e140c1f2b69636fc8e2553fb1aa90a639d9440ff98",
+    "verify_delivery.py": "ad03708006d9cb160950b932b6433adc026cff2bc9d09515e2c4ea23c9d851f1"
+  }
+}

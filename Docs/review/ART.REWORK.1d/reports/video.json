@@ -1,0 +1,14 @@
+{
+  "path": "play/gameview.mp4",
+  "bytes": 294589,
+  "sha256": "987d8ba0b0e2218d97f72e38964435832809eb48775c5f6c5e76834acce72621",
+  "stream": {
+    "codec_name": "h264",
+    "width": 1600,
+    "height": 900,
+    "r_frame_rate": "15/1",
+    "duration": "13.400000",
+    "nb_read_frames": "201"
+  },
+  "decodeExitCode": 0
+}

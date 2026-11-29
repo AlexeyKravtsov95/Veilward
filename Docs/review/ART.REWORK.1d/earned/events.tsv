@@ -1,0 +1,49 @@
+render-profile	6.0161	Preparation	0	150	20	0	quality=Mobile; pipeline=Assets/Settings/Mobile_RPAsset.asset
+tap	6.7593						New Game Button	(402.16, 287.84)
+tap	7.2588	Preparation	0	150	20	0	flame	(572.97, 424.05)
+tap	7.2588	Preparation	0	150	20	0	Confirm Element Button	(1115.68, 255.41)
+earned-start	7.6588	Preparation	0	150	20	0	native FLAME start resonance, wave 1 prep gold=150
+world	7.6588	Preparation	0	150	20	0	(-3, -1)	(874.87, 554.38)		80
+tap	7.8590	Preparation	0	150	20	0	Catalog flame	(114.59, 108.11)
+tap	8.1590	Preparation	0	80	20	0	Confirm Button	(1323.24, 108.11)
+world	8.3591	Preparation	0	80	20	0	(2, 1)	(762.56, 371.71)		79
+tap	8.5590	Preparation	0	80	20	0	Catalog flame	(114.59, 108.11)
+tap	8.7590	Preparation	0	10	20	0	Confirm Button	(1323.24, 108.11)
+tap	8.9590	Combat	0	10	20	0	Start Wave Button	(1283.24, 817.84)
+tap	17.2594	Preparation	385	55	20	5	Next Wave Button	(1283.24, 817.84)
+tap	17.5593	Combat	385	55	20	5	Start Wave Button	(1283.24, 817.84)
+tap	25.1587	Preparation	724	100	19	10	Next Wave Button	(1283.24, 817.84)
+tap	25.5592	Combat	724	100	19	10	Start Wave Button	(1283.24, 817.84)
+tap	36.6641	WaveComplete	1183	130	14	12	tide	(497.30, 424.05)
+tap	36.8642	WaveComplete	1183	130	14	12	Confirm Element Button	(1115.68, 255.41)
+earned-unlock-steam	37.2636	WaveComplete	1183	130	14	12	legally unlocked TIDE after wave 3 -> STEAM hybrid unlocked, gold=130, hp=14
+tap	37.2636	Preparation	1183	130	14	12	Next Wave Button	(1283.24, 817.84)
+world	37.6636	Preparation	1183	130	14	12	(1, 0)	(762.56, 423.90)		78
+tap	37.8634	Preparation	1183	130	14	12	Catalog steam	(650.81, 108.11)
+png	38.8637	Preparation	1183	130	14	12	01-steam-preview	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	39.1053	Preparation	1183	20	14	12	Confirm Button	(1323.24, 108.11)
+world	39.5686	Preparation	1183	20	14	12	(1, 0)	(762.56, 423.90)	3	0
+png	40.5649	Preparation	1183	20	14	12	02-steam-built-l1	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	40.8053	Preparation	1183	20	14	12	Close Tower Button	(915.68, 105.95)
+tap	41.0636	Combat	1183	20	14	12	Start Wave Button	(1283.24, 817.84)
+earned-inspector	43.8634	Combat	1267	20	14	12	SHADE   HP 13/100   Armor 0 Effects: Burn 3 (2.2s) REACTIONS Steam 1.7s · Storm ready Steam · Innate attack 1 hit · 18 HP lost 
+png	43.8634	Combat	1267	20	14	12	03-steam-shot-intrinsic-inspector	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	54.9644	Preparation	1672	65	11	17	Next Wave Button	(1283.24, 817.84)
+tap	55.3639	Combat	1672	65	11	17	Start Wave Button	(1283.24, 817.84)
+tap	68.3638	Preparation	2147	130	11	26	Next Wave Button	(1283.24, 817.84)
+world	68.7636	Preparation	2147	130	11	26	(-3, -1)	(874.87, 554.38)	1	0
+tap	68.9639	Preparation	2147	130	11	26	Sell Button	(1144.87, 105.95)
+tap	69.1634	Preparation	2147	179	11	26	Confirm Sell Button	(979.46, 353.78)
+earned-wave6	69.3635	Preparation	2147	179	11	26	wave6 prep gold=179, hp=11, kills=26
+tap	69.3635	Preparation	2147	179	11	26	Pause Button	(1513.51, 817.84)
+tap	69.7634	Preparation	2147	179	11	26	Main Menu Button	(800.00, 349.46)
+tap	70.3634						Continue Button	(402.16, 428.38)
+world	70.9633	Preparation	2147	179	11	26	(1, 0)	(762.56, 423.90)	3	0
+tap	71.1638	Preparation	2147	14	11	26	Upgrade Button	(1420.54, 105.95)
+png	72.1634	Preparation	2147	14	11	26	04-steam-upgrade-l2	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	72.4052	Preparation	2147	14	11	26	Sell Button	(1144.87, 105.95)
+tap	72.6642	Preparation	2147	206	11	26	Confirm Sell Button	(979.46, 353.78)
+tap	73.0641	Preparation	2147	206	11	26	Pause Button	(1513.51, 817.84)
+tap	73.4632	Preparation	2147	206	11	26	Main Menu Button	(800.00, 349.46)
+tap	74.0639						Continue Button	(402.16, 428.38)
+png	75.2635	Preparation	2147	206	11	26	05-steam-sell-continue	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
