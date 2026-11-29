@@ -1,0 +1,44 @@
+{
+  "authoringEnv": {
+    "pillow": "12.3.0",
+    "zlib": "1.2.12",
+    "libjpeg_turbo": "3.1.4.1"
+  },
+  "declaredAuthoringEnv": {
+    "pillow": "12.3.0",
+    "zlib": "1.2.12",
+    "libjpeg_turbo": "3.1.4.1"
+  },
+  "sprites": {
+    "Flame1Fox.png": "cd2539d3e106b949056517a80e24bb967cba2fc110c7baa9103f154338a598ad",
+    "Flame1Shrine.png": "77bb2b7a9d1a6a34d1e5a95266a9491a8eaa79b3ab81cdee56c6a57719df2085",
+    "Flame2Fox.png": "7923298a101dfdeca33db9cfee16159677822a2f251a9e979817c57d7e78f388",
+    "Flame2Shrine.png": "51569701421254d108f3fceb8bee2d8a683722e5ca74cb76d82b382d4095d582",
+    "Flame3Fox.png": "13f3b1c09d4c92d59bbbda4a9b15f8b92922917944d2d796f7f9571d431b1d2c",
+    "Flame3Shrine.png": "870e6a1d930f1ac2d18681229ad7143693a8dc5e116301d006a850758f3c58d6",
+    "Gale1Shrine.png": "43243e4148aa5e32218fd1ec69969fc808c5dfdea6148fccc6ca2626b293b42d",
+    "Gale1Spirit.png": "fbde55abfc863f6e7bbc71f65cee5da7d47316ad29977c6e33f587f84a0ab60d",
+    "Gale1Talisman.png": "a77c1a9d6ad45c9778441f7392906515b239755cd0b465e75922b1721aa7781b",
+    "Gale2Shrine.png": "1d5a6718b19975a3ac46404e82f20c220bb3383fd2d5e981759465a41e091665",
+    "Gale2Spirit.png": "43625c704c7f537554fe7174c3c75838581d2984e1843bba0a17eff0b77a9e73",
+    "Gale2Talisman.png": "8dc3ad1dcc03f176b4cd68e90c9ec98deb32f15c6a93f34197f6ca918c7948a6",
+    "Gale3Shrine.png": "0f959bca7df7c3c7396c07ef81aea72fd129b218a249e9bc4f40b7b41f2c3795",
+    "Gale3Spirit.png": "64c309d6edf0d428455e79590176363636ed272e39304e18ced61471336a950f",
+    "Gale3Talisman.png": "ac83a96340b60b18355daa0d8fce128418b1d4a81b8d003e64fa7212852f8a80",
+    "ShadeStride0.png": "1044859dc7b72e36870d81e8d3e6e4946eb7051ba4ceee4a53c735e4422d35a6",
+    "ShadeStride1.png": "2873ef321d785e220dc0957b7fdb60401eb44a56761a6c93f8e35ede6a1895ac",
+    "ShadeStride2.png": "80b2a9f855ba3797327b167c2e428013833d10085962ed5b45d85fe64abc6d29",
+    "Tide1Bell.png": "3cabc0a4d3c2c0b66a981952b6711992f01e10d9c71fe58df9bb2704d3a41a6e",
+    "Tide1Shrine.png": "847a6091b28dde759c704163756086cb47b1aece85bd5822c9a9092202e41262",
+    "Tide1Spirit.png": "b212b19848e8f0a8e7312bcfb76aa2ae23ff57ef5d6e70fc778d230e2c4453d3",
+    "Tide2Bell.png": "d1217eb87eca1c29a02e888a1bdad5e0e061ac0f7e1747838f2bbabf64ff92cb",
+    "Tide2Shrine.png": "a65fbefff4a3ac9cd1a8588baf2c1fa7157edc88f20e1bc82aa869ea66394459",
+    "Tide2Spirit.png": "f8f859c09787967043b8984c53aa9ea632f8c8e1027cad61fe3bbc3355c9b131",
+    "Tide3Bell.png": "14b70dfd8a176d7109b9d8cd65b49f316b619c18e2f1fb3c91cd18921a8abf93",
+    "Tide3Shrine.png": "1e75f4c1d06cbcf0804b78641578049485547224cac0ce40234bc84a60691557",
+    "Tide3Spirit.png": "a44db5ade7a7e4dd4b4f1d236ef1742cea15dfec41806cd0f461ffa97f57861f",
+    "WardenStride0.png": "774c2a0aa23af734c391f0c6445775c7e155a3b4df5dca5ac0b21b792a34c450",
+    "WardenStride1.png": "5fe8938062221f8225cd970ca4ef74c994bc4fe441704e5ffffd54e7702a688d",
+    "WardenStride2.png": "913ec5aeace2c07337e78c944f4c62cd4cd12565fd033bb45b3a7d112ba74d24"
+  }
+}

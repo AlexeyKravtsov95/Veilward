@@ -1,17 +1,28 @@
-"""Rebuild runtime sprite PNGs from the registered RGBA masters (Pillow 12.3)."""
+"""Rebuild runtime sprite PNGs from the registered masters with versioned verification (P3 #109)."""
 
 import argparse
 from collections import deque
+import hashlib
 from io import BytesIO
+import json
 from pathlib import Path
+import zlib
 
-from PIL import Image, ImageChops, ImageDraw
+import PIL
+from PIL import Image, ImageChops, ImageDraw, features
 
 SOURCE = Path(__file__).resolve().parent
 OUTPUT = SOURCE.parents[1] / "Assets/_Game/Art/Sprites/InkAndLanterns"
+DELIVERY_HASHES = SOURCE / "delivery_hashes.json"
 HEIGHT = 384
-BELL_HEIGHT = 256
+ACCENT_HEIGHT = 256
 MARGIN = 12
+
+DECLARED_AUTHORING_ENV = {
+    "pillow": "12.3.0",
+    "zlib": "1.2.12",
+    "libjpeg_turbo": "3.1.4.1",
+}
 
 # Inverse-warp control points for one extreme of the gait, in normalized canvas units.
 # Each pair moves a point in the 3-by-3 interior of the sampling grid.
@@ -37,6 +48,14 @@ FLAME3_ROOF = (
 )
 
 
+def runtime_env():
+    return {
+        "pillow": PIL.__version__,
+        "zlib": zlib.ZLIB_VERSION,
+        "libjpeg_turbo": features.version("libjpeg_turbo") or "unknown",
+    }
+
+
 def cutout(image):
     silhouette = image.getchannel("A").point(lambda value: 255 if value >= 72 else 0)
     x0, y0, x1, y1 = silhouette.getbbox()
@@ -55,12 +74,12 @@ def register(image, height=HEIGHT):
     return canvas
 
 
-def _is_white_bg(r, g, b):
-    return min(r, g, b) >= 240 and max(r, g, b) - min(r, g, b) <= 16
+def _is_white_bg(r, g, b, min_channel=240, max_spread=16):
+    return min(r, g, b) >= min_channel and max(r, g, b) - min(r, g, b) <= max_spread
 
 
-def extract_tide_cutouts(image):
-    """Extract three isolated ink-outlined cutouts (Shrine, Bell, Spirit) from a white-matte master."""
+def extract_three_cutouts(image, label="cutouts", min_channel=240, max_spread=16, interior_hole_min=140):
+    """Extract three isolated ink-outlined cutouts (left, middle, right) from a white-matte master."""
     rgb = image.convert("RGB")
     w, h = rgb.size
     px = rgb.load()
@@ -69,7 +88,7 @@ def extract_tide_cutouts(image):
         row = y * w
         for x in range(w):
             r, g, b = px[x, y]
-            if not _is_white_bg(r, g, b):
+            if not _is_white_bg(r, g, b, min_channel=min_channel, max_spread=max_spread):
                 fg[row + x] = 1
 
     visited = bytearray(w * h)
@@ -110,7 +129,7 @@ def extract_tide_cutouts(image):
 
     objects.sort(reverse=True)
     if len(objects) < 3:
-        raise RuntimeError(f"Expected 3 isolated TIDE cutouts, found {len(objects)}")
+        raise RuntimeError(f"Expected 3 isolated {label}, found {len(objects)}")
     main = sorted(objects[:3], key=lambda item: (item[1][0] + item[1][2]) / 2)
     groups = [list(item[2]) for item in main]
     centers = [((item[1][0] + item[1][2]) / 2, (item[1][1] + item[1][3]) / 2) for item in main]
@@ -156,9 +175,9 @@ def extract_tide_cutouts(image):
                             if not local_fg[ni] and not vis_w[ni]:
                                 vis_w[ni] = 1
                                 queue.append((nx, ny))
-                # Exterior white and interior background cutouts >= 140 px become transparent;
-                # small eye highlights stay opaque.
-                if touches_border or len(comp) >= 140:
+                # Exterior white and large enclosed white background holes become transparent;
+                # small eye/paper/feather highlights stay opaque.
+                if touches_border or len(comp) >= interior_hole_min:
                     for cx, cy in comp:
                         bg[cy * cw + cx] = 1
 
@@ -216,52 +235,243 @@ def stride(image, control, sign):
                                            Image.Resampling.BICUBIC).convert("RGBA")
 
 
-def build():
-    for level in range(1, 4):
-        name = f"Flame{level}"
-        with Image.open(SOURCE / "Masters" / (name + ".png")) as image:
-            middle = image.width // 2
-            shrine = image.crop((0, 0, middle, image.height))
+def build(family="all"):
+    if family in ("all", "flame"):
+        for level in range(1, 4):
+            name = f"Flame{level}"
+            with Image.open(SOURCE / "Masters" / (name + ".png")) as image:
+                middle = image.width // 2
+                shrine = image.crop((0, 0, middle, image.height))
+                if level == 3:
+                    mask = Image.new("L", shrine.size, 255)
+                    ImageDraw.Draw(mask).polygon(((0, 0), (middle, 0), *reversed(FLAME3_ROOF)), fill=0)
+                    shrine.putalpha(ImageChops.multiply(shrine.getchannel("A"), mask))
+                yield name + "Shrine", register(shrine)
+                yield name + "Fox", register(image.crop((middle, 0, image.width, image.height)))
+
+    if family in ("all", "enemies"):
+        for name, control in GAIT.items():
+            with Image.open(SOURCE / "Masters" / (name + ".png")) as image:
+                pose = register(image)
+            yield name + "Stride0", pose
+            yield name + "Stride1", stride(pose, control, 1)
+            yield name + "Stride2", stride(pose, control, -1)
+
+    if family in ("all", "tide"):
+        for level in range(1, 4):
+            name = f"Tide{level}"
+            with Image.open(SOURCE / "Masters" / (name + ".jpg")) as image:
+                shrine, bell, spirit = extract_three_cutouts(image, label="TIDE cutouts")
             if level == 3:
-                mask = Image.new("L", shrine.size, 255)
-                ImageDraw.Draw(mask).polygon(((0, 0), (middle, 0), *reversed(FLAME3_ROOF)), fill=0)
-                shrine.putalpha(ImageChops.multiply(shrine.getchannel("A"), mask))
-            yield name + "Shrine", register(shrine)
-            yield name + "Fox", register(image.crop((middle, 0, image.width, image.height)))
+                # Align default facing direction with Tide1/Tide2 (screen-right).
+                spirit = spirit.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            yield name + "Shrine", register(shrine, HEIGHT)
+            yield name + "Bell", register(bell, ACCENT_HEIGHT)
+            yield name + "Spirit", register(spirit, HEIGHT)
 
-    for name, control in GAIT.items():
-        with Image.open(SOURCE / "Masters" / (name + ".png")) as image:
-            pose = register(image)
-        yield name + "Stride0", pose
-        yield name + "Stride1", stride(pose, control, 1)
-        yield name + "Stride2", stride(pose, control, -1)
+    if family in ("all", "gale"):
+        for level in range(1, 4):
+            name = f"Gale{level}"
+            with Image.open(SOURCE / "Masters" / (name + ".jpg")) as image:
+                shrine, talisman, spirit = extract_three_cutouts(
+                    image,
+                    label="GALE cutouts",
+                    min_channel=245,
+                    max_spread=12,
+                    interior_hole_min=260,
+                )
+            if level == 3:
+                # Align default facing direction with Gale1/Gale2 (screen-right).
+                spirit = spirit.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            yield name + "Shrine", register(shrine, HEIGHT)
+            yield name + "Talisman", register(talisman, ACCENT_HEIGHT)
+            yield name + "Spirit", register(spirit, HEIGHT)
 
-    for level in range(1, 4):
-        name = f"Tide{level}"
-        with Image.open(SOURCE / "Masters" / (name + ".jpg")) as image:
-            shrine, bell, spirit = extract_tide_cutouts(image)
-        if level == 3:
-            # Align default facing direction with Tide1/Tide2 (screen-right).
-            spirit = spirit.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-        yield name + "Shrine", register(shrine, HEIGHT)
-        yield name + "Bell", register(bell, BELL_HEIGHT)
-        yield name + "Spirit", register(spirit, HEIGHT)
+
+def diagnose_rgba_diff(disk_image, regen_image):
+    if disk_image.size != regen_image.size:
+        return {
+            "sizeMatch": False,
+            "diskSize": list(disk_image.size),
+            "regenSize": list(regen_image.size),
+            "diffPixels": -1,
+            "maxChannelDelta": -1,
+            "maxOpaqueChannelDelta": -1,
+        }
+    a = disk_image.convert("RGBA").tobytes()
+    b = regen_image.convert("RGBA").tobytes()
+    if a == b:
+        return {
+            "sizeMatch": True,
+            "diffPixels": 0,
+            "maxChannelDelta": 0,
+            "maxOpaqueChannelDelta": 0,
+        }
+    diff_pixels = 0
+    max_delta = 0
+    max_opaque_delta = 0
+    for i in range(0, len(a), 4):
+        p0, p1 = a[i:i + 4], b[i:i + 4]
+        if p0 != p1:
+            diff_pixels += 1
+            delta = max(abs(p0[c] - p1[c]) for c in range(4))
+            if delta > max_delta:
+                max_delta = delta
+            if max(p0[3], p1[3]) >= 100 and delta > max_opaque_delta:
+                max_opaque_delta = delta
+    return {
+        "sizeMatch": True,
+        "diffPixels": diff_pixels,
+        "maxChannelDelta": max_delta,
+        "maxOpaqueChannelDelta": max_opaque_delta,
+    }
+
+
+def check_delivery_hashes(family):
+    if not DELIVERY_HASHES.is_file():
+        raise SystemExit(f"Missing delivery hash manifest: {DELIVERY_HASHES}")
+    manifest = json.loads(DELIVERY_HASHES.read_text())
+    entries = manifest["sprites"]
+    prefix_filter = {
+        "all": None,
+        "flame": ("Flame",),
+        "enemies": ("Shade", "Warden"),
+        "tide": ("Tide",),
+        "gale": ("Gale",),
+    }[family]
+    checked = 0
+    mismatches = []
+    for filename, expected in sorted(entries.items()):
+        if prefix_filter and not filename.startswith(prefix_filter):
+            continue
+        path = OUTPUT / filename
+        if not path.is_file():
+            mismatches.append(f"MISSING {filename}")
+            continue
+        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        checked += 1
+        if actual != expected:
+            mismatches.append(f"SHA256_MISMATCH {filename}: expected {expected}, actual {actual}")
+    if mismatches:
+        raise SystemExit("FAIL | delivery hashes:\n" + "\n".join(mismatches))
+    print(f"PASS | delivery SHA-256 ({family}): {checked}/{checked} exact matches | env={runtime_env()}")
+
+
+def write_delivery_hashes():
+    sprites = {}
+    for path in sorted(OUTPUT.glob("*.png")):
+        sprites[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    payload = {
+        "authoringEnv": runtime_env(),
+        "declaredAuthoringEnv": DECLARED_AUTHORING_ENV,
+        "sprites": sprites,
+    }
+    DELIVERY_HASHES.write_text(json.dumps(payload, indent=2) + "\n")
+    print(f"WROTE | {DELIVERY_HASHES} ({len(sprites)} sprites) | env={payload['authoringEnv']}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Check existing PNG bytes without writing")
+    parser.add_argument(
+        "--family",
+        choices=("all", "flame", "enemies", "tide", "gale"),
+        default="all",
+        help="Restrict generation/checking to one family so existing sprites are never re-encoded",
+    )
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--check",
+        action="store_true",
+        help="Strict byte-identical regeneration check (requires matching authoring Pillow/zlib/libjpeg)",
+    )
+    mode.add_argument(
+        "--check-rgba",
+        action="store_true",
+        help="Semantic RGBA pixel-equivalence check (explicitly separates PNG byte diff from RGBA diff; never reports byte-identical PASS)",
+    )
+    mode.add_argument(
+        "--check-hashes",
+        action="store_true",
+        help="Strict SHA-256 verification of committed PNG files against delivery_hashes.json (encoder-independent)",
+    )
+    mode.add_argument(
+        "--write-hashes",
+        action="store_true",
+        help="Record SHA-256 hashes of all committed PNG files in delivery_hashes.json",
+    )
     options = parser.parse_args()
-    for name, image in build():
+
+    if options.check_hashes:
+        check_delivery_hashes(options.family)
+        return
+    if options.write_hashes:
+        write_delivery_hashes()
+        return
+
+    env = runtime_env()
+    env_matches = env == DECLARED_AUTHORING_ENV
+
+    if options.check or options.check_rgba:
+        byte_diffs = []
+        rgba_diffs = []
+        checked = 0
+        for name, regen in build(options.family):
+            path = OUTPUT / (name + ".png")
+            encoded = BytesIO()
+            regen.save(encoded, format="PNG", optimize=True)
+            disk_bytes = path.read_bytes()
+            regen_bytes = encoded.getvalue()
+            checked += 1
+            if disk_bytes != regen_bytes:
+                with Image.open(BytesIO(disk_bytes)) as disk_img:
+                    diag = diagnose_rgba_diff(disk_img, regen)
+                byte_diffs.append((path.name, diag))
+                if not diag["sizeMatch"] or diag["diffPixels"] > 0:
+                    rgba_diffs.append((path.name, diag))
+
+        print(f"ENV | runtime={env} | declared={DECLARED_AUTHORING_ENV} | envMatch={env_matches}")
+        if options.check:
+            if byte_diffs:
+                lines = [
+                    f"FAIL | strict byte-identical regeneration ({options.family}): "
+                    f"{len(byte_diffs)}/{checked} PNG byte diffs, {len(rgba_diffs)}/{checked} RGBA pixel diffs"
+                ]
+                for fname, diag in byte_diffs:
+                    lines.append(f"  - {fname}: {json.dumps(diag)}")
+                raise SystemExit("\n".join(lines))
+            print(f"PASS | strict byte-identical regeneration ({options.family}): {checked}/{checked} exact PNG bytes & RGBA")
+            return
+
+        # Semantic RGBA mode: never report byte-identical PASS if PNG bytes differ.
+        if rgba_diffs:
+            lines = [
+                f"FAIL | semantic RGBA regeneration ({options.family}): "
+                f"{len(rgba_diffs)}/{checked} RGBA diffs, {len(byte_diffs)}/{checked} PNG byte diffs"
+            ]
+            for fname, diag in rgba_diffs:
+                lines.append(f"  - {fname}: {json.dumps(diag)}")
+            raise SystemExit("\n".join(lines))
+        if byte_diffs:
+            print(
+                f"SEMANTIC_RGBA_ONLY | {checked}/{checked} exact RGBA pixels, "
+                f"NOT byte-identical ({len(byte_diffs)}/{checked} compressed PNG byte diffs)"
+            )
+        else:
+            print(
+                f"SEMANTIC_RGBA_PASS | {checked}/{checked} exact RGBA pixels "
+                f"(PNG bytes also matched in this env; run --check for strict byte-identical gate)"
+            )
+        return
+
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    written = 0
+    for name, image in build(options.family):
         path = OUTPUT / (name + ".png")
         encoded = BytesIO()
         image.save(encoded, format="PNG", optimize=True)
-        if options.check:
-            if path.read_bytes() != encoded.getvalue():
-                raise SystemExit(f"Runtime PNG differs from master: {path}")
-        else:
-            OUTPUT.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(encoded.getvalue())
+        path.write_bytes(encoded.getvalue())
+        written += 1
+    print(f"GENERATED | family={options.family} | files={written} | env={env}")
 
 
 if __name__ == "__main__":

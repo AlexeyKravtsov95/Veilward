@@ -51,6 +51,7 @@ namespace Veilward.Editor
 
             RebuildFlamePrefabs();
             RebuildTidePrefabs();
+            RebuildGalePrefabs();
             BuildEnemy("Shade", EnemyModelBuilder.ShadePath, body, ghost, 1.19f, .08f, false);
             BuildEnemy("Warden", EnemyModelBuilder.BossPath, body, ghost, 1.83f, .07f, true);
             AssetDatabase.SaveAssets();
@@ -89,6 +90,29 @@ namespace Veilward.Editor
             EditorSceneManager.SaveScene(scene);
         }
 
+        [MenuItem("VEILWARD/Ink and Lanterns/Import and bind GALE")]
+        public static void ImportAndBindGale()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Остановите Play Mode перед импортом.");
+
+            Directory.CreateDirectory(Prefabs);
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            foreach (var png in Directory.GetFiles(Sprites, "Gale*.png"))
+                ConfigureTexture(png.Replace('\\', '/'));
+
+            RebuildGalePrefabs();
+            AssetDatabase.SaveAssets();
+
+            var scene = EditorSceneManager.OpenScene(BattlePath);
+            var controller = Object.FindFirstObjectByType<BattleSceneController>();
+            var binding = new SerializedObject(controller);
+            BindGaleLevels(binding);
+            binding.ApplyModifiedPropertiesWithoutUndo();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
         internal static void BindController(SerializedObject binding)
         {
             binding.FindProperty("inkShadePrefab").objectReferenceValue = Prefab("Shade").transform;
@@ -98,6 +122,7 @@ namespace Veilward.Editor
             for (var i = 0; i < levels.arraySize; i++)
                 levels.GetArrayElementAtIndex(i).objectReferenceValue = Prefab("Flame" + (i + 1)).GetComponent<InkFlameView>();
             BindTideLevels(binding);
+            BindGaleLevels(binding);
         }
 
         private static void BindTideLevels(SerializedObject binding)
@@ -106,6 +131,14 @@ namespace Veilward.Editor
             tideLevels.arraySize = 3;
             for (var i = 0; i < tideLevels.arraySize; i++)
                 tideLevels.GetArrayElementAtIndex(i).objectReferenceValue = Prefab("Tide" + (i + 1)).GetComponent<InkTideView>();
+        }
+
+        private static void BindGaleLevels(SerializedObject binding)
+        {
+            var galeLevels = binding.FindProperty("inkGaleLevels");
+            galeLevels.arraySize = 3;
+            for (var i = 0; i < galeLevels.arraySize; i++)
+                galeLevels.GetArrayElementAtIndex(i).objectReferenceValue = Prefab("Gale" + (i + 1)).GetComponent<InkGaleView>();
         }
 
         private static GameObject Prefab(string name) =>
@@ -125,7 +158,8 @@ namespace Veilward.Editor
             importer.alphaIsTransparency = true;
             importer.mipmapEnabled = true;
             importer.mipMapsPreserveCoverage = name.StartsWith("Flame", StringComparison.Ordinal) ||
-                name.StartsWith("Tide", StringComparison.Ordinal);
+                name.StartsWith("Tide", StringComparison.Ordinal) ||
+                name.StartsWith("Gale", StringComparison.Ordinal);
             importer.alphaTestReferenceValue = .40f;
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.wrapMode = TextureWrapMode.Clamp;
@@ -139,6 +173,8 @@ namespace Veilward.Editor
             settings.spritePivot = name.EndsWith("Fox", StringComparison.Ordinal) ? new Vector2(.68f, .03f)
                 : name.StartsWith("Tide", StringComparison.Ordinal) && name.EndsWith("Bell", StringComparison.Ordinal) ? new Vector2(.5f, .90f)
                 : name.StartsWith("Tide", StringComparison.Ordinal) && name.EndsWith("Spirit", StringComparison.Ordinal) ? new Vector2(.5f, .05f)
+                : name.StartsWith("Gale", StringComparison.Ordinal) && name.EndsWith("Talisman", StringComparison.Ordinal) ? new Vector2(.5f, .50f)
+                : name.StartsWith("Gale", StringComparison.Ordinal) && name.EndsWith("Spirit", StringComparison.Ordinal) ? new Vector2(.5f, .05f)
                 : new Vector2(.5f, .03f);
             settings.spriteMeshType = SpriteMeshType.FullRect;
             importer.SetTextureSettings(settings);
@@ -186,6 +222,19 @@ namespace Veilward.Editor
             BuildTide(1, shrine, stone, foundation, 1.24f, -.14f, .40f, new Vector2(-.15f, .84f), .94f, new Vector2(.26f, .02f));
             BuildTide(2, shrine, stone, foundation, 1.44f, -.14f, .46f, new Vector2(-.14f, .85f), 1.06f, new Vector2(.29f, .02f));
             BuildTide(3, shrine, stone, foundation, 1.76f, -.16f, .48f, new Vector2(-.21f, .86f), 1.18f, new Vector2(.31f, .02f));
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void RebuildGalePrefabs()
+        {
+            var shrine = AssetDatabase.LoadAssetAtPath<Material>(Materials + "Shrine.mat")
+                ?? throw new InvalidOperationException("Не найден общий материал Shrine.mat.");
+            var stone = AssetDatabase.LoadAssetAtPath<Material>(ArtReferenceBuilder.MaterialFolder + "MAT_Art1_Surface.mat")
+                ?? throw new InvalidOperationException("Не найден общий материал MAT_Art1_Surface.mat.");
+            var foundation = AssetDatabase.LoadAssetAtPath<Mesh>(FoundationPath) ?? BuildFoundation();
+            BuildGale(1, shrine, stone, foundation, 1.22f, -.14f, .48f, new Vector2(-.15f, .74f), .94f, new Vector2(.26f, .02f));
+            BuildGale(2, shrine, stone, foundation, 1.44f, -.15f, .50f, new Vector2(-.16f, .72f), 1.08f, new Vector2(.30f, .02f));
+            BuildGale(3, shrine, stone, foundation, 1.78f, -.17f, .62f, new Vector2(-.18f, .70f), 1.20f, new Vector2(.31f, .02f));
             AssetDatabase.SaveAssets();
         }
 
@@ -314,6 +363,48 @@ namespace Veilward.Editor
                 var view = new SerializedObject(root.AddComponent<InkTideView>());
                 view.FindProperty("billboard").objectReferenceValue = billboard;
                 view.FindProperty("bell").objectReferenceValue = bellPose;
+                view.FindProperty("spirit").objectReferenceValue = spiritPose;
+                view.FindProperty("muzzle").objectReferenceValue = muzzle;
+                view.ApplyModifiedPropertiesWithoutUndo();
+                Save(root, name);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        private static void BuildGale(int level, Material material, Material stone, Mesh foundation,
+            float shrineHeight, float shrineX, float talismanHeight, Vector2 talismanPos, float spiritHeight, Vector2 spiritPos)
+        {
+            var name = "Gale" + level;
+            var root = new GameObject(name);
+            try
+            {
+                var baseTransform = Child(root.transform, "Gale Foundation", Vector3.zero);
+                baseTransform.gameObject.AddComponent<MeshFilter>().sharedMesh = foundation;
+                baseTransform.gameObject.AddComponent<MeshRenderer>().sharedMaterial = stone;
+
+                var billboard = Child(root.transform, "Billboard", Vector3.up * BillboardHeight);
+                var shrine = Draw(billboard, "Shrine", LoadSprite(name + "Shrine"), material);
+                shrine.transform.localPosition = new Vector3(shrineX, 0f, 0f);
+                shrine.transform.localScale = Vector3.one * (shrineHeight / shrine.sprite.bounds.size.y);
+
+                // Парящий ветряной талисман-печать трепещет в пролёте святилища вокруг центрального pivot.
+                var talismanPose = Child(billboard, "Talisman pose", new Vector3(talismanPos.x, talismanPos.y, -.015f));
+                var talisman = Draw(talismanPose, "Talisman", LoadSprite(name + "Talisman"), material);
+                talisman.transform.localScale = Vector3.one * (talismanHeight / talisman.sprite.bounds.size.y);
+
+                // Крылатый дух ветра с веером стоит на переднем плане и разворачивается к цели.
+                var spiritPose = Child(billboard, "Spirit pose", new Vector3(spiritPos.x, spiritPos.y, -.030f));
+                var spirit = Draw(spiritPose, "Spirit", LoadSprite(name + "Spirit"), material);
+                var spiritScale = spiritHeight / spirit.sprite.bounds.size.y;
+                spirit.transform.localScale = Vector3.one * spiritScale;
+                var muzzle = Child(spiritPose, "Muzzle", new Vector3(
+                    spirit.sprite.bounds.max.x * spiritScale * .82f,
+                    spiritHeight * .52f,
+                    -.040f));
+
+                var view = new SerializedObject(root.AddComponent<InkGaleView>());
+                view.FindProperty("billboard").objectReferenceValue = billboard;
+                view.FindProperty("talisman").objectReferenceValue = talismanPose;
                 view.FindProperty("spirit").objectReferenceValue = spiritPose;
                 view.FindProperty("muzzle").objectReferenceValue = muzzle;
                 view.ApplyModifiedPropertiesWithoutUndo();

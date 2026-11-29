@@ -195,6 +195,182 @@ namespace Veilward.Tests.PlayMode
             finally { Object.Destroy(root); }
         }
 
+        [UnityTest]
+        public IEnumerator Ar1b03_PreviewAndBuiltGaleL1ShareProductionArtAndCleanUpAcrossLifecycle()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu"); yield return null;
+            Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke();
+            yield return null; yield return null;
+            var battle = Battle;
+            var placement = battle.GetComponent<BattlePlacementController>();
+            var scenario = (BattleScenarioConfig)typeof(BattleSceneController).GetField("scenario", Flags).GetValue(battle);
+            var simulation = scenario.CreateHistoricalAllOpenSimulation();
+            var checkpoint = simulation.ExportCheckpoint();
+            checkpoint.gold = 2000;
+            simulation.RestoreCheckpoint(checkpoint);
+            typeof(BattleSceneController).GetField("_simulation", Flags).SetValue(battle, simulation);
+            battle.GetComponent<BattleCheckpointController>().Configure(_store, simulation, "eight-wave-v1");
+            battle.ResetPresentation();
+            yield return null;
+
+            var cell = new GridCoordinate(2, 1);
+            Assert.That(placement.TrySelectCell(cell), Is.True);
+            placement.SelectTowerType(new TowerDefinitionId("gale"));
+            yield return null;
+
+            var preview = (Transform)typeof(BattlePlacementController).GetField("towerPreview", Flags).GetValue(placement);
+            Assert.That(preview.gameObject.activeSelf, Is.True);
+            var previewView = preview.GetComponentInChildren<InkGaleView>();
+            Assert.That(previewView, Is.Not.Null);
+            var previewSprites = previewView.GetComponentsInChildren<SpriteRenderer>().Select(r => r.sprite).ToArray();
+            var previewFoundation = previewView.GetComponentInChildren<MeshFilter>().sharedMesh;
+            Assert.That(previewView.transform.position.y, Is.EqualTo(BuildCellOverlay.IslandSurfaceY).Within(.001f));
+
+            placement.ConfirmSelection();
+            yield return null;
+            Assert.That(preview.gameObject.activeSelf, Is.False);
+            var builtId = battle.Simulation.State.Towers.Single().Id;
+            var builtRoot = GameObject.Find("Tower " + builtId.Value).transform;
+            var builtView = builtRoot.GetComponentInChildren<InkGaleView>();
+            Assert.That(builtView, Is.Not.Null);
+            CollectionAssert.AreEquivalent(previewSprites, builtView.GetComponentsInChildren<SpriteRenderer>().Select(r => r.sprite));
+            Assert.That(builtView.GetComponentInChildren<MeshFilter>().sharedMesh, Is.SameAs(previewFoundation));
+            Assert.That(builtView.transform.position.y, Is.EqualTo(BuildCellOverlay.IslandSurfaceY).Within(.001f));
+
+            var sharedMaterial = builtView.GetComponentInChildren<SpriteRenderer>().sharedMaterial;
+            for (var level = 2; level <= 3; level++)
+            {
+                Assert.That(battle.UpgradeTower(builtId).Success, Is.True);
+                yield return null;
+                var upgraded = builtRoot.GetComponentsInChildren<InkGaleView>();
+                Assert.That(upgraded.Length, Is.EqualTo(1));
+                Assert.That(upgraded[0].GetComponentsInChildren<SpriteRenderer>().Select(r => r.sprite.name),
+                    Is.EquivalentTo(new[] { $"Gale{level}Shrine", $"Gale{level}Talisman", $"Gale{level}Spirit" }));
+                Assert.That(upgraded[0].GetComponentsInChildren<SpriteRenderer>().All(r => r.sharedMaterial == sharedMaterial), Is.True);
+            }
+
+            Assert.That(battle.SellTower(builtId).Success, Is.True);
+            yield return null;
+            Assert.That(Object.FindObjectsByType<InkGaleView>(FindObjectsInactive.Exclude, FindObjectsSortMode.None), Is.Empty);
+
+            battle.ReturnToMenu(); yield return null; yield return null;
+            Assert.That(Object.FindObjectsByType<InkGaleView>(FindObjectsInactive.Include, FindObjectsSortMode.None), Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator Ar1b04_GaleAnimatesOnClockScalesAt2xFreezesInPauseResumesWithoutJumpAndFiresFromMuzzle()
+        {
+            yield return SceneManager.LoadSceneAsync("Battle"); yield return null;
+            var battle = Battle;
+            var scenario = (BattleScenarioConfig)typeof(BattleSceneController).GetField("scenario", Flags).GetValue(battle);
+            var simulation = scenario.CreateHistoricalAllOpenSimulation();
+            typeof(BattleSceneController).GetField("_simulation", Flags).SetValue(battle, simulation);
+            battle.GetComponent<BattleCheckpointController>().Configure(null, simulation, "eight-wave-v1");
+            battle.ResetPresentation();
+            Assert.That(battle.PlaceTower(new TowerDefinitionId("gale"), new GridCoordinate(-3, -1)).Success, Is.True);
+            yield return null;
+
+            var view = battle.GetComponentInChildren<InkGaleView>();
+            Assert.That(view, Is.Not.Null);
+            var pause = battle.GetComponent<BattlePauseController>();
+            var originalSpeed = Time.timeScale;
+            try
+            {
+                // Measure clock and pose progression over comparable unscaled durations at 1x vs 2x.
+                Time.timeScale = 1f;
+                yield return null;
+                var clock1Start = view.Clock;
+                var wall1Start = Time.realtimeSinceStartup;
+                var pose1Travel = 0f;
+                var prevTalisman1 = view.Talisman.localPosition;
+                while (Time.realtimeSinceStartup - wall1Start < .28f)
+                {
+                    yield return null;
+                    pose1Travel += Vector3.Distance(view.Talisman.localPosition, prevTalisman1);
+                    prevTalisman1 = view.Talisman.localPosition;
+                }
+                var wall1Elapsed = Time.realtimeSinceStartup - wall1Start;
+                var clock1Rate = (view.Clock - clock1Start) / wall1Elapsed;
+                var pose1Rate = pose1Travel / wall1Elapsed;
+
+                Time.timeScale = 2f;
+                yield return null;
+                var clock2Start = view.Clock;
+                var wall2Start = Time.realtimeSinceStartup;
+                var pose2Travel = 0f;
+                var prevTalisman2 = view.Talisman.localPosition;
+                var spiritStart = view.Spirit.localPosition;
+                while (Time.realtimeSinceStartup - wall2Start < .28f)
+                {
+                    yield return null;
+                    pose2Travel += Vector3.Distance(view.Talisman.localPosition, prevTalisman2);
+                    prevTalisman2 = view.Talisman.localPosition;
+                }
+                var wall2Elapsed = Time.realtimeSinceStartup - wall2Start;
+                var clock2Rate = (view.Clock - clock2Start) / wall2Elapsed;
+                var pose2Rate = pose2Travel / wall2Elapsed;
+                Assert.That(clock1Rate, Is.GreaterThan(.5f));
+                Assert.That(clock2Rate / clock1Rate, Is.InRange(1.5f, 2.6f), "2x timeScale must advance InkGaleView clock at ~2x rate");
+                Assert.That(pose2Rate, Is.GreaterThan(pose1Rate * 1.25f), "2x timeScale must increase talisman motion rate");
+                Assert.That(view.Spirit.localPosition, Is.Not.EqualTo(spiritStart));
+
+                // Pause completely freezes clock and both animated transforms.
+                pause.Pause();
+                var frozenClock = view.Clock;
+                var frozenTalismanPos = view.Talisman.localPosition;
+                var frozenTalismanRot = view.Talisman.localRotation;
+                var frozenSpiritPos = view.Spirit.localPosition;
+                var frozenSpiritRot = view.Spirit.localRotation;
+                for (var i = 0; i < 6; i++) yield return null;
+                Assert.That(view.Clock, Is.EqualTo(frozenClock));
+                Assert.That(view.Talisman.localPosition, Is.EqualTo(frozenTalismanPos));
+                Assert.That(view.Talisman.localRotation, Is.EqualTo(frozenTalismanRot));
+                Assert.That(view.Spirit.localPosition, Is.EqualTo(frozenSpiritPos));
+                Assert.That(view.Spirit.localRotation, Is.EqualTo(frozenSpiritRot));
+
+                // First frame after Resume skips delta without any jump; subsequent frames resume cleanly.
+                pause.OnApplicationFocus(true);
+                Assert.That(pause.Resume(), Is.True);
+                yield return null;
+                Assert.That(view.Clock, Is.EqualTo(frozenClock), "first frame after Resume must not jump clock");
+                Assert.That(view.Talisman.localPosition, Is.EqualTo(frozenTalismanPos), "first frame after Resume must not jump talisman");
+                Assert.That(view.Talisman.localRotation, Is.EqualTo(frozenTalismanRot));
+                Assert.That(view.Spirit.localPosition, Is.EqualTo(frozenSpiritPos), "first frame after Resume must not jump spirit");
+                Assert.That(view.Spirit.localRotation, Is.EqualTo(frozenSpiritRot));
+
+                for (var i = 0; i < 6; i++) yield return null;
+                Assert.That(view.Clock, Is.GreaterThan(frozenClock));
+                Assert.That(view.Talisman.localPosition, Is.Not.EqualTo(frozenTalismanPos));
+                Assert.That(view.Spirit.localPosition, Is.Not.EqualTo(frozenSpiritPos));
+
+                // Real combat shot launches existing BasicShotKind.Gale from InkGaleView.Muzzle and applies Gust.
+                Time.timeScale = 1f;
+                Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                var launchedFromMuzzle = false;
+                var gustApplied = false;
+                var deadline = Time.realtimeSinceStartup + 15f;
+                while ((!launchedFromMuzzle || !gustApplied) && Time.realtimeSinceStartup < deadline)
+                {
+                    yield return null;
+                    for (var i = 0; i < BasicProjectilePool.Capacity; i++)
+                    {
+                        var strike = battle.BasicProjectiles.GetView(i);
+                        if (strike.Remaining > 0 && strike.Kind == BasicShotKind.Gale)
+                        {
+                            if (Vector3.Distance(strike.Source, view.Muzzle.position) < .35f)
+                                launchedFromMuzzle = true;
+                        }
+                    }
+                    if (battle.Simulation.State.Enemies.Any(e => e.Statuses.Any(s => s.Kind == StatusKind.Gust)))
+                        gustApplied = true;
+                }
+                Assert.That(launchedFromMuzzle, Is.True, "GALE moving projectile must originate from InkGaleView.Muzzle");
+                Assert.That(gustApplied, Is.True, "GALE combat shot must still apply Gust status");
+                Assert.That(battle.GetComponentsInChildren<AttackBeamView>(), Is.Empty);
+            }
+            finally { Time.timeScale = originalSpeed; }
+        }
+
         private void SaveEarnedCheckpoint(int level)
         {
             Directory.CreateDirectory(Output);
@@ -240,6 +416,8 @@ namespace Veilward.Tests.PlayMode
             Assert.That(root.Cast<Transform>().Count(t => t.gameObject.activeSelf && t.name.StartsWith("GALE L")), Is.EqualTo(1));
             Assert.That(binding.Model.GetComponentsInChildren<Renderer>().All(r => !r.HasPropertyBlock()), Is.True);
             Assert.That(binding.ShotSource, Is.Not.Null);
+            Assert.That(binding.Model.GetComponentsInChildren<SpriteRenderer>().Select(layer => layer.sprite.name),
+                Is.EquivalentTo(new[] { $"Gale{level}Shrine", $"Gale{level}Talisman", $"Gale{level}Spirit" }));
             Record("verified ID=" + id.Value + " L" + level);
         }
         private void Record(string message)

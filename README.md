@@ -1,5 +1,7 @@
 # VEILWARD: Spirit Defense
 
+ART.REWORK.1b / #111 переводит GALE («Ветряной талисман») L1–L3 в стиль «Чернила и фонари»: выразительный дух-хранитель ветра с веером у святилища бумажных печатей, 9 слоистых RGBA-спрайтов (`Shrine`/`Talisman`/`Spirit`), независимый idle и реакция на выстрел (`InkGaleView`), общее основание и `Muzzle` для прежнего снаряда GALE, `Gust` и реакций. [Спецификация](Docs/ART_REWORK_1B_GALE.md) · [GameView PNG, видео и проверки](Docs/review/ART.REWORK.1b/README.md). Device Deferred QA #53/#54/#55; STONE/STEAM/STORM и музыка отдельно.
+
 ART.REWORK.1a / #109 переводит TIDE («Колокол прилива») L1–L3 в стиль «Чернила и фонари»: выразительный водяной дух-хранитель у звонницы, 9 слоистых RGBA-спрайтов (`Shrine`/`Bell`/`Spirit`), независимый idle и реакция на выстрел (`InkTideView`), общее основание и `Muzzle` для прежнего снаряда TIDE и Wet. [Спецификация](Docs/ART_REWORK_1A_TIDE.md) · [GameView PNG, видео и проверки](Docs/review/ART.REWORK.1a/README.md). Device Deferred QA #53/#54/#55; остальные 4 семейства и музыка отдельно.
 
 UI.REWORK.1 / #103 переносит «Чернила и фонари» в MainMenu, Battle HUD и карточки uGUI. [Контракт](Docs/UI_REWORK_1_DESIGN.md) · [Кадры GameView, видео и проверки](Docs/review/UI.REWORK.1/README.md).
