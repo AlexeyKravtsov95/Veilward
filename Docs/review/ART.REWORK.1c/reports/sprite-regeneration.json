@@ -1,0 +1,49 @@
+{
+  "runtimeEnv": {
+    "pillow": "12.3.0",
+    "zlib": "1.2.12",
+    "libjpeg_turbo": "3.1.4.1"
+  },
+  "strictDeliveryHashes": {
+    "cmd": [
+      "python3.12",
+      "ArtSource/InkAndLanterns/prepare_sprites.py",
+      "--check-hashes"
+    ],
+    "returncode": 0,
+    "stdout": "PASS | delivery SHA-256 (all): 39/39 exact matches | env={'pillow': '12.3.0', 'zlib': '1.2.12', 'libjpeg_turbo': '3.1.4.1'}",
+    "stderr": ""
+  },
+  "strictByteRegenerationAll": {
+    "cmd": [
+      "python3.12",
+      "ArtSource/InkAndLanterns/prepare_sprites.py",
+      "--check"
+    ],
+    "returncode": 0,
+    "stdout": "ENV | runtime={'pillow': '12.3.0', 'zlib': '1.2.12', 'libjpeg_turbo': '3.1.4.1'} | declared={'pillow': '12.3.0', 'zlib': '1.2.12', 'libjpeg_turbo': '3.1.4.1'} | envMatch=True\nPASS | strict byte-identical regeneration (all): 39/39 exact PNG bytes & RGBA",
+    "stderr": ""
+  },
+  "strictByteRegenerationStone": {
+    "cmd": [
+      "python3.12",
+      "ArtSource/InkAndLanterns/prepare_sprites.py",
+      "--family",
+      "stone",
+      "--check"
+    ],
+    "returncode": 0,
+    "stdout": "ENV | runtime={'pillow': '12.3.0', 'zlib': '1.2.12', 'libjpeg_turbo': '3.1.4.1'} | declared={'pillow': '12.3.0', 'zlib': '1.2.12', 'libjpeg_turbo': '3.1.4.1'} | envMatch=True\nPASS | strict byte-identical regeneration (stone): 9/9 exact PNG bytes & RGBA",
+    "stderr": ""
+  },
+  "semanticRgbaCheckAll": {
+    "cmd": [
+      "python3.12",
+      "ArtSource/InkAndLanterns/prepare_sprites.py",
+      "--check-rgba"
+    ],
+    "returncode": 0,
+    "stdout": "ENV | runtime={'pillow': '12.3.0', 'zlib': '1.2.12', 'libjpeg_turbo': '3.1.4.1'} | declared={'pillow': '12.3.0', 'zlib': '1.2.12', 'libjpeg_turbo': '3.1.4.1'} | envMatch=True\nSEMANTIC_RGBA_PASS | 39/39 exact RGBA pixels (PNG bytes also matched in this env; run --check for strict byte-identical gate)",
+    "stderr": ""
+  }
+}
