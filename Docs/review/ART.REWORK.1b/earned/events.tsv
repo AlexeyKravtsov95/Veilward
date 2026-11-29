@@ -1,0 +1,29 @@
+tap	6.3390						New Game Button	(402.16, 287.84)
+tap	6.8352	Preparation	0	150	20	0	gale	(1027.03, 424.05)
+tap	6.8352	Preparation	0	150	20	0	Confirm Element Button	(1115.68, 255.41)
+earned-start	7.2677	Preparation	0	150	20	0	native GALE start resonance, wave 1 prep gold=150
+world	7.2677	Preparation	0	150	20	0	(-1, 0)	(837.44, 476.10)		80
+tap	7.4880	Preparation	0	150	20	0	Catalog gale	(382.70, 108.11)
+png	8.0218	Preparation	0	150	20	0	01-gale-preview	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	8.1221	Preparation	0	70	20	0	Confirm Button	(1323.24, 108.11)
+world	8.4409	Preparation	0	70	20	0	(-1, 0)	(837.44, 476.10)	1	0
+png	8.8639	Preparation	0	70	20	0	02-gale-built-l1	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	8.9663	Preparation	0	70	20	0	Close Tower Button	(915.68, 105.95)
+tap	9.1718	Combat	0	70	20	0	Start Wave Button	(1283.24, 817.84)
+png	10.3632	Combat	36	70	20	0	03-gale-shot-gust	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	15.3339	Preparation	399	95	16	1	Next Wave Button	(1283.24, 817.84)
+tap	15.6612	Combat	399	95	16	1	Start Wave Button	(1283.24, 817.84)
+tap	21.3554	Preparation	828	120	11	2	Next Wave Button	(1283.24, 817.84)
+earned-wave3	21.6789	Preparation	828	120	11	2	wave3 prep gold=120, hp=11, kills=2
+tap	21.6789	Preparation	828	120	11	2	Pause Button	(1513.51, 817.84)
+tap	21.9946	Preparation	828	120	11	2	Main Menu Button	(800.00, 349.46)
+tap	22.4104						Continue Button	(402.16, 428.38)
+world	22.8461	Preparation	828	120	11	2	(-1, 0)	(837.44, 476.10)	1	0
+tap	23.0573	Preparation	828	0	11	2	Upgrade Button	(1420.54, 105.95)
+png	23.5864	Preparation	828	0	11	2	04-gale-upgrade-l2	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	23.6869	Preparation	828	0	11	2	Sell Button	(1144.87, 105.95)
+tap	23.8943	Preparation	828	140	11	2	Confirm Sell Button	(979.46, 353.78)
+tap	24.2241	Preparation	828	140	11	2	Pause Button	(1513.51, 817.84)
+tap	24.4379	Preparation	828	140	11	2	Main Menu Button	(800.00, 349.46)
+tap	24.8540						Continue Button	(402.16, 428.38)
+png	25.4974	Preparation	828	140	11	2	05-gale-sell-continue	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)

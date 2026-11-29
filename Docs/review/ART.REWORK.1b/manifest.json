@@ -1,0 +1,123 @@
+{
+  "source": "319a6afaa21c1c2ffc969b2e33635c6311af196d",
+  "baseline": "a513f2e77fe4eb784a6648f96f5aceb7b35e5c89",
+  "trees": {
+    "Assets": "105a13c35dce1cdeccb526eb43b2109faef9dbb9",
+    "Packages": "b65db5755220f30fc7fc670e9500944e03d1ae82",
+    "ProjectSettings": "440b100237428f8ec6b59f8e226b7ecead7ba6e7",
+    "ArtSource": "cb98e8a42de0a8dd6949c02166398db031e5abf6",
+    "Scripts": "b472c01c410e37614f4869a0affdc0087981c904"
+  },
+  "carry": {
+    "Assets/Settings/Mobile_RPAsset.asset": "2d5182d2b8884ac88bc6ed033a0a722c23cfb15a7bc8b7daa38db37227bafd09",
+    "Assets/_Game/Art/Materials/GrayboxSelection.mat": "6107f7e1b6deb79ceb4489599637fdb16c5e01870013e0cc3a71d2c50b35ad65",
+    "Assets/_Game/Art/Materials/GrayboxTower.mat": "71ced636160a68dca7cf26fd2338913b0d0620aeb891c4ea106d7cacba94f275",
+    "Assets/_Game/Art/Materials/GrayboxTowerPreview.mat": "1b49d268ffb66f7e898a81d0a4a7b02e404d14dc7d884cae98cac05bdfa4ce70"
+  },
+  "png": {
+    "earned/01-gale-preview.png": [
+      1600,
+      900
+    ],
+    "earned/02-gale-built-l1.png": [
+      1600,
+      900
+    ],
+    "earned/03-gale-shot-gust.png": [
+      1600,
+      900
+    ],
+    "earned/04-gale-upgrade-l2.png": [
+      1600,
+      900
+    ],
+    "earned/05-gale-sell-continue.png": [
+      1600,
+      900
+    ],
+    "fixture/01-gale-l1-l2-l3-and-flame-tide.png": [
+      1600,
+      900
+    ],
+    "fixture/02-gale-l1-selected.png": [
+      1600,
+      900
+    ],
+    "fixture/03-gale-l2-selected.png": [
+      1600,
+      900
+    ],
+    "fixture/04-gale-l3-selected.png": [
+      1600,
+      900
+    ],
+    "fixture/05-gale-shot-impact-gust.png": [
+      1600,
+      900
+    ],
+    "fixture/06-dense-combat-occlusion-boss.png": [
+      1600,
+      900
+    ],
+    "profiles/baseline-1600x900.png": [
+      1600,
+      900
+    ],
+    "profiles/ipad-2048x1536.png": [
+      2048,
+      1536
+    ],
+    "profiles/modern-2556x1179.png": [
+      2556,
+      1179
+    ],
+    "profiles/narrow-1136x640.png": [
+      1136,
+      640
+    ]
+  },
+  "video": {
+    "path": "play/gameview.mp4",
+    "codec": "h264",
+    "width": 1600,
+    "height": 900,
+    "seconds": 13.333333,
+    "frames": 200
+  },
+  "artifacts": {
+    "README.md": "325922ee5469034f9a7bf71a91c437e6c6357beae79ea5dffb0ac64a9725c67b",
+    "earned/01-gale-preview.png": "2c99f26a646cd7e6d652a646bc831dd4e97ddad8865a3c11ec070de968023822",
+    "earned/02-gale-built-l1.png": "f6339da5fec3f25b41a3057dd3b7ffd439d2e92d0b1dc94528dbccaba26008c3",
+    "earned/03-gale-shot-gust.png": "312c53c8f51f3880f5fb69457a8f45cdd7ca3b33e358f4ab3c19fca92456f2b6",
+    "earned/04-gale-upgrade-l2.png": "751cd9e00027ebf5b46463303b394dd88b460f1282d5843fded31bdd20cab85b",
+    "earned/05-gale-sell-continue.png": "ee148dbd46b828c7469c517bf4bb8cf5d60b51443ce95a40173ec87b32054c18",
+    "earned/events.tsv": "9527fe0bc89d05c040c6357a76736f1384f5efb324a2ee5926401821ee8e291c",
+    "fixture/01-gale-l1-l2-l3-and-flame-tide.png": "1c9926e6463e16ac8097ed4ead33ff4b559439cc029fbcc5f6c659bf0290029d",
+    "fixture/02-gale-l1-selected.png": "6c0420d7de1b2f2b3adf276439310c62daea811187055ec8e30489cdd67c1a48",
+    "fixture/03-gale-l2-selected.png": "c16ee706bbbe4e8b9e590a176217144e3440ac15142ac09e70b4f47d8939c847",
+    "fixture/04-gale-l3-selected.png": "25409fba7fc8aafcdeb5cba0146fef423d8373e6d63a0acd995234192963638c",
+    "fixture/05-gale-shot-impact-gust.png": "b03c8b194fecb86f9161ac696db567fe216c9d3695c8ab54975c93b334067ef3",
+    "fixture/06-dense-combat-occlusion-boss.png": "b481e03d847b98f8ee49932f7b2ea562474ee47a140502a6964d316ed6d77197",
+    "fixture/events.tsv": "0ac92a9e6e41c495011f583c595bdfc2c59f4ad1c2d48b9810ce4ae5b7875c34",
+    "play/events.tsv": "1385f9bf97d1ff9e9c123117533065def6f79fb60058a4fd4f055efaafcf108e",
+    "play/gameview.mp4": "01b960be02fe9ae4030b4714ab0afdb938e5625dfc180459bce252345da9707d",
+    "profiles/baseline-1600x900.png": "ad54d85c4472826b2b50c2eeef745aa846ec9e616fb0a3cdde630c87f3e13a6e",
+    "profiles/events.tsv": "26839a3d6541d4234f974aa23212ee0377729cf800848edbe2e878a6b395056a",
+    "profiles/ipad-2048x1536.png": "c68aa0cc3955736658077739204007b77bf5ee2478028e87385199c1d9c6b3e9",
+    "profiles/modern-2556x1179.png": "2e7f2bdfdc0f764bcf33340494a824ab5d3db24ae14b3b1e404ff9ab2f78e53a",
+    "profiles/narrow-1136x640.png": "6e5fbbb820c28ed6363e55ebe47cbc0cf10910e2fb96f40fc45d6e7de9584dcf",
+    "reports/EditMode.json": "2c1a71aec19c5a15f5886cf66b74eeeb8158bbbb0386146dffd9a9269d5df881",
+    "reports/PlayMode.json": "f5d8d050a540f2ff64227e269b7b7d2477a89486043f83a63b586cf8457b1b74",
+    "reports/compile.json": "fe8f1d932bf90a31dfb54d9a59b35f9de1f8a0b62e26678e3423fbafca5136fb",
+    "reports/edit-restored.tsv": "9f9c1e575c32ed8cadc761130041f7058a8251aaace113cbb961bc2c01048203",
+    "reports/render-inputs.json": "8a6b602b7760c56f24aa9455c5955e844782eff2350662823796ab6fb60e1feb",
+    "reports/roundtrip.json": "b695931764f7431fc542e0a6462b60d7ecec827956e7166b5fdfcfa41bbb4f44",
+    "reports/sprite-regeneration.json": "2b6ff6e88d27bb345021dbaa1872d09828c7ee93d89ea33c1c45f76c77a6d0ac",
+    "reports/static.txt": "edc95d2aa41b085c57e2f8c1fdee0dfcbe5f83d629a8b624d30d1a54ed9ec205",
+    "reports/video.json": "2db11c3297eca4334b1fa3d5a6132963a5087e841080fe908aa1785bc7894aa1",
+    "tools/GaleArtCapture.cs": "12178532a58fd0bea7f6d453fe1422c0c5751072f467b66526fe43a0eb261e33",
+    "tools/RebuildCheck.cs": "9c9448013cdb354f69830c215de3c469de613ca39bab5252af745ffcc0c276c2",
+    "tools/RenderInputs.cs": "3e2ef28b85afafc996da54a6671e83b046dd082e1f92241f49efd9c7b8f43e34",
+    "verify_delivery.py": "8dc29f4429f046ac271fc0185cb7e43b4ca9cdb19e0f90939c632212deb4f5ba"
+  }
+}

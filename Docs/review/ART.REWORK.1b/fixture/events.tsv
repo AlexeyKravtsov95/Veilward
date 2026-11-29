@@ -1,0 +1,17 @@
+fixture	26.4912	Preparation	0	20000	20	0	explicit all-open high-gold sandbox on production Battle scene, camera, lighting and UI
+png	27.1268	Preparation	0	18320	20	0	01-gale-l1-l2-l3-and-flame-tide	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+world	27.2286	Preparation	0	18320	20	0	(2, -1)	(687.69, 423.90)	3	0
+png	27.6513	Preparation	0	18320	20	0	02-gale-l1-selected	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	27.7536	Preparation	0	18320	20	0	Close Tower Button	(915.68, 105.95)
+world	27.9618	Preparation	0	18320	20	0	(-1, 1)	(874.87, 450.00)	6	0
+png	28.3913	Preparation	0	18320	20	0	03-gale-l2-selected	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	28.4934	Preparation	0	18320	20	0	Close Tower Button	(915.68, 105.95)
+world	28.7029	Preparation	0	18320	20	0	(-4, 2)	(1024.61, 502.19)	9	0
+png	29.1292	Preparation	0	18320	20	0	04-gale-l3-selected	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	29.2304	Preparation	0	18320	20	0	Close Tower Button	(915.68, 105.95)
+tap	29.6499	Combat	0	18729	20	0	Start Wave Button	(1283.24, 817.84)
+png	32.0208	Combat	71	18729	20	0	05-gale-shot-impact-gust	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+fixture-dense	32.6156	Preparation	0	20000	20	0	explicit wave-8 dense/boss fixture on production Battle scene
+tap	33.0636	Combat	0	19230	20	0	Start Wave Button	(1283.24, 817.84)
+png	43.3762	Combat	418	19285	20	11	06-dense-combat-occlusion-boss	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+gale-allocations	43.3762	Combat	418	19285	20	11	1000 idle=0; 1000 shot=0
