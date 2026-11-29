@@ -190,9 +190,20 @@ namespace Veilward.Tests.EditMode
                 }
                 return layers.Single(layer => layer.name == "Shrine").sprite;
             }
+            if (id == "tide")
+            {
+                var layers = binding.Model.GetComponentsInChildren<SpriteRenderer>();
+                Assert.That(layers.Length, Is.EqualTo(3));
+                foreach (var layer in layers)
+                {
+                    var path = Veilward.Editor.InkBattleArtBuilder.Sprites + $"Tide{level}{layer.name}.png";
+                    Assert.That(layer.sprite, Is.SameAs(AssetDatabase.LoadAssetAtPath<Sprite>(path)));
+                    Assert.That(layer.sharedMaterial.name, Is.EqualTo("Shrine"));
+                }
+                return layers.Single(layer => layer.name == "Shrine").sprite;
+            }
             var expectedPath = id switch
             {
-                "tide" => Veilward.Editor.TideModelBuilder.PrefabPath(level),
                 "gale" => Veilward.Editor.GaleModelBuilder.PrefabPath(level),
                 "stone" => Veilward.Editor.StoneModelBuilder.PrefabPath(level),
                 "steam" => Veilward.Editor.SteamModelBuilder.PrefabPath(level),

@@ -1,0 +1,13 @@
+profiles	195.1958	Preparation	0	20000	20	0	four screen profiles with TIDE L1/L2/L3, FLAME and selected footprint
+world	195.6962	Preparation	0	19450	20	0	(-1, 0)	(837.44, 476.10)	3	0
+png	196.0375	Preparation	0	19450	20	0	baseline-1600x900	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	196.0713	Preparation	0	19450	20	0	Close Tower Button	(915.68, 105.95)
+world	196.7217	Preparation	0	19450	20	0	(-1, 0)	(594.62, 338.56)	3	0
+png	197.0639	Preparation	0	19450	20	0	narrow-1136x640	1136x640	(x:0.00, y:0.00, width:1136.00, height:640.00)
+tap	197.0820	Preparation	0	19450	20	0	Close Tower Button	(650.13, 75.22)
+world	197.7324	Preparation	0	19450	20	0	(-1, 0)	(1327.04, 623.69)	3	0
+png	198.0742	Preparation	0	19450	20	0	modern-2556x1179	2556x1179	(x:132.00, y:63.00, width:2292.00, height:1116.00)
+tap	198.1412	Preparation	0	19450	20	0	Close Tower Button	(1623.12, 144.43)
+world	198.7919	Preparation	0	19450	20	0	(-1, 0)	(1087.89, 812.54)	3	0
+png	199.1337	Preparation	0	19450	20	0	ipad-2048x1536	2048x1536	(x:0.00, y:40.00, width:2048.00, height:1496.00)
+tap	199.2027	Preparation	0	19450	20	0	Close Tower Button	(1172.07, 135.61)

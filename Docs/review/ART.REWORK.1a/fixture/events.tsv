@@ -1,0 +1,17 @@
+fixture	4.2305	Preparation	0	20000	20	0	explicit all-open high-gold sandbox on production Battle scene, camera, lighting and UI
+png	4.7224	Preparation	0	18960	20	0	01-tide-l1-l2-l3-and-flame	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+world	4.7553	Preparation	0	18960	20	0	(2, -2)	(650.26, 450.00)	2	0
+png	5.0971	Preparation	0	18960	20	0	02-tide-l1-selected	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	5.1303	Preparation	0	18960	20	0	Close Tower Button	(915.68, 105.95)
+world	5.2506	Preparation	0	18960	20	0	(-1, 0)	(837.44, 476.10)	4	0
+png	5.5928	Preparation	0	18960	20	0	03-tide-l2-selected	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	5.6265	Preparation	0	18960	20	0	Close Tower Button	(915.68, 105.95)
+world	5.7465	Preparation	0	18960	20	0	(-4, 2)	(1024.61, 502.19)	6	0
+png	6.0883	Preparation	0	18960	20	0	04-tide-l3-selected	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	6.1209	Preparation	0	18960	20	0	Close Tower Button	(915.68, 105.95)
+tap	6.2410	Combat	0	18960	20	0	Start Wave Button	(1283.24, 817.84)
+png	7.0203	Combat	23	18960	20	0	05-tide-shot-impact-wet	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+fixture-dense	7.4599	Preparation	0	20000	20	0	explicit wave-8 dense/boss fixture on production Battle scene
+tap	7.7103	Combat	0	19370	20	0	Start Wave Button	(1283.24, 817.84)
+png	14.3041	Combat	396	19415	20	9	06-dense-combat-occlusion-boss	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tide-allocations	14.3041	Combat	396	19415	20	9	1000 idle=0; 1000 shot=0

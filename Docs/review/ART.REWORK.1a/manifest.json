@@ -1,0 +1,122 @@
+{
+  "source": "4027064e4458ad65e2de217f98cf28b484a37259",
+  "baseline": "2ffca98f2ac300834c79f50608d5d6b50d4122c0",
+  "trees": {
+    "Assets": "6476d96795fd445b7fb116b8fe6f136b019bfc54",
+    "Packages": "b65db5755220f30fc7fc670e9500944e03d1ae82",
+    "ProjectSettings": "440b100237428f8ec6b59f8e226b7ecead7ba6e7",
+    "ArtSource": "f42ad81df03ea1c613bce2fcfa9683f95bb02f31",
+    "Scripts": "b472c01c410e37614f4869a0affdc0087981c904"
+  },
+  "carry": {
+    "Assets/Settings/Mobile_RPAsset.asset": "2d5182d2b8884ac88bc6ed033a0a722c23cfb15a7bc8b7daa38db37227bafd09",
+    "Assets/_Game/Art/Materials/GrayboxSelection.mat": "6107f7e1b6deb79ceb4489599637fdb16c5e01870013e0cc3a71d2c50b35ad65",
+    "Assets/_Game/Art/Materials/GrayboxTower.mat": "71ced636160a68dca7cf26fd2338913b0d0620aeb891c4ea106d7cacba94f275",
+    "Assets/_Game/Art/Materials/GrayboxTowerPreview.mat": "1b49d268ffb66f7e898a81d0a4a7b02e404d14dc7d884cae98cac05bdfa4ce70"
+  },
+  "png": {
+    "earned/01-tide-preview.png": [
+      1600,
+      900
+    ],
+    "earned/02-tide-built-l1.png": [
+      1600,
+      900
+    ],
+    "earned/03-tide-shot-wet.png": [
+      1600,
+      900
+    ],
+    "earned/04-tide-upgrade-l2.png": [
+      1600,
+      900
+    ],
+    "earned/05-tide-sell-continue.png": [
+      1600,
+      900
+    ],
+    "fixture/01-tide-l1-l2-l3-and-flame.png": [
+      1600,
+      900
+    ],
+    "fixture/02-tide-l1-selected.png": [
+      1600,
+      900
+    ],
+    "fixture/03-tide-l2-selected.png": [
+      1600,
+      900
+    ],
+    "fixture/04-tide-l3-selected.png": [
+      1600,
+      900
+    ],
+    "fixture/05-tide-shot-impact-wet.png": [
+      1600,
+      900
+    ],
+    "fixture/06-dense-combat-occlusion-boss.png": [
+      1600,
+      900
+    ],
+    "profiles/baseline-1600x900.png": [
+      1600,
+      900
+    ],
+    "profiles/ipad-2048x1536.png": [
+      2048,
+      1536
+    ],
+    "profiles/modern-2556x1179.png": [
+      2556,
+      1179
+    ],
+    "profiles/narrow-1136x640.png": [
+      1136,
+      640
+    ]
+  },
+  "video": {
+    "path": "play/gameview.mp4",
+    "codec": "h264",
+    "width": 1600,
+    "height": 900,
+    "seconds": 13.133333,
+    "frames": 197
+  },
+  "artifacts": {
+    "README.md": "895ce62775c69d371c2609dd624b77ec97936bbe10d8b1c7b6b5e5a185d77d9d",
+    "earned/01-tide-preview.png": "0760a28fa96d19033749c5bb9f5c109fa6681c28fa76c0c441b273501bfad773",
+    "earned/02-tide-built-l1.png": "8e4bcf8349353d151e5ffe545a92a47ec0a3adbb549484ef27f96fdb5f0c5bd7",
+    "earned/03-tide-shot-wet.png": "5ca01ca92857f77c6a7e0bb21546ef5ec528d3d26f996b9f5443bb4ec74c7a19",
+    "earned/04-tide-upgrade-l2.png": "169aebd09b33a66cfe655474d9bfa120eb3f8b043a2c6173e2871ae31dfa7376",
+    "earned/05-tide-sell-continue.png": "f4c7496209e029794107bdcbbcd5484fbe7ec848edae679b3cf0224c9452727b",
+    "earned/events.tsv": "8a2c029446bc9d63bd621880776ff98330a19e8c2a4d44cb5af97bf7f39e58b2",
+    "fixture/01-tide-l1-l2-l3-and-flame.png": "81e35d6cf3ab88b80ede3d4051678d9a75422c53c99c46395bbfd8495a0ea762",
+    "fixture/02-tide-l1-selected.png": "e01fcd7cc44e434b26e83b9d5b2dd83f3c490da2c56ceeafe229686bf3b0ec70",
+    "fixture/03-tide-l2-selected.png": "39560ea496147eede2f616ce4bf4f3b1d87b9735b4f5422d8381acc140c9b9b7",
+    "fixture/04-tide-l3-selected.png": "e0e3c52c4c57b5a6f83af3f5e2e050e0254a7a90b038511d904b43adc6fd24af",
+    "fixture/05-tide-shot-impact-wet.png": "4dcb256f303000efd50542eeb5ca82b6612fd4539ef39607511244cc67a79ee7",
+    "fixture/06-dense-combat-occlusion-boss.png": "2431964b3270ead0c0ecaba94c51c7d2233e9878b303e9328a6397a52731d85f",
+    "fixture/events.tsv": "24f6794fef4e6d54eddba95690b5dc1388350bd29eef7092f52e9868bfd1ac5e",
+    "play/events.tsv": "b5898740ff7b16f5637c869f0c3f1fde930c3089bb677a08c19803eb29780a2e",
+    "play/gameview.mp4": "27a7829db20983b74d356ea00f673c4c8bd584b3ad5e08ad8d0a1bed8edda8f0",
+    "profiles/baseline-1600x900.png": "f01948b46b90f599ab01e4e628f4a47f9b3da5ff9562d5b51f55b532f7b52e27",
+    "profiles/events.tsv": "bc028405a74878dcfb0e26cd2f66c7afd9e222e036df8bde0e02b9a88ec603b6",
+    "profiles/ipad-2048x1536.png": "c70385a532e653eb0910158a2c6d592f5e9c134e80eb92d0b75396ce4f0307c2",
+    "profiles/modern-2556x1179.png": "82d21cf0e55d39281bf50ee9c34a13525e8306e2534aab8799c90dd364792428",
+    "profiles/narrow-1136x640.png": "33a5e85ba4175a4a76ffbcb471bfe7ad07651e333b8d50bee24683240a63baa7",
+    "reports/EditMode.json": "346b363f346d8596953b9b80bb3b3a4d60128587ccaaa95f1f5d2cfc5e8dc3b5",
+    "reports/PlayMode.json": "bde2ade751152b84d7e80fa8ae452bf9a753b51376f8190e19aab98891faee7e",
+    "reports/compile.json": "557b4b332f7528cefa6e865b86ceadbd17bf1074d7d7ba0c72199248f6e2b2dd",
+    "reports/edit-restored.tsv": "2c8cc83a2e7b2075bf3126212d0b370712c94059736762e1b71faea43489a3b5",
+    "reports/render-inputs.json": "5477ddbaf0c9ac5c062f0cba25de0386216dd4cc4812dd07adcf6cdfe1a76163",
+    "reports/roundtrip.json": "2dbcf2531a31be59f6d619375b01fb96a4e38238e61fa5561a3b87c4da62c02b",
+    "reports/static.txt": "2874c721e1893abfe003d2e68bcb2f04c3434bf19afcfa0fdb9fe5985ab50193",
+    "reports/video.json": "da63fdc55d5faeb82cf305c464f59b8ce8f202d32770dd6fa8cb71aef7478747",
+    "tools/RebuildCheck.cs": "32b3cfd02c1730834a293386b1023567f44f523cd99a27666ab1c09867b85850",
+    "tools/RenderInputs.cs": "3e2ef28b85afafc996da54a6671e83b046dd082e1f92241f49efd9c7b8f43e34",
+    "tools/TideArtCapture.cs": "d069c30a4934c2a1a52e4e36cf92b69a35f738aea79a78dc072ab97b01fd108a",
+    "verify_delivery.py": "ed327bd1c4075eb93d36fde0802156d75cdc7e32441ce47f347534a6134bbfdf"
+  }
+}

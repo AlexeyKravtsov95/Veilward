@@ -42,3 +42,27 @@
 | Warden | exec-150dfde9-b293-47b4-a676-56345ac3d2a6.png |
 
 Первый запрос Shade завершился сетевой ошибкой. Для сохранённого Shade использован повторный запрос выше. Для L3 задана маска по краю конька, чтобы в игре остался отдельный лис с правой половины мастера. Ручная дорисовка в процессе подготовки не выполнялась.
+
+## Серия TIDE L1–L3 (ART.REWORK.1a / #109)
+
+Мастера получены 29.11.2026 встроенным инструментом генерации изображений (`image-generator` / `generate_image`) в формате JPEG на сплошном белом фоне `#FFFFFF`. Модель, версия и seed инструментом не раскрыты. Входные референсы для каждого запроса: утверждённый владельцем лист `ArtSource/References/ART_REWORK_0/ink-and-lanterns-concept.png` (blob `bca4ed2d46e325b65a7ee9f580322ee4da2a269b`) и соответствующий мастер `ArtSource/InkAndLanterns/Masters/Flame{1,2,3}.png` для согласования толщины тушевых контуров, кисти, ракурса 28° и контраста. Исходные файлы сохранены без перекодирования в `ArtSource/InkAndLanterns/Masters/Tide{1,2,3}.jpg`. Извлечение трёх независимых RGBA-слоёв (`Shrine`, `Bell`, `Spirit`), удаление белого фона (внешний flood-fill и внутренние просветы ≥ 140 px с деконтаминацией края), горизонтальное отражение `Tide3Spirit` для единого направления взгляда вправо и регистрация на холсты (`384 px` для Shrine/Spirit, `256 px` для Bell) автоматизированы в `prepare_sprites.py`. Ручная дорисовка не выполнялась. Правовая проверка и подтверждение коммерческого использования остаются за владельцем проекта (см. `Docs/ART_PIPELINE.md`).
+
+### Tide1
+
+> Generate a wide 16:9 production game sprite master sheet for VEILWARD Tower Defense, matching the exact hand-painted "Ink and Lanterns" visual style of ink-and-lanterns-concept.png and Flame1.png. SUBJECT: TIDE Level 1 ("Tide Bell" / Колокол прилива) — an expressive water spirit keeper and a compact tidal bell shrine. NOT a fox, NOT a recolored FLAME shrine. Palette: deep indigo and slate-blue ink shadows, rich jade-teal temple tiles and robes, glowing luminous aqua-cyan water highlights, pale moonlit-ivory spirit face, restrained antique bronze and muted gold. Render EXACTLY THREE COMPLETELY SEPARATED, ISOLATED CUTOUTS side-by-side on pure solid white (#FFFFFF), thick closed dark-ink outer contours, no shadows/text/labels. LEFT: Tide1 Shrine (empty belfry arch, NO bell inside) — compact low dark-slate circular water basin with glowing aqua swirling water, two short indigo-wood posts supporting a simple curved jade-teal tiled belfry arch roof. MIDDLE: Tide1 Bell — compact dome-shaped antique bronze tide bell with rounded bronze top hanging loop, teal-patina wave embossing, glowing aqua inner rim. RIGHT: Tide1 Spirit — compact young water spirit standing in 3/4 view facing screen-right, pale moonlit-ivory face, big dark-ink eyes with aqua glint, short indigo-teal hair with turquoise fin-ears, short indigo-jade tunic with bronze-gold cord, single curling aqua water-ribbon, holding a short wooden-and-bronze bell striker mallet.
+
+### Tide2
+
+> Wide 16:9 "Ink and Lanterns" TIDE Level 2 master sprite sheet matching ink-and-lanterns-concept.png and Flame2.png, three isolated thick-ink-outlined cutouts on solid #FFFFFF. LEFT: Tide2 Shrine (NO bell inside) — wider two-stepped dark-slate stone basin flanked on left and right by carved stone water-spouts pouring glowing aqua streams, two indigo-and-bronze pillars supporting a broad flared double-eave jade-teal wave-roof with bronze tips and hanging indigo wave-talisman pennants. MIDDLE: Tide2 Bell — larger broader fluted antique-bronze and jade-patina ritual tide bell with scalloped lower rim, raised bronze wave-scroll reliefs, glowing aqua accents, twin-ringed bronze crown suspension loop. RIGHT: Tide2 Spirit — upgraded robed water spirit keeper facing screen-right, turquoise fin-ears, curved jade-and-gold crescent headband, wide-sleeved layered indigo-and-jade haori with warm gold clasp, two sweeping luminous aqua water-ribbons, ornate bronze-ringed chime striker staff.
+
+### Tide3
+
+> Wide 16:9 "Ink and Lanterns" TIDE Level 3 master sprite sheet matching ink-and-lanterns-concept.png and Flame3.png, three isolated thick-ink-outlined cutouts on solid #FFFFFF. LEFT: Tide3 Shrine (NO bell inside) — grand wide terraced dark-slate tidal sanctuary with broad glowing aqua pools and twin cascading side waterfalls, ornate bronze-trimmed pillars, sweeping indigo-and-jade pagoda belfry roof with two dangling turquoise-and-gold water lanterns, crowned on top by a huge open arching cresting sea-wave / twin curved turquoise tide-horns framing a glowing gold tide emblem. MIDDLE: Tide3 Bell — grand imperial antique-bronze and warm-gold ceremonial Tide Bell with ornate dragon-wave crown loop, bold glowing aqua-turquoise tide-seal inlay, sculpted scalloped golden rim, knotted warm-gold and coral ritual cord tassel. RIGHT: Tide3 Spirit — majestic ceremonial water spirit guardian, twin-horned cresting wave crown, sweeping layered indigo/jade/gold ceremonial mantle, radiant arching aqua tide-halo and swirling water ribbons, gilded ceremonial bell-scepter with glowing aqua droplet tip.
+
+### Сохранённые выходы TIDE
+
+| Мастер | Исходный файл генератора | SHA-256 |
+| --- | --- | --- |
+| Tide1 | `tide1_1795944895431.jpg` | `d7b0a7f1fb0dbf9d159851a29125a3b8c4a1f7e09444b74f50a897234059eec5` |
+| Tide2 | `tide2_v3_1795944966775.jpg` | `f0e375a264d08a25567307a6cb5bb4cc47f4263830e5f45c6fb9a7cf9d3c94c1` |
+| Tide3 | `tide3_v2_1795944958252.jpg` | `16197e375008e2e6dd26727b7874cc0b7d544cc6762bd6fa53df47605c4ffd2e` |

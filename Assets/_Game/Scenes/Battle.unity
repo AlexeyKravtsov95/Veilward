@@ -7402,7 +7402,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 42
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -8355,7 +8355,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 49
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -14561,6 +14561,10 @@ MonoBehaviour:
   - {fileID: 2933182745748752052, guid: 3ebfe6ed499c0457a9a42d6453d98c31, type: 3}
   - {fileID: 1240053747194469359, guid: a6bd4020e9b04418ca2f44924f450f98, type: 3}
   - {fileID: 4244729147165909223, guid: 34a4a82738148435ab7a5016671787ed, type: 3}
+  inkTideLevels:
+  - {fileID: 4772544758457136588, guid: cf0bb80a4d92c4bdba8b7b6ec2dfb5cf, type: 3}
+  - {fileID: 3958300972518145814, guid: 16a93b72d05dd4d19bf0c854d8c6e464, type: 3}
+  - {fileID: 449302011622637201, guid: 82bbc76f7af5949599aaab4dce6cadc2, type: 3}
   towerPrefab: {fileID: 6628681064324196385, guid: ce1e21b89ff564f58be023fcbb56e252, type: 3}
   groundTowerArtwork: 1
   hudText: {fileID: 2053591103}

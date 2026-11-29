@@ -1,5 +1,7 @@
 # VEILWARD — Development Roadmap v0.1
 
+29.11.2026 — ART.REWORK.1a / #109 (Review до owner merge). Рисованный TIDE L1–L3 («Чернила и фонари») с выразительным духом-хранителем и звонницей, слоистой анимацией `InkTideView`, общим основанием и сохранённым TIDE projectile/Wet. Static 38/38, EditMode 1330/1330, PlayMode 114/114, GameView PNG/видео и read-only verifier готовы. [Спецификация](ART_REWORK_1A_TIDE.md) · [Evidence](review/ART.REWORK.1a/README.md). Device Deferred QA #53/#54/#55; GALE/STONE/STEAM/STORM, музыка #49, родители #44/#100 отдельно.
+
 24.11.2026 — VFX.1d / #93. Печать, сигналы Стража и общая Editor-приёмка VFX.1. Parent #47 принят на 3/4. Следующая отдельная задача — #48 UI. Физический iPhone запланирован в QA #53/#54/#55. [Спецификация](VFX1D_RIFT_SEAL_BOSS.md) · [Сводка VFX.1](review/VFX.1d/README.md).
 
 24.11.2026 — VFX.1c / #92. Две production атаки гибридов и причинные Steam/Storm reactions приняты в PR #96. [Спецификация](VFX1C_HYBRID_REACTIONS.md) · [Editor evidence](review/VFX.1c/README.md).
