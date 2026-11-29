@@ -1,0 +1,48 @@
+tap	5.9988						New Game Button	(402.16, 287.84)
+tap	6.4492	Preparation	0	150	20	0	gale	(1027.03, 424.05)
+tap	6.4492	Preparation	0	150	20	0	Confirm Element Button	(1115.68, 255.41)
+earned-start	6.7996	Preparation	0	150	20	0	native GALE start resonance, wave 1 prep gold=150
+world	6.7996	Preparation	0	150	20	0	(-1, 0)	(837.44, 476.10)		80
+tap	6.9198	Preparation	0	150	20	0	Catalog gale	(382.70, 108.11)
+tap	7.0404	Preparation	0	70	20	0	Confirm Button	(1323.24, 108.11)
+tap	7.1905	Combat	0	70	20	0	Start Wave Button	(1283.24, 817.84)
+tap	9.5535	Preparation	399	95	16	1	Next Wave Button	(1283.24, 817.84)
+world	9.9542	Preparation	399	95	16	1	(1, 0)	(762.56, 423.90)		79
+tap	10.0745	Preparation	399	95	16	1	Catalog gale	(382.70, 108.11)
+tap	10.1946	Preparation	399	15	16	1	Confirm Button	(1323.24, 108.11)
+tap	10.3447	Combat	399	15	16	1	Start Wave Button	(1283.24, 817.84)
+tap	12.8759	Preparation	828	50	13	4	Next Wave Button	(1283.24, 817.84)
+tap	13.1260	Combat	828	50	13	4	Start Wave Button	(1283.24, 817.84)
+tap	16.0267	WaveComplete	1287	85	9	7	stone	(1102.70, 424.05)
+tap	16.1772	WaveComplete	1287	85	9	7	Confirm Element Button	(1115.68, 255.41)
+earned-unlock-stone	16.3774	WaveComplete	1287	85	9	7	legally unlocked STONE after wave 3, gold=85, hp=9
+tap	16.3774	Preparation	1287	85	9	7	Next Wave Button	(1283.24, 817.84)
+world	16.6275	Preparation	1287	85	9	7	(1, 0)	(762.56, 423.90)	2	0
+tap	16.7780	Preparation	1287	85	9	7	Sell Button	(1144.87, 105.95)
+tap	16.9284	Preparation	1287	141	9	7	Confirm Sell Button	(979.46, 353.78)
+world	17.1286	Preparation	1287	141	9	7	(-2, -1)	(837.44, 528.29)		79
+tap	17.2790	Preparation	1287	141	9	7	Catalog stone	(516.76, 108.11)
+png	17.6711	Preparation	1287	141	9	7	01-stone-preview	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	17.7061	Preparation	1287	51	9	7	Confirm Button	(1323.24, 108.11)
+world	17.9566	Preparation	1287	51	9	7	(-2, -1)	(837.44, 528.29)	3	0
+png	18.2982	Preparation	1287	51	9	7	02-stone-built-l1	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	18.3296	Preparation	1287	51	9	7	Close Tower Button	(915.68, 105.95)
+tap	18.4798	Combat	1287	51	9	7	Start Wave Button	(1283.24, 817.84)
+png	18.9740	Combat	1302	51	9	7	03-stone-shot-crack	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	21.7546	Preparation	1776	86	4	10	Next Wave Button	(1283.24, 817.84)
+world	22.0048	Preparation	1776	86	4	10	(-1, 0)	(837.44, 476.10)	1	0
+tap	22.1553	Preparation	1776	86	4	10	Sell Button	(1144.87, 105.95)
+tap	22.3055	Preparation	1776	142	4	10	Confirm Sell Button	(979.46, 353.78)
+earned-wave5	22.5083	Preparation	1776	142	4	10	wave5 prep gold=142, hp=4, kills=10
+tap	22.5083	Preparation	1776	142	4	10	Pause Button	(1513.51, 817.84)
+tap	22.7587	Preparation	1776	142	4	10	Main Menu Button	(800.00, 349.46)
+tap	23.1090						Continue Button	(402.16, 428.38)
+world	23.5091	Preparation	1776	142	4	10	(-2, -1)	(837.44, 528.29)	3	0
+tap	23.6897	Preparation	1776	7	4	10	Upgrade Button	(1420.54, 105.95)
+png	24.0812	Preparation	1776	7	4	10	04-stone-upgrade-l2	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	24.1125	Preparation	1776	7	4	10	Sell Button	(1144.87, 105.95)
+tap	24.3128	Preparation	1776	164	4	10	Confirm Sell Button	(979.46, 353.78)
+tap	24.5631	Preparation	1776	164	4	10	Pause Button	(1513.51, 817.84)
+tap	24.7633	Preparation	1776	164	4	10	Main Menu Button	(800.00, 349.46)
+tap	25.1135						Continue Button	(402.16, 428.38)
+png	25.6552	Preparation	1776	164	4	10	05-stone-sell-continue	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)

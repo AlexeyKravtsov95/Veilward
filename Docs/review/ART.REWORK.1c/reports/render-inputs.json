@@ -1,0 +1,534 @@
+{
+  "unity": "6000.3.28f1",
+  "target": "iOS",
+  "api": "Metal",
+  "colorSpace": "Linear",
+  "quality": "PC",
+  "effectivePipeline": "Assets/Settings/PC_RPAsset.asset",
+  "editorOS": "Mac OS X 27.0.1",
+  "packages": [
+    {
+      "name": "com.unity.ai.navigation",
+      "version": "2.0.16"
+    },
+    {
+      "name": "com.unity.burst",
+      "version": "1.8.31"
+    },
+    {
+      "name": "com.unity.collab-proxy",
+      "version": "2.14.0"
+    },
+    {
+      "name": "com.unity.collections",
+      "version": "2.7.1"
+    },
+    {
+      "name": "com.unity.ext.nunit",
+      "version": "2.0.5"
+    },
+    {
+      "name": "com.unity.ide.rider",
+      "version": "3.1.0"
+    },
+    {
+      "name": "com.unity.ide.visualstudio",
+      "version": "2.0.26"
+    },
+    {
+      "name": "com.unity.inputsystem",
+      "version": "1.20.1"
+    },
+    {
+      "name": "com.unity.mathematics",
+      "version": "1.3.3"
+    },
+    {
+      "name": "com.unity.modules.accessibility",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.adaptiveperformance",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.ai",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.androidjni",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.animation",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.assetbundle",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.audio",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.cloth",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.director",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.hierarchycore",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.imageconversion",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.imgui",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.jsonserialize",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.particlesystem",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.physics",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.physics2d",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.screencapture",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.subsystems",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.terrain",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.terrainphysics",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.tilemap",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.ui",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.uielements",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.umbra",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.unityanalytics",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.unitywebrequest",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.unitywebrequestassetbundle",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.unitywebrequestaudio",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.unitywebrequesttexture",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.unitywebrequestwww",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.vectorgraphics",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.vehicles",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.video",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.vr",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.wind",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.modules.xr",
+      "version": "1.0.0"
+    },
+    {
+      "name": "com.unity.multiplayer.center",
+      "version": "1.0.1"
+    },
+    {
+      "name": "com.unity.nuget.mono-cecil",
+      "version": "1.11.6"
+    },
+    {
+      "name": "com.unity.nuget.newtonsoft-json",
+      "version": "3.2.2"
+    },
+    {
+      "name": "com.unity.pipeline",
+      "version": "0.10.0-exp.1"
+    },
+    {
+      "name": "com.unity.render-pipelines.core",
+      "version": "17.3.0"
+    },
+    {
+      "name": "com.unity.render-pipelines.universal",
+      "version": "17.3.0"
+    },
+    {
+      "name": "com.unity.render-pipelines.universal-config",
+      "version": "17.0.3"
+    },
+    {
+      "name": "com.unity.searcher",
+      "version": "4.9.5"
+    },
+    {
+      "name": "com.unity.shadergraph",
+      "version": "17.3.0"
+    },
+    {
+      "name": "com.unity.test-framework",
+      "version": "1.6.0"
+    },
+    {
+      "name": "com.unity.test-framework.performance",
+      "version": "3.5.0"
+    },
+    {
+      "name": "com.unity.timeline",
+      "version": "1.8.13"
+    },
+    {
+      "name": "com.unity.ugui",
+      "version": "2.0.0"
+    },
+    {
+      "name": "com.unity.visualscripting",
+      "version": "1.9.12"
+    }
+  ],
+  "virtualInputs": [
+    "Packages/com.unity.inputsystem/InputSystem/Editor/AssetImporter/InputActionImporter.cs",
+    "Packages/com.unity.inputsystem/InputSystem/Runtime/Actions/InputActionAsset.cs",
+    "Packages/com.unity.inputsystem/InputSystem/Runtime/Actions/InputActionReference.cs",
+    "Packages/com.unity.inputsystem/InputSystem/Runtime/Plugins/PlayerInput/DefaultInputActions.inputactions",
+    "Packages/com.unity.inputsystem/InputSystem/Runtime/Plugins/UI/InputSystemUIInputModule.cs",
+    "Packages/com.unity.render-pipelines.core/Runtime/Volume/VolumeProfile.cs",
+    "Packages/com.unity.render-pipelines.universal/Editor/AssetVersion.cs",
+    "Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset",
+    "Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.cs",
+    "Packages/com.unity.render-pipelines.universal/Runtime/Data/UniversalRenderPipelineAsset.cs",
+    "Packages/com.unity.render-pipelines.universal/Runtime/Overrides/Bloom.cs",
+    "Packages/com.unity.render-pipelines.universal/Runtime/Overrides/MotionBlur.cs",
+    "Packages/com.unity.render-pipelines.universal/Runtime/Overrides/Tonemapping.cs",
+    "Packages/com.unity.render-pipelines.universal/Runtime/Overrides/Vignette.cs",
+    "Packages/com.unity.render-pipelines.universal/Runtime/RendererFeatures/ScreenSpaceAmbientOcclusion.cs",
+    "Packages/com.unity.render-pipelines.universal/Runtime/UniversalAdditionalLightData.cs",
+    "Packages/com.unity.render-pipelines.universal/Runtime/UniversalRendererData.cs",
+    "Packages/com.unity.render-pipelines.universal/Shaders/Debug/DebugReplacement.shader",
+    "Packages/com.unity.render-pipelines.universal/Shaders/Debug/HDRDebugView.shader",
+    "Packages/com.unity.render-pipelines.universal/Shaders/Debug/ProbeVolumeSamplingDebugPositionNormal.compute",
+    "Packages/com.unity.render-pipelines.universal/Shaders/Lit.shader",
+    "Packages/com.unity.render-pipelines.universal/Shaders/PostProcessing/Bloom.shader",
+    "Packages/com.unity.render-pipelines.universal/Shaders/PostProcessing/BokehDepthOfField.shader",
+    "Packages/com.unity.render-pipelines.universal/Shaders/PostProcessing/CameraMotionBlur.shader",
+    "Packages/com.unity.render-pipelines.universal/Shaders/PostProcessing/EdgeAdaptiveSpatialUpsampling.shader",
+    "Packages/com.unity.render-pipelines.universal/Shaders/PostProcessing/FinalPost.shader",
+    "Packages/com.unity.render-pipelines.universal/Shaders/PostProcessing/GaussianDepthOfField.shader",
+    "Packages/com.unity.render-pipelines.universal/Shaders/PostProcessing/LensFlareDataDriven.shader",
+    "Packages/com.unity.render-pipelines.universal/Shaders/PostProcessing/LensFlareScreenSpace.shader",
+    "Packages/com.unity.render-pipelines.universal/Shaders/PostProcessing/LutBuilderHdr.shader",
+    "Packages/com.unity.render-pipelines.universal/Shaders/PostProcessing/LutBuilderLdr.shader",
+    "Packages/com.unity.render-pipelines.universal/Shaders/PostProcessing/PaniniProjection.shader",
+    "Packages/com.unity.render-pipelines.universal/Shaders/PostProcessing/ScalingSetup.shader",
+    "Packages/com.unity.render-pipelines.universal/Shaders/PostProcessing/StopNaN.shader",
+    "Packages/com.unity.render-pipelines.universal/Shaders/PostProcessing/SubpixelMorphologicalAntialiasing.shader",
+    "Packages/com.unity.render-pipelines.universal/Shaders/PostProcessing/TemporalAA.shader",
+    "Packages/com.unity.render-pipelines.universal/Shaders/PostProcessing/UberPost.shader",
+    "Packages/com.unity.render-pipelines.universal/Shaders/Unlit.shader",
+    "Packages/com.unity.render-pipelines.universal/Shaders/Utils/ScreenSpaceAmbientOcclusion.shader",
+    "Packages/com.unity.render-pipelines.universal/Textures/BayerMatrix.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_0.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_1.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_10.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_11.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_12.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_13.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_14.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_15.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_16.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_17.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_18.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_19.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_2.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_20.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_21.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_22.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_23.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_24.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_25.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_26.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_27.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_28.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_29.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_3.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_30.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_31.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_4.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_5.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_6.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_7.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_8.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise16/L/LDR_LLL1_9.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise256/LDR_LLL1_0.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise256/LDR_LLL1_1.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise256/LDR_LLL1_2.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise256/LDR_LLL1_3.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise256/LDR_LLL1_4.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise256/LDR_LLL1_5.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise256/LDR_LLL1_6.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/BlueNoise64/L/LDR_LLL1_0.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/FilmGrain/Large01.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/FilmGrain/Large02.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/FilmGrain/Medium01.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/FilmGrain/Medium02.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/FilmGrain/Medium03.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/FilmGrain/Medium04.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/FilmGrain/Medium05.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/FilmGrain/Medium06.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/FilmGrain/Thin01.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/FilmGrain/Thin02.png",
+    "Packages/com.unity.render-pipelines.universal/Textures/SMAA/AreaTex.tga",
+    "Packages/com.unity.render-pipelines.universal/Textures/SMAA/SearchTex.tga",
+    "Packages/com.unity.ugui/Runtime/UGUI/EventSystem/EventSystem.cs",
+    "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Button.cs",
+    "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/GraphicRaycaster.cs",
+    "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+    "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Layout/AspectRatioFitter.cs",
+    "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Layout/CanvasScaler.cs",
+    "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Layout/GridLayoutGroup.cs",
+    "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Layout/HorizontalLayoutGroup.cs",
+    "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Text.cs",
+    "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/VertexModifiers/Outline.cs"
+  ],
+  "files": {
+    "Assets/_Game/Art/Materials/ART1/MAT_Art1_EmberCore.mat": "5c30864335e7c45b8657587d0615d9654e3c434b327d1ecfa93eaee3350b4ff1",
+    "Assets/_Game/Art/Materials/ART1/MAT_Art1_EmberStroke.mat": "dbf69cfa175fdc6f8314c9b9f7f960e5303459532253b3673e4b1c58d11e62c5",
+    "Assets/_Game/Art/Materials/ART1/MAT_Art1_Glow.mat": "b34d8d22c19e952ab8c1bb84541053b4315ba1b24465201557cff7dcfb58987f",
+    "Assets/_Game/Art/Materials/ART1/MAT_Art1_Surface.mat": "5b55291d7e6aca5bda90574b56d6a8084ae61901d64d1c0ab70c65d5de594d34",
+    "Assets/_Game/Art/Materials/ART1/MAT_Art21_ShadeOcclusion.mat": "34b660123266796a8e8a327ae2a41b99a3cf787099e084f422d478a706dec82d",
+    "Assets/_Game/Art/Materials/ART1/MAT_Art21_TowerMask.mat": "0de469ef41854ba8aab1c53ca76c4fac066dd406565c899c180afa021f8a2443",
+    "Assets/_Game/Art/Materials/ART3/MAT_OccludedHealthBackground.mat": "5c6b6f31626dece1f82d33708007203f7d22c9a03624989b2c03d92801a9695a",
+    "Assets/_Game/Art/Materials/ART3/MAT_OccludedHealthFill.mat": "cb661450814943b02a32731fb5c8368f306cdfb31e0917a9e31a56555f544387",
+    "Assets/_Game/Art/Materials/AttackBeam.mat": "c1b84083940598bd2e502a3f8d8ccb9e4d6cae262da451b41b1df9377dcba516",
+    "Assets/_Game/Art/Materials/GrayboxSelection.mat": "6107f7e1b6deb79ceb4489599637fdb16c5e01870013e0cc3a71d2c50b35ad65",
+    "Assets/_Game/Art/Materials/GrayboxShade.mat": "26263cc48bc3fd9487336a3852445a4f076309d3f3ef7bd23362a7a042ec6596",
+    "Assets/_Game/Art/Materials/GrayboxTower.mat": "71ced636160a68dca7cf26fd2338913b0d0620aeb891c4ea106d7cacba94f275",
+    "Assets/_Game/Art/Materials/GrayboxTowerPreview.mat": "1b49d268ffb66f7e898a81d0a4a7b02e404d14dc7d884cae98cac05bdfa4ce70",
+    "Assets/_Game/Art/Materials/HealthBackground.mat": "5110677ea68472656d16750227b8951541f357b38cbe6748fae9491ded252cea",
+    "Assets/_Game/Art/Materials/HealthFill.mat": "d8eab10147f883570bc8c6aaa56e0615abf8e098f7da41f9f2110ea4d95a3e3f",
+    "Assets/_Game/Art/Materials/InkAndLanterns/Shrine.mat": "eb4f956b3e24f3b6d412e48261d1ef3865eb071fd444e4dd71849f1d9741aea2",
+    "Assets/_Game/Art/Materials/InkAndLanterns/Spirit.mat": "55a10c16ea4e0ef3dba8fa001b4c2fdaf1bf60f297e37349dfba3d8c231abbb2",
+    "Assets/_Game/Art/Materials/InkAndLanterns/SpiritOccluded.mat": "14d54744b0f1d7c5e9123b53a6ed8f27fedfe7ec98e8b6bc297936c76b352680",
+    "Assets/_Game/Art/Materials/RangePreview.mat": "fe2754907be728f15f08d2d1f619745db38454f9ebe4b0d6e5c2621baac92b28",
+    "Assets/_Game/Art/Materials/ReactionEffect.mat": "c5726f7f7e26cef3ef94a623517383dda9285414805310b0dc81e106ff44cf52",
+    "Assets/_Game/Art/Models/ART1/Prop_MossRock.fbx": "5bf820cfd8cb91174af3f3658895a18f6a7d22272c90b3229605f7366933754d",
+    "Assets/_Game/Art/Models/ART1/Prop_RitualShrub.fbx": "7887b8b8f9ae6d0dcf7456dec4c22d18faac6f177fa0e1069a4592e64b3967d6",
+    "Assets/_Game/Art/Models/ART3/GALE/Tower_GaleTalismanL1.fbx": "03aaec340a6653fcf1343b0d195c5325f9f8484949423a06f2b284165445a1e2",
+    "Assets/_Game/Art/Models/ART3/GALE/Tower_GaleTalismanL2.fbx": "a381957a75f6020c2eb61d848088dc0de2a607d38decb0ab292d469775e17189",
+    "Assets/_Game/Art/Models/ART3/GALE/Tower_GaleTalismanL3.fbx": "41a7054669a827468f45313713fdb4d9625eaa386757eb0ede432f1adb1ded54",
+    "Assets/_Game/Art/Models/ART3/STEAM/Tower_SteamFoxL1.fbx": "7297474962246af9e694d370a64d043d71e643bd30408f04c36bc18a0429721c",
+    "Assets/_Game/Art/Models/ART3/STEAM/Tower_SteamFoxL2.fbx": "879d5cde7bb8507e7774f9c1eb65730b750ccb7289bf3f921126a912c76d35cf",
+    "Assets/_Game/Art/Models/ART3/STEAM/Tower_SteamFoxL3.fbx": "615fdfee56506c2deb4a4f33b7d86bbb6439e78990d8d41ea7ddc277175bf748",
+    "Assets/_Game/Art/Models/ART3/STONE/Tower_StoneSealL1.fbx": "513ba779be967ccc8bc5a2b2b9f503efd94d7a28361a02f6ec14ad0b44064cf5",
+    "Assets/_Game/Art/Models/ART3/STONE/Tower_StoneSealL2.fbx": "981758fd2f4f9167fa57502c8e625a626c218bc017f2541e14d650977d09df18",
+    "Assets/_Game/Art/Models/ART3/STONE/Tower_StoneSealL3.fbx": "e08bc4a1ed9a12ef7684dc0c636b56867713fab0c54a06c87d2b5e59bf44f756",
+    "Assets/_Game/Art/Models/ART3/STORM/Tower_StormCarpL1.fbx": "1f8cd4d14ef51e47b4d3959a3f8f96f05ddff07341abf66576cbe04f1b9472c0",
+    "Assets/_Game/Art/Models/ART3/STORM/Tower_StormCarpL2.fbx": "f0de8f75dee427910ed064f7ba88b0f9b5f3ee2f0d1a1462dbed54b1bd946d23",
+    "Assets/_Game/Art/Models/ART3/STORM/Tower_StormCarpL3.fbx": "bc8d08797c1721d799be4911f006b0d27ce1120adb1fe56c643ba74ce5b33bfa",
+    "Assets/_Game/Art/Models/ART3/TIDE/Tower_TideBellL1.fbx": "f52e98cc3f77c757a44e70befa0d2655e97bd778f6e818a508d18cdc73f91613",
+    "Assets/_Game/Art/Models/ART3/TIDE/Tower_TideBellL2.fbx": "11dd8e149b4b91a4628b677f09c065536ced024436bb4ccc8904fc736811f19b",
+    "Assets/_Game/Art/Models/ART3/TIDE/Tower_TideBellL3.fbx": "2f3ba8c2c1b89de1d7cb0332c68e0dbd007a2ab81fdbe845148bf2ebd151dab1",
+    "Assets/_Game/Art/Models/ART3/Tower_FlameLanternL1.fbx": "5189489eabff2aa3713798c1cfeaf27477b88f7e1e0c728306473d864206119e",
+    "Assets/_Game/Art/Models/ART3/Tower_FlameLanternL2.fbx": "302e2307e2d6f409b6dce610907952647d57c2dfe24c352063dcd65c308ebf63",
+    "Assets/_Game/Art/Models/ART3/Tower_FlameLanternL3.fbx": "93d0910b88455ee6c3c7c4cccd9a1c5ce4a14c8e40703ff752f60a6955ca5644",
+    "Assets/_Game/Art/Models/ART4/Environment_RimPine.fbx": "4f0e25186bce4f874ee9b5df1e526322639c21879fe1a9729021b5e7ba092bd6",
+    "Assets/_Game/Art/Models/ART4/Environment_SanctuaryIsland.fbx": "ebfbc04a3f6bcc0f85460ce32225852c9eebcff6d9edc2c2e70baa0ea590968a",
+    "Assets/_Game/Art/Models/ART4/Environment_SanctuaryPath.fbx": "2fd83f2fe9cd3974d2e4715cbd561b058031f68509f396be5a69b16faa288d3a",
+    "Assets/_Game/Art/Models/ART4/Environment_SealHeart.fbx": "a17a6da5213122426bb733977e1c44becfab69aec67b2bd19f39b6fcc9b9816f",
+    "Assets/_Game/Art/Models/ART4/Environment_SpawnGate.fbx": "a120d8c90296dab529cdb525c996141f42d613cd430e31aa44803502e0e91ff5",
+    "Assets/_Game/Art/Models/ART5/Enemy_RiftWarden.fbx": "b8b82c2b2e05abaa5ab5e2caabb9b828772c9c0336c8f74a49b4d7fc4184a785",
+    "Assets/_Game/Art/Models/ART5/Enemy_Shade.fbx": "023f21a244d67dc7784e0a0bc2da89d3cbeda25f387ed204a6ea979a603fc6c0",
+    "Assets/_Game/Art/Models/InkFlameFoundation.asset": "47b8d14ce68eeb9181329facdb0152d8cade080a83709f77465e43f28541bd0a",
+    "Assets/_Game/Art/Shaders/FlameImpulse.shader": "6ad2a8f20980e422280bf9e5386626a32f7688dc94ea3caa38523a88c003b363",
+    "Assets/_Game/Art/Shaders/InkBattleSprite.shader": "03d03b7f164e36ec9287c6bb22922e38c997f9e126ef756e3ae9569e3b43f289",
+    "Assets/_Game/Art/Shaders/ShadeOcclusion.shader": "bbc6aafc654f6019a8a7d8d3338dd81592e5e4d667129694ec86b189d3463adc",
+    "Assets/_Game/Art/Shaders/TowerOcclusionMask.shader": "316cca7a1d483fde5ccaa98a5221fff0a326c2c409243286097edfd03ed7f0f1",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Flame1Fox.png": "cd2539d3e106b949056517a80e24bb967cba2fc110c7baa9103f154338a598ad",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Flame1Shrine.png": "77bb2b7a9d1a6a34d1e5a95266a9491a8eaa79b3ab81cdee56c6a57719df2085",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Flame2Fox.png": "7923298a101dfdeca33db9cfee16159677822a2f251a9e979817c57d7e78f388",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Flame2Shrine.png": "51569701421254d108f3fceb8bee2d8a683722e5ca74cb76d82b382d4095d582",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Flame3Fox.png": "13f3b1c09d4c92d59bbbda4a9b15f8b92922917944d2d796f7f9571d431b1d2c",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Flame3Shrine.png": "870e6a1d930f1ac2d18681229ad7143693a8dc5e116301d006a850758f3c58d6",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Gale1Shrine.png": "43243e4148aa5e32218fd1ec69969fc808c5dfdea6148fccc6ca2626b293b42d",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Gale1Spirit.png": "fbde55abfc863f6e7bbc71f65cee5da7d47316ad29977c6e33f587f84a0ab60d",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Gale1Talisman.png": "a77c1a9d6ad45c9778441f7392906515b239755cd0b465e75922b1721aa7781b",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Gale2Shrine.png": "1d5a6718b19975a3ac46404e82f20c220bb3383fd2d5e981759465a41e091665",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Gale2Spirit.png": "43625c704c7f537554fe7174c3c75838581d2984e1843bba0a17eff0b77a9e73",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Gale2Talisman.png": "8dc3ad1dcc03f176b4cd68e90c9ec98deb32f15c6a93f34197f6ca918c7948a6",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Gale3Shrine.png": "0f959bca7df7c3c7396c07ef81aea72fd129b218a249e9bc4f40b7b41f2c3795",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Gale3Spirit.png": "64c309d6edf0d428455e79590176363636ed272e39304e18ced61471336a950f",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Gale3Talisman.png": "ac83a96340b60b18355daa0d8fce128418b1d4a81b8d003e64fa7212852f8a80",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/ShadeStride0.png": "1044859dc7b72e36870d81e8d3e6e4946eb7051ba4ceee4a53c735e4422d35a6",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/ShadeStride1.png": "2873ef321d785e220dc0957b7fdb60401eb44a56761a6c93f8e35ede6a1895ac",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/ShadeStride2.png": "80b2a9f855ba3797327b167c2e428013833d10085962ed5b45d85fe64abc6d29",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Stone1Seal.png": "1899b889b1c56843b839fcb59b4672bb319c7796714f8e78b24a23c6d958c4ff",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Stone1Shrine.png": "01002e238a42eb3db281c947a95f15a3e6114f0d80a3a19d1b23e22acd2c83ba",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Stone1Spirit.png": "4fb2a7de85ca7d50bdc06ae465b8343e5a84ff17b5d8fbc08b6254ae09d99522",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Stone2Seal.png": "a630aaf84e5d57e8120c78046215d45fda119f22dba0a4fec27f3b2ea9f43685",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Stone2Shrine.png": "847fd7de8b5a7448c52bd2e87601da8808f9ebb44cdaa374b1fa1bc860100a55",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Stone2Spirit.png": "1ea3232a841de6cb0b752b8413b32b140d9205b51c29307c3fccab80f73505d8",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Stone3Seal.png": "d240a8d184ebfbc52002acd469b7b2b98395f4658f19b6212b7d80017fcee3fb",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Stone3Shrine.png": "7b5dce2b94b4fe2bcbf3ad19be1c26ad08cf8cc98a2af62b928530c3e0b5560a",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Stone3Spirit.png": "80f7f2ada29f345039740e933df1976e27cff32e320316305150a905e5f563b7",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Tide1Bell.png": "3cabc0a4d3c2c0b66a981952b6711992f01e10d9c71fe58df9bb2704d3a41a6e",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Tide1Shrine.png": "847a6091b28dde759c704163756086cb47b1aece85bd5822c9a9092202e41262",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Tide1Spirit.png": "b212b19848e8f0a8e7312bcfb76aa2ae23ff57ef5d6e70fc778d230e2c4453d3",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Tide2Bell.png": "d1217eb87eca1c29a02e888a1bdad5e0e061ac0f7e1747838f2bbabf64ff92cb",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Tide2Shrine.png": "a65fbefff4a3ac9cd1a8588baf2c1fa7157edc88f20e1bc82aa869ea66394459",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Tide2Spirit.png": "f8f859c09787967043b8984c53aa9ea632f8c8e1027cad61fe3bbc3355c9b131",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Tide3Bell.png": "14b70dfd8a176d7109b9d8cd65b49f316b619c18e2f1fb3c91cd18921a8abf93",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Tide3Shrine.png": "1e75f4c1d06cbcf0804b78641578049485547224cac0ce40234bc84a60691557",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/Tide3Spirit.png": "a44db5ade7a7e4dd4b4f1d236ef1742cea15dfec41806cd0f461ffa97f57861f",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/WardenStride0.png": "774c2a0aa23af734c391f0c6445775c7e155a3b4df5dca5ac0b21b792a34c450",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/WardenStride1.png": "5fe8938062221f8225cd970ca4ef74c994bc4fe441704e5ffffd54e7702a688d",
+    "Assets/_Game/Art/Sprites/InkAndLanterns/WardenStride2.png": "913ec5aeace2c07337e78c944f4c62cd4cd12565fd033bb45b3a7d112ba74d24",
+    "Assets/_Game/Art/Textures/ART1/Art1Palette_BaseColor_128.png": "04a69863179f0778a6603cb62c419e05749f405fd727acee3ddf7f3f351652ab",
+    "Assets/_Game/Art/UI/InkAndLanterns/CormorantGaramond-BoldItalic.ttf": "39ba0e2471b9de08b0e6f2c2aff2b298f11b5f21a54af9acbeebffaa53517795",
+    "Assets/_Game/Art/UI/InkAndLanterns/InkUi.png": "b90ea71f78fefc7aca99b431ccc837cdcb277bafba46c48d1dab4da346d78680",
+    "Assets/_Game/Art/UI/InkAndLanterns/MenuBackdrop.jpg": "5cc13d888653cdc258eb00da3dc0b3e6757f3daae929b1f2e38548a219a3db93",
+    "Assets/_Game/Configs/EightWave.asset": "5f0c013d73dfa34a1ea2fcc0360baceb0ff36b4196b6e0ef9c700c665caf4182",
+    "Assets/_Game/Configs/EightWaveAbilityBoss.asset": "33cab710f01f2753090b82cd240298452db78c50336b98fe7ceafdfd25ee9c9e",
+    "Assets/_Game/Configs/EightWaveAbilityBossV2.asset": "d9e85098df18a3e5bc6b73da31a2a0845af351aabecec45882c9f97b0c6ac661",
+    "Assets/_Game/Configs/TestWave.asset": "4a1f02674410bc99b7862d5c9873ef6f5d60d56a43d88c0aeab5f4f5deffb6c3",
+    "Assets/_Game/Prefabs/ART1/P_Prop_MossRock.prefab": "b254fed15c8b299262c6554f2b774ee15d4de9d8493e5559ddc00ea354bbeef8",
+    "Assets/_Game/Prefabs/ART1/P_Prop_RitualShrub.prefab": "10cacf5c9168256579f636f6ece7ac0d7a9e59e87d49a4d6865da2fbb8210738",
+    "Assets/_Game/Prefabs/ART3/GALE/P_Tower_GaleTalismanL1.prefab": "c5d9987dd31f505e38ead8f42fe8da1853f2f638092edb29a75f1c1963b0fba4",
+    "Assets/_Game/Prefabs/ART3/GALE/P_Tower_GaleTalismanL2.prefab": "33a030bc0fce86fec2bf69da7f5cf1bc08340e77a8a288f2380faedb1ebe098c",
+    "Assets/_Game/Prefabs/ART3/GALE/P_Tower_GaleTalismanL3.prefab": "b9005f72b0fab22be1d7e5ac40b5c7d59992d192db093a6ed95b15bee1e9ed30",
+    "Assets/_Game/Prefabs/ART3/P_Tower_FlameLanternL1.prefab": "ce5c89529585c5d680bae1796464a7bfb3e51ae5a2d70e5a76d22a42d1fcda51",
+    "Assets/_Game/Prefabs/ART3/P_Tower_FlameLanternL2.prefab": "22ce271bd3e9e1c6e1b64240d0be3db6e7e779b310c4d566ba39b6d06863bfba",
+    "Assets/_Game/Prefabs/ART3/P_Tower_FlameLanternL3.prefab": "8a2ba831a64b09a3ae41a43707a73563f619026d21bd690f016de3291965c155",
+    "Assets/_Game/Prefabs/ART3/STEAM/P_Tower_SteamFoxL1.prefab": "58498d4786693860854ba16438376f62a4d50408d92991dd594a49f9226b8589",
+    "Assets/_Game/Prefabs/ART3/STEAM/P_Tower_SteamFoxL2.prefab": "af96a343fa565148985127f5004dad631663460bc19162990d674e4f6ea9b28e",
+    "Assets/_Game/Prefabs/ART3/STEAM/P_Tower_SteamFoxL3.prefab": "b6b68b05e00a4698f35b3085c27f661b44fddac8c4d7cc8a518dd75fa7e139aa",
+    "Assets/_Game/Prefabs/ART3/STONE/P_Tower_StoneSealL1.prefab": "d07d4da3bf5279a81dd2ee2fee78f0ceaaa46d8775314f69479c90436fbb86c9",
+    "Assets/_Game/Prefabs/ART3/STONE/P_Tower_StoneSealL2.prefab": "e78e53934b77a67c8c5858681890fc7daca3db3737f74e0dcfe58eab8428eae0",
+    "Assets/_Game/Prefabs/ART3/STONE/P_Tower_StoneSealL3.prefab": "5b2b9990f3fb6511718937272473cd378b905b06ae2d31dcbf37333041376fd9",
+    "Assets/_Game/Prefabs/ART3/STORM/P_Tower_StormCarpL1.prefab": "1cc8ba1822c9dfaddd59a48391fc2c70904452138dcc457606a204b691446163",
+    "Assets/_Game/Prefabs/ART3/STORM/P_Tower_StormCarpL2.prefab": "5fcb2f09686a9299aadd7e74748da55a3c7d8a1b331e1b636ecf3b8c71b433a5",
+    "Assets/_Game/Prefabs/ART3/STORM/P_Tower_StormCarpL3.prefab": "59d438b48bee099687651c7592c36ff7a03e250a252e8023b466dc8d748c824c",
+    "Assets/_Game/Prefabs/ART3/TIDE/P_Tower_TideBellL1.prefab": "9381de1f64fb7a53aa8f83616c2ed3e65daa9db464cc04a744b6977082eac443",
+    "Assets/_Game/Prefabs/ART3/TIDE/P_Tower_TideBellL2.prefab": "3d06f1f5e374f7a09bd454831320954484f42bed7aade0ce50ac3ebb2af3f550",
+    "Assets/_Game/Prefabs/ART3/TIDE/P_Tower_TideBellL3.prefab": "68e8fb37e5e194c962647abccc6812b48596b4bb1fbff711abd857dd876de51c",
+    "Assets/_Game/Prefabs/ART4/P_Environment_RimPine.prefab": "ddafb306179e0b4b60f4e25fe03083497cf525eb25634e3b64779ad185ced3b6",
+    "Assets/_Game/Prefabs/ART4/P_Environment_SanctuaryIsland.prefab": "a8d080ce8d22007363df01e221e7ccfe45b64ef3f0c25a57bf2f5b920f39c474",
+    "Assets/_Game/Prefabs/ART4/P_Environment_SanctuaryPath.prefab": "c65b0d12f87963a8edbb740c2befaf0f13c0daeb62584abfaafb9c7043c105e8",
+    "Assets/_Game/Prefabs/ART4/P_Environment_SealHeart.prefab": "f73f4082db61ea9aaffb9b3a0c3b4913fc44d593bb2f0372df2379d54bc61792",
+    "Assets/_Game/Prefabs/ART4/P_Environment_SpawnGate.prefab": "2c28b4081b977926aec794e4f981b423861ac6e998ff874327cd8f20e027c193",
+    "Assets/_Game/Prefabs/ART5/P_Enemy_RiftWarden.prefab": "30ecddae3a40cd54490fffd6a079bcd53e2541a48ed3b51e361df30027ec75fa",
+    "Assets/_Game/Prefabs/InkAndLanterns/Flame1.prefab": "86c62f38da18d53953c3956519f527bb04792fc22d671833c710477c8dffb229",
+    "Assets/_Game/Prefabs/InkAndLanterns/Flame2.prefab": "1704c362085ba7ac1b92b5bb006cb90f0c383b65d53386d524dd54170ad3ccc0",
+    "Assets/_Game/Prefabs/InkAndLanterns/Flame3.prefab": "2549eefc82146978614b45ac1b3121df5350d5f1d8f67777bd7e145fa5059577",
+    "Assets/_Game/Prefabs/InkAndLanterns/Gale1.prefab": "eb3922ae40f060c72cb34b884e5183c2ab0e666d17c0aa9710a1eb3975459db4",
+    "Assets/_Game/Prefabs/InkAndLanterns/Gale2.prefab": "c4cded450cea365dcf35f5a2f08d89bab3e0cacfc916fe965067e7d97ae0f7b7",
+    "Assets/_Game/Prefabs/InkAndLanterns/Gale3.prefab": "5e8dabb65c8d3fb7afd8f355b2b97cc03d577c7848710c9e0318373576fb5ce4",
+    "Assets/_Game/Prefabs/InkAndLanterns/Shade.prefab": "7cbee92e5927f2407511404e9710ba02fad2df2d0f7b875167eb27e308e85bdc",
+    "Assets/_Game/Prefabs/InkAndLanterns/Stone1.prefab": "51f086344b615aea20e497ca239964ec862c41ca013083c148850179645bb52c",
+    "Assets/_Game/Prefabs/InkAndLanterns/Stone2.prefab": "63258134eefa67939dd537148ef338debedb72d96cdcb9d0be2759e0b50ba9d6",
+    "Assets/_Game/Prefabs/InkAndLanterns/Stone3.prefab": "1b958f2501d8a2a446d44b53018cb38dbfb5168a65efc5c1d4493235fd4fbf5f",
+    "Assets/_Game/Prefabs/InkAndLanterns/Tide1.prefab": "b8a58f66705d3c1d9d588b84f8d743560676091fc0c04e48970267cbbd1c529a",
+    "Assets/_Game/Prefabs/InkAndLanterns/Tide2.prefab": "e4e6cabee3c4928711af7412b74ec45b327990e458f0d51fc36976807702528f",
+    "Assets/_Game/Prefabs/InkAndLanterns/Tide3.prefab": "2461e90993d0be122328b1cc3709a5d1db1edba9414c2cfeed27bfa390167d62",
+    "Assets/_Game/Prefabs/InkAndLanterns/Warden.prefab": "0181359290717f1b092afd416ace34166e1f52463f217150b794a02ba9057fa6",
+    "Assets/_Game/Prefabs/Shade.prefab": "542bdb4bc84fc09f074b5b43299b117131882dbf8644c1b00ee560ab772f952a",
+    "Assets/_Game/Prefabs/TestTower.prefab": "3ee648e277d73d4f90f556a3d4b8a4dbf38223f3fd5c59e81eb99ac5e884a619",
+    "Assets/_Game/Scenes/Battle.unity": "e68d7839255562d6de7f5eebb87c1aa62dbb07b7c2e79e5fe94951f93bbb5752",
+    "Assets/_Game/Scenes/Bootstrap.unity": "652bd7911abc2cabd41a8b1a2f7ce9ff4c41a3bc2322c29c9e6d69b079adad1c",
+    "Assets/_Game/Scenes/MainMenu.unity": "fb63755c71e6a60256c9c665df01b3fdbbf84f65f9979e4120c170780f61a136",
+    "Assets/_Game/Scripts/Presentation/AbilityController.cs": "68bb9d6776c2575eca9b369e603894f3daefa323846d7ce1c4bbfae1d8db4643",
+    "Assets/_Game/Scripts/Presentation/AbilityPreviewView.cs": "6653b56091358e0d3a0a78bd62cd866ecaf3814b78ae2fc6b809c0e61817a6d9",
+    "Assets/_Game/Scripts/Presentation/BattleCheckpointController.cs": "7a6c386fd6e1a67829f5e30c349115fecaa2544505d15645ad0a67a7352d6a91",
+    "Assets/_Game/Scripts/Presentation/BattleHudSafeArea.cs": "2cb5a8570691eb627d7ae3f3dd18ecd0868812576a12ee340de7680a1504fcbf",
+    "Assets/_Game/Scripts/Presentation/BattlePauseController.cs": "fe0a14a12fed0796a7718d1f59e8d69e97dc929a40f4c9cc9e5ed745355a2884",
+    "Assets/_Game/Scripts/Presentation/BattlePlacementController.cs": "7eb07af7a79c67396a71f99abff1b2d32b45f2a218da1e237795ca38bbc860ac",
+    "Assets/_Game/Scripts/Presentation/BattlePlayerHud.cs": "441ecb1877b3a26325652feb1075222391fe97b4df5de6221dfcb2a5d235b70b",
+    "Assets/_Game/Scripts/Presentation/BattleScenarioConfig.cs": "c0bf4e2856129e5eee3db5495affa815c3ce948aa6596a2b4d3a09b8c3774847",
+    "Assets/_Game/Scripts/Presentation/BattleSceneController.cs": "0e6e8d5ad3f7d5b05a644af3acc39a3f20e1501afc2451fac63b1f1ac0cb5b13",
+    "Assets/_Game/Scripts/Presentation/BootstrapLoader.cs": "b89c28cf3e1ba99b344bcf3e1f8220e38a5aad7d340a3944d6bfd532158779de",
+    "Assets/_Game/Scripts/Presentation/BossHudController.cs": "1fa5f74ffdac97505f16c5deb2a3c26869e4b85b99323847f84dfe30d390ef89",
+    "Assets/_Game/Scripts/Presentation/BuildCellOverlay.cs": "e214359614bb64de7b0f4de0500770f8cb4ebe824bfceba52fd00fb8c41881a5",
+    "Assets/_Game/Scripts/Presentation/ElementChoiceController.cs": "e4a09248ec43519545e8483f0ca5c2c03ab54c4ae424ab7b9438cd4cb8f5eff8",
+    "Assets/_Game/Scripts/Presentation/EnemyHealthBarView.cs": "5b918f2a8bbaaffe8958baa40300e25f6b084998d0ed75deb5f0aabe6902a75b",
+    "Assets/_Game/Scripts/Presentation/EnemyInspectorController.cs": "55f7b1fe4710e997f2bf3d2e974d1dffca984bc8652fe88f2b8c4fd0124909b5",
+    "Assets/_Game/Scripts/Presentation/EnemyModelView.cs": "9971e9ff2287dfc6d2f73d15a0abd2ff66ed3b78a06703aea08ed42b0da0abb7",
+    "Assets/_Game/Scripts/Presentation/EnemyStatusView.cs": "50a108f1c8c6e9ff2c554840f24d3b5e3246bae90c7146cc03c8402a0cc8c9c4",
+    "Assets/_Game/Scripts/Presentation/FlameModelBinding.cs": "3ae8c6d5fcc6965ede29116b1981fa4c17cd4ad251fc6ddb241286c852873ea2",
+    "Assets/_Game/Scripts/Presentation/InkEnemyView.cs": "436fa5268fa6eea173150793537361333243218fa2ffb054ac5fda2f3f2f6b24",
+    "Assets/_Game/Scripts/Presentation/InkFlameView.cs": "cc973fba587f2670a49a95491c022dcbc4a20a8fc7376861087bec70b178ee05",
+    "Assets/_Game/Scripts/Presentation/InkGaleView.cs": "b42c2a3f016e6729e30892118d3c88c38f2b90d64c3504b3a13a6c71da7ea74e",
+    "Assets/_Game/Scripts/Presentation/InkStoneView.cs": "063f5ce1bd9a8e0f0d46e535f4fb9337ff6934c9a34b9f3b92feed0ca771e3eb",
+    "Assets/_Game/Scripts/Presentation/InkTideView.cs": "782d1426baa46e023825cf35adf66dec7f4dcc76eb39fe0f2745c151bd9b2c25",
+    "Assets/_Game/Scripts/Presentation/MainMenuController.cs": "a54806f180908b5998def23dcb0fe170055205def371841afac08fc5497d8648",
+    "Assets/_Game/Scripts/Presentation/VeilwardUiButton.cs": "bdf7753c8f164f564f817d43dec663d542659aacc97e79d332cb17928d050f54",
+    "Assets/_Game/Scripts/Presentation/VeilwardUiGlyph.cs": "d48eaf66d870a378afec8b70fb8a5d64bce89ffed15109bb0cd0a5d8d3e6ec60",
+    "Assets/Settings/Mobile_Renderer.asset": "aa93274c9521fa941170becec9e87c5fa36b8587eefd5eeb5c0eed0d1d4b1dbe",
+    "Assets/Settings/Mobile_RPAsset.asset": "2d5182d2b8884ac88bc6ed033a0a722c23cfb15a7bc8b7daa38db37227bafd09",
+    "Assets/Settings/PC_Renderer.asset": "3d0b01d8ded3327263b6690be128a3de58d17c514943ae42fe743a3e084a9c79",
+    "Assets/Settings/PC_RPAsset.asset": "08a9c221b335a0dbca1b6967b7de5c42b957c5f0d5e43da9edb36ca8fce5966b",
+    "Assets/Settings/SampleSceneProfile.asset": "a8677d4bac051d24caa11cd622e39f968155ee277bfce132274f1de225692fe9",
+    "Packages/manifest.json": "a78d2c59e34818add54d16dc5954518d2da7db5675de2581d98290da49ef6eef",
+    "Packages/packages-lock.json": "aa3863f6781ab09d3883c846faec36322a393dae4955ff3cc9b6b5faa5d9b67e",
+    "ProjectSettings/GraphicsSettings.asset": "6736f33dc62c35b0e7a88e275242080bc7a1d94c91154d18fceb332b661a6bce",
+    "ProjectSettings/ProjectSettings.asset": "f7d3ba987ee70481b8a595d17e1ebbf47b1d4b8c8e4501feb54a1ff0f1b81bfc",
+    "ProjectSettings/ProjectVersion.txt": "91b35566b263574c8a513eff3bba6d5d313482d752d961077b47ab5b3ff14981",
+    "ProjectSettings/QualitySettings.asset": "6814d6cc3eb850dd7d2a069a8b17ba9f7591deba8b1758a855978bd9c8627643"
+  }
+}
