@@ -18,21 +18,27 @@ namespace Veilward.Presentation
         private TowerDefinitionId _definitionId;
         private InkFlameView[] _inkLevels;
         private InkTideView[] _inkTideLevels;
+        private InkGaleView[] _inkGaleLevels;
         private Camera _inkCamera;
         private InkFlameView _ink;
         private InkTideView _inkTide;
+        private InkGaleView _inkGale;
         private float? _groundY;
 
         public Transform Model => _model;
         public int Level => _level;
-        public Transform ShotSource => _ink != null ? _ink.Muzzle : _inkTide != null ? _inkTide.Muzzle : _model != null ? _model.Find("ShotSource") : null;
+        public Transform ShotSource => _ink != null ? _ink.Muzzle : _inkTide != null ? _inkTide.Muzzle : _inkGale != null ? _inkGale.Muzzle : _model != null ? _model.Find("ShotSource") : null;
 
-        internal void ConfigureInk(InkFlameView[] inkLevels, Camera camera) => ConfigureInk(inkLevels, null, camera);
+        internal void ConfigureInk(InkFlameView[] inkLevels, Camera camera) => ConfigureInk(inkLevels, null, null, camera);
 
-        internal void ConfigureInk(InkFlameView[] inkLevels, InkTideView[] inkTideLevels, Camera camera)
+        internal void ConfigureInk(InkFlameView[] inkLevels, InkTideView[] inkTideLevels, Camera camera) =>
+            ConfigureInk(inkLevels, inkTideLevels, null, camera);
+
+        internal void ConfigureInk(InkFlameView[] inkLevels, InkTideView[] inkTideLevels, InkGaleView[] inkGaleLevels, Camera camera)
         {
             _inkLevels = inkLevels;
             _inkTideLevels = inkTideLevels;
+            _inkGaleLevels = inkGaleLevels;
             _inkCamera = camera;
         }
 
@@ -42,6 +48,7 @@ namespace Veilward.Presentation
         {
             if (_ink != null) _ink.Advance(activeDelta);
             if (_inkTide != null) _inkTide.Advance(activeDelta);
+            if (_inkGale != null) _inkGale.Advance(activeDelta);
         }
 
         internal void ReactToShot(Vector3 target)
@@ -56,6 +63,11 @@ namespace Veilward.Presentation
                 _inkTide.Aim(target);
                 _inkTide.Recoil();
             }
+            if (_inkGale != null)
+            {
+                _inkGale.Aim(target);
+                _inkGale.Recoil();
+            }
         }
 
         public bool Apply(TowerDefinitionId definitionId, int level)
@@ -65,7 +77,9 @@ namespace Veilward.Presentation
                 _inkLevels != null && level >= 1 && level <= _inkLevels.Length ? _inkLevels[level - 1] : null;
             var inkTideLevel = definitionId.Value == "tide" && _inkCamera != null &&
                 _inkTideLevels != null && level >= 1 && level <= _inkTideLevels.Length ? _inkTideLevels[level - 1] : null;
-            var supported = inkLevel != null || inkTideLevel != null || (family != null && level >= 1 && level <= family.Length && family[level - 1] != null);
+            var inkGaleLevel = definitionId.Value == "gale" && _inkCamera != null &&
+                _inkGaleLevels != null && level >= 1 && level <= _inkGaleLevels.Length ? _inkGaleLevels[level - 1] : null;
+            var supported = inkLevel != null || inkTideLevel != null || inkGaleLevel != null || (family != null && level >= 1 && level <= family.Length && family[level - 1] != null);
             if (!supported)
             {
                 ClearModel();
@@ -85,6 +99,12 @@ namespace Veilward.Presentation
                 _inkTide = Instantiate(inkTideLevel, transform, false);
                 _inkTide.Face(_inkCamera);
                 _model = _inkTide.transform;
+            }
+            else if (inkGaleLevel != null)
+            {
+                _inkGale = Instantiate(inkGaleLevel, transform, false);
+                _inkGale.Face(_inkCamera);
+                _model = _inkGale.transform;
             }
             else _model = Instantiate(family[level - 1], transform, false);
             if (_groundY.HasValue)
@@ -119,6 +139,7 @@ namespace Veilward.Presentation
             _model = null;
             _ink = null;
             _inkTide = null;
+            _inkGale = null;
             _level = 0;
             _definitionId = default;
         }

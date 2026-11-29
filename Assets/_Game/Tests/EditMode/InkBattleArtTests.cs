@@ -69,7 +69,7 @@ namespace Veilward.Tests.EditMode
         {
             var paths = AssetDatabase.FindAssets("t:Sprite", new[] { InkBattleArtBuilder.Sprites.TrimEnd('/') })
                 .Select(AssetDatabase.GUIDToAssetPath).ToArray();
-            Assert.That(paths.Length, Is.EqualTo(21));
+            Assert.That(paths.Length, Is.EqualTo(30));
             foreach (var path in paths)
             {
                 var importer = (TextureImporter)AssetImporter.GetAtPath(path);
@@ -78,6 +78,8 @@ namespace Veilward.Tests.EditMode
                 var expectedPivotX = name.EndsWith("Fox", System.StringComparison.Ordinal) ? .68f : .5f;
                 var expectedPivotY = name.StartsWith("Tide", System.StringComparison.Ordinal) && name.EndsWith("Bell", System.StringComparison.Ordinal) ? .90f
                     : name.StartsWith("Tide", System.StringComparison.Ordinal) && name.EndsWith("Spirit", System.StringComparison.Ordinal) ? .05f
+                    : name.StartsWith("Gale", System.StringComparison.Ordinal) && name.EndsWith("Talisman", System.StringComparison.Ordinal) ? .50f
+                    : name.StartsWith("Gale", System.StringComparison.Ordinal) && name.EndsWith("Spirit", System.StringComparison.Ordinal) ? .05f
                     : .03f;
                 Assert.That(importer.DoesSourceTextureHaveAlpha(), Is.True, path);
                 Assert.That(importer.alphaIsTransparency, Is.True, path);
@@ -85,7 +87,9 @@ namespace Veilward.Tests.EditMode
                 Assert.That(sprite.texture.mipmapCount, Is.GreaterThan(1), path);
                 Assert.That(importer.filterMode, Is.EqualTo(FilterMode.Trilinear), path);
                 Assert.That(importer.mipMapsPreserveCoverage,
-                    Is.EqualTo(name.StartsWith("Flame", System.StringComparison.Ordinal) || name.StartsWith("Tide", System.StringComparison.Ordinal)), path);
+                    Is.EqualTo(name.StartsWith("Flame", System.StringComparison.Ordinal) ||
+                        name.StartsWith("Tide", System.StringComparison.Ordinal) ||
+                        name.StartsWith("Gale", System.StringComparison.Ordinal)), path);
                 Assert.That(sprite.pivot.x / sprite.rect.width, Is.EqualTo(expectedPivotX).Within(.002f), path);
                 Assert.That(sprite.pivot.y / sprite.rect.height, Is.EqualTo(expectedPivotY).Within(.002f), path);
                 Assert.That(sprite.rect.size.x, Is.LessThanOrEqualTo(512f), path);
@@ -236,6 +240,163 @@ namespace Veilward.Tests.EditMode
                 view.Recoil();
                 view.Advance(.09f);
                 Assert.That(Quaternion.Angle(bellRestRot, view.Bell.localRotation), Is.GreaterThan(beforeShotBellAngle));
+                Assert.That(Quaternion.Angle(spiritRestRot, view.Spirit.localRotation), Is.GreaterThan(beforeShotSpiritAngle));
+            }
+            finally { Object.DestroyImmediate(instance); }
+        }
+
+        [Test]
+        public void Ar1b01_SavedBattleReferencesThreeDifferentLayeredGalePrefabs()
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            var flameRefs = new SerializedObject(battle).FindProperty("inkFlameLevels");
+            var galeRefs = new SerializedObject(battle).FindProperty("inkGaleLevels");
+            Assert.That(galeRefs.arraySize, Is.EqualTo(3));
+
+            var sharedFoundation = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/_Game/Art/Models/InkFlameFoundation.asset");
+            var sharedStone = AssetDatabase.LoadAssetAtPath<Material>(ArtReferenceBuilder.MaterialFolder + "MAT_Art1_Surface.mat");
+            var flameMaterial = ((InkFlameView)flameRefs.GetArrayElementAtIndex(0).objectReferenceValue)
+                .GetComponentInChildren<SpriteRenderer>().sharedMaterial;
+
+            var distinctShrines = new System.Collections.Generic.HashSet<Sprite>();
+            var distinctTalismans = new System.Collections.Generic.HashSet<Sprite>();
+            var distinctSpirits = new System.Collections.Generic.HashSet<Sprite>();
+
+            for (var i = 0; i < galeRefs.arraySize; i++)
+            {
+                var view = (InkGaleView)galeRefs.GetArrayElementAtIndex(i).objectReferenceValue;
+                Assert.That(view, Is.Not.Null);
+                Assert.That(AssetDatabase.GetAssetPath(view), Is.EqualTo(InkBattleArtBuilder.Prefabs + $"Gale{i + 1}.prefab"));
+
+                var foundationFilter = view.GetComponentInChildren<MeshFilter>();
+                var foundationRenderer = view.GetComponentInChildren<MeshRenderer>();
+                Assert.That(foundationFilter.sharedMesh, Is.SameAs(sharedFoundation));
+                Assert.That(foundationRenderer.sharedMaterial, Is.SameAs(sharedStone));
+
+                var layers = view.GetComponentsInChildren<SpriteRenderer>();
+                Assert.That(layers.Length, Is.EqualTo(3));
+                Assert.That(layers.Select(layer => layer.sprite.name),
+                    Is.EquivalentTo(new[] { $"Gale{i + 1}Shrine", $"Gale{i + 1}Talisman", $"Gale{i + 1}Spirit" }));
+                Assert.That(layers.Select(layer => layer.sharedMaterial).Distinct().Single(), Is.SameAs(flameMaterial));
+                Assert.That(flameMaterial.GetFloat("_DepthWrite"), Is.EqualTo(1f));
+                Assert.That(flameMaterial.GetFloat("_StencilWriteMask"), Is.EqualTo(64f));
+
+                Assert.That(view.Talisman, Is.SameAs(layers.Single(layer => layer.name == "Talisman").transform.parent));
+                Assert.That(view.Spirit, Is.SameAs(layers.Single(layer => layer.name == "Spirit").transform.parent));
+                Assert.That(view.Muzzle, Is.Not.Null);
+                Assert.That(view.Muzzle.parent, Is.SameAs(view.Spirit));
+                Assert.That(view.Muzzle.position.magnitude, Is.LessThan(2f));
+
+                distinctShrines.Add(layers.Single(layer => layer.name == "Shrine").sprite);
+                distinctTalismans.Add(layers.Single(layer => layer.name == "Talisman").sprite);
+                distinctSpirits.Add(layers.Single(layer => layer.name == "Spirit").sprite);
+            }
+
+            Assert.That(distinctShrines.Count, Is.EqualTo(3));
+            Assert.That(distinctTalismans.Count, Is.EqualTo(3));
+            Assert.That(distinctSpirits.Count, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void Ar1b02_GaleBindingUsesInkWhenConfiguredAndPreservesFallbackWithoutInk()
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/TestTower.prefab");
+            var legacyRoot = Object.Instantiate(prefab);
+            var inkRoot = Object.Instantiate(prefab);
+            try
+            {
+                var legacyBinding = legacyRoot.GetComponent<FlameModelBinding>();
+                Assert.That(legacyBinding.Apply(new TowerDefinitionId("gale"), 1), Is.True);
+                Assert.That(legacyBinding.Model.GetComponent<InkGaleView>(), Is.Null);
+                Assert.That(legacyBinding.Model.GetComponentsInChildren<MeshFilter>().Length, Is.EqualTo(2));
+
+                inkRoot.transform.position = new Vector3(1f, BattleSceneController.TowerRootY, -1f);
+                var inkBinding = battle.ConfigureTowerVisual(inkRoot.transform);
+                for (var level = 1; level <= 3; level++)
+                {
+                    Assert.That(inkBinding.Apply(new TowerDefinitionId("gale"), level), Is.True);
+                    var view = inkBinding.Model.GetComponent<InkGaleView>();
+                    Assert.That(view, Is.Not.Null);
+                    Assert.That(inkBinding.Model.name, Is.EqualTo("GALE L" + level));
+                    Assert.That(inkBinding.ShotSource, Is.SameAs(view.Muzzle));
+                    Assert.That(inkBinding.Model.position.y, Is.EqualTo(BuildCellOverlay.IslandSurfaceY).Within(.0001f));
+                    Assert.That(inkRoot.transform.Find("Foundation").GetComponent<Renderer>().enabled, Is.False);
+                    var sameModel = inkBinding.Model;
+                    Assert.That(inkBinding.Apply(new TowerDefinitionId("gale"), level), Is.True);
+                    Assert.That(inkBinding.Model, Is.SameAs(sameModel));
+                }
+
+                // Unsupported level falls back cleanly to graybox without leaving active Gale model.
+                Assert.That(inkBinding.Apply(new TowerDefinitionId("gale"), 4), Is.False);
+                Assert.That(inkBinding.Model, Is.Null);
+                Assert.That(inkRoot.transform.Find("Foundation").GetComponent<Renderer>().enabled, Is.True);
+
+                // Alternating FLAME <-> TIDE <-> GALE replaces cleanly.
+                Assert.That(inkBinding.Apply(new TowerDefinitionId("flame"), 1), Is.True);
+                Assert.That(inkBinding.Model.GetComponent<InkFlameView>(), Is.Not.Null);
+                Assert.That(inkBinding.Apply(new TowerDefinitionId("tide"), 2), Is.True);
+                Assert.That(inkBinding.Model.GetComponent<InkTideView>(), Is.Not.Null);
+                Assert.That(inkBinding.Apply(new TowerDefinitionId("gale"), 3), Is.True);
+                Assert.That(inkBinding.Model.GetComponent<InkGaleView>(), Is.Not.Null);
+            }
+            finally
+            {
+                Object.DestroyImmediate(legacyRoot);
+                Object.DestroyImmediate(inkRoot);
+            }
+        }
+
+        [Test]
+        public void Ar1b04_InkGaleViewAnimatesTalismanAndSpiritIndependentlyAndReactsToShot()
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var camera = Camera.main;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(InkBattleArtBuilder.Prefabs + "Gale1.prefab");
+            var instance = Object.Instantiate(prefab);
+            try
+            {
+                var view = instance.GetComponent<InkGaleView>();
+                view.Face(camera);
+                var rootPos = instance.transform.localPosition;
+                var rootScale = instance.transform.localScale;
+                var talismanRestPos = view.Talisman.localPosition;
+                var talismanRestRot = view.Talisman.localRotation;
+                var spiritRestPos = view.Spirit.localPosition;
+                var spiritRestRot = view.Spirit.localRotation;
+
+                // Zero delta leaves transforms and clock unchanged.
+                view.Advance(0f);
+                Assert.That(view.Clock, Is.EqualTo(0f));
+                Assert.That(view.Talisman.localPosition, Is.EqualTo(talismanRestPos));
+                Assert.That(view.Talisman.localRotation, Is.EqualTo(talismanRestRot));
+                Assert.That(view.Spirit.localPosition, Is.EqualTo(spiritRestPos));
+
+                // Idle advances both talisman and spirit independently without pulsing the root.
+                view.Advance(.45f);
+                Assert.That(view.Clock, Is.EqualTo(.45f).Within(.0001f));
+                Assert.That(instance.transform.localPosition, Is.EqualTo(rootPos));
+                Assert.That(instance.transform.localScale, Is.EqualTo(rootScale));
+                Assert.That(view.Talisman.localPosition, Is.Not.EqualTo(talismanRestPos));
+                Assert.That(view.Talisman.localRotation, Is.Not.EqualTo(talismanRestRot));
+                Assert.That(view.Spirit.localPosition, Is.Not.EqualTo(spiritRestPos));
+                Assert.That(view.Spirit.localRotation, Is.Not.EqualTo(spiritRestRot));
+
+                // Aim flips spirit (and muzzle) toward target side; Recoil drives stronger fan flick + talisman gust flare.
+                var beforeShotTalismanAngle = Quaternion.Angle(talismanRestRot, view.Talisman.localRotation);
+                var beforeShotSpiritAngle = Quaternion.Angle(spiritRestRot, view.Spirit.localRotation);
+                var rightMuzzleX = Vector3.Dot(view.Muzzle.position - view.Spirit.position, camera.transform.right);
+                var leftTarget = instance.transform.position - camera.transform.right * 3f;
+                view.Aim(leftTarget);
+                Assert.That(view.Spirit.localScale.x, Is.EqualTo(-1f));
+                var leftMuzzleX = Vector3.Dot(view.Muzzle.position - view.Spirit.position, camera.transform.right);
+                Assert.That(rightMuzzleX, Is.GreaterThan(0f));
+                Assert.That(leftMuzzleX, Is.LessThan(0f));
+                view.Recoil();
+                view.Advance(.07f);
+                Assert.That(Quaternion.Angle(talismanRestRot, view.Talisman.localRotation), Is.GreaterThan(beforeShotTalismanAngle));
                 Assert.That(Quaternion.Angle(spiritRestRot, view.Spirit.localRotation), Is.GreaterThan(beforeShotSpiritAngle));
             }
             finally { Object.DestroyImmediate(instance); }
