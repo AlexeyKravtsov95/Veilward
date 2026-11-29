@@ -1,0 +1,19 @@
+render-profile	75.9634	Preparation	2147	206	11	26	quality=Mobile; pipeline=Assets/Settings/Mobile_RPAsset.asset
+fixture	76.8632	Preparation	0	20000	20	0	explicit all-open high-gold sandbox on production Battle scene, camera, lighting and UI
+png	77.8632	Preparation	0	16720	20	0	01-steam-l1-l2-l3-and-four-families	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+world	78.1051	Preparation	0	16720	20	0	(2, 1)	(762.56, 371.71)	5	0
+png	78.9633	Preparation	0	16720	20	0	02-steam-l1-selected	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	79.2072	Preparation	0	16720	20	0	Close Tower Button	(915.68, 105.95)
+world	79.4635	Preparation	0	16720	20	0	(-1, 3)	(949.74, 397.81)	10	0
+png	80.4638	Preparation	0	16720	20	0	03-steam-l2-selected	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	80.6572	Preparation	0	16720	20	0	Close Tower Button	(915.68, 105.95)
+world	80.9051	Preparation	0	16720	20	0	(-3, 3)	(1024.61, 450.00)	15	0
+png	81.7634	Preparation	0	16720	20	0	04-steam-l3-selected	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	82.0056	Preparation	0	16720	20	0	Close Tower Button	(915.68, 105.95)
+tap	83.4638	Combat	0	19615	20	0	Start Wave Button	(1283.24, 817.84)
+fixture-inspector	83.9836	Combat	15	19615	20	0	SHADE   HP 64/100   Armor 0 Effects: None REACTIONS Steam 1.6s · Storm ready Steam · Innate attack 1 hit · 18 HP lost 
+png	83.9836	Combat	15	19615	20	0	05-steam-shot-reaction-inspector	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+fixture-dense	84.9634	Preparation	0	20000	20	0	explicit wave-8 dense/boss fixture on production Battle scene
+tap	85.3637	Combat	0	18900	20	0	Start Wave Button	(1283.24, 817.84)
+png	97.1639	Combat	442	18955	20	11	06-dense-combat-occlusion-boss	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+steam-allocations	97.1639	Combat	442	18955	20	11	1000 idle=0; 1000 shot=0

@@ -203,6 +203,247 @@ namespace Veilward.Tests.PlayMode
             finally { Object.Destroy(root); }
         }
 
+        [UnityTest]
+        public IEnumerator Ar1d03_PreviewAndBuiltSteamL1ShareProductionArtAndCleanUpAcrossLifecycle()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu"); yield return null;
+            Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke();
+            yield return null; yield return null;
+            var battle = Battle;
+            var placement = battle.GetComponent<BattlePlacementController>();
+            var scenario = (BattleScenarioConfig)typeof(BattleSceneController).GetField("scenario", Flags).GetValue(battle);
+            var simulation = scenario.CreateHistoricalAllOpenSimulation();
+            var checkpoint = simulation.ExportCheckpoint();
+            checkpoint.gold = 2000;
+            simulation.RestoreCheckpoint(checkpoint);
+            typeof(BattleSceneController).GetField("_simulation", Flags).SetValue(battle, simulation);
+            battle.GetComponent<BattleCheckpointController>().Configure(_store, simulation, "eight-wave-v1");
+            battle.ResetPresentation();
+            yield return null;
+
+            var cell = new GridCoordinate(2, 1);
+            Assert.That(placement.TrySelectCell(cell), Is.True);
+            placement.SelectTowerType(new TowerDefinitionId("steam"));
+            yield return null;
+
+            var preview = (Transform)typeof(BattlePlacementController).GetField("towerPreview", Flags).GetValue(placement);
+            Assert.That(preview.gameObject.activeSelf, Is.True);
+            var previewView = preview.GetComponentInChildren<InkSteamView>();
+            Assert.That(previewView, Is.Not.Null);
+            var previewSprites = previewView.GetComponentsInChildren<SpriteRenderer>().Select(r => r.sprite).ToArray();
+            var previewFoundation = previewView.GetComponentInChildren<MeshFilter>().sharedMesh;
+            Assert.That(previewView.transform.position.y, Is.EqualTo(BuildCellOverlay.IslandSurfaceY).Within(.001f));
+
+            placement.ConfirmSelection();
+            yield return null;
+            Assert.That(preview.gameObject.activeSelf, Is.False);
+            var builtId = battle.Simulation.State.Towers.Single().Id;
+            var builtRoot = GameObject.Find("Tower " + builtId.Value).transform;
+            var builtView = builtRoot.GetComponentInChildren<InkSteamView>();
+            Assert.That(builtView, Is.Not.Null);
+            CollectionAssert.AreEquivalent(previewSprites, builtView.GetComponentsInChildren<SpriteRenderer>().Select(r => r.sprite));
+            Assert.That(builtView.GetComponentInChildren<MeshFilter>().sharedMesh, Is.SameAs(previewFoundation));
+            Assert.That(builtView.transform.position.y, Is.EqualTo(BuildCellOverlay.IslandSurfaceY).Within(.001f));
+
+            var sharedMaterial = builtView.GetComponentInChildren<SpriteRenderer>().sharedMaterial;
+            for (var level = 2; level <= 3; level++)
+            {
+                Assert.That(battle.UpgradeTower(builtId).Success, Is.True);
+                yield return null;
+                var upgraded = builtRoot.GetComponentsInChildren<InkSteamView>();
+                Assert.That(upgraded.Length, Is.EqualTo(1));
+                Assert.That(upgraded[0].GetComponentsInChildren<SpriteRenderer>().Select(r => r.sprite.name),
+                    Is.EquivalentTo(new[] { $"Steam{level}Shrine", $"Steam{level}Plume", $"Steam{level}Spirit" }));
+                Assert.That(upgraded[0].GetComponentsInChildren<SpriteRenderer>().All(r => r.sharedMaterial == sharedMaterial), Is.True);
+            }
+
+            Assert.That(battle.SellTower(builtId).Success, Is.True);
+            yield return null;
+            Assert.That(Object.FindObjectsByType<InkSteamView>(FindObjectsInactive.Exclude, FindObjectsSortMode.None), Is.Empty);
+
+            battle.ReturnToMenu(); yield return null; yield return null;
+            Assert.That(Object.FindObjectsByType<InkSteamView>(FindObjectsInactive.Include, FindObjectsSortMode.None), Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator Ar1d04_SteamAnimatesOnClockScalesAt2xFreezesInPauseResumesWithoutJumpFiresFromMuzzleAndIgnoresForeignStatusPair()
+        {
+            yield return SceneManager.LoadSceneAsync("Battle"); yield return null;
+            var battle = Battle;
+            var scenario = (BattleScenarioConfig)typeof(BattleSceneController).GetField("scenario", Flags).GetValue(battle);
+            var simulation = scenario.CreateHistoricalAllOpenSimulation();
+            var checkpoint = simulation.ExportCheckpoint();
+            checkpoint.gold = 2000;
+            simulation.RestoreCheckpoint(checkpoint);
+            typeof(BattleSceneController).GetField("_simulation", Flags).SetValue(battle, simulation);
+            battle.GetComponent<BattleCheckpointController>().Configure(null, simulation, "eight-wave-v1");
+            battle.ResetPresentation();
+
+            // Place FLAME + TIDE upstream near spawn to create a genuine foreign Steam StatusPair reaction,
+            // and place STEAM far downstream so it has NOT fired when StatusPair triggers.
+            Assert.That(battle.PlaceTower(new TowerDefinitionId("flame"), new GridCoordinate(-4, -1)).Success, Is.True);
+            Assert.That(battle.PlaceTower(new TowerDefinitionId("tide"), new GridCoordinate(-3, -1)).Success, Is.True);
+            Assert.That(battle.PlaceTower(new TowerDefinitionId("steam"), new GridCoordinate(4, 1)).Success, Is.True);
+            yield return null;
+
+            var steamTowerId = battle.Simulation.State.Towers.Single(t => t.Definition.Id.Value == "steam").Id;
+            var view = battle.GetComponentInChildren<InkSteamView>();
+            Assert.That(view, Is.Not.Null);
+            var pause = battle.GetComponent<BattlePauseController>();
+            var originalSpeed = Time.timeScale;
+            try
+            {
+                // Measure clock and pose progression over comparable unscaled durations at 1x vs 2x.
+                Time.timeScale = 1f;
+                yield return null;
+                var clock1Start = view.Clock;
+                var wall1Start = Time.realtimeSinceStartup;
+                var pose1Travel = 0f;
+                var prevPlume1 = view.Plume.localPosition;
+                while (Time.realtimeSinceStartup - wall1Start < .28f)
+                {
+                    yield return null;
+                    pose1Travel += Vector3.Distance(view.Plume.localPosition, prevPlume1);
+                    prevPlume1 = view.Plume.localPosition;
+                }
+                var wall1Elapsed = Time.realtimeSinceStartup - wall1Start;
+                var clock1Rate = (view.Clock - clock1Start) / wall1Elapsed;
+                var pose1Rate = pose1Travel / wall1Elapsed;
+
+                Time.timeScale = 2f;
+                yield return null;
+                var clock2Start = view.Clock;
+                var wall2Start = Time.realtimeSinceStartup;
+                var pose2Travel = 0f;
+                var prevPlume2 = view.Plume.localPosition;
+                var spiritStart = view.Spirit.localPosition;
+                while (Time.realtimeSinceStartup - wall2Start < .28f)
+                {
+                    yield return null;
+                    pose2Travel += Vector3.Distance(view.Plume.localPosition, prevPlume2);
+                    prevPlume2 = view.Plume.localPosition;
+                }
+                var wall2Elapsed = Time.realtimeSinceStartup - wall2Start;
+                var clock2Rate = (view.Clock - clock2Start) / wall2Elapsed;
+                var pose2Rate = pose2Travel / wall2Elapsed;
+                Assert.That(clock1Rate, Is.GreaterThan(.5f));
+                Assert.That(clock2Rate / clock1Rate, Is.InRange(1.5f, 2.6f), "2x timeScale must advance InkSteamView clock at ~2x rate");
+                Assert.That(pose2Rate, Is.GreaterThan(pose1Rate * 1.25f), "2x timeScale must increase plume motion rate");
+                Assert.That(view.Spirit.localPosition, Is.Not.EqualTo(spiritStart));
+
+                // Pause completely freezes clock and both animated transforms.
+                pause.Pause();
+                var frozenClock = view.Clock;
+                var frozenPlumePos = view.Plume.localPosition;
+                var frozenPlumeRot = view.Plume.localRotation;
+                var frozenPlumeScale = view.Plume.localScale;
+                var frozenSpiritPos = view.Spirit.localPosition;
+                var frozenSpiritRot = view.Spirit.localRotation;
+                for (var i = 0; i < 6; i++) yield return null;
+                Assert.That(view.Clock, Is.EqualTo(frozenClock));
+                Assert.That(view.Plume.localPosition, Is.EqualTo(frozenPlumePos));
+                Assert.That(view.Plume.localRotation, Is.EqualTo(frozenPlumeRot));
+                Assert.That(view.Plume.localScale, Is.EqualTo(frozenPlumeScale));
+                Assert.That(view.Spirit.localPosition, Is.EqualTo(frozenSpiritPos));
+                Assert.That(view.Spirit.localRotation, Is.EqualTo(frozenSpiritRot));
+
+                // First frame after Resume skips delta without any jump; subsequent frames resume cleanly.
+                pause.OnApplicationFocus(true);
+                Assert.That(pause.Resume(), Is.True);
+                yield return null;
+                Assert.That(view.Clock, Is.EqualTo(frozenClock), "first frame after Resume must not jump clock");
+                Assert.That(view.Plume.localPosition, Is.EqualTo(frozenPlumePos), "first frame after Resume must not jump plume");
+                Assert.That(view.Plume.localRotation, Is.EqualTo(frozenPlumeRot));
+                Assert.That(view.Plume.localScale, Is.EqualTo(frozenPlumeScale));
+                Assert.That(view.Spirit.localPosition, Is.EqualTo(frozenSpiritPos), "first frame after Resume must not jump spirit");
+                Assert.That(view.Spirit.localRotation, Is.EqualTo(frozenSpiritRot));
+
+                for (var i = 0; i < 6; i++) yield return null;
+                Assert.That(view.Clock, Is.GreaterThan(frozenClock));
+                Assert.That(view.Plume.localPosition, Is.Not.EqualTo(frozenPlumePos));
+                Assert.That(view.Spirit.localPosition, Is.Not.EqualTo(frozenSpiritPos));
+
+                // Verify foreign Steam StatusPair (FLAME+TIDE) does NOT trigger idle downstream STEAM tower's shot response.
+                Time.timeScale = 1f;
+                Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                var observedForeignStatusPair = false;
+                var foreignDeadline = Time.realtimeSinceStartup + 15f;
+                while (!observedForeignStatusPair && Time.realtimeSinceStartup < foreignDeadline)
+                {
+                    yield return null;
+                    foreach (var effect in battle.GetComponentsInChildren<ReactionEffectView>())
+                    {
+                        if (effect.Event.Kind == ReactionKind.Steam &&
+                            effect.Event.TriggerKind == ReactionTriggerKind.StatusPair &&
+                            effect.Event.SourceTowerId != steamTowerId &&
+                            effect.HitCount > 0)
+                        {
+                            observedForeignStatusPair = true;
+                            Assert.That(view.RecoilRemaining, Is.EqualTo(0f), "foreign Steam StatusPair must not trigger STEAM tower shot reaction");
+                            Assert.That(view.PlumeBurstRemaining, Is.EqualTo(0f), "foreign Steam StatusPair must not trigger STEAM plume burst");
+                            Assert.That(battle.Simulation.State.Towers.Single(t => t.Id == steamTowerId).NextAttackTick, Is.EqualTo(0), "downstream STEAM tower has not fired");
+                            break;
+                        }
+                    }
+                }
+                Assert.That(observedForeignStatusPair, Is.True, "FLAME+TIDE must still trigger genuine Steam StatusPair reaction");
+
+                // Now start a clean battle with STEAM upstream so STEAM fires its own direct HybridShotKind.Steam from Muzzle + Intrinsic Steam reaction.
+                var sim2 = scenario.CreateHistoricalAllOpenSimulation();
+                var cp2 = sim2.ExportCheckpoint();
+                cp2.gold = 2000;
+                sim2.RestoreCheckpoint(cp2);
+                typeof(BattleSceneController).GetField("_simulation", Flags).SetValue(battle, sim2);
+                battle.GetComponent<BattleCheckpointController>().Configure(null, sim2, "eight-wave-v1");
+                battle.ResetPresentation();
+                Assert.That(battle.PlaceTower(new TowerDefinitionId("steam"), new GridCoordinate(-3, -1)).Success, Is.True);
+                yield return null;
+
+                var activeSteamId = battle.Simulation.State.Towers.Single().Id;
+                var activeView = battle.GetComponentInChildren<InkSteamView>();
+                Assert.That(activeView, Is.Not.Null);
+                Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+
+                var launchedFromMuzzle = false;
+                var sawShotReaction = false;
+                var sawIntrinsicReaction = false;
+                var deadline = Time.realtimeSinceStartup + 15f;
+                while ((!launchedFromMuzzle || !sawShotReaction || !sawIntrinsicReaction) && Time.realtimeSinceStartup < deadline)
+                {
+                    yield return null;
+                    for (var i = 0; i < HybridProjectilePool.Capacity; i++)
+                    {
+                        var strike = battle.HybridProjectiles.GetView(i);
+                        if (strike.Remaining > 0 && strike.Kind == HybridShotKind.Steam &&
+                            strike.Event.AttackerTowerId == activeSteamId &&
+                            Vector3.Distance(strike.Source, activeView.Muzzle.position) < .35f)
+                        {
+                            launchedFromMuzzle = true;
+                            if (activeView.RecoilRemaining > 0f && activeView.PlumeBurstRemaining > 0f)
+                                sawShotReaction = true;
+                        }
+                    }
+                    foreach (var effect in battle.GetComponentsInChildren<ReactionEffectView>())
+                    {
+                        if (effect.Event.Kind == ReactionKind.Steam &&
+                            effect.Event.TriggerKind == ReactionTriggerKind.Intrinsic &&
+                            effect.Event.SourceTowerId == activeSteamId &&
+                            effect.HitCount > 0)
+                        {
+                            var hit0 = effect.GetHit(0);
+                            if (hit0.HitIndex == 0 && hit0.AppliedHpLoss > 0)
+                                sawIntrinsicReaction = true;
+                        }
+                    }
+                }
+                Assert.That(launchedFromMuzzle, Is.True, "STEAM hybrid impulse must originate from InkSteamView.Muzzle with authoritative attribution");
+                Assert.That(sawShotReaction, Is.True, "STEAM tower shot event must trigger InkSteamView recoil and plume burst");
+                Assert.That(sawIntrinsicReaction, Is.True, "STEAM shot must still produce Intrinsic Steam reaction with positive AppliedHpLoss");
+                Assert.That(battle.GetComponentsInChildren<AttackBeamView>(), Is.Empty);
+            }
+            finally { Time.timeScale = originalSpeed; }
+        }
+
         private bool _intrinsicObserved, _secondaryObserved;
         private void ObserveIntrinsic(BattleSimulation s)
         {
@@ -262,6 +503,8 @@ namespace Veilward.Tests.PlayMode
             Assert.That(root.Cast<Transform>().Count(t => t.gameObject.activeSelf && t.name.StartsWith("STEAM L")), Is.EqualTo(1));
             Assert.That(binding.Model.GetComponentsInChildren<Renderer>().All(r => !r.HasPropertyBlock()), Is.True);
             Assert.That(binding.ShotSource, Is.Not.Null);
+            Assert.That(binding.Model.GetComponentsInChildren<SpriteRenderer>().Select(layer => layer.sprite.name),
+                Is.EquivalentTo(new[] { $"Steam{level}Shrine", $"Steam{level}Plume", $"Steam{level}Spirit" }));
             Record("verified ID=" + id.Value + " L" + level);
         }
         private void Record(string message)

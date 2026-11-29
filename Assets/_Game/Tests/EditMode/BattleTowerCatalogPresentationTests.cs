@@ -226,9 +226,20 @@ namespace Veilward.Tests.EditMode
                 }
                 return layers.Single(layer => layer.name == "Shrine").sprite;
             }
+            if (id == "steam")
+            {
+                var layers = binding.Model.GetComponentsInChildren<SpriteRenderer>();
+                Assert.That(layers.Length, Is.EqualTo(3));
+                foreach (var layer in layers)
+                {
+                    var path = Veilward.Editor.InkBattleArtBuilder.Sprites + $"Steam{level}{layer.name}.png";
+                    Assert.That(layer.sprite, Is.SameAs(AssetDatabase.LoadAssetAtPath<Sprite>(path)));
+                    Assert.That(layer.sharedMaterial.name, Is.EqualTo("Shrine"));
+                }
+                return layers.Single(layer => layer.name == "Shrine").sprite;
+            }
             var expectedPath = id switch
             {
-                "steam" => Veilward.Editor.SteamModelBuilder.PrefabPath(level),
                 "storm" => Veilward.Editor.StormModelBuilder.PrefabPath(level),
                 _ => throw new System.ArgumentOutOfRangeException(nameof(id))
             };

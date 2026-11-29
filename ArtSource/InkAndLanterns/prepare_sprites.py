@@ -304,6 +304,21 @@ def build(family="all"):
             yield name + "Seal", register(seal, ACCENT_HEIGHT)
             yield name + "Spirit", register(spirit, HEIGHT)
 
+    if family in ("all", "steam"):
+        for level in range(1, 4):
+            name = f"Steam{level}"
+            with Image.open(SOURCE / "Masters" / (name + ".jpg")) as image:
+                shrine, plume, spirit = extract_three_cutouts(
+                    image,
+                    label="STEAM cutouts",
+                    min_channel=245,
+                    max_spread=12,
+                    interior_hole_min=260,
+                )
+            yield name + "Shrine", register(shrine, HEIGHT)
+            yield name + "Plume", register(plume, ACCENT_HEIGHT)
+            yield name + "Spirit", register(spirit, HEIGHT)
+
 
 def diagnose_rgba_diff(disk_image, regen_image):
     if disk_image.size != regen_image.size:
@@ -356,6 +371,7 @@ def check_delivery_hashes(family):
         "tide": ("Tide",),
         "gale": ("Gale",),
         "stone": ("Stone",),
+        "steam": ("Steam",),
     }[family]
     checked = 0
     mismatches = []
@@ -392,7 +408,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--family",
-        choices=("all", "flame", "enemies", "tide", "gale", "stone"),
+        choices=("all", "flame", "enemies", "tide", "gale", "stone", "steam"),
         default="all",
         help="Restrict generation/checking to one family so existing sprites are never re-encoded",
     )
