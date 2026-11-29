@@ -69,7 +69,7 @@ namespace Veilward.Tests.EditMode
         {
             var paths = AssetDatabase.FindAssets("t:Sprite", new[] { InkBattleArtBuilder.Sprites.TrimEnd('/') })
                 .Select(AssetDatabase.GUIDToAssetPath).ToArray();
-            Assert.That(paths.Length, Is.EqualTo(39));
+            Assert.That(paths.Length, Is.EqualTo(48));
             foreach (var path in paths)
             {
                 var importer = (TextureImporter)AssetImporter.GetAtPath(path);
@@ -82,6 +82,8 @@ namespace Veilward.Tests.EditMode
                     : name.StartsWith("Gale", System.StringComparison.Ordinal) && name.EndsWith("Spirit", System.StringComparison.Ordinal) ? .05f
                     : name.StartsWith("Stone", System.StringComparison.Ordinal) && name.EndsWith("Seal", System.StringComparison.Ordinal) ? .50f
                     : name.StartsWith("Stone", System.StringComparison.Ordinal) && name.EndsWith("Spirit", System.StringComparison.Ordinal) ? .05f
+                    : name.StartsWith("Steam", System.StringComparison.Ordinal) && name.EndsWith("Plume", System.StringComparison.Ordinal) ? .08f
+                    : name.StartsWith("Steam", System.StringComparison.Ordinal) && name.EndsWith("Spirit", System.StringComparison.Ordinal) ? .05f
                     : .03f;
                 Assert.That(importer.DoesSourceTextureHaveAlpha(), Is.True, path);
                 Assert.That(importer.alphaIsTransparency, Is.True, path);
@@ -92,7 +94,8 @@ namespace Veilward.Tests.EditMode
                     Is.EqualTo(name.StartsWith("Flame", System.StringComparison.Ordinal) ||
                         name.StartsWith("Tide", System.StringComparison.Ordinal) ||
                         name.StartsWith("Gale", System.StringComparison.Ordinal) ||
-                        name.StartsWith("Stone", System.StringComparison.Ordinal)), path);
+                        name.StartsWith("Stone", System.StringComparison.Ordinal) ||
+                        name.StartsWith("Steam", System.StringComparison.Ordinal)), path);
                 Assert.That(sprite.pivot.x / sprite.rect.width, Is.EqualTo(expectedPivotX).Within(.002f), path);
                 Assert.That(sprite.pivot.y / sprite.rect.height, Is.EqualTo(expectedPivotY).Within(.002f), path);
                 Assert.That(sprite.rect.size.x, Is.LessThanOrEqualTo(512f), path);
@@ -559,6 +562,182 @@ namespace Veilward.Tests.EditMode
                 view.Recoil();
                 view.Advance(.10f);
                 Assert.That(Quaternion.Angle(sealRestRot, view.Seal.localRotation), Is.GreaterThan(beforeShotSealAngle));
+                Assert.That(Quaternion.Angle(spiritRestRot, view.Spirit.localRotation), Is.GreaterThan(beforeShotSpiritAngle));
+            }
+            finally { Object.DestroyImmediate(instance); }
+        }
+
+        [Test]
+        public void Ar1d01_SavedBattleReferencesThreeDifferentLayeredSteamPrefabs()
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            var flameRefs = new SerializedObject(battle).FindProperty("inkFlameLevels");
+            var steamRefs = new SerializedObject(battle).FindProperty("inkSteamLevels");
+            Assert.That(steamRefs.arraySize, Is.EqualTo(3));
+
+            var sharedFoundation = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/_Game/Art/Models/InkFlameFoundation.asset");
+            var sharedStone = AssetDatabase.LoadAssetAtPath<Material>(ArtReferenceBuilder.MaterialFolder + "MAT_Art1_Surface.mat");
+            var flameMaterial = ((InkFlameView)flameRefs.GetArrayElementAtIndex(0).objectReferenceValue)
+                .GetComponentInChildren<SpriteRenderer>().sharedMaterial;
+
+            var distinctShrines = new System.Collections.Generic.HashSet<Sprite>();
+            var distinctPlumes = new System.Collections.Generic.HashSet<Sprite>();
+            var distinctSpirits = new System.Collections.Generic.HashSet<Sprite>();
+
+            for (var i = 0; i < steamRefs.arraySize; i++)
+            {
+                var view = (InkSteamView)steamRefs.GetArrayElementAtIndex(i).objectReferenceValue;
+                Assert.That(view, Is.Not.Null);
+                Assert.That(AssetDatabase.GetAssetPath(view), Is.EqualTo(InkBattleArtBuilder.Prefabs + $"Steam{i + 1}.prefab"));
+
+                var foundationFilter = view.GetComponentInChildren<MeshFilter>();
+                var foundationRenderer = view.GetComponentInChildren<MeshRenderer>();
+                Assert.That(foundationFilter.sharedMesh, Is.SameAs(sharedFoundation));
+                Assert.That(foundationRenderer.sharedMaterial, Is.SameAs(sharedStone));
+
+                var layers = view.GetComponentsInChildren<SpriteRenderer>();
+                Assert.That(layers.Length, Is.EqualTo(3));
+                Assert.That(layers.Select(layer => layer.sprite.name),
+                    Is.EquivalentTo(new[] { $"Steam{i + 1}Shrine", $"Steam{i + 1}Plume", $"Steam{i + 1}Spirit" }));
+                Assert.That(layers.Select(layer => layer.sharedMaterial).Distinct().Single(), Is.SameAs(flameMaterial));
+                Assert.That(flameMaterial.GetFloat("_DepthWrite"), Is.EqualTo(1f));
+                Assert.That(flameMaterial.GetFloat("_StencilWriteMask"), Is.EqualTo(64f));
+
+                Assert.That(view.Plume, Is.SameAs(layers.Single(layer => layer.name == "Plume").transform.parent));
+                Assert.That(view.Spirit, Is.SameAs(layers.Single(layer => layer.name == "Spirit").transform.parent));
+                Assert.That(view.Muzzle, Is.Not.Null);
+                Assert.That(view.Muzzle.parent, Is.SameAs(view.Spirit));
+                Assert.That(view.Muzzle.position.magnitude, Is.LessThan(2f));
+
+                distinctShrines.Add(layers.Single(layer => layer.name == "Shrine").sprite);
+                distinctPlumes.Add(layers.Single(layer => layer.name == "Plume").sprite);
+                distinctSpirits.Add(layers.Single(layer => layer.name == "Spirit").sprite);
+            }
+
+            Assert.That(distinctShrines.Count, Is.EqualTo(3));
+            Assert.That(distinctPlumes.Count, Is.EqualTo(3));
+            Assert.That(distinctSpirits.Count, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void Ar1d02_SteamBindingUsesInkWhenConfiguredAndPreservesFallbackWithoutInk()
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/TestTower.prefab");
+            var legacyRoot = Object.Instantiate(prefab);
+            var inkRoot = Object.Instantiate(prefab);
+            var fourArgRoot = Object.Instantiate(prefab);
+            try
+            {
+                var legacyBinding = legacyRoot.GetComponent<FlameModelBinding>();
+                Assert.That(legacyBinding.Apply(new TowerDefinitionId("steam"), 1), Is.True);
+                Assert.That(legacyBinding.Model.GetComponent<InkSteamView>(), Is.Null);
+                Assert.That(legacyBinding.Model.GetComponentsInChildren<MeshFilter>().Length, Is.EqualTo(2));
+
+                // Legacy 4-family ConfigureInk overload preserves ART3 steamLevels fallback.
+                var fourArgBinding = fourArgRoot.GetComponent<FlameModelBinding>();
+                var flameInk = Enumerable.Range(1, 3).Select(i => AssetDatabase.LoadAssetAtPath<GameObject>(InkBattleArtBuilder.Prefabs + $"Flame{i}.prefab").GetComponent<InkFlameView>()).ToArray();
+                fourArgBinding.ConfigureInk(flameInk, null, null, null, Camera.main);
+                Assert.That(fourArgBinding.Apply(new TowerDefinitionId("steam"), 2), Is.True);
+                Assert.That(fourArgBinding.Model.GetComponent<InkSteamView>(), Is.Null);
+                Assert.That(fourArgBinding.Model.GetComponentsInChildren<MeshFilter>().Length, Is.EqualTo(2));
+
+                inkRoot.transform.position = new Vector3(1f, BattleSceneController.TowerRootY, -1f);
+                var inkBinding = battle.ConfigureTowerVisual(inkRoot.transform);
+                for (var level = 1; level <= 3; level++)
+                {
+                    Assert.That(inkBinding.Apply(new TowerDefinitionId("steam"), level), Is.True);
+                    var view = inkBinding.Model.GetComponent<InkSteamView>();
+                    Assert.That(view, Is.Not.Null);
+                    Assert.That(inkBinding.Model.name, Is.EqualTo("STEAM L" + level));
+                    Assert.That(inkBinding.ShotSource, Is.SameAs(view.Muzzle));
+                    Assert.That(inkBinding.Model.position.y, Is.EqualTo(BuildCellOverlay.IslandSurfaceY).Within(.0001f));
+                    Assert.That(inkRoot.transform.Find("Foundation").GetComponent<Renderer>().enabled, Is.False);
+                    var sameModel = inkBinding.Model;
+                    Assert.That(inkBinding.Apply(new TowerDefinitionId("steam"), level), Is.True);
+                    Assert.That(inkBinding.Model, Is.SameAs(sameModel));
+                }
+
+                // Unsupported level falls back cleanly to graybox without leaving active Steam model.
+                Assert.That(inkBinding.Apply(new TowerDefinitionId("steam"), 4), Is.False);
+                Assert.That(inkBinding.Model, Is.Null);
+                Assert.That(inkRoot.transform.Find("Foundation").GetComponent<Renderer>().enabled, Is.True);
+
+                // Alternating FLAME <-> TIDE <-> GALE <-> STONE <-> STEAM replaces cleanly.
+                Assert.That(inkBinding.Apply(new TowerDefinitionId("flame"), 1), Is.True);
+                Assert.That(inkBinding.Model.GetComponent<InkFlameView>(), Is.Not.Null);
+                Assert.That(inkBinding.Apply(new TowerDefinitionId("tide"), 2), Is.True);
+                Assert.That(inkBinding.Model.GetComponent<InkTideView>(), Is.Not.Null);
+                Assert.That(inkBinding.Apply(new TowerDefinitionId("gale"), 3), Is.True);
+                Assert.That(inkBinding.Model.GetComponent<InkGaleView>(), Is.Not.Null);
+                Assert.That(inkBinding.Apply(new TowerDefinitionId("stone"), 2), Is.True);
+                Assert.That(inkBinding.Model.GetComponent<InkStoneView>(), Is.Not.Null);
+                Assert.That(inkBinding.Apply(new TowerDefinitionId("steam"), 3), Is.True);
+                Assert.That(inkBinding.Model.GetComponent<InkSteamView>(), Is.Not.Null);
+            }
+            finally
+            {
+                Object.DestroyImmediate(legacyRoot);
+                Object.DestroyImmediate(inkRoot);
+                Object.DestroyImmediate(fourArgRoot);
+            }
+        }
+
+        [Test]
+        public void Ar1d04_InkSteamViewAnimatesPlumeAndSpiritIndependentlyAndReactsToShot()
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var camera = Camera.main;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(InkBattleArtBuilder.Prefabs + "Steam1.prefab");
+            var instance = Object.Instantiate(prefab);
+            try
+            {
+                var view = instance.GetComponent<InkSteamView>();
+                view.Face(camera);
+                var rootPos = instance.transform.localPosition;
+                var rootScale = instance.transform.localScale;
+                var plumeRestPos = view.Plume.localPosition;
+                var plumeRestRot = view.Plume.localRotation;
+                var plumeRestScale = view.Plume.localScale;
+                var spiritRestPos = view.Spirit.localPosition;
+                var spiritRestRot = view.Spirit.localRotation;
+
+                // Zero delta leaves transforms and clock unchanged.
+                view.Advance(0f);
+                Assert.That(view.Clock, Is.EqualTo(0f));
+                Assert.That(view.Plume.localPosition, Is.EqualTo(plumeRestPos));
+                Assert.That(view.Plume.localRotation, Is.EqualTo(plumeRestRot));
+                Assert.That(view.Plume.localScale, Is.EqualTo(plumeRestScale));
+                Assert.That(view.Spirit.localPosition, Is.EqualTo(spiritRestPos));
+
+                // Idle advances both plume and spirit independently without pulsing the root.
+                view.Advance(.45f);
+                Assert.That(view.Clock, Is.EqualTo(.45f).Within(.0001f));
+                Assert.That(instance.transform.localPosition, Is.EqualTo(rootPos));
+                Assert.That(instance.transform.localScale, Is.EqualTo(rootScale));
+                Assert.That(view.Plume.localPosition, Is.Not.EqualTo(plumeRestPos));
+                Assert.That(view.Plume.localRotation, Is.Not.EqualTo(plumeRestRot));
+                Assert.That(view.Plume.localScale, Is.Not.EqualTo(plumeRestScale));
+                Assert.That(view.Spirit.localPosition, Is.Not.EqualTo(spiritRestPos));
+                Assert.That(view.Spirit.localRotation, Is.Not.EqualTo(spiritRestRot));
+
+                // Aim flips spirit (and muzzle) toward target side; Recoil drives ladle flourish + plume surge.
+                var beforeShotPlumeLift = view.Plume.localPosition.y - plumeRestPos.y;
+                var beforeShotSpiritAngle = Quaternion.Angle(spiritRestRot, view.Spirit.localRotation);
+                var rightMuzzleX = Vector3.Dot(view.Muzzle.position - view.Spirit.position, camera.transform.right);
+                var leftTarget = instance.transform.position - camera.transform.right * 3f;
+                view.Aim(leftTarget);
+                Assert.That(view.Spirit.localScale.x, Is.EqualTo(-1f));
+                var leftMuzzleX = Vector3.Dot(view.Muzzle.position - view.Spirit.position, camera.transform.right);
+                Assert.That(rightMuzzleX, Is.GreaterThan(0f));
+                Assert.That(leftMuzzleX, Is.LessThan(0f));
+                view.Recoil();
+                Assert.That(view.RecoilRemaining, Is.GreaterThan(0f));
+                Assert.That(view.PlumeBurstRemaining, Is.GreaterThan(0f));
+                view.Advance(.09f);
+                Assert.That(view.Plume.localPosition.y - plumeRestPos.y, Is.GreaterThan(beforeShotPlumeLift));
                 Assert.That(Quaternion.Angle(spiritRestRot, view.Spirit.localRotation), Is.GreaterThan(beforeShotSpiritAngle));
             }
             finally { Object.DestroyImmediate(instance); }

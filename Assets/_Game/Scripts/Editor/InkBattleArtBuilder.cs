@@ -53,6 +53,7 @@ namespace Veilward.Editor
             RebuildTidePrefabs();
             RebuildGalePrefabs();
             RebuildStonePrefabs();
+            RebuildSteamPrefabs();
             BuildEnemy("Shade", EnemyModelBuilder.ShadePath, body, ghost, 1.19f, .08f, false);
             BuildEnemy("Warden", EnemyModelBuilder.BossPath, body, ghost, 1.83f, .07f, true);
             AssetDatabase.SaveAssets();
@@ -137,6 +138,29 @@ namespace Veilward.Editor
             EditorSceneManager.SaveScene(scene);
         }
 
+        [MenuItem("VEILWARD/Ink and Lanterns/Import and bind STEAM")]
+        public static void ImportAndBindSteam()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Остановите Play Mode перед импортом.");
+
+            Directory.CreateDirectory(Prefabs);
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            foreach (var png in Directory.GetFiles(Sprites, "Steam*.png"))
+                ConfigureTexture(png.Replace('\\', '/'));
+
+            RebuildSteamPrefabs();
+            AssetDatabase.SaveAssets();
+
+            var scene = EditorSceneManager.OpenScene(BattlePath);
+            var controller = Object.FindFirstObjectByType<BattleSceneController>();
+            var binding = new SerializedObject(controller);
+            BindSteamLevels(binding);
+            binding.ApplyModifiedPropertiesWithoutUndo();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
         internal static void BindController(SerializedObject binding)
         {
             binding.FindProperty("inkShadePrefab").objectReferenceValue = Prefab("Shade").transform;
@@ -148,6 +172,7 @@ namespace Veilward.Editor
             BindTideLevels(binding);
             BindGaleLevels(binding);
             BindStoneLevels(binding);
+            BindSteamLevels(binding);
         }
 
         private static void BindTideLevels(SerializedObject binding)
@@ -174,6 +199,14 @@ namespace Veilward.Editor
                 stoneLevels.GetArrayElementAtIndex(i).objectReferenceValue = Prefab("Stone" + (i + 1)).GetComponent<InkStoneView>();
         }
 
+        private static void BindSteamLevels(SerializedObject binding)
+        {
+            var steamLevels = binding.FindProperty("inkSteamLevels");
+            steamLevels.arraySize = 3;
+            for (var i = 0; i < steamLevels.arraySize; i++)
+                steamLevels.GetArrayElementAtIndex(i).objectReferenceValue = Prefab("Steam" + (i + 1)).GetComponent<InkSteamView>();
+        }
+
         private static GameObject Prefab(string name) =>
             AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + name + ".prefab")
             ?? throw new InvalidOperationException("Не найден prefab «Чернила и фонари»: " + name);
@@ -193,7 +226,8 @@ namespace Veilward.Editor
             importer.mipMapsPreserveCoverage = name.StartsWith("Flame", StringComparison.Ordinal) ||
                 name.StartsWith("Tide", StringComparison.Ordinal) ||
                 name.StartsWith("Gale", StringComparison.Ordinal) ||
-                name.StartsWith("Stone", StringComparison.Ordinal);
+                name.StartsWith("Stone", StringComparison.Ordinal) ||
+                name.StartsWith("Steam", StringComparison.Ordinal);
             importer.alphaTestReferenceValue = .40f;
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.wrapMode = TextureWrapMode.Clamp;
@@ -211,6 +245,8 @@ namespace Veilward.Editor
                 : name.StartsWith("Gale", StringComparison.Ordinal) && name.EndsWith("Spirit", StringComparison.Ordinal) ? new Vector2(.5f, .05f)
                 : name.StartsWith("Stone", StringComparison.Ordinal) && name.EndsWith("Seal", StringComparison.Ordinal) ? new Vector2(.5f, .50f)
                 : name.StartsWith("Stone", StringComparison.Ordinal) && name.EndsWith("Spirit", StringComparison.Ordinal) ? new Vector2(.5f, .05f)
+                : name.StartsWith("Steam", StringComparison.Ordinal) && name.EndsWith("Plume", StringComparison.Ordinal) ? new Vector2(.5f, .08f)
+                : name.StartsWith("Steam", StringComparison.Ordinal) && name.EndsWith("Spirit", StringComparison.Ordinal) ? new Vector2(.5f, .05f)
                 : new Vector2(.5f, .03f);
             settings.spriteMeshType = SpriteMeshType.FullRect;
             importer.SetTextureSettings(settings);
@@ -284,6 +320,19 @@ namespace Veilward.Editor
             BuildStone(1, shrine, stone, foundation, .96f, -.14f, .46f, new Vector2(-.14f, .94f), .94f, new Vector2(.28f, .02f));
             BuildStone(2, shrine, stone, foundation, 1.24f, -.15f, .54f, new Vector2(-.15f, .98f), 1.08f, new Vector2(.30f, .02f));
             BuildStone(3, shrine, stone, foundation, 1.62f, -.17f, .68f, new Vector2(-.16f, 1.14f), 1.20f, new Vector2(.32f, .02f));
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void RebuildSteamPrefabs()
+        {
+            var shrine = AssetDatabase.LoadAssetAtPath<Material>(Materials + "Shrine.mat")
+                ?? throw new InvalidOperationException("Не найден общий материал Shrine.mat.");
+            var stone = AssetDatabase.LoadAssetAtPath<Material>(ArtReferenceBuilder.MaterialFolder + "MAT_Art1_Surface.mat")
+                ?? throw new InvalidOperationException("Не найден общий материал MAT_Art1_Surface.mat.");
+            var foundation = AssetDatabase.LoadAssetAtPath<Mesh>(FoundationPath) ?? BuildFoundation();
+            BuildSteam(1, shrine, stone, foundation, .76f, -.16f, .72f, new Vector2(-.16f, .54f), .96f, new Vector2(.28f, .02f), .45f);
+            BuildSteam(2, shrine, stone, foundation, 1.02f, -.16f, .70f, new Vector2(-.16f, .78f), 1.08f, new Vector2(.31f, .02f), .72f);
+            BuildSteam(3, shrine, stone, foundation, 1.38f, -.18f, .86f, new Vector2(-.23f, .95f), 1.22f, new Vector2(.33f, .02f), .63f);
             AssetDatabase.SaveAssets();
         }
 
@@ -496,6 +545,48 @@ namespace Veilward.Editor
                 var view = new SerializedObject(root.AddComponent<InkStoneView>());
                 view.FindProperty("billboard").objectReferenceValue = billboard;
                 view.FindProperty("seal").objectReferenceValue = sealPose;
+                view.FindProperty("spirit").objectReferenceValue = spiritPose;
+                view.FindProperty("muzzle").objectReferenceValue = muzzle;
+                view.ApplyModifiedPropertiesWithoutUndo();
+                Save(root, name);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        private static void BuildSteam(int level, Material material, Material stone, Mesh foundation,
+            float shrineHeight, float shrineX, float plumeHeight, Vector2 plumePos, float spiritHeight, Vector2 spiritPos, float muzzleHeightRatio)
+        {
+            var name = "Steam" + level;
+            var root = new GameObject(name);
+            try
+            {
+                var baseTransform = Child(root.transform, "Steam Foundation", Vector3.zero);
+                baseTransform.gameObject.AddComponent<MeshFilter>().sharedMesh = foundation;
+                baseTransform.gameObject.AddComponent<MeshRenderer>().sharedMaterial = stone;
+
+                var billboard = Child(root.transform, "Billboard", Vector3.up * BillboardHeight);
+                var shrine = Draw(billboard, "Shrine", LoadSprite(name + "Shrine"), material);
+                shrine.transform.localPosition = new Vector3(shrineX, 0f, 0f);
+                shrine.transform.localScale = Vector3.one * (shrineHeight / shrine.sprite.bounds.size.y);
+
+                // Облачный завиток пара поднимается из ритуальной чаши вокруг нижнего pivot.
+                var plumePose = Child(billboard, "Plume pose", new Vector3(plumePos.x, plumePos.y, -.015f));
+                var plume = Draw(plumePose, "Plume", LoadSprite(name + "Plume"), material);
+                plume.transform.localScale = Vector3.one * (plumeHeight / plume.sprite.bounds.size.y);
+
+                // Туманная лисица стоит у чаши на переднем плане и разворачивается к цели.
+                var spiritPose = Child(billboard, "Spirit pose", new Vector3(spiritPos.x, spiritPos.y, -.030f));
+                var spirit = Draw(spiritPose, "Spirit", LoadSprite(name + "Spirit"), material);
+                var spiritScale = spiritHeight / spirit.sprite.bounds.size.y;
+                spirit.transform.localScale = Vector3.one * spiritScale;
+                var muzzle = Child(spiritPose, "Muzzle", new Vector3(
+                    spirit.sprite.bounds.max.x * spiritScale * .86f,
+                    spiritHeight * muzzleHeightRatio,
+                    -.040f));
+
+                var view = new SerializedObject(root.AddComponent<InkSteamView>());
+                view.FindProperty("billboard").objectReferenceValue = billboard;
+                view.FindProperty("plume").objectReferenceValue = plumePose;
                 view.FindProperty("spirit").objectReferenceValue = spiritPose;
                 view.FindProperty("muzzle").objectReferenceValue = muzzle;
                 view.ApplyModifiedPropertiesWithoutUndo();
