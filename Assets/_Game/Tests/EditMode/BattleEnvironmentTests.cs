@@ -83,27 +83,81 @@ namespace Veilward.Tests.EditMode
             Assert.That(environment.GetComponentsInChildren<MonoBehaviour>(true), Is.Empty);
             Assert.That(roots.Any(g => new[] { "Ground", "Build Grid", "Path Geometry" }.Contains(g.name)), Is.False);
             var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/EightWaveAbilityBossV2.asset");
-            var simulation = config.CreateSimulation(); var map = simulation.Grid.Map;
-            var sockets = environment.transform.Find("Build Sockets");
-            var available = 0;
-            for (var y = map.Origin.Y; y < map.Origin.Y + map.Height; y++)
-            for (var x = map.Origin.X; x < map.Origin.X + map.Width; x++)
+            Assert.That(environment.GetComponentsInChildren<Transform>(true).Any(t =>
+                t.name == "Build Sockets" || t.name.StartsWith("Socket_")), Is.False);
+            var overlay = roots.Select(root => root.GetComponent<BuildCellOverlay>()).Single(view => view != null);
+            Assert.That(overlay.gameObject.activeSelf, Is.False);
+            Assert.That(overlay.GetComponentsInChildren<MeshRenderer>(true).Length, Is.EqualTo(2));
+            Assert.That(overlay.GetComponentsInChildren<Collider>(true), Is.Empty);
+            Assert.That(overlay.GetComponentsInChildren<MeshRenderer>(true).Select(r => r.sharedMaterial).Distinct().Count(),
+                Is.EqualTo(1));
+            var generated = Veilward.Editor.BattleEnvironmentBuilder.Create(config);
+            try
             {
-                var cell = new GridCoordinate(x, y); var socket = sockets.Find($"Socket_{x}_{y}");
-                if (simulation.Grid.GetState(cell) == GridCellState.Blocked) { Assert.That(socket, Is.Null); continue; }
-                available++; Assert.That(socket, Is.Not.Null);
-                var center = map.GetCellCenter(cell);
-                Assert.That(socket.position, Is.EqualTo(new Vector3(center.X, 0, center.Y)));
-                var bounds = socket.GetComponentInChildren<Renderer>().bounds;
-                Assert.That(bounds.size.x, Is.LessThanOrEqualTo(map.CellSize));
-                Assert.That(bounds.size.z, Is.LessThanOrEqualTo(map.CellSize));
-                Assert.That(bounds.max.y, Is.LessThanOrEqualTo(.025f));
+                Assert.That(generated.transform.Find("Build Sockets"), Is.Null);
+                Assert.That(generated.GetComponentsInChildren<MeshRenderer>().Length,
+                    Is.EqualTo(environment.GetComponentsInChildren<MeshRenderer>().Length));
             }
-            Assert.That(sockets.childCount, Is.EqualTo(available));
+            finally { UnityEngine.Object.DestroyImmediate(generated); }
             var camera = roots.SelectMany(g => g.GetComponentsInChildren<Camera>()).Single();
             Assert.That(camera.transform.position, Is.EqualTo(new Vector3(8, 11, 8)));
             Assert.That(camera.orthographicSize, Is.EqualTo(8.5f));
             Assert.That(Veilward.Editor.BattleAssetValidator.ValidateSavedBattle(), Is.Empty);
+        }
+
+        [Test]
+        public void Art105_ProductionFoundationsContactIslandAndFitTheProjectedCell()
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var battle = UnityEngine.Object.FindFirstObjectByType<BattleSceneController>();
+            var settings = new SerializedObject(battle);
+            var prefab = (Transform)settings.FindProperty("towerPrefab").objectReferenceValue;
+            var config = (BattleScenarioConfig)settings.FindProperty("scenario").objectReferenceValue;
+            var simulation = config.CreateSimulation();
+            var map = simulation.Grid.Map;
+            var anchor = map.GetCellCenter(new GridCoordinate(-4, 0));
+            var root = UnityEngine.Object.Instantiate(prefab);
+            var camera = Camera.main;
+            try
+            {
+                root.position = new Vector3(anchor.X, BattleSceneController.TowerRootY, anchor.Y);
+                var binding = battle.ConfigureTowerVisual(root);
+                var tested = 0;
+                foreach (var family in simulation.TowerCatalog.Archetypes.Where(f => f.ShowInCatalog))
+                for (var index = 0; index < family.Levels.Count; index++)
+                {
+                    TowerDisplay.ApplyVisual(root, family.Levels[index], index + 1);
+                    var model = binding.Model;
+                    var floor = BuildCellOverlay.IslandSurfaceY;
+                    var vertices = model.GetComponentsInChildren<MeshFilter>()
+                        .SelectMany(filter => filter.sharedMesh.vertices.Select(filter.transform.TransformPoint)).ToArray();
+                    Assert.That(vertices, Is.Not.Empty, model.name);
+                    Assert.That(vertices.Min(p => p.y), Is.EqualTo(floor).Within(.001f), model.name);
+                    var support = vertices.Where(p => Mathf.Abs(p.y - floor) < .001f).ToArray();
+                    Assert.That(support.Length, Is.GreaterThanOrEqualTo(4), model.name);
+                    Assert.That((support.Min(p => p.x) + support.Max(p => p.x)) / 2, Is.EqualTo(anchor.X).Within(.005f), model.name);
+                    Assert.That((support.Min(p => p.z) + support.Max(p => p.z)) / 2, Is.EqualTo(anchor.Y).Within(.005f), model.name);
+                    Assert.That(support.Max(p => p.x) - support.Min(p => p.x), Is.InRange(.82f, .93f), model.name);
+                    Assert.That(support.Max(p => p.z) - support.Min(p => p.z), Is.InRange(.82f, .93f), model.name);
+                    foreach (var p in vertices.Where(p => p.y <= floor + .167f))
+                    {
+                        Assert.That(Mathf.Abs(p.x - anchor.X), Is.LessThan(BuildCellOverlay.FootprintHalfExtent), model.name);
+                        Assert.That(Mathf.Abs(p.z - anchor.Y), Is.LessThan(BuildCellOverlay.FootprintHalfExtent), model.name);
+                    }
+                    foreach (var p in support)
+                    {
+                        var ray = camera.ViewportPointToRay(camera.WorldToViewportPoint(p));
+                        Assert.That(new Plane(Vector3.up, Vector3.up * floor).Raycast(ray, out var distance), Is.True);
+                        var projected = ray.GetPoint(distance);
+                        Assert.That(map.TryGetCoordinate(new PathPosition(projected.x, projected.z), out var hit), Is.True);
+                        Assert.That(hit, Is.EqualTo(new GridCoordinate(-4, 0)), model.name);
+                    }
+                    Assert.That(binding.ShotSource, Is.Not.Null, model.name);
+                    tested++;
+                }
+                Assert.That(tested, Is.EqualTo(18));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root.gameObject); }
         }
 
         [Test]

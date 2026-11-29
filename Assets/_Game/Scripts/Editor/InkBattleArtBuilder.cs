@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -15,6 +16,8 @@ namespace Veilward.Editor
         public const string Prefabs = "Assets/_Game/Prefabs/InkAndLanterns/";
         private const string Materials = "Assets/_Game/Art/Materials/InkAndLanterns/";
         private const string BattlePath = "Assets/_Game/Scenes/Battle.unity";
+        private const string FoundationPath = "Assets/_Game/Art/Models/InkFlameFoundation.asset";
+        private const float BillboardHeight = .062f + BattleSceneController.TowerRootY - BuildCellOverlay.IslandSurfaceY;
 
         [MenuItem("VEILWARD/Ink and Lanterns/Import and bind Battle")]
         public static void ImportAndBindBattle()
@@ -46,9 +49,7 @@ namespace Veilward.Editor
             ghost.SetColor("_Tint", new Color(.48f, .82f, .88f, .46f));
             EditorUtility.SetDirty(ghost);
 
-            BuildFlame(1, tower, .96f, .62f);
-            BuildFlame(2, tower, 1.06f, .71f);
-            BuildFlame(3, tower, 1.16f, .78f);
+            RebuildFlamePrefabs();
             BuildEnemy("Shade", EnemyModelBuilder.ShadePath, body, ghost, 1.19f, .08f, false);
             BuildEnemy("Warden", EnemyModelBuilder.BossPath, body, ghost, 1.83f, .07f, true);
             AssetDatabase.SaveAssets();
@@ -127,13 +128,91 @@ namespace Veilward.Editor
             AssetDatabase.LoadAssetAtPath<Sprite>(Sprites + name + ".png")
             ?? throw new InvalidOperationException("Не найден игровой спрайт: " + name);
 
-        private static void BuildFlame(int level, Material material, float shrineHeight, float foxHeight)
+        public static void RebuildFlamePrefabs()
+        {
+            var shrine = AssetDatabase.LoadAssetAtPath<Material>(Materials + "Shrine.mat");
+            var stone = AssetDatabase.LoadAssetAtPath<Material>(ArtReferenceBuilder.MaterialFolder + "MAT_Art1_Surface.mat");
+            var foundation = BuildFoundation();
+            BuildFlame(1, shrine, stone, foundation, .96f, .62f);
+            BuildFlame(2, shrine, stone, foundation, 1.06f, .71f);
+            BuildFlame(3, shrine, stone, foundation, 1.16f, .78f);
+            AssetDatabase.SaveAssets();
+        }
+
+        private static Mesh BuildFoundation()
+        {
+            // Скошенные углы и верхняя фаска используют существующие ячейки палитры ART1.
+            Vector3 Corner(int i, float radius, float y)
+            {
+                var bevel = radius - .035f;
+                return i switch
+                {
+                    0 => new Vector3(-bevel, y, -radius),
+                    1 => new Vector3(-radius, y, -bevel),
+                    2 => new Vector3(-radius, y, bevel),
+                    3 => new Vector3(-bevel, y, radius),
+                    4 => new Vector3(bevel, y, radius),
+                    5 => new Vector3(radius, y, bevel),
+                    6 => new Vector3(radius, y, -bevel),
+                    _ => new Vector3(bevel, y, -radius)
+                };
+            }
+
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            var uv = new List<Vector2>();
+            void Face(int paletteIndex, params Vector3[] points)
+            {
+                var first = vertices.Count;
+                vertices.AddRange(points);
+                var swatch = new Vector2((paletteIndex % 8 + .5f) / 8, (paletteIndex / 8 + .5f) / 4);
+                foreach (var _ in points) uv.Add(swatch);
+                for (var i = 1; i < points.Length - 1; i++)
+                {
+                    triangles.Add(first);
+                    triangles.Add(first + i);
+                    triangles.Add(first + i + 1);
+                }
+            }
+
+            const float rim = .45f;
+            const float top = .413f;
+            const float shoulder = BillboardHeight - .037f;
+            for (var i = 0; i < 8; i++)
+            {
+                var next = (i + 1) % 8;
+                Face(2, Corner(i, rim, 0), Corner(next, rim, 0), Corner(next, rim, shoulder), Corner(i, rim, shoulder));
+                Face(4, Corner(i, rim, shoulder), Corner(next, rim, shoulder),
+                    Corner(next, top, BillboardHeight), Corner(i, top, BillboardHeight));
+            }
+            var cap = new Vector3[8];
+            for (var i = 0; i < cap.Length; i++) cap[i] = Corner(i, top, BillboardHeight);
+            Face(4, cap);
+
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(FoundationPath);
+            var isNew = mesh == null;
+            if (isNew) mesh = new Mesh { name = "Ink Flame Foundation" };
+            mesh.Clear();
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            if (isNew) AssetDatabase.CreateAsset(mesh, FoundationPath);
+            else EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        private static void BuildFlame(int level, Material material, Material stone, Mesh foundation, float shrineHeight, float foxHeight)
         {
             var name = "Flame" + level;
             var root = new GameObject(name);
             try
             {
-                var billboard = Child(root.transform, "Billboard", Vector3.up * .062f);
+                var baseTransform = Child(root.transform, "Flame Foundation", Vector3.zero);
+                baseTransform.gameObject.AddComponent<MeshFilter>().sharedMesh = foundation;
+                baseTransform.gameObject.AddComponent<MeshRenderer>().sharedMaterial = stone;
+                // При переносе основания на остров сохраняем экранную опору спрайта и world-space muzzle.
+                var billboard = Child(root.transform, "Billboard", Vector3.up * BillboardHeight);
                 var shrine = Draw(billboard, "Shrine", LoadSprite(name + "Shrine"), material);
                 var shrineScale = shrineHeight / shrine.sprite.bounds.size.y;
                 shrine.transform.localScale = Vector3.one * shrineScale;

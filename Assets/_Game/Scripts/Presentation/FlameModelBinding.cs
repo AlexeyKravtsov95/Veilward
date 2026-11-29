@@ -19,6 +19,7 @@ namespace Veilward.Presentation
         private InkFlameView[] _inkLevels;
         private Camera _inkCamera;
         private InkFlameView _ink;
+        private float? _groundY;
 
         public Transform Model => _model;
         public int Level => _level;
@@ -29,6 +30,8 @@ namespace Veilward.Presentation
             _inkLevels = inkLevels;
             _inkCamera = camera;
         }
+
+        internal void GroundArtworkAt(float worldY) => _groundY = worldY;
 
         internal void AdvanceInk(float activeDelta)
         {
@@ -63,6 +66,12 @@ namespace Veilward.Presentation
                 _model = _ink.transform;
             }
             else _model = Instantiate(family[level - 1], transform, false);
+            if (_groundY.HasValue)
+            {
+                var position = _model.position;
+                position.y = _groundY.Value;
+                _model.position = position;
+            }
             _model.name = definitionId.Value.ToUpperInvariant() + " L" + level;
             _definitionId = definitionId;
             _level = level;

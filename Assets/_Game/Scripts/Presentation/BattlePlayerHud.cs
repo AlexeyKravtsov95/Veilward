@@ -110,17 +110,17 @@ namespace Veilward.Presentation
                 wave.text = $"{_wave + 1} / {_waveCount}";
             }
             if (changedPhase)
-            {
                 _shownPhase = state.Phase;
-                phase.text = state.Phase switch
-                {
-                    BattlePhase.Preparation => "Prepare",
-                    BattlePhase.Combat => "In battle",
-                    BattlePhase.WaveComplete => "Wave cleared",
-                    BattlePhase.Victory => "Victory",
-                    _ => "Defeat"
-                };
-            }
+            SetText(phase, state.Phase switch
+            {
+                BattlePhase.Preparation when !battle.IsPaused && battle.ActiveModalOwner == BattleInputOwner.None
+                    => "Tap a free cell",
+                BattlePhase.Preparation => "Prepare",
+                BattlePhase.Combat => "In battle",
+                BattlePhase.WaveComplete => "Wave cleared",
+                BattlePhase.Victory => "Victory",
+                _ => "Defeat"
+            });
             if (!terminal) return;
             if (changedPhase || _kills != state.Kills)
             {

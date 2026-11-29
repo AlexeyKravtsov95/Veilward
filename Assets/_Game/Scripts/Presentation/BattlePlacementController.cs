@@ -40,12 +40,15 @@ namespace Veilward.Presentation
         private readonly List<RaycastResult> _uiHits = new List<RaycastResult>();
         private ElementProgressionState _catalogProgression;
         private BattleSimulation _catalogSimulation;
+        private BattleGrid _catalogGrid;
         private int _catalogGold = -1;
         private BattlePhase _catalogPhase;
         private bool _usesBuildStrip;
         private bool _selectedCellOnRight;
         private GridCoordinate _catalogCell;
         private TowerDefinition _selectedDefinition;
+        private TowerDefinition _shownPreviewDefinition;
+        private TowerAvailability _selectedAvailability;
         private TowerDefinition _displayedTowerDefinition;
         private (TowerDefinition definition, int gold, int refund, BattlePhase phase) _shownTowerActions;
         private double _nextUpgradeTap;
@@ -62,6 +65,7 @@ namespace Veilward.Presentation
         private readonly System.Collections.Generic.HashSet<int> _heldPointers = new System.Collections.Generic.HashSet<int>();
         private BattleInputOwner _lastPointerOwner;
         private bool _lastPointerPaused;
+        private BuildCellOverlay _cellOverlay;
 
         public bool HasSelection => _hasSelection;
         internal bool ShowsBuildDrawer => confirmationPanel != null && confirmationPanel.activeSelf;
@@ -128,7 +132,9 @@ namespace Veilward.Presentation
             confirmSellButton.onClick.AddListener(HandleConfirmSellClicked);
             cancelSellButton.onClick.AddListener(CancelSellConfirmation);
             var cellSize = battle.Simulation.Grid.Map.CellSize;
-            selectionHighlight.localScale = new Vector3(0.98f * cellSize, 0.04f, 0.98f * cellSize);
+            _cellOverlay = selectionHighlight.GetComponent<BuildCellOverlay>();
+            if (_cellOverlay == null)
+                selectionHighlight.localScale = new Vector3(0.98f * cellSize, 0.04f, 0.98f * cellSize);
             towerPreview.localScale = Vector3.one * cellSize;
             rangePreview.useWorldSpace = false;
             rangePreview.loop = true;
@@ -167,6 +173,7 @@ namespace Veilward.Presentation
 
         private void OnDisable()
         {
+            HideSelectionVisuals();
             EnhancedTouchSupport.Disable();
             _heldPointers.Clear();
             SuppressPointerForCurrentFrame();
@@ -272,8 +279,6 @@ namespace Veilward.Presentation
             _hasSelection = true;
             DockBuildDrawer(coordinate);
             ShowSelectionVisual(coordinate, 0f, isPlacement: true);
-            towerPreview.gameObject.SetActive(false);
-            rangePreview.gameObject.SetActive(false);
             RefreshUi();
             return true;
         }
@@ -287,12 +292,7 @@ namespace Veilward.Presentation
                 if (archetype.Id != id || !archetype.ShowInCatalog) continue;
                 SelectedTowerTypeId = id;
                 _selectedDefinition = archetype.Levels[0];
-                var locked = MissingElements(archetype).Count > 0;
                 ShowSelectionVisual(SelectedCell, _selectedDefinition.Range, isPlacement: true);
-                towerPreview.gameObject.SetActive(!locked);
-                rangePreview.gameObject.SetActive(!locked);
-                selectionHighlight.gameObject.SetActive(!locked);
-                if (!locked) TowerDisplay.ApplyVisual(towerPreview, _selectedDefinition, 1);
                 _catalogSimulation = null;
                 RefreshUi();
                 return;
@@ -337,8 +337,8 @@ namespace Veilward.Presentation
         private void ShowSelectionVisual(GridCoordinate coordinate, float radius, bool isPlacement)
         {
             var position = battle.GetCellCenter(coordinate);
-            selectionHighlight.position = position + new Vector3(0f, 0.06f, 0f);
-            towerPreview.position = position + new Vector3(0f, 0.06f, 0f);
+            if (_cellOverlay == null) selectionHighlight.position = position + Vector3.up * .06f;
+            if (isPlacement) towerPreview.position = _cellOverlay == null ? position + Vector3.up * .06f : position;
             rangePreview.transform.position = position + new Vector3(0f, 0.04f, 0f);
             for (var index = 0; index < rangePreview.positionCount; index++)
             {
@@ -347,12 +347,6 @@ namespace Veilward.Presentation
                     index,
                     new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius));
             }
-
-            selectionHighlight.gameObject.SetActive(true);
-            towerPreview.gameObject.SetActive(isPlacement);
-            rangePreview.gameObject.SetActive(true);
-            confirmationPanel.SetActive(isPlacement);
-            towerPanel.SetActive(!isPlacement);
         }
 
         public void ConfirmSelection()
@@ -463,6 +457,7 @@ namespace Veilward.Presentation
             SuppressPointerForCurrentFrame();
             SelectedTowerTypeId = default;
             _selectedDefinition = null;
+            _selectedAvailability = default;
             _displayedTowerDefinition = null;
             if (buildStatsText != null) buildStatsText.text = "Choose a school";
             _hasSelection = false;
@@ -471,20 +466,7 @@ namespace Veilward.Presentation
             _sellConfirmationTowerId = null;
             SelectedCell = default;
             SelectedTowerId = null;
-            if (selectionHighlight != null)
-            {
-                selectionHighlight.gameObject.SetActive(false);
-            }
-
-            if (towerPreview != null)
-            {
-                towerPreview.gameObject.SetActive(false);
-            }
-
-            if (rangePreview != null)
-            {
-                rangePreview.gameObject.SetActive(false);
-            }
+            HideSelectionVisuals();
 
             if (confirmationPanel != null)
             {
@@ -499,6 +481,25 @@ namespace Veilward.Presentation
             if (sellConfirmationPanel != null)
             {
                 sellConfirmationPanel.SetActive(false);
+            }
+        }
+
+        private void HideSelectionVisuals()
+        {
+            if (selectionHighlight != null)
+            {
+                selectionHighlight.gameObject.SetActive(false);
+            }
+            if (_cellOverlay != null) _cellOverlay.HideAvailable();
+
+            if (towerPreview != null)
+            {
+                towerPreview.gameObject.SetActive(false);
+            }
+
+            if (rangePreview != null)
+            {
+                rangePreview.gameObject.SetActive(false);
             }
         }
 
@@ -551,12 +552,15 @@ namespace Veilward.Presentation
 
             var isSellConfirmationActive = battle.CanAcceptInput(BattleInputOwner.Sell) && isPreparing && tower != null &&
                                            _isSellConfirmationVisible;
-            confirmationPanel.SetActive(isPreparing && !isSellConfirmationActive &&
-                                        _hasSelection && !_hasTowerSelection);
-            confirmButton.interactable = !isPaused && isPreparing && !isSellConfirmationActive &&
-                                         _hasSelection && !_hasTowerSelection && _selectedDefinition != null &&
-                                         battle.Simulation.GetTowerAvailability(new PlaceTowerCommand(SelectedTowerTypeId, SelectedCell)).CanPlace;
-            var refreshCatalog = _catalogSimulation != battle.Simulation || _catalogGold != state.Gold ||
+            var showDrawer = isPreparing && !isSellConfirmationActive && _hasSelection && !_hasTowerSelection;
+            var grid = battle.Simulation.Grid;
+            var showBuildMarks = showDrawer && !isPaused && grid.Map.Contains(SelectedCell) &&
+                                 grid.GetState(SelectedCell) == GridCellState.Available;
+            confirmationPanel.SetActive(showDrawer);
+            selectionHighlight.gameObject.SetActive(showBuildMarks || tower != null);
+            if (_cellOverlay != null && selectionHighlight.gameObject.activeSelf)
+                _cellOverlay.Show(grid, SelectedCell, showBuildMarks);
+            var refreshCatalog = _catalogSimulation != battle.Simulation || _catalogGrid != grid || _catalogGold != state.Gold ||
                 _catalogPhase != state.Phase || _catalogCell != SelectedCell ||
                 !ReferenceEquals(_catalogProgression, state.ElementProgression);
             var cardIndex = 0;
@@ -566,7 +570,7 @@ namespace Veilward.Presentation
                 var button = _catalogButtons[cardIndex++];
                 button.interactable = !isPaused && isPreparing && !isSellConfirmationActive;
                 if (!refreshCatalog) continue;
-                var availability = battle.Simulation.GetTowerAvailability(new PlaceTowerCommand(archetype.Id, SelectedCell));
+                var optionAvailability = battle.Simulation.GetTowerAvailability(new PlaceTowerCommand(archetype.Id, SelectedCell));
                 var locked = MissingElements(archetype).Count > 0;
                 var selected = archetype.Id == SelectedTowerTypeId;
                 var text = button.GetComponentInChildren<UnityEngine.UI.Text>(true);
@@ -587,14 +591,26 @@ namespace Veilward.Presentation
                 }
                 if (selected)
                 {
-                    var requirement = AvailabilityText(archetype, availability);
+                    _selectedAvailability = optionAvailability;
+                    var requirement = AvailabilityText(archetype, optionAvailability);
                     var detail = requirement.Length == 0 ? TowerDisplay.Effect(_selectedDefinition) : requirement;
                     buildStatsText.text = $"<b>{TowerDisplay.ArchetypeName(archetype.Id)}</b>\nPrice: {_selectedDefinition.Price} gold\n" +
                         $"{TowerDisplay.CoreStats(_selectedDefinition, compact: true)}\n{detail}";
                 }
             }
-            _catalogSimulation = battle.Simulation; _catalogGold = state.Gold; _catalogPhase = state.Phase;
+            _catalogSimulation = battle.Simulation; _catalogGrid = grid; _catalogGold = state.Gold; _catalogPhase = state.Phase;
             _catalogCell = SelectedCell; _catalogProgression = state.ElementProgression;
+            var hasBuildType = showBuildMarks && _selectedDefinition != null;
+            var showPreview = hasBuildType && _selectedAvailability.FailureReason != PlaceTowerFailureReason.ElementLocked;
+            towerPreview.gameObject.SetActive(showPreview);
+            if (showPreview && _shownPreviewDefinition != _selectedDefinition)
+            {
+                battle.ConfigureTowerVisual(towerPreview);
+                TowerDisplay.ApplyVisual(towerPreview, _selectedDefinition, 1);
+                _shownPreviewDefinition = _selectedDefinition;
+            }
+            rangePreview.gameObject.SetActive(showPreview || tower != null);
+            confirmButton.interactable = hasBuildType && _selectedAvailability.CanPlace;
             cancelButton.interactable = !isPaused && isPreparing && !isSellConfirmationActive &&
                                         _hasSelection && !_hasTowerSelection;
             startWaveButton.interactable = !isPaused && isPreparing && !isSellConfirmationActive &&

@@ -52,6 +52,8 @@ namespace Veilward.Tests.EditMode
         [TestCase("tide", 60, 3.5f, "Wet", "20% slow")]
         [TestCase("gale", 80, 3f, "Gust", "+20% direct damage")]
         [TestCase("stone", 90, 2.5f, "Crack", "-2 armor")]
+        [TestCase("steam", 110, 3f, "Innate Steam burst", "")]
+        [TestCase("storm", 110, 3.5f, "Innate Storm chain", "")]
         public void RegBattle117_EachType_PreviewsAndPurchasesExactlyOnce(
             string id, int price, float range, string status, string effect)
         {
@@ -68,7 +70,9 @@ namespace Veilward.Tests.EditMode
                 .Single(r => r.name == "Range Preview");
             Assert.That(preview.GetPosition(0).magnitude, Is.EqualTo(range).Within(0.001));
             Assert.That(Button("Confirm Button").interactable, Is.True);
-            var previewColor = ColorOf(GameObject.Find("Tower Preview"));
+            var previewTower = GameObject.Find("Tower Preview");
+            Assert.That(previewTower.transform.position, Is.EqualTo(_battle.GetCellCenter(Cell)));
+            var previewArt = AssertProductionPalette(previewTower, id, 1);
             Button("Confirm Button").onClick.Invoke();
             Button("Confirm Button").onClick.Invoke();
             Assert.That(_battle.Simulation.State.Towers.Single().Definition.Id.Value, Is.EqualTo(id));
@@ -77,13 +81,7 @@ namespace Veilward.Tests.EditMode
             Assert.That(_placement.HasSelection, Is.False);
             Invoke(_battle, "LateUpdate");
             Assert.That(GameObject.Find("Tower 1"), Is.Not.Null);
-            if (id == "flame" || id == "tide" || id == "gale" || id == "stone")
-            {
-                var expectedPreview = id == "flame" ? new Color(1f, .36f, .16f) : id == "tide" ? new Color(.2f, .72f, 1f) : id == "gale" ? new Color(.45f, .95f, .7f) : new Color(.7f, .58f, .86f);
-                Assert.That(Vector4.Distance(previewColor, expectedPreview), Is.LessThan(.000001f));
-                AssertProductionPalette(GameObject.Find("Tower 1"), id, 1);
-            }
-            else Assert.That(ColorOf(GameObject.Find("Tower 1")), Is.EqualTo(previewColor));
+            Assert.That(previewArt, Is.SameAs(AssertProductionPalette(GameObject.Find("Tower 1"), id, 1)));
         }
 
         [Test]
@@ -178,8 +176,8 @@ namespace Veilward.Tests.EditMode
             Assert.That(binding.Model.GetComponentsInChildren<Renderer>().All(r => r.enabled && !r.HasPropertyBlock()), Is.True);
             Assert.That(view.transform.Find("Foundation").GetComponent<Renderer>().enabled, Is.False);
             Assert.That(view.transform.Find("Spirit").GetComponent<Renderer>().enabled, Is.False);
-            Assert.That(view.transform.Cast<Transform>().Count(t => t.gameObject.activeSelf &&
-                (t.name.StartsWith("FLAME L") || t.name.StartsWith("TIDE L") || t.name.StartsWith("GALE L") || t.name.StartsWith("STONE L"))), Is.EqualTo(1));
+            Assert.That(view.transform.Cast<Transform>().Count(t => t.gameObject.activeSelf && t.name.Contains(" L")),
+                Is.EqualTo(1));
             if (id == "flame")
             {
                 var layers = binding.Model.GetComponentsInChildren<SpriteRenderer>();
@@ -192,9 +190,15 @@ namespace Veilward.Tests.EditMode
                 }
                 return layers.Single(layer => layer.name == "Shrine").sprite;
             }
-            var expectedPath = id == "tide" ? "Assets/_Game/Prefabs/ART3/TIDE/P_Tower_TideBellL" + level + ".prefab"
-                : id == "gale" ? "Assets/_Game/Prefabs/ART3/GALE/P_Tower_GaleTalismanL" + level + ".prefab"
-                : "Assets/_Game/Prefabs/ART3/STONE/P_Tower_StoneSealL" + level + ".prefab";
+            var expectedPath = id switch
+            {
+                "tide" => Veilward.Editor.TideModelBuilder.PrefabPath(level),
+                "gale" => Veilward.Editor.GaleModelBuilder.PrefabPath(level),
+                "stone" => Veilward.Editor.StoneModelBuilder.PrefabPath(level),
+                "steam" => Veilward.Editor.SteamModelBuilder.PrefabPath(level),
+                "storm" => Veilward.Editor.StormModelBuilder.PrefabPath(level),
+                _ => throw new System.ArgumentOutOfRangeException(nameof(id))
+            };
             var expected = AssetDatabase.LoadAssetAtPath<GameObject>(expectedPath);
             Assert.That(expected, Is.Not.Null);
             var mesh = binding.Model.GetComponentInChildren<MeshFilter>().sharedMesh;

@@ -15,6 +15,7 @@ namespace Veilward.Presentation
     {
         private const float StepSeconds = 1f / SimulationTiming.TicksPerSecond;
         private const int MaxStepsPerFrame = 8;
+        public const float TowerRootY = .04f;
 
         [SerializeField] private BattleScenarioConfig scenario;
         [SerializeField] private Transform enemyPrefab;
@@ -23,6 +24,7 @@ namespace Veilward.Presentation
         [SerializeField] private Transform inkWardenPrefab;
         [SerializeField] private InkFlameView[] inkFlameLevels;
         [SerializeField] private Transform towerPrefab;
+        [SerializeField] private bool groundTowerArtwork;
         [SerializeField] private UnityEngine.UI.Text hudText;
         [SerializeField] private Camera worldCamera;
         [SerializeField] private Material attackBeamMaterial;
@@ -317,7 +319,7 @@ namespace Veilward.Presentation
         public Vector3 GetCellCenter(GridCoordinate coordinate)
         {
             var position = _simulation.Grid.Map.GetCellCenter(coordinate);
-            return new Vector3(position.X, 0.04f, position.Y);
+            return new Vector3(position.X, TowerRootY, position.Y);
         }
 
         public WaveTransitionResult StartWave()
@@ -647,12 +649,9 @@ namespace Veilward.Presentation
                 view.name = $"Tower {tower.Id.Value}";
                 view.position = GetCellCenter(tower.Coordinate);
                 view.localScale = Vector3.one * _simulation.Grid.Map.CellSize;
-                if (tower.Definition.Id.Value == "flame" && inkFlameLevels != null &&
-                    view.TryGetComponent<FlameModelBinding>(out var inkBinding))
-                {
-                    inkBinding.ConfigureInk(inkFlameLevels, worldCamera);
-                    _inkFlameBindings.Add(tower.Id, inkBinding);
-                }
+                var binding = ConfigureTowerVisual(view);
+                if (tower.Definition.Id.Value == "flame" && inkFlameLevels != null && binding != null)
+                    _inkFlameBindings.Add(tower.Id, binding);
                 TowerDisplay.ApplyVisual(view, tower.Definition, tower.Level);
                 _towerViews.Add(tower.Id, view);
                 _towerViewLevels.Add(tower.Id, tower.Level);
@@ -685,6 +684,15 @@ namespace Veilward.Presentation
                 _towerViewLevels.Remove(towerId);
                 _inkFlameBindings.Remove(towerId);
             }
+        }
+
+        internal FlameModelBinding ConfigureTowerVisual(Transform root)
+        {
+            if (!root.TryGetComponent<FlameModelBinding>(out var binding)) return null;
+            binding.ConfigureInk(inkFlameLevels, worldCamera);
+            if (groundTowerArtwork)
+                binding.GroundArtworkAt(BuildCellOverlay.IslandSurfaceY);
+            return binding;
         }
 
         private static bool ContainsTower(IReadOnlyList<TowerState> towers, TowerId towerId)

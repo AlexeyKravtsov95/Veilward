@@ -71,7 +71,6 @@ namespace Veilward.Editor
 
             var enemyMaterial = CreateOrUpdateMaterial("GrayboxShade", new Color(0.35f, 0.25f, 0.65f));
             var towerMaterial = CreateOrUpdateMaterial("GrayboxTower", new Color(0.95f, 0.7f, 0.2f));
-            var selectionMaterial = CreateOrUpdateMaterial("GrayboxSelection", new Color(1f, 0.9f, 0.2f));
             var previewMaterial = CreateOrUpdateMaterial("GrayboxTowerPreview", new Color(0.3f, 0.9f, 0.95f));
             var beamMaterial = CreateOrUpdateUnlitMaterial("AttackBeam", new Color(1f, 0.85f, 0.25f));
             CreateOrUpdateUnlitMaterial("ReactionEffect", Color.white);
@@ -104,7 +103,7 @@ namespace Veilward.Editor
             CreateLight();
             BattleEnvironmentBuilder.ApplyAtmosphere(battleCamera, Object.FindFirstObjectByType<Light>());
             var cellSize = config.CreateSimulation().Grid.Map.CellSize;
-            var selection = CreateSelection(selectionMaterial, cellSize);
+            var selection = new GameObject("Selection Highlight", typeof(MeshFilter), typeof(MeshRenderer)).transform;
             var preview = CreatePreview(towerPrefab, previewMaterial, cellSize);
             var rangePreview = CreateRangePreview(rangeMaterial);
             var hud = CreateHud();
@@ -398,20 +397,9 @@ namespace Veilward.Editor
             if (status != null) Object.DestroyImmediate(status);
         }
 
-        private static Transform CreateSelection(Material material, float cellSize)
-        {
-            var selection = CreatePrimitive(PrimitiveType.Cube, "Selection Highlight");
-            selection.transform.localScale = new Vector3(0.98f * cellSize, 0.04f, 0.98f * cellSize);
-            selection.GetComponent<Renderer>().sharedMaterial = material;
-            selection.SetActive(false);
-            return selection.transform;
-        }
-
         private static Transform CreatePreview(GameObject towerPrefab, Material material, float cellSize)
         {
             var preview = Object.Instantiate(towerPrefab);
-            // Preview сохраняет текущую полупрозрачную graybox форму и footprint.
-            Object.DestroyImmediate(preview.GetComponent<FlameModelBinding>());
             preview.name = "Tower Preview";
             preview.transform.localScale = Vector3.one * cellSize;
             foreach (var renderer in preview.GetComponentsInChildren<Renderer>())
@@ -421,6 +409,49 @@ namespace Veilward.Editor
 
             preview.SetActive(false);
             return preview.transform;
+        }
+
+        private static void BindBuildCellVisuals(BattleSceneController battle, Transform selection, Transform preview,
+            Material sharedMarkMaterial)
+        {
+            var overlay = selection.GetComponent<BuildCellOverlay>() ?? selection.gameObject.AddComponent<BuildCellOverlay>();
+            selection.localScale = Vector3.one;
+            selection.GetComponent<MeshFilter>().sharedMesh = null;
+            var marks = selection.Find("Available Build Marks");
+            if (marks == null)
+            {
+                marks = new GameObject("Available Build Marks", typeof(MeshFilter), typeof(MeshRenderer)).transform;
+                marks.SetParent(selection, false);
+            }
+            foreach (var mark in new[] { selection, marks })
+            {
+                var renderer = mark.GetComponent<MeshRenderer>();
+                renderer.sharedMaterial = sharedMarkMaterial;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                mark.gameObject.SetActive(false);
+            }
+            Bind(overlay, ("availableMarks", marks.GetComponent<MeshFilter>()));
+            if (!preview.TryGetComponent<FlameModelBinding>(out _)) StormModelBuilder.Bind(preview.gameObject);
+            var settings = new SerializedObject(battle);
+            settings.FindProperty("groundTowerArtwork").boolValue = true;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // Обновляет только строительную графику, сохраняя scene local IDs камеры, карты и HUD.
+        public static void RebuildBuildCellVisuals()
+        {
+            var scene = EditorSceneManager.OpenScene(BattleScenePath);
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            var placement = new SerializedObject(battle.GetComponent<BattlePlacementController>());
+            var selection = (Transform)placement.FindProperty("selectionHighlight").objectReferenceValue;
+            var preview = (Transform)placement.FindProperty("towerPreview").objectReferenceValue;
+            var range = (LineRenderer)placement.FindProperty("rangePreview").objectReferenceValue;
+            var sockets = GameObject.Find(BattleEnvironmentBuilder.RootName).transform.Find("Build Sockets");
+            if (sockets != null) Object.DestroyImmediate(sockets.gameObject);
+            BindBuildCellVisuals(battle, selection, preview, range.sharedMaterial);
+            EditorSceneManager.SaveScene(scene);
+            ValidateRequiredReferences();
         }
 
         private static LineRenderer CreateRangePreview(Material material)
@@ -648,6 +679,7 @@ namespace Veilward.Editor
                 typeof(EnemyInspectorController), typeof(ElementChoiceController), typeof(AbilityController), typeof(BossHudController));
             var battle = controllerObject.GetComponent<BattleSceneController>();
             var placement = controllerObject.GetComponent<BattlePlacementController>();
+            BindBuildCellVisuals(battle, selection, preview, rangePreview.sharedMaterial);
             var abilityPreviewObject = new GameObject("Ability Preview", typeof(LineRenderer), typeof(AbilityPreviewView));
             abilityPreviewObject.transform.SetParent(controllerObject.transform, false);
             var abilityLine = abilityPreviewObject.GetComponent<LineRenderer>();

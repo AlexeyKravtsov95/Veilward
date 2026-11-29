@@ -1,0 +1,196 @@
+{
+  "source": "f4c90fbd063601ea42c34a3e25064ca02b58a85a",
+  "baseline": "13202e64e29468ebe872ed9734417bb98fc29827",
+  "trees": {
+    "Assets": "2ebac7076eabc0df03e476307cc04da80a4a48e0",
+    "Packages": "b65db5755220f30fc7fc670e9500944e03d1ae82",
+    "ProjectSettings": "440b100237428f8ec6b59f8e226b7ecead7ba6e7",
+    "ArtSource": "b331eb76652a1e5b82609302b87d0a0b78f7b839",
+    "Scripts": "b472c01c410e37614f4869a0affdc0087981c904"
+  },
+  "carry": {
+    "Assets/Settings/Mobile_RPAsset.asset": "2d5182d2b8884ac88bc6ed033a0a722c23cfb15a7bc8b7daa38db37227bafd09",
+    "Assets/_Game/Art/Materials/GrayboxSelection.mat": "6107f7e1b6deb79ceb4489599637fdb16c5e01870013e0cc3a71d2c50b35ad65",
+    "Assets/_Game/Art/Materials/GrayboxTower.mat": "71ced636160a68dca7cf26fd2338913b0d0620aeb891c4ea106d7cacba94f275",
+    "Assets/_Game/Art/Materials/GrayboxTowerPreview.mat": "1b49d268ffb66f7e898a81d0a4a7b02e404d14dc7d884cae98cac05bdfa4ce70"
+  },
+  "png": {
+    "families/adjacent-l1.png": [
+      1600,
+      900
+    ],
+    "families/adjacent-l2.png": [
+      1600,
+      900
+    ],
+    "families/adjacent-l3.png": [
+      1600,
+      900
+    ],
+    "families/preview-flame.png": [
+      1600,
+      900
+    ],
+    "families/preview-gale.png": [
+      1600,
+      900
+    ],
+    "families/preview-steam.png": [
+      1600,
+      900
+    ],
+    "families/preview-stone.png": [
+      1600,
+      900
+    ],
+    "families/preview-storm.png": [
+      1600,
+      900
+    ],
+    "families/preview-tide.png": [
+      1600,
+      900
+    ],
+    "play/01-idle-preparation.png": [
+      1600,
+      900
+    ],
+    "play/02-invalid-path.png": [
+      1600,
+      900
+    ],
+    "play/03-build-drawer.png": [
+      1600,
+      900
+    ],
+    "play/04-locked.png": [
+      1600,
+      900
+    ],
+    "play/05-preview-and-range.png": [
+      1600,
+      900
+    ],
+    "play/06-cancel.png": [
+      1600,
+      900
+    ],
+    "play/07-occupied.png": [
+      1600,
+      900
+    ],
+    "play/08-upgrade.png": [
+      1600,
+      900
+    ],
+    "play/09-sell-confirmation.png": [
+      1600,
+      900
+    ],
+    "play/10-sold.png": [
+      1600,
+      900
+    ],
+    "play/11-built.png": [
+      1600,
+      900
+    ],
+    "play/12-combat.png": [
+      1600,
+      900
+    ],
+    "play/13-continue.png": [
+      1600,
+      900
+    ],
+    "profiles/baseline-center.png": [
+      1600,
+      900
+    ],
+    "profiles/baseline-drawer.png": [
+      1600,
+      900
+    ],
+    "profiles/ipad-center.png": [
+      2048,
+      1536
+    ],
+    "profiles/ipad-drawer.png": [
+      2048,
+      1536
+    ],
+    "profiles/modern-center.png": [
+      2556,
+      1179
+    ],
+    "profiles/modern-drawer.png": [
+      2556,
+      1179
+    ],
+    "profiles/narrow-center.png": [
+      1136,
+      640
+    ],
+    "profiles/narrow-drawer.png": [
+      1136,
+      640
+    ]
+  },
+  "video": {
+    "path": "play/gameview.mp4",
+    "codec": "h264",
+    "width": 1600,
+    "height": 900,
+    "seconds": 10.066667,
+    "frames": 151
+  },
+  "artifacts": {
+    "README.md": "ba0ca76913830f9781158ad2b418fc8befc5c5bc8f4a76d134a68af335d51303",
+    "families/adjacent-l1.png": "ea030b664d72fea3aa7c18d727f8ea2814e42bc8aa76ecc7e036397f9ba81eb6",
+    "families/adjacent-l2.png": "a1f68cdef399f37bd4fd120dc975bfbc837e15f84f696bb33f05f2c40d32feac",
+    "families/adjacent-l3.png": "4879e810c90b0119172a7edfedd3a11c1469a7efcdc51d29c7960cade27c4d3e",
+    "families/events.tsv": "298f9046fd07da31d5d853efeb362a9cc60699987d9b743b659470163c9ce456",
+    "families/preview-flame.png": "e913a48b2dde7f1c96c5aa9bcef96d4283792dc1a8abeb6a2b068c3a9d88c5de",
+    "families/preview-gale.png": "032b4edf1c2b7dace25dea399f9fe8953749c957d72287928b5c5cbef2014d67",
+    "families/preview-steam.png": "866ced358807f5dbca9c12f027346ce5c2b3fefb3d92f876aefb8d14996d7880",
+    "families/preview-stone.png": "cb18453b838a360de6ba8b8212de9af7a53180d3eef39e02bf213ac83d75b4e7",
+    "families/preview-storm.png": "52c83fed278f5c0607b48d30c99b6717ba4ab959c5e9852963f385a173d20932",
+    "families/preview-tide.png": "a2c7f6d00cb6fef0ea3751375f1758a0f7bf676ee77518c6a0ff106d8f723758",
+    "play/01-idle-preparation.png": "229eb92ac9b21eadadb9c4a9136964afab13fa9b57d713214af0db9ec1ecd1b1",
+    "play/02-invalid-path.png": "229eb92ac9b21eadadb9c4a9136964afab13fa9b57d713214af0db9ec1ecd1b1",
+    "play/03-build-drawer.png": "bf1a1fa7d61d7e0685307546bd9e9634124323ada1be2e2168b3bca4eba3c9b5",
+    "play/04-locked.png": "8e2bcd3d2c3973c2ca6434e600d32453821203a6804dd8f2bbf81065a6c3328e",
+    "play/05-preview-and-range.png": "78a7280a18950fd29f9ce829a13e5ae67c203a400aa0d398d62b2cee77f4d3c7",
+    "play/06-cancel.png": "b82c267f61e12a27fa327cff7e412596031637bdaef3285c329dfc0cc629b618",
+    "play/07-occupied.png": "ad1222fa39f289c5030533b92cda1cdd6dd4933e0d53e62d439b0a24add3ea07",
+    "play/08-upgrade.png": "878606448811cd74f4d2d8288a96b28bf23ff0f6d9516b2bd166c10a76e5e942",
+    "play/09-sell-confirmation.png": "a5e76a48b65d6d08c2c733ed7423dec42661c8ff341076fcf41f87be6e09f410",
+    "play/10-sold.png": "a36257eafb472c96af99a62404154f642e9514512334bb2743b64412e82123d6",
+    "play/11-built.png": "183f14b8dc436903b75f6933eafcead6c8e080b6139c37c098f7127af34b7396",
+    "play/12-combat.png": "de309360efd38922dbb2d6bbe2dc9b30b8899de738941957491e1ae8b3009e0e",
+    "play/13-continue.png": "400a419616f1299dc94f4e6d0902aaacc2336b3d434ff32705da1cf193670a1a",
+    "play/events.tsv": "d57ef44cb9af73a9ba783c0446e3853a2300177a471fdf78fe60158f9247d0d1",
+    "play/gameview.mp4": "3e3dea1eadbb3e46b76fdfe68c30d81aa44323a63a5bfed929dd48ce3dae5de0",
+    "profiles/baseline-center.png": "c35f501718ab95d8c83a0d5592faf5eb7953f1eeaf8815bd8ccc0f95d178b4a2",
+    "profiles/baseline-drawer.png": "a0e5b2d647a10be4a32f0618615b5014c8b7058e4d32d0f86a21177ca27759cf",
+    "profiles/events.tsv": "961d51c6bd691f95ff8747d1bb90343a73f0409ffeda2e7504694f36fcaf1286",
+    "profiles/ipad-center.png": "a5d5b3d830d1d55342bfdf4aed9e1e537c555ae81b41ee81be3c60465532cee4",
+    "profiles/ipad-drawer.png": "c285fc42815649f75e7fbe19631557df61a6c442499d3f5b9912e000b1261801",
+    "profiles/modern-center.png": "06f4324696a7eac1323dc2bbd2383f647b4ef47e9cf4c75c7b814ea467f8a58b",
+    "profiles/modern-drawer.png": "2b2f009f8cbd4306313aa23b49d4a163328b7763620365012252559faf2e4033",
+    "profiles/narrow-center.png": "2b2b2851b9e7eb3a3fa3fd0abea2cc0600e46e69ed1cad28c1558b219b2a3bdc",
+    "profiles/narrow-drawer.png": "dc3e7db82a2900dbc6f5e21fcd1dc7d088412d205bf222ef6d364e6f716f2805",
+    "reports/EditMode.json": "67bdcdc1c1fdc98e9ef037320baa5770826be533bf60be8c81390c307f86c41a",
+    "reports/PlayMode.json": "dcaf3223d3cedb1ec41711124cc1061a511a37e6476b360bd8f8b878c40891fb",
+    "reports/compile.json": "557b4b332f7528cefa6e865b86ceadbd17bf1074d7d7ba0c72199248f6e2b2dd",
+    "reports/edit-restored.tsv": "2c8cc83a2e7b2075bf3126212d0b370712c94059736762e1b71faea43489a3b5",
+    "reports/render-inputs.json": "f4bb9c33c3fe388e7108a30e6c2dfc246b4be6776b7a40a4b8f067f89c0ae368",
+    "reports/roundtrip.json": "de81a9efe22fa5d2d34f56cbfdd8fc526e8191ef935cacfaa905decf954aabbc",
+    "reports/static.txt": "8799c80cd9df321b7b3c00741df39e7539f158489360be0033b45b37c3b20506",
+    "reports/video.json": "2936420e26551a8e05221c103dd83f55edca8753504714da0cdfe32631e456e9",
+    "tools/BuildCellsCapture.cs": "68db2aee70dbc0d27a75516c7b4133d8e3ee585fdece7f388b6d32e335dccf58",
+    "tools/RebuildCheck.cs": "f2f97eae3bc4f7a1a73ceea14809556442815d8459b27d4b0a45356defa172c8",
+    "tools/RenderInputs.cs": "3e2ef28b85afafc996da54a6671e83b046dd082e1f92241f49efd9c7b8f43e34",
+    "verify_delivery.py": "de920a18e93d85f504a7b04a341d4a4f88816f2a1ada38b091fd82199df3a3db"
+  }
+}
