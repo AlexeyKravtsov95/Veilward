@@ -23,6 +23,7 @@ namespace Veilward.Presentation
         [SerializeField] private Transform inkShadePrefab;
         [SerializeField] private Transform inkWardenPrefab;
         [SerializeField] private InkFlameView[] inkFlameLevels;
+        [SerializeField] private InkTideView[] inkTideLevels;
         [SerializeField] private Transform towerPrefab;
         [SerializeField] private bool groundTowerArtwork;
         [SerializeField] private UnityEngine.UI.Text hudText;
@@ -650,7 +651,9 @@ namespace Veilward.Presentation
                 view.position = GetCellCenter(tower.Coordinate);
                 view.localScale = Vector3.one * _simulation.Grid.Map.CellSize;
                 var binding = ConfigureTowerVisual(view);
-                if (tower.Definition.Id.Value == "flame" && inkFlameLevels != null && binding != null)
+                var hasInk = (tower.Definition.Id.Value == "flame" && inkFlameLevels != null) ||
+                    (tower.Definition.Id.Value == "tide" && inkTideLevels != null);
+                if (hasInk && binding != null)
                     _inkFlameBindings.Add(tower.Id, binding);
                 TowerDisplay.ApplyVisual(view, tower.Definition, tower.Level);
                 _towerViews.Add(tower.Id, view);
@@ -689,7 +692,7 @@ namespace Veilward.Presentation
         internal FlameModelBinding ConfigureTowerVisual(Transform root)
         {
             if (!root.TryGetComponent<FlameModelBinding>(out var binding)) return null;
-            binding.ConfigureInk(inkFlameLevels, worldCamera);
+            binding.ConfigureInk(inkFlameLevels, inkTideLevels, worldCamera);
             if (groundTowerArtwork)
                 binding.GroundArtworkAt(BuildCellOverlay.IslandSurfaceY);
             return binding;

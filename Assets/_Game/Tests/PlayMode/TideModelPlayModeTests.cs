@@ -195,6 +195,135 @@ namespace Veilward.Tests.PlayMode
             finally { Object.Destroy(root); }
         }
 
+        [UnityTest]
+        public IEnumerator Ar1a03_PreviewAndBuiltTideL1ShareProductionArtAndCleanUpAcrossLifecycle()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu"); yield return null;
+            Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke();
+            yield return null; yield return null;
+            var battle = Battle;
+            var placement = battle.GetComponent<BattlePlacementController>();
+            var scenario = (BattleScenarioConfig)typeof(BattleSceneController).GetField("scenario", Flags).GetValue(battle);
+            var simulation = scenario.CreateHistoricalAllOpenSimulation();
+            var checkpoint = simulation.ExportCheckpoint();
+            checkpoint.gold = 2000;
+            simulation.RestoreCheckpoint(checkpoint);
+            typeof(BattleSceneController).GetField("_simulation", Flags).SetValue(battle, simulation);
+            battle.GetComponent<BattleCheckpointController>().Configure(_store, simulation, "eight-wave-v1");
+            battle.ResetPresentation();
+            yield return null;
+
+            var cell = new GridCoordinate(2, 1);
+            Assert.That(placement.TrySelectCell(cell), Is.True);
+            placement.SelectTowerType(new TowerDefinitionId("tide"));
+            yield return null;
+
+            var preview = (Transform)typeof(BattlePlacementController).GetField("towerPreview", Flags).GetValue(placement);
+            Assert.That(preview.gameObject.activeSelf, Is.True);
+            var previewView = preview.GetComponentInChildren<InkTideView>();
+            Assert.That(previewView, Is.Not.Null);
+            var previewSprites = previewView.GetComponentsInChildren<SpriteRenderer>().Select(r => r.sprite).ToArray();
+            var previewFoundation = previewView.GetComponentInChildren<MeshFilter>().sharedMesh;
+            Assert.That(previewView.transform.position.y, Is.EqualTo(BuildCellOverlay.IslandSurfaceY).Within(.001f));
+
+            placement.ConfirmSelection();
+            yield return null;
+            Assert.That(preview.gameObject.activeSelf, Is.False);
+            var builtId = battle.Simulation.State.Towers.Single().Id;
+            var builtRoot = GameObject.Find("Tower " + builtId.Value).transform;
+            var builtView = builtRoot.GetComponentInChildren<InkTideView>();
+            Assert.That(builtView, Is.Not.Null);
+            CollectionAssert.AreEquivalent(previewSprites, builtView.GetComponentsInChildren<SpriteRenderer>().Select(r => r.sprite));
+            Assert.That(builtView.GetComponentInChildren<MeshFilter>().sharedMesh, Is.SameAs(previewFoundation));
+            Assert.That(builtView.transform.position.y, Is.EqualTo(BuildCellOverlay.IslandSurfaceY).Within(.001f));
+
+            var sharedMaterial = builtView.GetComponentInChildren<SpriteRenderer>().sharedMaterial;
+            for (var level = 2; level <= 3; level++)
+            {
+                Assert.That(battle.UpgradeTower(builtId).Success, Is.True);
+                yield return null;
+                var upgraded = builtRoot.GetComponentsInChildren<InkTideView>();
+                Assert.That(upgraded.Length, Is.EqualTo(1));
+                Assert.That(upgraded[0].GetComponentsInChildren<SpriteRenderer>().Select(r => r.sprite.name),
+                    Is.EquivalentTo(new[] { $"Tide{level}Shrine", $"Tide{level}Bell", $"Tide{level}Spirit" }));
+                Assert.That(upgraded[0].GetComponentsInChildren<SpriteRenderer>().All(r => r.sharedMaterial == sharedMaterial), Is.True);
+            }
+
+            Assert.That(battle.SellTower(builtId).Success, Is.True);
+            yield return null;
+            Assert.That(Object.FindObjectsByType<InkTideView>(FindObjectsInactive.Exclude, FindObjectsSortMode.None), Is.Empty);
+
+            battle.ReturnToMenu(); yield return null; yield return null;
+            Assert.That(Object.FindObjectsByType<InkTideView>(FindObjectsInactive.Include, FindObjectsSortMode.None), Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator Ar1a04_TideAnimatesOnClockFreezesInPauseAndFiresProjectileFromMuzzle()
+        {
+            yield return SceneManager.LoadSceneAsync("Battle"); yield return null;
+            var battle = Battle;
+            var scenario = (BattleScenarioConfig)typeof(BattleSceneController).GetField("scenario", Flags).GetValue(battle);
+            var simulation = scenario.CreateHistoricalAllOpenSimulation();
+            typeof(BattleSceneController).GetField("_simulation", Flags).SetValue(battle, simulation);
+            battle.GetComponent<BattleCheckpointController>().Configure(null, simulation, "eight-wave-v1");
+            battle.ResetPresentation();
+            Assert.That(battle.PlaceTower(new TowerDefinitionId("tide"), new GridCoordinate(-3, -1)).Success, Is.True);
+            yield return null;
+
+            var view = battle.GetComponentInChildren<InkTideView>();
+            Assert.That(view, Is.Not.Null);
+            var pause = battle.GetComponent<BattlePauseController>();
+            var originalSpeed = Time.timeScale;
+            try
+            {
+                Time.timeScale = 2f;
+                var bellStart = view.Bell.localRotation;
+                var spiritStart = view.Spirit.localPosition;
+                for (var i = 0; i < 6; i++) yield return null;
+                Assert.That(view.Bell.localRotation, Is.Not.EqualTo(bellStart));
+                Assert.That(view.Spirit.localPosition, Is.Not.EqualTo(spiritStart));
+
+                pause.Pause();
+                var frozenBell = view.Bell.localRotation;
+                var frozenSpirit = view.Spirit.localPosition;
+                for (var i = 0; i < 6; i++) yield return null;
+                Assert.That(view.Bell.localRotation, Is.EqualTo(frozenBell));
+                Assert.That(view.Spirit.localPosition, Is.EqualTo(frozenSpirit));
+
+                pause.OnApplicationFocus(true);
+                Assert.That(pause.Resume(), Is.True);
+                for (var i = 0; i < 6; i++) yield return null;
+                Assert.That(view.Bell.localRotation, Is.Not.EqualTo(frozenBell));
+                Assert.That(view.Spirit.localPosition, Is.Not.EqualTo(frozenSpirit));
+
+                // Real combat shot launches existing BasicShotKind.Tide from InkTideView.Muzzle and applies Wet.
+                Time.timeScale = 1f;
+                Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                var launchedFromMuzzle = false;
+                var wetApplied = false;
+                var deadline = Time.realtimeSinceStartup + 15f;
+                while ((!launchedFromMuzzle || !wetApplied) && Time.realtimeSinceStartup < deadline)
+                {
+                    yield return null;
+                    for (var i = 0; i < BasicProjectilePool.Capacity; i++)
+                    {
+                        var strike = battle.BasicProjectiles.GetView(i);
+                        if (strike.Remaining > 0 && strike.Kind == BasicShotKind.Tide)
+                        {
+                            if (Vector3.Distance(strike.Source, view.Muzzle.position) < .35f)
+                                launchedFromMuzzle = true;
+                        }
+                    }
+                    if (battle.Simulation.State.Enemies.Any(e => e.Statuses.Any(s => s.Kind == StatusKind.Wet)))
+                        wetApplied = true;
+                }
+                Assert.That(launchedFromMuzzle, Is.True, "TIDE moving projectile must originate from InkTideView.Muzzle");
+                Assert.That(wetApplied, Is.True, "TIDE combat shot must still apply Wet status");
+                Assert.That(battle.GetComponentsInChildren<AttackBeamView>(), Is.Empty);
+            }
+            finally { Time.timeScale = originalSpeed; }
+        }
+
         private void SaveEarnedCheckpoint(int level)
         {
             Directory.CreateDirectory(Output);
@@ -240,6 +369,8 @@ namespace Veilward.Tests.PlayMode
             Assert.That(root.Cast<Transform>().Count(t => t.gameObject.activeSelf && t.name.StartsWith("TIDE L")), Is.EqualTo(1));
             Assert.That(binding.Model.GetComponentsInChildren<Renderer>().All(r => !r.HasPropertyBlock()), Is.True);
             Assert.That(binding.ShotSource, Is.Not.Null);
+            Assert.That(binding.Model.GetComponentsInChildren<SpriteRenderer>().Select(layer => layer.sprite.name),
+                Is.EquivalentTo(new[] { $"Tide{level}Shrine", $"Tide{level}Bell", $"Tide{level}Spirit" }));
             Record("verified ID=" + id.Value + " L" + level);
         }
         private void Record(string message)

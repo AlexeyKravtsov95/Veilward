@@ -1,6 +1,7 @@
 """Rebuild runtime sprite PNGs from the registered RGBA masters (Pillow 12.3)."""
 
 import argparse
+from collections import deque
 from io import BytesIO
 from pathlib import Path
 
@@ -9,6 +10,7 @@ from PIL import Image, ImageChops, ImageDraw
 SOURCE = Path(__file__).resolve().parent
 OUTPUT = SOURCE.parents[1] / "Assets/_Game/Art/Sprites/InkAndLanterns"
 HEIGHT = 384
+BELL_HEIGHT = 256
 MARGIN = 12
 
 # Inverse-warp control points for one extreme of the gait, in normalized canvas units.
@@ -43,14 +45,152 @@ def cutout(image):
     return image
 
 
-def register(image):
+def register(image, height=HEIGHT):
     image = cutout(image)
-    scale = min((HEIGHT - 2 * MARGIN) / image.height, (512 - 2 * MARGIN) / image.width)
+    scale = min((height - 2 * MARGIN) / image.height, (512 - 2 * MARGIN) / image.width)
     size = (round(image.width * scale), round(image.height * scale))
     resized = image.resize(size, Image.Resampling.LANCZOS)
-    canvas = Image.new("RGBA", (size[0] + 2 * MARGIN, HEIGHT))
-    canvas.paste(resized, (MARGIN, HEIGHT - MARGIN - resized.height))
+    canvas = Image.new("RGBA", (size[0] + 2 * MARGIN, height))
+    canvas.paste(resized, (MARGIN, height - MARGIN - resized.height))
     return canvas
+
+
+def _is_white_bg(r, g, b):
+    return min(r, g, b) >= 240 and max(r, g, b) - min(r, g, b) <= 16
+
+
+def extract_tide_cutouts(image):
+    """Extract three isolated ink-outlined cutouts (Shrine, Bell, Spirit) from a white-matte master."""
+    rgb = image.convert("RGB")
+    w, h = rgb.size
+    px = rgb.load()
+    fg = bytearray(w * h)
+    for y in range(h):
+        row = y * w
+        for x in range(w):
+            r, g, b = px[x, y]
+            if not _is_white_bg(r, g, b):
+                fg[row + x] = 1
+
+    visited = bytearray(w * h)
+    objects = []
+    for y in range(h):
+        for x in range(w):
+            idx = y * w + x
+            if fg[idx] and not visited[idx]:
+                queue = deque([(x, y)])
+                visited[idx] = 1
+                points = []
+                bx0 = bx1 = x
+                by0 = by1 = y
+                while queue:
+                    cx, cy = queue.popleft()
+                    points.append((cx, cy))
+                    if cx < bx0:
+                        bx0 = cx
+                    if cx > bx1:
+                        bx1 = cx
+                    if cy < by0:
+                        by0 = cy
+                    if cy > by1:
+                        by1 = cy
+                    for dy in (-1, 0, 1):
+                        ny = cy + dy
+                        if ny < 0 or ny >= h:
+                            continue
+                        nrow = ny * w
+                        for dx in (-1, 0, 1):
+                            if dx == 0 and dy == 0:
+                                continue
+                            nx = cx + dx
+                            if 0 <= nx < w and fg[nrow + nx] and not visited[nrow + nx]:
+                                visited[nrow + nx] = 1
+                                queue.append((nx, ny))
+                objects.append((len(points), (bx0, by0, bx1, by1), points))
+
+    objects.sort(reverse=True)
+    if len(objects) < 3:
+        raise RuntimeError(f"Expected 3 isolated TIDE cutouts, found {len(objects)}")
+    main = sorted(objects[:3], key=lambda item: (item[1][0] + item[1][2]) / 2)
+    groups = [list(item[2]) for item in main]
+    centers = [((item[1][0] + item[1][2]) / 2, (item[1][1] + item[1][3]) / 2) for item in main]
+    for area, bbox, points in objects[3:]:
+        if area < 5:
+            continue
+        cx = (bbox[0] + bbox[2]) / 2
+        cy = (bbox[1] + bbox[3]) / 2
+        nearest = min(range(3), key=lambda i: (cx - centers[i][0]) ** 2 + (cy - centers[i][1]) ** 2)
+        groups[nearest].extend(points)
+
+    results = []
+    for points in groups:
+        xs = [p[0] for p in points]
+        ys = [p[1] for p in points]
+        pad = 6
+        x0, y0 = max(0, min(xs) - pad), max(0, min(ys) - pad)
+        x1, y1 = min(w, max(xs) + pad + 1), min(h, max(ys) + pad + 1)
+        cw, ch = x1 - x0, y1 - y0
+        local_fg = bytearray(cw * ch)
+        for gx, gy in points:
+            local_fg[(gy - y0) * cw + (gx - x0)] = 1
+
+        bg = bytearray(cw * ch)
+        vis_w = bytearray(cw * ch)
+        for y in range(ch):
+            for x in range(cw):
+                li = y * cw + x
+                if local_fg[li] or vis_w[li]:
+                    continue
+                queue = deque([(x, y)])
+                vis_w[li] = 1
+                comp = []
+                touches_border = False
+                while queue:
+                    cx, cy = queue.popleft()
+                    comp.append((cx, cy))
+                    if cx == 0 or cy == 0 or cx == cw - 1 or cy == ch - 1:
+                        touches_border = True
+                    for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
+                        if 0 <= nx < cw and 0 <= ny < ch:
+                            ni = ny * cw + nx
+                            if not local_fg[ni] and not vis_w[ni]:
+                                vis_w[ni] = 1
+                                queue.append((nx, ny))
+                # Exterior white and interior background cutouts >= 140 px become transparent;
+                # small eye highlights stay opaque.
+                if touches_border or len(comp) >= 140:
+                    for cx, cy in comp:
+                        bg[cy * cw + cx] = 1
+
+        rgba = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+        out_px = rgba.load()
+        for y in range(ch):
+            for x in range(cw):
+                li = y * cw + x
+                if bg[li]:
+                    continue
+                r, g, b = px[x + x0, y + y0]
+                adj_bg = False
+                for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                    if 0 <= nx < cw and 0 <= ny < ch and bg[ny * cw + nx]:
+                        adj_bg = True
+                        break
+                if adj_bg:
+                    lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+                    if lum > 0.35:
+                        alpha = max(0.0, min(1.0, (1.0 - lum) / 0.65))
+                        if alpha < 0.08:
+                            continue
+                        nr = max(0, min(255, round((r - (1.0 - alpha) * 255.0) / alpha)))
+                        ng = max(0, min(255, round((g - (1.0 - alpha) * 255.0) / alpha)))
+                        nb = max(0, min(255, round((b - (1.0 - alpha) * 255.0) / alpha)))
+                        out_px[x, y] = (nr, ng, nb, round(alpha * 255))
+                    else:
+                        out_px[x, y] = (r, g, b, 255)
+                else:
+                    out_px[x, y] = (r, g, b, 255)
+        results.append(rgba)
+    return results
 
 
 def stride(image, control, sign):
@@ -95,6 +235,17 @@ def build():
         yield name + "Stride0", pose
         yield name + "Stride1", stride(pose, control, 1)
         yield name + "Stride2", stride(pose, control, -1)
+
+    for level in range(1, 4):
+        name = f"Tide{level}"
+        with Image.open(SOURCE / "Masters" / (name + ".jpg")) as image:
+            shrine, bell, spirit = extract_tide_cutouts(image)
+        if level == 3:
+            # Align default facing direction with Tide1/Tide2 (screen-right).
+            spirit = spirit.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        yield name + "Shrine", register(shrine, HEIGHT)
+        yield name + "Bell", register(bell, BELL_HEIGHT)
+        yield name + "Spirit", register(spirit, HEIGHT)
 
 
 def main():

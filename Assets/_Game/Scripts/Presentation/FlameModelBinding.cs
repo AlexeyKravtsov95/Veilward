@@ -17,17 +17,22 @@ namespace Veilward.Presentation
         private int _level;
         private TowerDefinitionId _definitionId;
         private InkFlameView[] _inkLevels;
+        private InkTideView[] _inkTideLevels;
         private Camera _inkCamera;
         private InkFlameView _ink;
+        private InkTideView _inkTide;
         private float? _groundY;
 
         public Transform Model => _model;
         public int Level => _level;
-        public Transform ShotSource => _ink != null ? _ink.Muzzle : _model != null ? _model.Find("ShotSource") : null;
+        public Transform ShotSource => _ink != null ? _ink.Muzzle : _inkTide != null ? _inkTide.Muzzle : _model != null ? _model.Find("ShotSource") : null;
 
-        internal void ConfigureInk(InkFlameView[] inkLevels, Camera camera)
+        internal void ConfigureInk(InkFlameView[] inkLevels, Camera camera) => ConfigureInk(inkLevels, null, camera);
+
+        internal void ConfigureInk(InkFlameView[] inkLevels, InkTideView[] inkTideLevels, Camera camera)
         {
             _inkLevels = inkLevels;
+            _inkTideLevels = inkTideLevels;
             _inkCamera = camera;
         }
 
@@ -36,13 +41,21 @@ namespace Veilward.Presentation
         internal void AdvanceInk(float activeDelta)
         {
             if (_ink != null) _ink.Advance(activeDelta);
+            if (_inkTide != null) _inkTide.Advance(activeDelta);
         }
 
         internal void ReactToShot(Vector3 target)
         {
-            if (_ink == null) return;
-            _ink.Aim(target);
-            _ink.Recoil();
+            if (_ink != null)
+            {
+                _ink.Aim(target);
+                _ink.Recoil();
+            }
+            if (_inkTide != null)
+            {
+                _inkTide.Aim(target);
+                _inkTide.Recoil();
+            }
         }
 
         public bool Apply(TowerDefinitionId definitionId, int level)
@@ -50,7 +63,9 @@ namespace Veilward.Presentation
             var family = definitionId.Value == "flame" ? levels : definitionId.Value == "tide" ? tideLevels : definitionId.Value == "gale" ? galeLevels : definitionId.Value == "stone" ? stoneLevels : definitionId.Value == "steam" ? steamLevels : definitionId.Value == "storm" ? stormLevels : null;
             var inkLevel = definitionId.Value == "flame" && _inkCamera != null &&
                 _inkLevels != null && level >= 1 && level <= _inkLevels.Length ? _inkLevels[level - 1] : null;
-            var supported = inkLevel != null || (family != null && level >= 1 && level <= family.Length && family[level - 1] != null);
+            var inkTideLevel = definitionId.Value == "tide" && _inkCamera != null &&
+                _inkTideLevels != null && level >= 1 && level <= _inkTideLevels.Length ? _inkTideLevels[level - 1] : null;
+            var supported = inkLevel != null || inkTideLevel != null || (family != null && level >= 1 && level <= family.Length && family[level - 1] != null);
             if (!supported)
             {
                 ClearModel();
@@ -64,6 +79,12 @@ namespace Veilward.Presentation
                 _ink = Instantiate(inkLevel, transform, false);
                 _ink.Face(_inkCamera);
                 _model = _ink.transform;
+            }
+            else if (inkTideLevel != null)
+            {
+                _inkTide = Instantiate(inkTideLevel, transform, false);
+                _inkTide.Face(_inkCamera);
+                _model = _inkTide.transform;
             }
             else _model = Instantiate(family[level - 1], transform, false);
             if (_groundY.HasValue)
@@ -97,6 +118,7 @@ namespace Veilward.Presentation
             }
             _model = null;
             _ink = null;
+            _inkTide = null;
             _level = 0;
             _definitionId = default;
         }
