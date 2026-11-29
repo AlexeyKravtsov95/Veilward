@@ -287,6 +287,23 @@ def build(family="all"):
             yield name + "Talisman", register(talisman, ACCENT_HEIGHT)
             yield name + "Spirit", register(spirit, HEIGHT)
 
+    if family in ("all", "stone"):
+        for level in range(1, 4):
+            name = f"Stone{level}"
+            with Image.open(SOURCE / "Masters" / (name + ".jpg")) as image:
+                shrine, seal, spirit = extract_three_cutouts(
+                    image,
+                    label="STONE cutouts",
+                    min_channel=245,
+                    max_spread=12,
+                    interior_hole_min=260,
+                )
+            # Align default facing & stone-mallet strike direction to screen-right (consistent with Flame/Tide/Gale).
+            spirit = spirit.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            yield name + "Shrine", register(shrine, HEIGHT)
+            yield name + "Seal", register(seal, ACCENT_HEIGHT)
+            yield name + "Spirit", register(spirit, HEIGHT)
+
 
 def diagnose_rgba_diff(disk_image, regen_image):
     if disk_image.size != regen_image.size:
@@ -338,6 +355,7 @@ def check_delivery_hashes(family):
         "enemies": ("Shade", "Warden"),
         "tide": ("Tide",),
         "gale": ("Gale",),
+        "stone": ("Stone",),
     }[family]
     checked = 0
     mismatches = []
@@ -374,7 +392,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--family",
-        choices=("all", "flame", "enemies", "tide", "gale"),
+        choices=("all", "flame", "enemies", "tide", "gale", "stone"),
         default="all",
         help="Restrict generation/checking to one family so existing sprites are never re-encoded",
     )

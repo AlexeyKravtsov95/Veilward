@@ -1,5 +1,7 @@
 # VEILWARD — Development Roadmap v0.1
 
+29.11.2026 — ART.REWORK.1c / #113 (Review до owner merge). Рисованный STONE L1–L3 («Чернила и фонари») с тяжёлым духом-хранителем расколотой каменной печати и низким монолитным святилищем, слоистой анимацией `InkStoneView`, общим основанием и сохранённым STONE projectile/Crack/реакциями. [Спецификация](ART_REWORK_1C_STONE.md) · [Evidence](review/ART.REWORK.1c/README.md). Device Deferred QA #53/#54/#55; STEAM/STORM, музыка #49, родители #44/#100 отдельно.
+
 29.11.2026 — ART.REWORK.1b / #111 (Review до owner merge). Рисованный GALE L1–L3 («Чернила и фонари») с выразительным крылатым духом ветра и святилищем бумажных печатей, слоистой анимацией `InkGaleView`, общим основанием и сохранённым GALE projectile/Gust/реакциями. [Спецификация](ART_REWORK_1B_GALE.md) · [Evidence](review/ART.REWORK.1b/README.md). Device Deferred QA #53/#54/#55; STONE/STEAM/STORM, музыка #49, родители #44/#100 отдельно.
 
 29.11.2026 — ART.REWORK.1a / #109 (Review до owner merge). Рисованный TIDE L1–L3 («Чернила и фонари») с выразительным духом-хранителем и звонницей, слоистой анимацией `InkTideView`, общим основанием и сохранённым TIDE projectile/Wet. Static 38/38, EditMode 1330/1330, PlayMode 114/114, GameView PNG/видео и read-only verifier готовы. [Спецификация](ART_REWORK_1A_TIDE.md) · [Evidence](review/ART.REWORK.1a/README.md). Device Deferred QA #53/#54/#55; GALE/STONE/STEAM/STORM, музыка #49, родители #44/#100 отдельно.

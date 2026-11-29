@@ -25,6 +25,7 @@ namespace Veilward.Presentation
         [SerializeField] private InkFlameView[] inkFlameLevels;
         [SerializeField] private InkTideView[] inkTideLevels;
         [SerializeField] private InkGaleView[] inkGaleLevels;
+        [SerializeField] private InkStoneView[] inkStoneLevels;
         [SerializeField] private Transform towerPrefab;
         [SerializeField] private bool groundTowerArtwork;
         [SerializeField] private UnityEngine.UI.Text hudText;
@@ -652,9 +653,10 @@ namespace Veilward.Presentation
                 view.position = GetCellCenter(tower.Coordinate);
                 view.localScale = Vector3.one * _simulation.Grid.Map.CellSize;
                 var binding = ConfigureTowerVisual(view);
-                var hasInk = (tower.Definition.Id.Value == "flame" && inkFlameLevels != null) ||
-                    (tower.Definition.Id.Value == "tide" && inkTideLevels != null) ||
-                    (tower.Definition.Id.Value == "gale" && inkGaleLevels != null);
+                var hasInk = (tower.Definition.Id.Value == "flame" && inkFlameLevels != null && inkFlameLevels.Length > 0) ||
+                    (tower.Definition.Id.Value == "tide" && inkTideLevels != null && inkTideLevels.Length > 0) ||
+                    (tower.Definition.Id.Value == "gale" && inkGaleLevels != null && inkGaleLevels.Length > 0) ||
+                    (tower.Definition.Id.Value == "stone" && inkStoneLevels != null && inkStoneLevels.Length > 0);
                 if (hasInk && binding != null)
                     _inkFlameBindings.Add(tower.Id, binding);
                 TowerDisplay.ApplyVisual(view, tower.Definition, tower.Level);
@@ -694,7 +696,7 @@ namespace Veilward.Presentation
         internal FlameModelBinding ConfigureTowerVisual(Transform root)
         {
             if (!root.TryGetComponent<FlameModelBinding>(out var binding)) return null;
-            binding.ConfigureInk(inkFlameLevels, inkTideLevels, inkGaleLevels, worldCamera);
+            binding.ConfigureInk(inkFlameLevels, inkTideLevels, inkGaleLevels, inkStoneLevels, worldCamera);
             if (groundTowerArtwork)
                 binding.GroundArtworkAt(BuildCellOverlay.IslandSurfaceY);
             return binding;
