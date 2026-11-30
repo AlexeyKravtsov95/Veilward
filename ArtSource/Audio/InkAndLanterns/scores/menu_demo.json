@@ -1,0 +1,210 @@
+{
+  "title": "Sanctuary at Moonrise (Menu Demo)",
+  "title_ru": "Святилище под луной (демо меню)",
+  "key": "E major / C#m9",
+  "time_signature": [3, 4],
+  "bpm": 74.0,
+  "bars": 10,
+  "tail_seconds": 2.2,
+  "sample_rate": 48000,
+  "seed": 119101,
+  "mix": {
+    "reverb_wet": 0.44,
+    "reverb_rt60": 2.35,
+    "sfx_scoop_db": 0.0,
+    "high_shelf_db": -1.6,
+    "master_gain": 0.99
+  },
+  "tracks": [
+    {
+      "name": "Bamboo Flute (Shakuhachi Lead)",
+      "instrument": "flute",
+      "midi_program": 77,
+      "midi_channel": 0,
+      "pan": 0.06,
+      "reverb": 0.56,
+      "notes": [
+        {"bar": 3, "beat": 1.0, "dur": 1.0, "midi": 64, "vel": 0.72, "bend": -1.5, "extra": 0},
+        {"bar": 3, "beat": 2.0, "dur": 0.5, "midi": 66, "vel": 0.76, "bend": 0.0, "extra": 0},
+        {"bar": 3, "beat": 2.5, "dur": 1.35, "midi": 71, "vel": 0.84, "bend": -1.0, "extra": 0},
+
+        {"bar": 4, "beat": 1.0, "dur": 1.45, "midi": 76, "vel": 0.82, "bend": -2.0, "extra": 0},
+        {"bar": 4, "beat": 2.5, "dur": 0.5, "midi": 73, "vel": 0.70, "bend": 0.0, "extra": 0},
+        {"bar": 4, "beat": 3.0, "dur": 0.80, "midi": 71, "vel": 0.66, "bend": 0.0, "extra": 0},
+
+        {"bar": 5, "beat": 1.25, "dur": 0.75, "midi": 68, "vel": 0.70, "bend": -1.0, "extra": 0},
+        {"bar": 5, "beat": 2.0, "dur": 0.5, "midi": 66, "vel": 0.68, "bend": 0.0, "extra": 0},
+        {"bar": 5, "beat": 2.5, "dur": 0.5, "midi": 68, "vel": 0.74, "bend": 0.0, "extra": 0},
+        {"bar": 5, "beat": 3.0, "dur": 0.90, "midi": 73, "vel": 0.78, "bend": 0.0, "extra": 0},
+
+        {"bar": 6, "beat": 1.0, "dur": 1.5, "midi": 71, "vel": 0.78, "bend": -1.5, "extra": 0},
+        {"bar": 6, "beat": 2.5, "dur": 0.9, "midi": 68, "vel": 0.64, "bend": 0.0, "extra": 0},
+
+        {"bar": 7, "beat": 1.0, "dur": 1.0, "midi": 76, "vel": 0.84, "bend": -2.0, "extra": 0},
+        {"bar": 7, "beat": 2.0, "dur": 1.0, "midi": 78, "vel": 0.82, "bend": -1.0, "extra": 0},
+        {"bar": 7, "beat": 3.0, "dur": 0.5, "midi": 76, "vel": 0.76, "bend": 0.0, "extra": 0},
+        {"bar": 7, "beat": 3.5, "dur": 0.5, "midi": 73, "vel": 0.72, "bend": 0.0, "extra": 0},
+
+        {"bar": 8, "beat": 1.0, "dur": 1.45, "midi": 71, "vel": 0.78, "bend": -1.0, "extra": 0},
+        {"bar": 8, "beat": 2.5, "dur": 0.5, "midi": 68, "vel": 0.68, "bend": 0.0, "extra": 0},
+        {"bar": 8, "beat": 3.0, "dur": 0.85, "midi": 66, "vel": 0.64, "bend": 0.0, "extra": 0},
+
+        {"bar": 9, "beat": 1.25, "dur": 0.75, "midi": 68, "vel": 0.68, "bend": -1.0, "extra": 0},
+        {"bar": 9, "beat": 2.0, "dur": 0.5, "midi": 71, "vel": 0.72, "bend": 0.0, "extra": 0},
+        {"bar": 9, "beat": 2.5, "dur": 1.1, "midi": 75, "vel": 0.74, "bend": 0.0, "extra": 0},
+
+        {"bar": 10, "beat": 1.0, "dur": 2.4, "midi": 76, "vel": 0.72, "bend": -1.0, "extra": 0}
+      ]
+    },
+    {
+      "name": "Solo Erhu (Warm Counter-Melody)",
+      "instrument": "erhu",
+      "midi_program": 110,
+      "midi_channel": 1,
+      "pan": -0.28,
+      "reverb": 0.52,
+      "notes": [
+        {"bar": 7, "beat": 1.5, "dur": 1.4, "midi": 64, "vel": 0.52, "bend": -1.0, "extra": 0},
+        {"bar": 7, "beat": 3.0, "dur": 0.95, "midi": 68, "vel": 0.54, "bend": 0.0, "extra": 0},
+        {"bar": 8, "beat": 1.0, "dur": 1.5, "midi": 69, "vel": 0.56, "bend": -1.0, "extra": 0},
+        {"bar": 8, "beat": 2.5, "dur": 1.35, "midi": 66, "vel": 0.48, "bend": 0.0, "extra": 0},
+        {"bar": 9, "beat": 1.5, "dur": 1.45, "midi": 64, "vel": 0.44, "bend": 0.0, "extra": 0},
+        {"bar": 9, "beat": 3.0, "dur": 0.90, "midi": 63, "vel": 0.42, "bend": 0.0, "extra": 0},
+        {"bar": 10, "beat": 1.0, "dur": 2.3, "midi": 64, "vel": 0.46, "bend": 0.0, "extra": 0}
+      ]
+    },
+    {
+      "name": "Silk Koto (Plucked Accompaniment)",
+      "instrument": "koto",
+      "midi_program": 107,
+      "midi_channel": 2,
+      "pan": 0.24,
+      "reverb": 0.42,
+      "notes": [
+        {"bar": 1, "beat": 1.0, "dur": 2.8, "midi": 52, "vel": 0.70, "bend": 0.0, "extra": 0},
+        {"bar": 1, "beat": 1.5, "dur": 2.4, "midi": 59, "vel": 0.62, "bend": 0.0, "extra": 0},
+        {"bar": 1, "beat": 2.0, "dur": 2.2, "midi": 66, "vel": 0.64, "bend": 0.0, "extra": 0},
+        {"bar": 1, "beat": 2.5, "dur": 2.0, "midi": 68, "vel": 0.72, "bend": 1.0, "extra": 1},
+
+        {"bar": 2, "beat": 1.0, "dur": 2.5, "midi": 64, "vel": 0.62, "bend": 0.0, "extra": 0},
+        {"bar": 2, "beat": 2.0, "dur": 2.1, "midi": 71, "vel": 0.68, "bend": 0.0, "extra": 0},
+        {"bar": 2, "beat": 2.75, "dur": 1.7, "midi": 68, "vel": 0.56, "bend": 0.0, "extra": 0},
+        {"bar": 2, "beat": 3.5, "dur": 1.3, "midi": 66, "vel": 0.52, "bend": 0.0, "extra": 0},
+
+        {"bar": 3, "beat": 1.0, "dur": 2.5, "midi": 52, "vel": 0.66, "bend": 0.0, "extra": 0},
+        {"bar": 3, "beat": 1.5, "dur": 2.1, "midi": 59, "vel": 0.56, "bend": 0.0, "extra": 0},
+        {"bar": 3, "beat": 2.5, "dur": 1.9, "midi": 68, "vel": 0.60, "bend": 0.0, "extra": 0},
+        {"bar": 3, "beat": 3.25, "dur": 1.5, "midi": 66, "vel": 0.50, "bend": 0.0, "extra": 0},
+
+        {"bar": 4, "beat": 1.0, "dur": 2.5, "midi": 49, "vel": 0.66, "bend": 0.0, "extra": 0},
+        {"bar": 4, "beat": 1.5, "dur": 2.1, "midi": 56, "vel": 0.56, "bend": 0.0, "extra": 0},
+        {"bar": 4, "beat": 2.25, "dur": 1.9, "midi": 64, "vel": 0.58, "bend": 0.0, "extra": 0},
+        {"bar": 4, "beat": 3.0, "dur": 1.6, "midi": 68, "vel": 0.54, "bend": 0.0, "extra": 0},
+
+        {"bar": 5, "beat": 1.0, "dur": 2.5, "midi": 57, "vel": 0.66, "bend": 0.0, "extra": 0},
+        {"bar": 5, "beat": 1.5, "dur": 2.1, "midi": 64, "vel": 0.56, "bend": 0.0, "extra": 0},
+        {"bar": 5, "beat": 2.5, "dur": 1.9, "midi": 68, "vel": 0.60, "bend": 1.0, "extra": 1},
+        {"bar": 5, "beat": 3.5, "dur": 1.3, "midi": 64, "vel": 0.50, "bend": 0.0, "extra": 0},
+
+        {"bar": 6, "beat": 1.0, "dur": 2.5, "midi": 59, "vel": 0.66, "bend": 0.0, "extra": 0},
+        {"bar": 6, "beat": 1.5, "dur": 2.1, "midi": 66, "vel": 0.58, "bend": 0.0, "extra": 0},
+        {"bar": 6, "beat": 2.5, "dur": 1.8, "midi": 63, "vel": 0.54, "bend": 0.0, "extra": 0},
+
+        {"bar": 7, "beat": 1.0, "dur": 2.5, "midi": 49, "vel": 0.68, "bend": 0.0, "extra": 0},
+        {"bar": 7, "beat": 1.5, "dur": 2.1, "midi": 56, "vel": 0.58, "bend": 0.0, "extra": 0},
+        {"bar": 7, "beat": 2.0, "dur": 1.9, "midi": 63, "vel": 0.58, "bend": 0.0, "extra": 0},
+        {"bar": 7, "beat": 2.5, "dur": 1.9, "midi": 68, "vel": 0.64, "bend": 0.0, "extra": 0},
+        {"bar": 7, "beat": 3.5, "dur": 1.4, "midi": 71, "vel": 0.56, "bend": 0.0, "extra": 0},
+
+        {"bar": 8, "beat": 1.0, "dur": 2.5, "midi": 57, "vel": 0.68, "bend": 0.0, "extra": 0},
+        {"bar": 8, "beat": 1.5, "dur": 2.1, "midi": 64, "vel": 0.58, "bend": 0.0, "extra": 0},
+        {"bar": 8, "beat": 2.0, "dur": 1.9, "midi": 68, "vel": 0.60, "bend": 0.0, "extra": 0},
+        {"bar": 8, "beat": 3.0, "dur": 1.6, "midi": 54, "vel": 0.58, "bend": 0.0, "extra": 0},
+        {"bar": 8, "beat": 3.5, "dur": 1.4, "midi": 61, "vel": 0.52, "bend": 0.0, "extra": 0},
+
+        {"bar": 9, "beat": 1.0, "dur": 2.5, "midi": 59, "vel": 0.64, "bend": 0.0, "extra": 0},
+        {"bar": 9, "beat": 1.5, "dur": 2.1, "midi": 64, "vel": 0.56, "bend": 0.0, "extra": 0},
+        {"bar": 9, "beat": 2.0, "dur": 1.9, "midi": 66, "vel": 0.58, "bend": 0.0, "extra": 0},
+        {"bar": 9, "beat": 2.75, "dur": 1.7, "midi": 71, "vel": 0.56, "bend": 0.0, "extra": 0},
+        {"bar": 9, "beat": 3.5, "dur": 1.4, "midi": 68, "vel": 0.50, "bend": 0.0, "extra": 0},
+
+        {"bar": 10, "beat": 1.0, "dur": 3.2, "midi": 52, "vel": 0.68, "bend": 0.0, "extra": 0},
+        {"bar": 10, "beat": 1.25, "dur": 3.0, "midi": 59, "vel": 0.60, "bend": 0.0, "extra": 0},
+        {"bar": 10, "beat": 1.5, "dur": 2.8, "midi": 66, "vel": 0.60, "bend": 0.0, "extra": 0},
+        {"bar": 10, "beat": 1.75, "dur": 2.6, "midi": 68, "vel": 0.62, "bend": 0.0, "extra": 0},
+        {"bar": 10, "beat": 2.25, "dur": 2.6, "midi": 76, "vel": 0.56, "bend": 0.0, "extra": 0}
+      ]
+    },
+    {
+      "name": "Chamber Strings (Airy Harmony)",
+      "instrument": "strings",
+      "midi_program": 48,
+      "midi_channel": 3,
+      "pan": -0.22,
+      "reverb": 0.54,
+      "notes": [
+        {"bar": 4, "beat": 1.0, "dur": 2.8, "midi": 56, "vel": 0.34, "bend": 0.0, "extra": 0},
+        {"bar": 5, "beat": 1.0, "dur": 2.8, "midi": 57, "vel": 0.38, "bend": 0.0, "extra": 0},
+        {"bar": 5, "beat": 1.0, "dur": 2.8, "midi": 64, "vel": 0.36, "bend": 0.0, "extra": 0},
+        {"bar": 6, "beat": 1.0, "dur": 2.8, "midi": 59, "vel": 0.38, "bend": 0.0, "extra": 0},
+        {"bar": 6, "beat": 1.0, "dur": 2.8, "midi": 66, "vel": 0.34, "bend": 0.0, "extra": 0},
+        {"bar": 7, "beat": 1.0, "dur": 2.8, "midi": 56, "vel": 0.42, "bend": 0.0, "extra": 0},
+        {"bar": 7, "beat": 1.0, "dur": 2.8, "midi": 61, "vel": 0.38, "bend": 0.0, "extra": 0},
+        {"bar": 8, "beat": 1.0, "dur": 2.8, "midi": 57, "vel": 0.40, "bend": 0.0, "extra": 0},
+        {"bar": 8, "beat": 1.0, "dur": 2.8, "midi": 64, "vel": 0.36, "bend": 0.0, "extra": 0},
+        {"bar": 9, "beat": 1.0, "dur": 2.8, "midi": 59, "vel": 0.36, "bend": 0.0, "extra": 0},
+        {"bar": 9, "beat": 1.0, "dur": 2.8, "midi": 66, "vel": 0.34, "bend": 0.0, "extra": 0},
+        {"bar": 10, "beat": 1.0, "dur": 2.7, "midi": 59, "vel": 0.38, "bend": 0.0, "extra": 0},
+        {"bar": 10, "beat": 1.0, "dur": 2.7, "midi": 64, "vel": 0.38, "bend": 0.0, "extra": 0}
+      ]
+    },
+    {
+      "name": "Warm Cello Bass (Root Foundation)",
+      "instrument": "cello_bass",
+      "midi_program": 42,
+      "midi_channel": 4,
+      "pan": -0.06,
+      "reverb": 0.32,
+      "notes": [
+        {"bar": 1, "beat": 1.0, "dur": 5.4, "midi": 40, "vel": 0.56, "bend": 0.0, "extra": 0},
+        {"bar": 3, "beat": 1.0, "dur": 2.7, "midi": 40, "vel": 0.58, "bend": 0.0, "extra": 0},
+        {"bar": 4, "beat": 1.0, "dur": 2.7, "midi": 37, "vel": 0.58, "bend": 0.0, "extra": 0},
+        {"bar": 5, "beat": 1.0, "dur": 2.7, "midi": 45, "vel": 0.56, "bend": 0.0, "extra": 0},
+        {"bar": 6, "beat": 1.0, "dur": 2.7, "midi": 47, "vel": 0.58, "bend": 0.0, "extra": 0},
+        {"bar": 7, "beat": 1.0, "dur": 2.7, "midi": 37, "vel": 0.62, "bend": 0.0, "extra": 0},
+        {"bar": 8, "beat": 1.0, "dur": 1.8, "midi": 45, "vel": 0.58, "bend": 0.0, "extra": 0},
+        {"bar": 8, "beat": 3.0, "dur": 0.90, "midi": 42, "vel": 0.54, "bend": 0.0, "extra": 0},
+        {"bar": 9, "beat": 1.0, "dur": 2.7, "midi": 47, "vel": 0.56, "bend": 0.0, "extra": 0},
+        {"bar": 10, "beat": 1.0, "dur": 2.8, "midi": 40, "vel": 0.54, "bend": 0.0, "extra": 0}
+      ]
+    },
+    {
+      "name": "Sanctuary Sho Twilight Pad",
+      "instrument": "sho_pad",
+      "midi_program": 88,
+      "midi_channel": 5,
+      "pan": 0.14,
+      "reverb": 0.66,
+      "notes": [
+        {"bar": 1, "beat": 1.0, "dur": 5.5, "midi": 64, "vel": 0.36, "bend": 0.0, "extra": 0},
+        {"bar": 1, "beat": 1.0, "dur": 5.5, "midi": 71, "vel": 0.28, "bend": 0.0, "extra": 0},
+        {"bar": 5, "beat": 1.0, "dur": 5.5, "midi": 64, "vel": 0.32, "bend": 0.0, "extra": 0},
+        {"bar": 9, "beat": 1.0, "dur": 5.2, "midi": 64, "vel": 0.34, "bend": 0.0, "extra": 0},
+        {"bar": 9, "beat": 1.0, "dur": 5.2, "midi": 71, "vel": 0.26, "bend": 0.0, "extra": 0}
+      ]
+    },
+    {
+      "name": "Soft Temple Bell (Sparse Highlights)",
+      "instrument": "bell",
+      "midi_program": 14,
+      "midi_channel": 6,
+      "pan": -0.36,
+      "reverb": 0.72,
+      "notes": [
+        {"bar": 2, "beat": 1.0, "dur": 3.0, "midi": 83, "vel": 0.36, "bend": 0.0, "extra": 0},
+        {"bar": 6, "beat": 1.5, "dur": 2.8, "midi": 78, "vel": 0.28, "bend": 0.0, "extra": 0},
+        {"bar": 10, "beat": 1.5, "dur": 3.4, "midi": 76, "vel": 0.36, "bend": 0.0, "extra": 0}
+      ]
+    }
+  ]
+}

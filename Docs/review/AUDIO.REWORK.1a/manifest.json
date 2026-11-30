@@ -1,0 +1,27 @@
+{
+  "task": "AUDIO.REWORK.1a",
+  "issue": 119,
+  "parent_issues": [
+    49,
+    100
+  ],
+  "authoring_method": "Original C++17 physical-modeling synthesis (standard library only) driven by editable JSON scores and Type-1 MIDI",
+  "license_and_provenance": "100% original project compositions and code; zero third-party samples, SoundFonts, Apple DLS, or AI-generated audio",
+  "loop_status": "Standalone 20-30s theme demos with clean intros/endings (seamless runtime loops deferred until musical direction is approved)",
+  "sources": {
+    "ArtSource/Audio/InkAndLanterns/synth_engine.cpp": "f04ee7e6d62186eac12bf3b784a10f6fa216a49951fd9afcf9ad5d4a6b600b33",
+    "ArtSource/Audio/InkAndLanterns/build_demos.py": "370ccefebea41185fb8c226fac4008318b3cc836ff9dfe429581fdd3bdc4754a",
+    "ArtSource/Audio/InkAndLanterns/verify_demos.py": "0d9eaab8a2fcd072910c5120e75701474d7177fb6998dd52dc84f219091dca7c",
+    "ArtSource/Audio/InkAndLanterns/scores/menu_demo.json": "ff3fad207f60b456ca8138d7aca3345992768aef342061a3653ffdbd9452417a",
+    "ArtSource/Audio/InkAndLanterns/scores/combat_demo.json": "d30679e19aeb1e5c9f881e29a2fbeb115eaedd971b230f13d93504e3fb7546ac",
+    "ArtSource/Audio/InkAndLanterns/midi/MenuDemo.mid": "0f3c4425bbf1444e6bd13da28bf02f253b24d487fc6f1bb80541468b27576d8d",
+    "ArtSource/Audio/InkAndLanterns/midi/CombatDemo.mid": "53bf7032a531af18f1d30ac52133987fb63dfb7a61d993702a4317f67f5ad0e1"
+  },
+  "deliverables": {
+    "Docs/review/AUDIO.REWORK.1a/audio/MenuDemo.wav": "39d2a53d3d6c663649295067143ab3c52c12e87ba4c78424521e26a5be22820c",
+    "Docs/review/AUDIO.REWORK.1a/audio/CombatDemo.wav": "b78a4b8ffc6cd12d3155bb3dd1b697f18929a3c8bea814ddf6b1d35266f6e8d5",
+    "Docs/review/AUDIO.REWORK.1a/audio/MenuDemo.m4a": "178db80d292cbacb321157f7aea7a4f08a69abb27c82c7bcff78ec368c6cbb5d",
+    "Docs/review/AUDIO.REWORK.1a/audio/CombatDemo.m4a": "656e29c6d7f7bbb53ab0d15b9e34fe023806a6468ea35d42e2eb06906805b3fe",
+    "Docs/review/AUDIO.REWORK.1a/audio/MenuToCombatPreview.m4a": "2e34a684b6d9fea54c63029e44720b1c9cadd3e7821824baec31f97c0b9d2581"
+  }
+}

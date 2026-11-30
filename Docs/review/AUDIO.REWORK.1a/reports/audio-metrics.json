@@ -1,0 +1,206 @@
+{
+  "task": "AUDIO.REWORK.1a",
+  "issue": 119,
+  "status": "PASS",
+  "errors": [],
+  "tools": {
+    "python3": "Python 3.12.13",
+    "clang++": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+    "ffmpeg": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
+    "ffprobe": "ffprobe version 9.0.2 Copyright (c) 2007-2026 the FFmpeg developers",
+    "os": "27.0.1"
+  },
+  "loudness_comparison": {
+    "menu_lufs": -16.2,
+    "combat_lufs": -16.3,
+    "delta_lu": 0.1,
+    "menu_true_peak_dbtp": -3.5,
+    "combat_true_peak_dbtp": -2.8,
+    "matched_within_1_5_lu": true
+  },
+  "preview_timecodes": {
+    "menu_start_sec": 0.0,
+    "menu_end_sec": 26.524,
+    "pause_start_sec": 26.524,
+    "pause_end_sec": 28.524,
+    "combat_start_sec": 28.524,
+    "combat_end_sec": 55.629,
+    "expected_total_sec": 55.629,
+    "actual_m4a_duration_sec": 55.628875
+  },
+  "midi": {
+    "MenuDemo.mid": {
+      "size_bytes": 1409,
+      "format": 1,
+      "tracks": 8,
+      "ticks_per_quarter": 480,
+      "sha256": "0f3c4425bbf1444e6bd13da28bf02f253b24d487fc6f1bb80541468b27576d8d"
+    },
+    "CombatDemo.mid": {
+      "size_bytes": 3283,
+      "format": 1,
+      "tracks": 9,
+      "ticks_per_quarter": 480,
+      "sha256": "53bf7032a531af18f1d30ac52133987fb63dfb7a61d993702a4317f67f5ad0e1"
+    }
+  },
+  "files": {
+    "MenuDemo.wav": {
+      "path": "Docs/review/AUDIO.REWORK.1a/audio/MenuDemo.wav",
+      "sha256": "39d2a53d3d6c663649295067143ab3c52c12e87ba4c78424521e26a5be22820c",
+      "ffprobe": {
+        "codec_name": "pcm_s16le",
+        "sample_fmt": "s16",
+        "sample_rate": 48000,
+        "channels": 2,
+        "channel_layout": null,
+        "duration_sec": 26.524333,
+        "bit_rate": 1536013,
+        "size_bytes": 5092716
+      },
+      "decode": {
+        "ok": true,
+        "returncode": 0,
+        "stderr": ""
+      },
+      "ebur128": {
+        "integrated_lufs": -16.2,
+        "lra_lu": 4.5,
+        "true_peak_dbtp": -3.5
+      },
+      "pcm": {
+        "frames": 1273168,
+        "duration_exact_sec": 26.524333,
+        "sample_rate": 48000,
+        "channels": 2,
+        "bit_depth": 16,
+        "peak_dbfs": -3.472,
+        "rms_dbfs": -18.93,
+        "clipped_samples": 0,
+        "dc_offset_l": 1e-07,
+        "dc_offset_r": -0.0,
+        "start_5ms_peak_dbfs": -29.57,
+        "end_15ms_peak_dbfs": -90.31,
+        "max_internal_silence_sec": 0.0
+      }
+    },
+    "CombatDemo.wav": {
+      "path": "Docs/review/AUDIO.REWORK.1a/audio/CombatDemo.wav",
+      "sha256": "b78a4b8ffc6cd12d3155bb3dd1b697f18929a3c8bea814ddf6b1d35266f6e8d5",
+      "ffprobe": {
+        "codec_name": "pcm_s16le",
+        "sample_fmt": "s16",
+        "sample_rate": 48000,
+        "channels": 2,
+        "channel_layout": null,
+        "duration_sec": 27.104542,
+        "bit_rate": 1536012,
+        "size_bytes": 5204116
+      },
+      "decode": {
+        "ok": true,
+        "returncode": 0,
+        "stderr": ""
+      },
+      "ebur128": {
+        "integrated_lufs": -16.3,
+        "lra_lu": 2.6,
+        "true_peak_dbtp": -2.8
+      },
+      "pcm": {
+        "frames": 1301018,
+        "duration_exact_sec": 27.104542,
+        "sample_rate": 48000,
+        "channels": 2,
+        "bit_depth": 16,
+        "peak_dbfs": -2.761,
+        "rms_dbfs": -17.956,
+        "clipped_samples": 0,
+        "dc_offset_l": 4.1e-06,
+        "dc_offset_r": 3.7e-06,
+        "start_5ms_peak_dbfs": -26.64,
+        "end_15ms_peak_dbfs": -90.31,
+        "max_internal_silence_sec": 0.0
+      }
+    },
+    "MenuDemo.m4a": {
+      "path": "Docs/review/AUDIO.REWORK.1a/audio/MenuDemo.m4a",
+      "sha256": "178db80d292cbacb321157f7aea7a4f08a69abb27c82c7bcff78ec368c6cbb5d",
+      "ffprobe": {
+        "codec_name": "aac",
+        "sample_fmt": "fltp",
+        "sample_rate": 48000,
+        "channels": 2,
+        "channel_layout": "stereo",
+        "duration_sec": 26.524333,
+        "bit_rate": 254629,
+        "size_bytes": 844235
+      },
+      "decode": {
+        "ok": true,
+        "returncode": 0,
+        "stderr": ""
+      },
+      "ebur128": {
+        "integrated_lufs": -16.2,
+        "lra_lu": 4.5,
+        "true_peak_dbtp": -3.5
+      }
+    },
+    "CombatDemo.m4a": {
+      "path": "Docs/review/AUDIO.REWORK.1a/audio/CombatDemo.m4a",
+      "sha256": "656e29c6d7f7bbb53ab0d15b9e34fe023806a6468ea35d42e2eb06906805b3fe",
+      "ffprobe": {
+        "codec_name": "aac",
+        "sample_fmt": "fltp",
+        "sample_rate": 48000,
+        "channels": 2,
+        "channel_layout": "stereo",
+        "duration_sec": 27.104542,
+        "bit_rate": 263547,
+        "size_bytes": 892916
+      },
+      "decode": {
+        "ok": true,
+        "returncode": 0,
+        "stderr": ""
+      },
+      "ebur128": {
+        "integrated_lufs": -16.3,
+        "lra_lu": 2.6,
+        "true_peak_dbtp": -2.8
+      }
+    },
+    "MenuToCombatPreview.m4a": {
+      "path": "Docs/review/AUDIO.REWORK.1a/audio/MenuToCombatPreview.m4a",
+      "sha256": "2e34a684b6d9fea54c63029e44720b1c9cadd3e7821824baec31f97c0b9d2581",
+      "ffprobe": {
+        "codec_name": "aac",
+        "sample_fmt": "fltp",
+        "sample_rate": 48000,
+        "channels": 2,
+        "channel_layout": "stereo",
+        "duration_sec": 55.628875,
+        "bit_rate": 249110,
+        "size_bytes": 1732216
+      },
+      "decode": {
+        "ok": true,
+        "returncode": 0,
+        "stderr": ""
+      },
+      "ebur128": {
+        "integrated_lufs": -16.3,
+        "lra_lu": 4.5,
+        "true_peak_dbtp": -2.8
+      }
+    }
+  },
+  "reproducibility": {
+    "ok": true,
+    "wav_exact_matches": {
+      "MenuDemo.wav": true,
+      "CombatDemo.wav": true
+    }
+  }
+}
