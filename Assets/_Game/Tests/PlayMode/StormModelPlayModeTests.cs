@@ -204,6 +204,310 @@ namespace Veilward.Tests.PlayMode
             finally { Object.Destroy(root); }
         }
 
+        [UnityTest]
+        public IEnumerator Ar1e03_StormPreviewMatchesBuiltGroundedBaseUpgradesCleanlySellsAndUnloads()
+        {
+            yield return SceneManager.LoadSceneAsync("Battle"); yield return null;
+            var battle = Battle;
+            var placement = battle.GetComponent<BattlePlacementController>();
+            var scenario = (BattleScenarioConfig)typeof(BattleSceneController).GetField("scenario", Flags).GetValue(battle);
+            var simulation = scenario.CreateHistoricalAllOpenSimulation();
+            var checkpoint = simulation.ExportCheckpoint();
+            checkpoint.gold = 2000;
+            simulation.RestoreCheckpoint(checkpoint);
+            typeof(BattleSceneController).GetField("_simulation", Flags).SetValue(battle, simulation);
+            battle.GetComponent<BattleCheckpointController>().Configure(_store, simulation, "eight-wave-v1");
+            battle.ResetPresentation();
+            yield return null;
+
+            var cell = new GridCoordinate(2, 1);
+            Assert.That(placement.TrySelectCell(cell), Is.True);
+            placement.SelectTowerType(new TowerDefinitionId("storm"));
+            yield return null;
+
+            var preview = (Transform)typeof(BattlePlacementController).GetField("towerPreview", Flags).GetValue(placement);
+            Assert.That(preview.gameObject.activeSelf, Is.True);
+            var previewView = preview.GetComponentInChildren<InkStormView>();
+            Assert.That(previewView, Is.Not.Null);
+            var previewSprites = previewView.GetComponentsInChildren<SpriteRenderer>().Select(r => r.sprite).ToArray();
+            var previewFoundation = previewView.GetComponentInChildren<MeshFilter>().sharedMesh;
+            Assert.That(previewView.transform.position.y, Is.EqualTo(BuildCellOverlay.IslandSurfaceY).Within(.001f));
+
+            placement.ConfirmSelection();
+            yield return null;
+            Assert.That(preview.gameObject.activeSelf, Is.False);
+            var builtId = battle.Simulation.State.Towers.Single().Id;
+            var builtRoot = GameObject.Find("Tower " + builtId.Value).transform;
+            var builtView = builtRoot.GetComponentInChildren<InkStormView>();
+            Assert.That(builtView, Is.Not.Null);
+            CollectionAssert.AreEquivalent(previewSprites, builtView.GetComponentsInChildren<SpriteRenderer>().Select(r => r.sprite));
+            Assert.That(builtView.GetComponentInChildren<MeshFilter>().sharedMesh, Is.SameAs(previewFoundation));
+            Assert.That(builtView.transform.position.y, Is.EqualTo(BuildCellOverlay.IslandSurfaceY).Within(.001f));
+
+            var sharedMaterial = builtView.GetComponentInChildren<SpriteRenderer>().sharedMaterial;
+            for (var level = 2; level <= 3; level++)
+            {
+                Assert.That(battle.UpgradeTower(builtId).Success, Is.True);
+                yield return null;
+                var upgraded = builtRoot.GetComponentsInChildren<InkStormView>();
+                Assert.That(upgraded.Length, Is.EqualTo(1));
+                Assert.That(upgraded[0].GetComponentsInChildren<SpriteRenderer>().Select(r => r.sprite.name),
+                    Is.EquivalentTo(new[] { $"Storm{level}Base", $"Storm{level}Crest", $"Storm{level}Carp" }));
+                Assert.That(upgraded[0].GetComponentsInChildren<SpriteRenderer>().All(r => r.sharedMaterial == sharedMaterial), Is.True);
+            }
+
+            Assert.That(battle.SellTower(builtId).Success, Is.True);
+            yield return null;
+            Assert.That(Object.FindObjectsByType<InkStormView>(FindObjectsInactive.Exclude, FindObjectsSortMode.None), Is.Empty);
+
+            battle.ReturnToMenu(); yield return null; yield return null;
+            Assert.That(Object.FindObjectsByType<InkStormView>(FindObjectsInactive.Include, FindObjectsSortMode.None), Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator Ar1e04_StormAnimatesOnClockScalesAt2xFreezesInPauseResumesWithoutJumpCapturesMuzzleIgnoresForeignStatusPairAndCleansUpOnResult()
+        {
+            yield return SceneManager.LoadSceneAsync("Battle"); yield return null;
+            var battle = Battle;
+            var scenario = (BattleScenarioConfig)typeof(BattleSceneController).GetField("scenario", Flags).GetValue(battle);
+            var simulation = scenario.CreateHistoricalAllOpenSimulation();
+            var checkpoint = simulation.ExportCheckpoint();
+            checkpoint.gold = 2000;
+            simulation.RestoreCheckpoint(checkpoint);
+            typeof(BattleSceneController).GetField("_simulation", Flags).SetValue(battle, simulation);
+            battle.GetComponent<BattleCheckpointController>().Configure(null, simulation, "eight-wave-v1");
+            battle.ResetPresentation();
+
+            // Place TIDE + GALE upstream near spawn to create a genuine foreign Storm StatusPair reaction,
+            // and place STORM far downstream so it has NOT fired when StatusPair triggers.
+            Assert.That(battle.PlaceTower(new TowerDefinitionId("tide"), new GridCoordinate(-4, -1)).Success, Is.True);
+            Assert.That(battle.PlaceTower(new TowerDefinitionId("gale"), new GridCoordinate(-3, -1)).Success, Is.True);
+            Assert.That(battle.PlaceTower(new TowerDefinitionId("storm"), new GridCoordinate(4, 1)).Success, Is.True);
+            yield return null;
+
+            var stormTowerId = battle.Simulation.State.Towers.Single(t => t.Definition.Id.Value == "storm").Id;
+            var view = battle.GetComponentInChildren<InkStormView>();
+            Assert.That(view, Is.Not.Null);
+            var pause = battle.GetComponent<BattlePauseController>();
+            var originalSpeed = Time.timeScale;
+            try
+            {
+                // Measure clock and pose progression over comparable unscaled durations at 1x vs 2x.
+                Time.timeScale = 1f;
+                yield return null;
+                var clock1Start = view.Clock;
+                var wall1Start = Time.realtimeSinceStartup;
+                var pose1Travel = 0f;
+                var prevCrest1 = view.Crest.localPosition;
+                while (Time.realtimeSinceStartup - wall1Start < .28f)
+                {
+                    yield return null;
+                    pose1Travel += Vector3.Distance(view.Crest.localPosition, prevCrest1);
+                    prevCrest1 = view.Crest.localPosition;
+                }
+                var wall1Elapsed = Time.realtimeSinceStartup - wall1Start;
+                var clock1Rate = (view.Clock - clock1Start) / wall1Elapsed;
+                var pose1Rate = pose1Travel / wall1Elapsed;
+
+                Time.timeScale = 2f;
+                yield return null;
+                var clock2Start = view.Clock;
+                var wall2Start = Time.realtimeSinceStartup;
+                var pose2Travel = 0f;
+                var prevCrest2 = view.Crest.localPosition;
+                var carpStart = view.Carp.localPosition;
+                while (Time.realtimeSinceStartup - wall2Start < .28f)
+                {
+                    yield return null;
+                    pose2Travel += Vector3.Distance(view.Crest.localPosition, prevCrest2);
+                    prevCrest2 = view.Crest.localPosition;
+                }
+                var wall2Elapsed = Time.realtimeSinceStartup - wall2Start;
+                var clock2Rate = (view.Clock - clock2Start) / wall2Elapsed;
+                var pose2Rate = pose2Travel / wall2Elapsed;
+                Assert.That(clock1Rate, Is.GreaterThan(.5f));
+                Assert.That(clock2Rate / clock1Rate, Is.InRange(1.5f, 2.6f), "2x timeScale must advance InkStormView clock at ~2x rate");
+                Assert.That(pose2Rate, Is.GreaterThan(pose1Rate * 1.25f), "2x timeScale must increase crest motion rate");
+                Assert.That(view.Carp.localPosition, Is.Not.EqualTo(carpStart));
+
+                // Pause completely freezes clock and both animated transforms.
+                pause.Pause();
+                var frozenClock = view.Clock;
+                var frozenCrestPos = view.Crest.localPosition;
+                var frozenCrestRot = view.Crest.localRotation;
+                var frozenCrestScale = view.Crest.localScale;
+                var frozenCarpPos = view.Carp.localPosition;
+                var frozenCarpRot = view.Carp.localRotation;
+                for (var i = 0; i < 6; i++) yield return null;
+                Assert.That(view.Clock, Is.EqualTo(frozenClock));
+                Assert.That(view.Crest.localPosition, Is.EqualTo(frozenCrestPos));
+                Assert.That(view.Crest.localRotation, Is.EqualTo(frozenCrestRot));
+                Assert.That(view.Crest.localScale, Is.EqualTo(frozenCrestScale));
+                Assert.That(view.Carp.localPosition, Is.EqualTo(frozenCarpPos));
+                Assert.That(view.Carp.localRotation, Is.EqualTo(frozenCarpRot));
+
+                // First frame after Resume skips delta without any jump; subsequent frames resume cleanly.
+                pause.OnApplicationFocus(true);
+                Assert.That(pause.Resume(), Is.True);
+                yield return null;
+                Assert.That(view.Clock, Is.EqualTo(frozenClock), "first frame after Resume must not jump clock");
+                Assert.That(view.Crest.localPosition, Is.EqualTo(frozenCrestPos), "first frame after Resume must not jump crest");
+                Assert.That(view.Crest.localRotation, Is.EqualTo(frozenCrestRot));
+                Assert.That(view.Crest.localScale, Is.EqualTo(frozenCrestScale));
+                Assert.That(view.Carp.localPosition, Is.EqualTo(frozenCarpPos), "first frame after Resume must not jump carp");
+                Assert.That(view.Carp.localRotation, Is.EqualTo(frozenCarpRot));
+
+                for (var i = 0; i < 6; i++) yield return null;
+                Assert.That(view.Clock, Is.GreaterThan(frozenClock));
+                Assert.That(view.Crest.localPosition, Is.Not.EqualTo(frozenCrestPos));
+                Assert.That(view.Carp.localPosition, Is.Not.EqualTo(frozenCarpPos));
+
+                // Verify foreign Storm StatusPair (TIDE+GALE) does NOT trigger idle downstream STORM tower's shot response.
+                Time.timeScale = 1f;
+                Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                var observedForeignStatusPair = false;
+                var foreignDeadline = Time.realtimeSinceStartup + 15f;
+                while (!observedForeignStatusPair && Time.realtimeSinceStartup < foreignDeadline)
+                {
+                    yield return null;
+                    foreach (var effect in battle.GetComponentsInChildren<ReactionEffectView>())
+                    {
+                        if (effect.Event.Kind == ReactionKind.Storm &&
+                            effect.Event.TriggerKind == ReactionTriggerKind.StatusPair &&
+                            effect.Event.SourceTowerId != stormTowerId &&
+                            effect.HitCount > 0)
+                        {
+                            observedForeignStatusPair = true;
+                            Assert.That(view.RecoilRemaining, Is.EqualTo(0f), "foreign Storm StatusPair must not trigger STORM tower shot reaction");
+                            Assert.That(view.SurgeRemaining, Is.EqualTo(0f), "foreign Storm StatusPair must not trigger STORM crest surge");
+                            Assert.That(battle.Simulation.State.Towers.Single(t => t.Id == stormTowerId).NextAttackTick, Is.EqualTo(0), "downstream STORM tower has not fired");
+                            break;
+                        }
+                    }
+                }
+                Assert.That(observedForeignStatusPair, Is.True, "TIDE+GALE must still trigger genuine Storm StatusPair reaction");
+
+                // Now start a clean battle with STORM upstream so STORM fires its own direct HybridShotKind.Storm
+                // from Muzzle (captured before further model motion) + Intrinsic Storm chain on distinct secondary targets.
+                var sim2 = scenario.CreateHistoricalAllOpenSimulation();
+                var cp2 = sim2.ExportCheckpoint();
+                cp2.gold = 2000;
+                sim2.RestoreCheckpoint(cp2);
+                typeof(BattleSceneController).GetField("_simulation", Flags).SetValue(battle, sim2);
+                battle.GetComponent<BattleCheckpointController>().Configure(null, sim2, "eight-wave-v1");
+                battle.ResetPresentation();
+                Assert.That(battle.PlaceTower(new TowerDefinitionId("storm"), new GridCoordinate(-3, -1)).Success, Is.True);
+                yield return null;
+                var prepCpWithStorm = sim2.ExportCheckpoint();
+
+                var activeStormId = battle.Simulation.State.Towers.Single().Id;
+                var activeView = battle.GetComponentInChildren<InkStormView>();
+                Assert.That(activeView, Is.Not.Null);
+                Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+
+                var launchedFromMuzzle = false;
+                var launchSourceVerifiedImmutable = false;
+                var capturedStrikeSlot = -1;
+                var capturedStrikeTick = -1L;
+                var capturedLaunchSource = Vector3.zero;
+                var capturedMuzzleBeforeMove = Vector3.zero;
+                var sawShotReaction = false;
+                var sawIntrinsicChain = false;
+                var deadline = Time.realtimeSinceStartup + 18f;
+                while ((!launchedFromMuzzle || !launchSourceVerifiedImmutable || !sawShotReaction || !sawIntrinsicChain) && Time.realtimeSinceStartup < deadline)
+                {
+                    yield return null;
+                    if (capturedStrikeSlot >= 0 && !launchSourceVerifiedImmutable)
+                    {
+                        var tracked = battle.HybridProjectiles.GetView(capturedStrikeSlot);
+                        if (tracked.Remaining > 0 && tracked.Event.Tick == capturedStrikeTick)
+                        {
+                            Assert.That(tracked.Source, Is.EqualTo(capturedLaunchSource), "captured launch source must not drift with subsequent model movement");
+                            if (Vector3.Distance(activeView.Muzzle.position, capturedMuzzleBeforeMove) > .0001f)
+                                launchSourceVerifiedImmutable = true;
+                        }
+                        else capturedStrikeSlot = -1;
+                    }
+                    for (var i = 0; i < HybridProjectilePool.Capacity; i++)
+                    {
+                        var strike = battle.HybridProjectiles.GetView(i);
+                        if (strike.Remaining > 0 && strike.Kind == HybridShotKind.Storm &&
+                            strike.Event.AttackerTowerId == activeStormId &&
+                            Vector3.Distance(strike.Source, activeView.Muzzle.position) < .35f)
+                        {
+                            launchedFromMuzzle = true;
+                            if (capturedStrikeSlot < 0 && !launchSourceVerifiedImmutable)
+                            {
+                                capturedStrikeSlot = i;
+                                capturedStrikeTick = strike.Event.Tick;
+                                capturedLaunchSource = strike.Source;
+                                capturedMuzzleBeforeMove = activeView.Muzzle.position;
+                            }
+                            if (activeView.RecoilRemaining > 0f && activeView.SurgeRemaining > 0f)
+                                sawShotReaction = true;
+                        }
+                    }
+                    foreach (var effect in battle.GetComponentsInChildren<ReactionEffectView>())
+                    {
+                        if (effect.Event.Kind == ReactionKind.Storm &&
+                            effect.Event.TriggerKind == ReactionTriggerKind.Intrinsic &&
+                            effect.Event.SourceTowerId == activeStormId &&
+                            effect.HitCount > 0)
+                        {
+                            var seenTargets = new HashSet<EnemyId>();
+                            var validChain = true;
+                            for (var h = 0; h < effect.HitCount; h++)
+                            {
+                                var hit = effect.GetHit(h);
+                                if (hit.TargetEnemyId == effect.Event.PrimaryEnemyId ||
+                                    hit.HitIndex != h + 1 ||
+                                    hit.AppliedHpLoss <= 0 ||
+                                    !seenTargets.Add(hit.TargetEnemyId))
+                                    validChain = false;
+                            }
+                            if (validChain) sawIntrinsicChain = true;
+                        }
+                    }
+                }
+                Assert.That(launchedFromMuzzle, Is.True, "STORM hybrid charge must originate from InkStormView.Muzzle with authoritative attribution");
+                Assert.That(launchSourceVerifiedImmutable, Is.True, "captured launch source must remain fixed while InkStormView moves on subsequent frames");
+                Assert.That(sawShotReaction, Is.True, "STORM tower shot event must trigger InkStormView recoil and crest surge");
+                Assert.That(sawIntrinsicChain, Is.True, "STORM shot must still produce Intrinsic Storm chain on distinct secondary targets excluding primary with positive AppliedHpLoss");
+                Assert.That(battle.GetComponentsInChildren<AttackBeamView>(), Is.Empty);
+
+                // Trigger active shot response and verify cleanup on terminal Defeat result + ReturnToMenu / NewGame.
+                activeView.Recoil();
+                Assert.That(activeView.RecoilRemaining, Is.GreaterThan(0f));
+                Assert.That(activeView.SurgeRemaining, Is.GreaterThan(0f));
+                var terminalSim = scenario.CreateHistoricalAllOpenSimulation();
+                prepCpWithStorm.phase = BattlePhase.Defeat;
+                prepCpWithStorm.baseHealth = 0;
+                terminalSim.RestoreCheckpoint(prepCpWithStorm);
+                typeof(BattleSceneController).GetField("_simulation", Flags).SetValue(battle, terminalSim);
+                battle.ResetPresentation();
+                yield return null;
+
+                // After ResetPresentation on terminal state, no active shot response or lingering projectiles/reactions remain.
+                var postResetViews = Object.FindObjectsByType<InkStormView>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+                Assert.That(postResetViews.Length, Is.EqualTo(1));
+                Assert.That(postResetViews[0].RecoilRemaining, Is.EqualTo(0f));
+                Assert.That(postResetViews[0].SurgeRemaining, Is.EqualTo(0f));
+                for (var i = 0; i < HybridProjectilePool.Capacity; i++)
+                    Assert.That(battle.HybridProjectiles.GetView(i).Remaining, Is.EqualTo(0f));
+                Assert.That(battle.GetComponentsInChildren<ReactionEffectView>(), Is.Empty);
+
+                // Even if shot response is active right when ReturnToMenu/NewGame unloads Battle, zero views survive.
+                postResetViews[0].Recoil();
+                Assert.That(postResetViews[0].RecoilRemaining, Is.GreaterThan(0f));
+                battle.ReturnToMenu(); yield return null; yield return null;
+                Assert.That(Object.FindObjectsByType<InkStormView>(FindObjectsInactive.Include, FindObjectsSortMode.None), Is.Empty);
+                Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke();
+                yield return null; yield return null;
+                Assert.That(Object.FindObjectsByType<InkStormView>(FindObjectsInactive.Include, FindObjectsSortMode.None), Is.Empty);
+            }
+            finally { Time.timeScale = originalSpeed; }
+        }
+
         private bool _intrinsicObserved, _secondaryObserved;
         private void ObserveIntrinsic(BattleSimulation s)
         {

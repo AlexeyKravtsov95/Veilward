@@ -319,6 +319,24 @@ def build(family="all"):
             yield name + "Plume", register(plume, ACCENT_HEIGHT)
             yield name + "Spirit", register(spirit, HEIGHT)
 
+    if family in ("all", "storm"):
+        for level in range(1, 4):
+            name = f"Storm{level}"
+            with Image.open(SOURCE / "Masters" / (name + ".jpg")) as image:
+                base, crest, carp = extract_three_cutouts(
+                    image,
+                    label="STORM cutouts",
+                    min_channel=245,
+                    max_spread=12,
+                    interior_hole_min=260,
+                )
+            if level == 2:
+                # Align default facing direction with Storm1/Storm3 (screen-right).
+                carp = carp.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            yield name + "Base", register(base, HEIGHT)
+            yield name + "Crest", register(crest, ACCENT_HEIGHT)
+            yield name + "Carp", register(carp, HEIGHT)
+
 
 def diagnose_rgba_diff(disk_image, regen_image):
     if disk_image.size != regen_image.size:
@@ -372,6 +390,7 @@ def check_delivery_hashes(family):
         "gale": ("Gale",),
         "stone": ("Stone",),
         "steam": ("Steam",),
+        "storm": ("Storm",),
     }[family]
     checked = 0
     mismatches = []
@@ -408,7 +427,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--family",
-        choices=("all", "flame", "enemies", "tide", "gale", "stone", "steam"),
+        choices=("all", "flame", "enemies", "tide", "gale", "stone", "steam", "storm"),
         default="all",
         help="Restrict generation/checking to one family so existing sprites are never re-encoded",
     )

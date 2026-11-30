@@ -238,18 +238,19 @@ namespace Veilward.Tests.EditMode
                 }
                 return layers.Single(layer => layer.name == "Shrine").sprite;
             }
-            var expectedPath = id switch
+            if (id == "storm")
             {
-                "storm" => Veilward.Editor.StormModelBuilder.PrefabPath(level),
-                _ => throw new System.ArgumentOutOfRangeException(nameof(id))
-            };
-            var expected = AssetDatabase.LoadAssetAtPath<GameObject>(expectedPath);
-            Assert.That(expected, Is.Not.Null);
-            var mesh = binding.Model.GetComponentInChildren<MeshFilter>().sharedMesh;
-            Assert.That(mesh, Is.SameAs(expected.GetComponentInChildren<MeshFilter>().sharedMesh));
-            var renderer = binding.Model.GetComponentInChildren<MeshRenderer>();
-            CollectionAssert.AreEqual(expected.GetComponentInChildren<MeshRenderer>().sharedMaterials, renderer.sharedMaterials);
-            return mesh;
+                var layers = binding.Model.GetComponentsInChildren<SpriteRenderer>();
+                Assert.That(layers.Length, Is.EqualTo(3));
+                foreach (var layer in layers)
+                {
+                    var path = Veilward.Editor.InkBattleArtBuilder.Sprites + $"Storm{level}{layer.name}.png";
+                    Assert.That(layer.sprite, Is.SameAs(AssetDatabase.LoadAssetAtPath<Sprite>(path)));
+                    Assert.That(layer.sharedMaterial.name, Is.EqualTo("Shrine"));
+                }
+                return layers.Single(layer => layer.name == "Base").sprite;
+            }
+            throw new System.ArgumentOutOfRangeException(nameof(id));
         }
 
         [Test]

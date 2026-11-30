@@ -69,7 +69,7 @@ namespace Veilward.Tests.EditMode
         {
             var paths = AssetDatabase.FindAssets("t:Sprite", new[] { InkBattleArtBuilder.Sprites.TrimEnd('/') })
                 .Select(AssetDatabase.GUIDToAssetPath).ToArray();
-            Assert.That(paths.Length, Is.EqualTo(48));
+            Assert.That(paths.Length, Is.EqualTo(57));
             foreach (var path in paths)
             {
                 var importer = (TextureImporter)AssetImporter.GetAtPath(path);
@@ -84,6 +84,8 @@ namespace Veilward.Tests.EditMode
                     : name.StartsWith("Stone", System.StringComparison.Ordinal) && name.EndsWith("Spirit", System.StringComparison.Ordinal) ? .05f
                     : name.StartsWith("Steam", System.StringComparison.Ordinal) && name.EndsWith("Plume", System.StringComparison.Ordinal) ? .08f
                     : name.StartsWith("Steam", System.StringComparison.Ordinal) && name.EndsWith("Spirit", System.StringComparison.Ordinal) ? .05f
+                    : name.StartsWith("Storm", System.StringComparison.Ordinal) && name.EndsWith("Crest", System.StringComparison.Ordinal) ? .50f
+                    : name.StartsWith("Storm", System.StringComparison.Ordinal) && name.EndsWith("Carp", System.StringComparison.Ordinal) ? .14f
                     : .03f;
                 Assert.That(importer.DoesSourceTextureHaveAlpha(), Is.True, path);
                 Assert.That(importer.alphaIsTransparency, Is.True, path);
@@ -95,7 +97,8 @@ namespace Veilward.Tests.EditMode
                         name.StartsWith("Tide", System.StringComparison.Ordinal) ||
                         name.StartsWith("Gale", System.StringComparison.Ordinal) ||
                         name.StartsWith("Stone", System.StringComparison.Ordinal) ||
-                        name.StartsWith("Steam", System.StringComparison.Ordinal)), path);
+                        name.StartsWith("Steam", System.StringComparison.Ordinal) ||
+                        name.StartsWith("Storm", System.StringComparison.Ordinal)), path);
                 Assert.That(sprite.pivot.x / sprite.rect.width, Is.EqualTo(expectedPivotX).Within(.002f), path);
                 Assert.That(sprite.pivot.y / sprite.rect.height, Is.EqualTo(expectedPivotY).Within(.002f), path);
                 Assert.That(sprite.rect.size.x, Is.LessThanOrEqualTo(512f), path);
@@ -739,6 +742,213 @@ namespace Veilward.Tests.EditMode
                 view.Advance(.09f);
                 Assert.That(view.Plume.localPosition.y - plumeRestPos.y, Is.GreaterThan(beforeShotPlumeLift));
                 Assert.That(Quaternion.Angle(spiritRestRot, view.Spirit.localRotation), Is.GreaterThan(beforeShotSpiritAngle));
+            }
+            finally { Object.DestroyImmediate(instance); }
+        }
+
+        [Test]
+        public void Ar1e01_SavedBattleReferencesThreeDifferentLayeredStormPrefabs()
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            var serialized = new SerializedObject(battle);
+            var flameRefs = serialized.FindProperty("inkFlameLevels");
+            var stormRefs = serialized.FindProperty("inkStormLevels");
+            Assert.That(serialized.FindProperty("inkTideLevels").arraySize, Is.EqualTo(3));
+            Assert.That(serialized.FindProperty("inkGaleLevels").arraySize, Is.EqualTo(3));
+            Assert.That(serialized.FindProperty("inkStoneLevels").arraySize, Is.EqualTo(3));
+            Assert.That(serialized.FindProperty("inkSteamLevels").arraySize, Is.EqualTo(3));
+            Assert.That(stormRefs.arraySize, Is.EqualTo(3));
+
+            var sharedFoundation = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/_Game/Art/Models/InkFlameFoundation.asset");
+            var sharedStone = AssetDatabase.LoadAssetAtPath<Material>(ArtReferenceBuilder.MaterialFolder + "MAT_Art1_Surface.mat");
+            var flameMaterial = ((InkFlameView)flameRefs.GetArrayElementAtIndex(0).objectReferenceValue)
+                .GetComponentInChildren<SpriteRenderer>().sharedMaterial;
+
+            var distinctBases = new System.Collections.Generic.HashSet<Sprite>();
+            var distinctCrests = new System.Collections.Generic.HashSet<Sprite>();
+            var distinctCarps = new System.Collections.Generic.HashSet<Sprite>();
+
+            for (var i = 0; i < stormRefs.arraySize; i++)
+            {
+                var view = (InkStormView)stormRefs.GetArrayElementAtIndex(i).objectReferenceValue;
+                Assert.That(view, Is.Not.Null);
+                Assert.That(AssetDatabase.GetAssetPath(view), Is.EqualTo(InkBattleArtBuilder.Prefabs + $"Storm{i + 1}.prefab"));
+
+                var foundationFilter = view.GetComponentInChildren<MeshFilter>();
+                var foundationRenderer = view.GetComponentInChildren<MeshRenderer>();
+                Assert.That(foundationFilter.sharedMesh, Is.SameAs(sharedFoundation));
+                Assert.That(foundationRenderer.sharedMaterial, Is.SameAs(sharedStone));
+
+                var layers = view.GetComponentsInChildren<SpriteRenderer>();
+                Assert.That(layers.Length, Is.EqualTo(3));
+                Assert.That(layers.Select(layer => layer.sprite.name),
+                    Is.EquivalentTo(new[] { $"Storm{i + 1}Base", $"Storm{i + 1}Crest", $"Storm{i + 1}Carp" }));
+                Assert.That(layers.Select(layer => layer.sharedMaterial).Distinct().Single(), Is.SameAs(flameMaterial));
+                Assert.That(flameMaterial.GetFloat("_DepthWrite"), Is.EqualTo(1f));
+                Assert.That(flameMaterial.GetFloat("_StencilWriteMask"), Is.EqualTo(64f));
+
+                Assert.That(view.Crest, Is.SameAs(layers.Single(layer => layer.name == "Crest").transform.parent));
+                Assert.That(view.Carp, Is.SameAs(layers.Single(layer => layer.name == "Carp").transform.parent));
+                Assert.That(view.Muzzle, Is.Not.Null);
+                Assert.That(view.Muzzle.parent, Is.SameAs(view.Carp));
+                Assert.That(view.Muzzle.position.magnitude, Is.LessThan(2f));
+
+                distinctBases.Add(layers.Single(layer => layer.name == "Base").sprite);
+                distinctCrests.Add(layers.Single(layer => layer.name == "Crest").sprite);
+                distinctCarps.Add(layers.Single(layer => layer.name == "Carp").sprite);
+            }
+
+            Assert.That(distinctBases.Count, Is.EqualTo(3));
+            Assert.That(distinctCrests.Count, Is.EqualTo(3));
+            Assert.That(distinctCarps.Count, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void Ar1e02_StormBindingUsesInkWhenConfiguredAndPreservesAllLegacyOverloadsAndFallback()
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/TestTower.prefab");
+            var legacyRoot = Object.Instantiate(prefab);
+            var inkRoot = Object.Instantiate(prefab);
+            var overloadRoot = Object.Instantiate(prefab);
+            try
+            {
+                var legacyBinding = legacyRoot.GetComponent<FlameModelBinding>();
+                Assert.That(legacyBinding.Apply(new TowerDefinitionId("storm"), 1), Is.True);
+                Assert.That(legacyBinding.Model.GetComponent<InkStormView>(), Is.Null);
+                Assert.That(legacyBinding.Model.GetComponentsInChildren<MeshFilter>().Length, Is.EqualTo(2));
+
+                // All five legacy ConfigureInk overloads preserve ART3 stormLevels fallback.
+                var overloadBinding = overloadRoot.GetComponent<FlameModelBinding>();
+                var flameInk = Enumerable.Range(1, 3).Select(i => AssetDatabase.LoadAssetAtPath<GameObject>(InkBattleArtBuilder.Prefabs + $"Flame{i}.prefab").GetComponent<InkFlameView>()).ToArray();
+                var tideInk = Enumerable.Range(1, 3).Select(i => AssetDatabase.LoadAssetAtPath<GameObject>(InkBattleArtBuilder.Prefabs + $"Tide{i}.prefab").GetComponent<InkTideView>()).ToArray();
+                var galeInk = Enumerable.Range(1, 3).Select(i => AssetDatabase.LoadAssetAtPath<GameObject>(InkBattleArtBuilder.Prefabs + $"Gale{i}.prefab").GetComponent<InkGaleView>()).ToArray();
+                var stoneInk = Enumerable.Range(1, 3).Select(i => AssetDatabase.LoadAssetAtPath<GameObject>(InkBattleArtBuilder.Prefabs + $"Stone{i}.prefab").GetComponent<InkStoneView>()).ToArray();
+                var steamInk = Enumerable.Range(1, 3).Select(i => AssetDatabase.LoadAssetAtPath<GameObject>(InkBattleArtBuilder.Prefabs + $"Steam{i}.prefab").GetComponent<InkSteamView>()).ToArray();
+
+                overloadBinding.ConfigureInk(flameInk, Camera.main);
+                Assert.That(overloadBinding.Apply(new TowerDefinitionId("storm"), 1), Is.True);
+                Assert.That(overloadBinding.Model.GetComponent<InkStormView>(), Is.Null);
+
+                overloadBinding.ConfigureInk(flameInk, tideInk, Camera.main);
+                Assert.That(overloadBinding.Apply(new TowerDefinitionId("storm"), 2), Is.True);
+                Assert.That(overloadBinding.Model.GetComponent<InkStormView>(), Is.Null);
+
+                overloadBinding.ConfigureInk(flameInk, tideInk, galeInk, Camera.main);
+                Assert.That(overloadBinding.Apply(new TowerDefinitionId("storm"), 3), Is.True);
+                Assert.That(overloadBinding.Model.GetComponent<InkStormView>(), Is.Null);
+
+                overloadBinding.ConfigureInk(flameInk, tideInk, galeInk, stoneInk, Camera.main);
+                Assert.That(overloadBinding.Apply(new TowerDefinitionId("storm"), 1), Is.True);
+                Assert.That(overloadBinding.Model.GetComponent<InkStormView>(), Is.Null);
+
+                overloadBinding.ConfigureInk(flameInk, tideInk, galeInk, stoneInk, steamInk, Camera.main);
+                Assert.That(overloadBinding.Apply(new TowerDefinitionId("storm"), 2), Is.True);
+                Assert.That(overloadBinding.Model.GetComponent<InkStormView>(), Is.Null);
+                Assert.That(overloadBinding.Model.GetComponentsInChildren<MeshFilter>().Length, Is.EqualTo(2));
+
+                inkRoot.transform.position = new Vector3(1f, BattleSceneController.TowerRootY, -1f);
+                var inkBinding = battle.ConfigureTowerVisual(inkRoot.transform);
+                for (var level = 1; level <= 3; level++)
+                {
+                    Assert.That(inkBinding.Apply(new TowerDefinitionId("storm"), level), Is.True);
+                    var view = inkBinding.Model.GetComponent<InkStormView>();
+                    Assert.That(view, Is.Not.Null);
+                    Assert.That(inkBinding.Model.name, Is.EqualTo("STORM L" + level));
+                    Assert.That(inkBinding.ShotSource, Is.SameAs(view.Muzzle));
+                    Assert.That(inkBinding.Model.position.y, Is.EqualTo(BuildCellOverlay.IslandSurfaceY).Within(.0001f));
+                    Assert.That(inkRoot.transform.Find("Foundation").GetComponent<Renderer>().enabled, Is.False);
+                    var sameModel = inkBinding.Model;
+                    Assert.That(inkBinding.Apply(new TowerDefinitionId("storm"), level), Is.True);
+                    Assert.That(inkBinding.Model, Is.SameAs(sameModel));
+                }
+
+                // Unsupported level falls back cleanly to graybox without leaving active Storm model.
+                Assert.That(inkBinding.Apply(new TowerDefinitionId("storm"), 4), Is.False);
+                Assert.That(inkBinding.Model, Is.Null);
+                Assert.That(inkRoot.transform.Find("Foundation").GetComponent<Renderer>().enabled, Is.True);
+
+                // Alternating all six Ink families replaces cleanly.
+                Assert.That(inkBinding.Apply(new TowerDefinitionId("flame"), 1), Is.True);
+                Assert.That(inkBinding.Model.GetComponent<InkFlameView>(), Is.Not.Null);
+                Assert.That(inkBinding.Apply(new TowerDefinitionId("tide"), 2), Is.True);
+                Assert.That(inkBinding.Model.GetComponent<InkTideView>(), Is.Not.Null);
+                Assert.That(inkBinding.Apply(new TowerDefinitionId("gale"), 3), Is.True);
+                Assert.That(inkBinding.Model.GetComponent<InkGaleView>(), Is.Not.Null);
+                Assert.That(inkBinding.Apply(new TowerDefinitionId("stone"), 2), Is.True);
+                Assert.That(inkBinding.Model.GetComponent<InkStoneView>(), Is.Not.Null);
+                Assert.That(inkBinding.Apply(new TowerDefinitionId("steam"), 1), Is.True);
+                Assert.That(inkBinding.Model.GetComponent<InkSteamView>(), Is.Not.Null);
+                Assert.That(inkBinding.Apply(new TowerDefinitionId("storm"), 3), Is.True);
+                Assert.That(inkBinding.Model.GetComponent<InkStormView>(), Is.Not.Null);
+            }
+            finally
+            {
+                Object.DestroyImmediate(legacyRoot);
+                Object.DestroyImmediate(inkRoot);
+                Object.DestroyImmediate(overloadRoot);
+            }
+        }
+
+        [Test]
+        public void Ar1e04_InkStormViewAnimatesCrestAndCarpIndependentlyReactsToShotAndPreservesPreMotionMuzzle()
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var camera = Camera.main;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(InkBattleArtBuilder.Prefabs + "Storm1.prefab");
+            var instance = Object.Instantiate(prefab);
+            try
+            {
+                var view = instance.GetComponent<InkStormView>();
+                view.Face(camera);
+                var rootPos = instance.transform.localPosition;
+                var rootScale = instance.transform.localScale;
+                var crestRestPos = view.Crest.localPosition;
+                var crestRestRot = view.Crest.localRotation;
+                var crestRestScale = view.Crest.localScale;
+                var carpRestPos = view.Carp.localPosition;
+                var carpRestRot = view.Carp.localRotation;
+
+                // Zero delta leaves transforms and clock unchanged.
+                view.Advance(0f);
+                Assert.That(view.Clock, Is.EqualTo(0f));
+                Assert.That(view.Crest.localPosition, Is.EqualTo(crestRestPos));
+                Assert.That(view.Crest.localRotation, Is.EqualTo(crestRestRot));
+                Assert.That(view.Crest.localScale, Is.EqualTo(crestRestScale));
+                Assert.That(view.Carp.localPosition, Is.EqualTo(carpRestPos));
+
+                // Idle advances both crest and carp independently without pulsing the root.
+                view.Advance(.45f);
+                Assert.That(view.Clock, Is.EqualTo(.45f).Within(.0001f));
+                Assert.That(instance.transform.localPosition, Is.EqualTo(rootPos));
+                Assert.That(instance.transform.localScale, Is.EqualTo(rootScale));
+                Assert.That(view.Crest.localPosition, Is.Not.EqualTo(crestRestPos));
+                Assert.That(view.Crest.localRotation, Is.Not.EqualTo(crestRestRot));
+                Assert.That(view.Crest.localScale, Is.Not.EqualTo(crestRestScale));
+                Assert.That(view.Carp.localPosition, Is.Not.EqualTo(carpRestPos));
+                Assert.That(view.Carp.localRotation, Is.Not.EqualTo(carpRestRot));
+
+                // Aim flips carp (and muzzle) toward target side; Recoil queues shot response without moving muzzle before Advance.
+                var beforeShotCrestLift = view.Crest.localPosition.y - crestRestPos.y;
+                var beforeShotCarpAngle = Quaternion.Angle(carpRestRot, view.Carp.localRotation);
+                var rightMuzzleX = Vector3.Dot(view.Muzzle.position - view.Carp.position, camera.transform.right);
+                var leftTarget = instance.transform.position - camera.transform.right * 3f;
+                view.Aim(leftTarget);
+                Assert.That(view.Carp.localScale.x, Is.EqualTo(-1f));
+                var leftMuzzleX = Vector3.Dot(view.Muzzle.position - view.Carp.position, camera.transform.right);
+                Assert.That(rightMuzzleX, Is.GreaterThan(0f));
+                Assert.That(leftMuzzleX, Is.LessThan(0f));
+                var preRecoilMuzzle = view.Muzzle.position;
+                view.Recoil();
+                Assert.That(view.Muzzle.position, Is.EqualTo(preRecoilMuzzle), "launch muzzle must stay captured before recoil Advance");
+                Assert.That(view.RecoilRemaining, Is.GreaterThan(0f));
+                Assert.That(view.SurgeRemaining, Is.GreaterThan(0f));
+                view.Advance(.09f);
+                Assert.That(view.Crest.localPosition.y - crestRestPos.y, Is.GreaterThan(beforeShotCrestLift));
+                Assert.That(Quaternion.Angle(carpRestRot, view.Carp.localRotation), Is.GreaterThan(beforeShotCarpAngle));
+                Assert.That(view.Muzzle.position, Is.Not.EqualTo(preRecoilMuzzle));
             }
             finally { Object.DestroyImmediate(instance); }
         }

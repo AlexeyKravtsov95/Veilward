@@ -14577,6 +14577,10 @@ MonoBehaviour:
   - {fileID: 8755983217946465320, guid: 43e4b516d482446499c9aa198585f883, type: 3}
   - {fileID: 1220637808551418759, guid: 30486816f6c92465ea8fa8e6b3bc7dac, type: 3}
   - {fileID: 2270351322984452427, guid: aca174602b13541aea9c45a6281a131a, type: 3}
+  inkStormLevels:
+  - {fileID: 6505666161171773775, guid: 6a709e78eca374b28a2f7876eddd618e, type: 3}
+  - {fileID: 6310732620072988647, guid: 347d2c2a984b3429d9aad3d79c7703af, type: 3}
+  - {fileID: 5683619905337518514, guid: 1c2977404c67b42a5a393c3ceb5f94a9, type: 3}
   towerPrefab: {fileID: 6628681064324196385, guid: ce1e21b89ff564f58be023fcbb56e252, type: 3}
   groundTowerArtwork: 1
   hudText: {fileID: 2053591103}
