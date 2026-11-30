@@ -54,6 +54,7 @@ namespace Veilward.Editor
             RebuildGalePrefabs();
             RebuildStonePrefabs();
             RebuildSteamPrefabs();
+            RebuildStormPrefabs();
             BuildEnemy("Shade", EnemyModelBuilder.ShadePath, body, ghost, 1.19f, .08f, false);
             BuildEnemy("Warden", EnemyModelBuilder.BossPath, body, ghost, 1.83f, .07f, true);
             AssetDatabase.SaveAssets();
@@ -161,6 +162,29 @@ namespace Veilward.Editor
             EditorSceneManager.SaveScene(scene);
         }
 
+        [MenuItem("VEILWARD/Ink and Lanterns/Import and bind STORM")]
+        public static void ImportAndBindStorm()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Остановите Play Mode перед импортом.");
+
+            Directory.CreateDirectory(Prefabs);
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            foreach (var png in Directory.GetFiles(Sprites, "Storm*.png"))
+                ConfigureTexture(png.Replace('\\', '/'));
+
+            RebuildStormPrefabs();
+            AssetDatabase.SaveAssets();
+
+            var scene = EditorSceneManager.OpenScene(BattlePath);
+            var controller = Object.FindFirstObjectByType<BattleSceneController>();
+            var binding = new SerializedObject(controller);
+            BindStormLevels(binding);
+            binding.ApplyModifiedPropertiesWithoutUndo();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
         internal static void BindController(SerializedObject binding)
         {
             binding.FindProperty("inkShadePrefab").objectReferenceValue = Prefab("Shade").transform;
@@ -173,6 +197,7 @@ namespace Veilward.Editor
             BindGaleLevels(binding);
             BindStoneLevels(binding);
             BindSteamLevels(binding);
+            BindStormLevels(binding);
         }
 
         private static void BindTideLevels(SerializedObject binding)
@@ -207,6 +232,14 @@ namespace Veilward.Editor
                 steamLevels.GetArrayElementAtIndex(i).objectReferenceValue = Prefab("Steam" + (i + 1)).GetComponent<InkSteamView>();
         }
 
+        private static void BindStormLevels(SerializedObject binding)
+        {
+            var stormLevels = binding.FindProperty("inkStormLevels");
+            stormLevels.arraySize = 3;
+            for (var i = 0; i < stormLevels.arraySize; i++)
+                stormLevels.GetArrayElementAtIndex(i).objectReferenceValue = Prefab("Storm" + (i + 1)).GetComponent<InkStormView>();
+        }
+
         private static GameObject Prefab(string name) =>
             AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + name + ".prefab")
             ?? throw new InvalidOperationException("Не найден prefab «Чернила и фонари»: " + name);
@@ -227,7 +260,8 @@ namespace Veilward.Editor
                 name.StartsWith("Tide", StringComparison.Ordinal) ||
                 name.StartsWith("Gale", StringComparison.Ordinal) ||
                 name.StartsWith("Stone", StringComparison.Ordinal) ||
-                name.StartsWith("Steam", StringComparison.Ordinal);
+                name.StartsWith("Steam", StringComparison.Ordinal) ||
+                name.StartsWith("Storm", StringComparison.Ordinal);
             importer.alphaTestReferenceValue = .40f;
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.wrapMode = TextureWrapMode.Clamp;
@@ -247,6 +281,8 @@ namespace Veilward.Editor
                 : name.StartsWith("Stone", StringComparison.Ordinal) && name.EndsWith("Spirit", StringComparison.Ordinal) ? new Vector2(.5f, .05f)
                 : name.StartsWith("Steam", StringComparison.Ordinal) && name.EndsWith("Plume", StringComparison.Ordinal) ? new Vector2(.5f, .08f)
                 : name.StartsWith("Steam", StringComparison.Ordinal) && name.EndsWith("Spirit", StringComparison.Ordinal) ? new Vector2(.5f, .05f)
+                : name.StartsWith("Storm", StringComparison.Ordinal) && name.EndsWith("Crest", StringComparison.Ordinal) ? new Vector2(.5f, .50f)
+                : name.StartsWith("Storm", StringComparison.Ordinal) && name.EndsWith("Carp", StringComparison.Ordinal) ? new Vector2(.5f, .14f)
                 : new Vector2(.5f, .03f);
             settings.spriteMeshType = SpriteMeshType.FullRect;
             importer.SetTextureSettings(settings);
@@ -333,6 +369,19 @@ namespace Veilward.Editor
             BuildSteam(1, shrine, stone, foundation, .76f, -.16f, .72f, new Vector2(-.16f, .54f), .96f, new Vector2(.28f, .02f), .45f);
             BuildSteam(2, shrine, stone, foundation, 1.02f, -.16f, .70f, new Vector2(-.16f, .78f), 1.08f, new Vector2(.31f, .02f), .72f);
             BuildSteam(3, shrine, stone, foundation, 1.38f, -.18f, .86f, new Vector2(-.23f, .95f), 1.22f, new Vector2(.33f, .02f), .63f);
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void RebuildStormPrefabs()
+        {
+            var shrine = AssetDatabase.LoadAssetAtPath<Material>(Materials + "Shrine.mat")
+                ?? throw new InvalidOperationException("Не найден общий материал Shrine.mat.");
+            var stone = AssetDatabase.LoadAssetAtPath<Material>(ArtReferenceBuilder.MaterialFolder + "MAT_Art1_Surface.mat")
+                ?? throw new InvalidOperationException("Не найден общий материал MAT_Art1_Surface.mat.");
+            var foundation = AssetDatabase.LoadAssetAtPath<Mesh>(FoundationPath) ?? BuildFoundation();
+            BuildStorm(1, shrine, stone, foundation, .64f, 0f, .80f, new Vector2(-.08f, .88f), .96f, new Vector2(.04f, .40f), .84f, .81f);
+            BuildStorm(2, shrine, stone, foundation, .64f, 0f, .88f, new Vector2(0f, 1.02f), 1.18f, new Vector2(.02f, .42f), .66f, .71f);
+            BuildStorm(3, shrine, stone, foundation, .78f, 0f, 1.04f, new Vector2(0f, 1.22f), 1.40f, new Vector2(.03f, .54f), .82f, .74f);
             AssetDatabase.SaveAssets();
         }
 
@@ -588,6 +637,49 @@ namespace Veilward.Editor
                 view.FindProperty("billboard").objectReferenceValue = billboard;
                 view.FindProperty("plume").objectReferenceValue = plumePose;
                 view.FindProperty("spirit").objectReferenceValue = spiritPose;
+                view.FindProperty("muzzle").objectReferenceValue = muzzle;
+                view.ApplyModifiedPropertiesWithoutUndo();
+                Save(root, name);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        private static void BuildStorm(int level, Material material, Material stone, Mesh foundation,
+            float baseHeight, float baseX, float crestHeight, Vector2 crestPos, float carpHeight, Vector2 carpPos,
+            float muzzleXRatio, float muzzleYRatio)
+        {
+            var name = "Storm" + level;
+            var root = new GameObject(name);
+            try
+            {
+                var baseTransform = Child(root.transform, "Storm Foundation", Vector3.zero);
+                baseTransform.gameObject.AddComponent<MeshFilter>().sharedMesh = foundation;
+                baseTransform.gameObject.AddComponent<MeshRenderer>().sharedMaterial = stone;
+
+                var billboard = Child(root.transform, "Billboard", Vector3.up * BillboardHeight);
+                var pedestal = Draw(billboard, "Base", LoadSprite(name + "Base"), material);
+                pedestal.transform.localPosition = new Vector3(baseX, 0f, 0f);
+                pedestal.transform.localScale = Vector3.one * (baseHeight / pedestal.sprite.bounds.size.y);
+
+                // Задний слой ветровых лент и грозового венца парит и усиливается на выстреле вокруг центрального pivot.
+                var crestPose = Child(billboard, "Crest pose", new Vector3(crestPos.x, crestPos.y, -.015f));
+                var crest = Draw(crestPose, "Crest", LoadSprite(name + "Crest"), material);
+                crest.transform.localScale = Vector3.one * (crestHeight / crest.sprite.bounds.size.y);
+
+                // Живой Грозовой карп поднимается из водоворота на переднем плане и разворачивается к цели.
+                var carpPose = Child(billboard, "Carp pose", new Vector3(carpPos.x, carpPos.y, -.030f));
+                var carp = Draw(carpPose, "Carp", LoadSprite(name + "Carp"), material);
+                var carpScale = carpHeight / carp.sprite.bounds.size.y;
+                carp.transform.localScale = Vector3.one * carpScale;
+                var muzzle = Child(carpPose, "Muzzle", new Vector3(
+                    carp.sprite.bounds.max.x * carpScale * muzzleXRatio,
+                    Mathf.Lerp(carp.sprite.bounds.min.y, carp.sprite.bounds.max.y, muzzleYRatio) * carpScale,
+                    -.040f));
+
+                var view = new SerializedObject(root.AddComponent<InkStormView>());
+                view.FindProperty("billboard").objectReferenceValue = billboard;
+                view.FindProperty("crest").objectReferenceValue = crestPose;
+                view.FindProperty("carp").objectReferenceValue = carpPose;
                 view.FindProperty("muzzle").objectReferenceValue = muzzle;
                 view.ApplyModifiedPropertiesWithoutUndo();
                 Save(root, name);

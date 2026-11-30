@@ -1,0 +1,120 @@
+{
+  "baseline": "2d64f5bcd92fe2ed5a7096f77209de6c365c932d",
+  "source": "1c85026320014568fddadf374a16a34c3602e347",
+  "trees": {
+    "Assets": "0b56dbd96bf45489bb472741b7d57417cc161f36",
+    "ArtSource": "394bcec83dc93e0a85fa9365dcdfdc21a075f19e",
+    "Packages": "b65db5755220f30fc7fc670e9500944e03d1ae82",
+    "ProjectSettings": "440b100237428f8ec6b59f8e226b7ecead7ba6e7",
+    "Scripts": "b472c01c410e37614f4869a0affdc0087981c904"
+  },
+  "carry": {
+    "Assets/Settings/Mobile_RPAsset.asset": "2d5182d2b8884ac88bc6ed033a0a722c23cfb15a7bc8b7daa38db37227bafd09",
+    "Assets/_Game/Art/Materials/GrayboxSelection.mat": "6107f7e1b6deb79ceb4489599637fdb16c5e01870013e0cc3a71d2c50b35ad65",
+    "Assets/_Game/Art/Materials/GrayboxTower.mat": "71ced636160a68dca7cf26fd2338913b0d0620aeb891c4ea106d7cacba94f275",
+    "Assets/_Game/Art/Materials/GrayboxTowerPreview.mat": "1b49d268ffb66f7e898a81d0a4a7b02e404d14dc7d884cae98cac05bdfa4ce70"
+  },
+  "png": {
+    "earned/01-storm-preview.png": [
+      1600,
+      900
+    ],
+    "earned/02-storm-built-l1.png": [
+      1600,
+      900
+    ],
+    "earned/03-storm-shot-intrinsic-chain-inspector.png": [
+      1600,
+      900
+    ],
+    "earned/04-storm-upgrade-l2.png": [
+      1600,
+      900
+    ],
+    "earned/05-storm-sell-continue.png": [
+      1600,
+      900
+    ],
+    "fixture/01-all-six-families-l1-l2-l3.png": [
+      1600,
+      900
+    ],
+    "fixture/02-storm-l1-selected.png": [
+      1600,
+      900
+    ],
+    "fixture/03-storm-l2-selected.png": [
+      1600,
+      900
+    ],
+    "fixture/04-storm-l3-selected.png": [
+      1600,
+      900
+    ],
+    "fixture/05-storm-shot-chain-inspector.png": [
+      1600,
+      900
+    ],
+    "fixture/06-dense-combat-occlusion-boss.png": [
+      1600,
+      900
+    ],
+    "profiles/baseline-1600x900.png": [
+      1600,
+      900
+    ],
+    "profiles/ipad-2048x1536.png": [
+      2048,
+      1536
+    ],
+    "profiles/modern-2556x1179.png": [
+      2556,
+      1179
+    ],
+    "profiles/narrow-1136x640.png": [
+      1136,
+      640
+    ]
+  },
+  "video": {
+    "path": "play/gameview.mp4",
+    "width": 1600,
+    "height": 900,
+    "frames": 206,
+    "durationSeconds": 13.733333
+  },
+  "artifacts": {
+    "earned/01-storm-preview.png": "deea80040f3728c85e58c1da4e8cf291b71835836b5fdfede372e282ac918dc4",
+    "earned/02-storm-built-l1.png": "608eab98bf0a190bbc105938b03a634cf01a3fd577de82286c03c0e70a1fdea4",
+    "earned/03-storm-shot-intrinsic-chain-inspector.png": "e677b891ce4dfe92552b9acd83b277a52fab4375ba6bcd715bfa0c220749767f",
+    "earned/04-storm-upgrade-l2.png": "dcefcb691f765bf2d69984780dc7af1ddf860754903b6f40b31a7c09fba258c2",
+    "earned/05-storm-sell-continue.png": "db76a567dd4cc2aaa24cfb5e8996b6f13e5845dc42557024d828c273525f9f4e",
+    "earned/events.tsv": "7a782ffbe8154ee3d8803398a1918847324504e0011de9a19fd3e87525d5897e",
+    "fixture/01-all-six-families-l1-l2-l3.png": "3da7084e1846ef15798002045a71db8b6175435e02c4a21b169b625625d0e617",
+    "fixture/02-storm-l1-selected.png": "20b4639dc67ddf688e9cb1a0bd6f707065ca47a00eb17e9e89386161f6779a5e",
+    "fixture/03-storm-l2-selected.png": "beff88ce2aec370f5fa2027ba652acdccbec9d8b9a7177895f7af2c574b810b0",
+    "fixture/04-storm-l3-selected.png": "4d2f573f4a3a9f5d3c57530e2ec5a5f10a9d51e1239e0d7eee1931aa3d6e9233",
+    "fixture/05-storm-shot-chain-inspector.png": "6e0177c6547f304f7b42d875d5328acccc00548dcbf1c800c5fcd9cb3772f9cb",
+    "fixture/06-dense-combat-occlusion-boss.png": "d25c5159c0e55041b1a6cde22c8aa646685de0c6dece5afe6cec4cd262b4a3f4",
+    "fixture/events.tsv": "d0725ca2f3f0ec57bbf2566992d9edf7eaebe4894346f6cce0f650c6172cc81c",
+    "play/events.tsv": "109b4560381305ba7e5a30d3916c76683cebd7c6a4666a3a3712c9901382804e",
+    "play/gameview.mp4": "fde3c62ebbc4b3eae7eaf06358a809d0608354a57123505a095cd0161ad6ff66",
+    "profiles/baseline-1600x900.png": "2593797aefc657115a6189d769d29ee67f75b4f6ae5bb19d92967e3ac9516588",
+    "profiles/events.tsv": "29bf062ae0df5a9f49898db75598df4e9df6899dfc5fc9b2665c9db21bf7e726",
+    "profiles/ipad-2048x1536.png": "fcae25872bad0fb0c6e8ec4173c2892a6dfb8dd9cb2e90a8d41bd00d36dd1978",
+    "profiles/modern-2556x1179.png": "be65e6466dca745c04b6c57795aa8a645a3e6b8243c4efa069bd45c12d605673",
+    "profiles/narrow-1136x640.png": "754397c37e8bbe1ed027a874334db5ec9686a655ad99965bbfa0b1a5a93507df",
+    "reports/EditMode.json": "1cf8252d45a0bd9ede05a82daa00408ed765509de5a66f4875d09eaf8aaae33e",
+    "reports/PlayMode.json": "d16b80ac8bf38124e36c5dade2310e36846bc7ee6dc7da2afb18b11c71a5b9a7",
+    "reports/compile.json": "557b4b332f7528cefa6e865b86ceadbd17bf1074d7d7ba0c72199248f6e2b2dd",
+    "reports/edit-restored.tsv": "9f9c1e575c32ed8cadc761130041f7058a8251aaace113cbb961bc2c01048203",
+    "reports/render-inputs.json": "9ccb659778bde71a98d34ac2b3bd4d7e5cae353e6d822db5cde7f4264815a33b",
+    "reports/roundtrip.json": "9a4a36238b986b96a4cdd18539d1c59d62675812a97e97b6dc7adce92aaf5338",
+    "reports/sprite-regeneration.json": "958997fff21221c2c123935cb3287c720ceedb6e8d61530c3ab77d0930451435",
+    "reports/static.txt": "22052a61f41e112bad26a4d419acb3fca3cc0f134d7c2d4178c8f5ca479df64c",
+    "reports/video.json": "77cab62b94e3f08f7deebedaa81219c2f03753a02741a15b3e7642b1929b3798",
+    "tools/RebuildCheck.cs": "9cece9e6c46d4fdf7c2a476391574c1758dbc3dea2b75ba55f34ae93e84b89ec",
+    "tools/RenderInputs.cs": "c8aa177eb9632e81b7d580c3f75716549083f32eff901db5729ca4634c916f9b",
+    "tools/StormArtCapture.cs": "1a6bbcc119830405f1c0daead06a2ac4abcaf2f6f9db43c38b988495fc2afe0e"
+  }
+}

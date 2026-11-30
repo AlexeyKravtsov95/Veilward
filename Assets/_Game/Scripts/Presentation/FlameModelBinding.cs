@@ -21,36 +21,42 @@ namespace Veilward.Presentation
         private InkGaleView[] _inkGaleLevels;
         private InkStoneView[] _inkStoneLevels;
         private InkSteamView[] _inkSteamLevels;
+        private InkStormView[] _inkStormLevels;
         private Camera _inkCamera;
         private InkFlameView _ink;
         private InkTideView _inkTide;
         private InkGaleView _inkGale;
         private InkStoneView _inkStone;
         private InkSteamView _inkSteam;
+        private InkStormView _inkStorm;
         private float? _groundY;
 
         public Transform Model => _model;
         public int Level => _level;
-        public Transform ShotSource => _ink != null ? _ink.Muzzle : _inkTide != null ? _inkTide.Muzzle : _inkGale != null ? _inkGale.Muzzle : _inkStone != null ? _inkStone.Muzzle : _inkSteam != null ? _inkSteam.Muzzle : _model != null ? _model.Find("ShotSource") : null;
+        public Transform ShotSource => _ink != null ? _ink.Muzzle : _inkTide != null ? _inkTide.Muzzle : _inkGale != null ? _inkGale.Muzzle : _inkStone != null ? _inkStone.Muzzle : _inkSteam != null ? _inkSteam.Muzzle : _inkStorm != null ? _inkStorm.Muzzle : _model != null ? _model.Find("ShotSource") : null;
 
-        internal void ConfigureInk(InkFlameView[] inkLevels, Camera camera) => ConfigureInk(inkLevels, null, null, null, null, camera);
+        internal void ConfigureInk(InkFlameView[] inkLevels, Camera camera) => ConfigureInk(inkLevels, null, null, null, null, null, camera);
 
         internal void ConfigureInk(InkFlameView[] inkLevels, InkTideView[] inkTideLevels, Camera camera) =>
-            ConfigureInk(inkLevels, inkTideLevels, null, null, null, camera);
+            ConfigureInk(inkLevels, inkTideLevels, null, null, null, null, camera);
 
         internal void ConfigureInk(InkFlameView[] inkLevels, InkTideView[] inkTideLevels, InkGaleView[] inkGaleLevels, Camera camera) =>
-            ConfigureInk(inkLevels, inkTideLevels, inkGaleLevels, null, null, camera);
+            ConfigureInk(inkLevels, inkTideLevels, inkGaleLevels, null, null, null, camera);
 
         internal void ConfigureInk(InkFlameView[] inkLevels, InkTideView[] inkTideLevels, InkGaleView[] inkGaleLevels, InkStoneView[] inkStoneLevels, Camera camera) =>
-            ConfigureInk(inkLevels, inkTideLevels, inkGaleLevels, inkStoneLevels, null, camera);
+            ConfigureInk(inkLevels, inkTideLevels, inkGaleLevels, inkStoneLevels, null, null, camera);
 
-        internal void ConfigureInk(InkFlameView[] inkLevels, InkTideView[] inkTideLevels, InkGaleView[] inkGaleLevels, InkStoneView[] inkStoneLevels, InkSteamView[] inkSteamLevels, Camera camera)
+        internal void ConfigureInk(InkFlameView[] inkLevels, InkTideView[] inkTideLevels, InkGaleView[] inkGaleLevels, InkStoneView[] inkStoneLevels, InkSteamView[] inkSteamLevels, Camera camera) =>
+            ConfigureInk(inkLevels, inkTideLevels, inkGaleLevels, inkStoneLevels, inkSteamLevels, null, camera);
+
+        internal void ConfigureInk(InkFlameView[] inkLevels, InkTideView[] inkTideLevels, InkGaleView[] inkGaleLevels, InkStoneView[] inkStoneLevels, InkSteamView[] inkSteamLevels, InkStormView[] inkStormLevels, Camera camera)
         {
             _inkLevels = inkLevels;
             _inkTideLevels = inkTideLevels;
             _inkGaleLevels = inkGaleLevels;
             _inkStoneLevels = inkStoneLevels;
             _inkSteamLevels = inkSteamLevels;
+            _inkStormLevels = inkStormLevels;
             _inkCamera = camera;
         }
 
@@ -63,6 +69,7 @@ namespace Veilward.Presentation
             if (_inkGale != null) _inkGale.Advance(activeDelta);
             if (_inkStone != null) _inkStone.Advance(activeDelta);
             if (_inkSteam != null) _inkSteam.Advance(activeDelta);
+            if (_inkStorm != null) _inkStorm.Advance(activeDelta);
         }
 
         internal void ReactToShot(Vector3 target)
@@ -92,6 +99,11 @@ namespace Veilward.Presentation
                 _inkSteam.Aim(target);
                 _inkSteam.Recoil();
             }
+            if (_inkStorm != null)
+            {
+                _inkStorm.Aim(target);
+                _inkStorm.Recoil();
+            }
         }
 
         public bool Apply(TowerDefinitionId definitionId, int level)
@@ -107,7 +119,9 @@ namespace Veilward.Presentation
                 _inkStoneLevels != null && level >= 1 && level <= _inkStoneLevels.Length ? _inkStoneLevels[level - 1] : null;
             var inkSteamLevel = definitionId.Value == "steam" && _inkCamera != null &&
                 _inkSteamLevels != null && level >= 1 && level <= _inkSteamLevels.Length ? _inkSteamLevels[level - 1] : null;
-            var supported = inkLevel != null || inkTideLevel != null || inkGaleLevel != null || inkStoneLevel != null || inkSteamLevel != null || (family != null && level >= 1 && level <= family.Length && family[level - 1] != null);
+            var inkStormLevel = definitionId.Value == "storm" && _inkCamera != null &&
+                _inkStormLevels != null && level >= 1 && level <= _inkStormLevels.Length ? _inkStormLevels[level - 1] : null;
+            var supported = inkLevel != null || inkTideLevel != null || inkGaleLevel != null || inkStoneLevel != null || inkSteamLevel != null || inkStormLevel != null || (family != null && level >= 1 && level <= family.Length && family[level - 1] != null);
             if (!supported)
             {
                 ClearModel();
@@ -146,6 +160,12 @@ namespace Veilward.Presentation
                 _inkSteam.Face(_inkCamera);
                 _model = _inkSteam.transform;
             }
+            else if (inkStormLevel != null)
+            {
+                _inkStorm = Instantiate(inkStormLevel, transform, false);
+                _inkStorm.Face(_inkCamera);
+                _model = _inkStorm.transform;
+            }
             else _model = Instantiate(family[level - 1], transform, false);
             if (_groundY.HasValue)
             {
@@ -182,6 +202,7 @@ namespace Veilward.Presentation
             _inkGale = null;
             _inkStone = null;
             _inkSteam = null;
+            _inkStorm = null;
             _level = 0;
             _definitionId = default;
         }

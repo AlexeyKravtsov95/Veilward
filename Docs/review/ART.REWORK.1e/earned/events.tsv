@@ -1,0 +1,50 @@
+render-profile	5.9727						quality=Mobile; pipeline=Assets/Settings/Mobile_RPAsset.asset
+tap	6.4051						New Game Button	(402.16, 287.84)
+tap	6.9269	Preparation	0	150	20	0	gale	(1027.03, 424.05)
+tap	6.9269	Preparation	0	150	20	0	Confirm Element Button	(1115.68, 255.41)
+earned-start	7.3551	Preparation	0	150	20	0	native GALE start resonance, wave 1 prep gold=150
+world	7.3551	Preparation	0	150	20	0	(1, 0)	(762.56, 423.90)		80
+tap	7.4779	Preparation	0	150	20	0	Catalog gale	(382.70, 108.11)
+tap	7.6959	Preparation	0	70	20	0	Confirm Button	(1323.24, 108.11)
+tap	7.9218	Combat	0	70	20	0	Start Wave Button	(1283.24, 817.84)
+tap	13.2163	Preparation	399	105	18	3	Next Wave Button	(1283.24, 817.84)
+world	13.7691	Preparation	399	105	18	3	(-2, 0)	(874.87, 502.19)		79
+tap	13.9905	Preparation	399	105	18	3	Catalog gale	(382.70, 108.11)
+tap	14.2088	Preparation	399	25	18	3	Confirm Button	(1323.24, 108.11)
+tap	14.4303	Combat	399	25	18	3	Start Wave Button	(1283.24, 817.84)
+tap	20.1159	Preparation	828	60	15	6	Next Wave Button	(1283.24, 817.84)
+tap	20.4392	Combat	828	60	15	6	Start Wave Button	(1283.24, 817.84)
+tap	26.8262	WaveComplete	1287	110	14	12	tide	(800.00, 424.05)
+tap	27.0375	WaveComplete	1287	110	14	12	Confirm Element Button	(1115.68, 255.41)
+earned-unlock-storm	27.2518	WaveComplete	1287	110	14	12	legally unlocked TIDE after wave 3 -> STORM hybrid unlocked, gold=110, hp=14
+tap	27.2518	Preparation	1287	110	14	12	Next Wave Button	(1283.24, 817.84)
+world	27.5781	Preparation	1287	110	14	12	(1, -1)	(725.13, 450.00)		78
+tap	27.7886	Preparation	1287	110	14	12	Catalog storm	(784.86, 108.11)
+png	28.3193	Preparation	1287	110	14	12	01-storm-preview	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	28.4216	Preparation	1287	0	14	12	Confirm Button	(1323.24, 108.11)
+world	28.7432	Preparation	1287	0	14	12	(1, -1)	(725.13, 450.00)	3	0
+png	29.1673	Preparation	1287	0	14	12	02-storm-built-l1	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	29.2695	Preparation	1287	0	14	12	Close Tower Button	(915.68, 105.95)
+tap	29.4777	Combat	1287	0	14	12	Start Wave Button	(1283.24, 817.84)
+earned-inspector	31.3112	Combat	1342	0	14	12	SHADE   HP 94/100   Armor 0 Effects: None REACTIONS Steam ready · Storm 1.9s Storm · Innate attack 1 hit · 6 HP lost 
+png	31.3112	Combat	1342	0	14	12	03-storm-shot-intrinsic-chain-inspector	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	37.1531	Preparation	1776	55	13	19	Next Wave Button	(1283.24, 817.84)
+tap	37.4697	Combat	1776	55	13	19	Start Wave Button	(1283.24, 817.84)
+tap	43.7589	Preparation	2251	120	13	28	Next Wave Button	(1283.24, 817.84)
+tap	44.0881	Combat	2251	120	13	28	Start Wave Button	(1283.24, 817.84)
+tap	50.8032	WaveComplete	2744	190	13	38	flame	(572.97, 424.05)
+tap	51.0166	WaveComplete	2744	190	13	38	Confirm Element Button	(1115.68, 255.41)
+tap	51.2327	Preparation	2744	190	13	38	Next Wave Button	(1283.24, 817.84)
+earned-wave7	51.5598	Preparation	2744	190	13	38	wave7 prep gold=190, hp=13, kills=38
+tap	51.5598	Preparation	2744	190	13	38	Pause Button	(1513.51, 817.84)
+tap	51.8725	Preparation	2744	190	13	38	Main Menu Button	(800.00, 349.46)
+tap	52.2829						Continue Button	(402.16, 428.38)
+world	52.7270	Preparation	2744	190	13	38	(1, -1)	(725.13, 450.00)	3	0
+tap	52.9392	Preparation	2744	25	13	38	Upgrade Button	(1420.54, 105.95)
+png	53.4832	Preparation	2744	25	13	38	04-storm-upgrade-l2	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
+tap	53.5842	Preparation	2744	25	13	38	Sell Button	(1144.87, 105.95)
+tap	53.7922	Preparation	2744	217	13	38	Confirm Sell Button	(979.46, 353.78)
+tap	54.1136	Preparation	2744	217	13	38	Pause Button	(1513.51, 817.84)
+tap	54.3253	Preparation	2744	217	13	38	Main Menu Button	(800.00, 349.46)
+tap	54.7371						Continue Button	(402.16, 428.38)
+png	55.3948	Preparation	2744	217	13	38	05-storm-sell-continue	1600x900	(x:0.00, y:0.00, width:1600.00, height:900.00)
