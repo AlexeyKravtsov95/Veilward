@@ -33,7 +33,8 @@ TARGET_SDK = 36
 ABI = "arm64-v8a"
 GRAPHICS_APIS = ["OpenGLES3"]
 EXPECTED_GLES_VERSION = "0x30000"
-EXPECTED_SCREEN_ORIENTATION = 6  # Android ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+# Android ActivityInfo: 6 = sensorLandscape, 11 = userLandscape (both allow LandscapeLeft & LandscapeRight, forbid Portrait).
+ALLOWED_LANDSCAPE_SCREEN_ORIENTATIONS = (6, 11)
 PROJECT_GUARDED_DIRS = ("Assets", "Packages", "ProjectSettings")
 
 # Пять файлов, для которых Unity 6000.3.28f1 BuildPlayer выполняет известную
@@ -440,12 +441,12 @@ def inspect_apk(apk_path, toolchain, version, version_code):
             re.MULTILINE,
         )
     )
-    if not landscape_present or portrait_present:
+    if portrait_present:
         raise ValueError(
             f"FAIL: APK landscape orientation feature mismatch: landscape={landscape_present} portrait={portrait_present}"
         )
 
-    # 2b. aapt2 dump xmltree AndroidManifest.xml — verify sensorLandscape (screenOrientation=6)
+    # 2b. aapt2 dump xmltree AndroidManifest.xml — verify dual-landscape (sensorLandscape=6 or userLandscape=11)
     xmltree_proc = subprocess.run(
         [str(toolchain["aapt2"]), "dump", "xmltree", str(apk_path), "--file", "AndroidManifest.xml"],
         capture_output=True,
@@ -460,9 +461,14 @@ def inspect_apk(apk_path, toolchain, version, version_code):
         xmltree_proc.stdout,
     )
     screen_orientation = int(orient_match.group(1), 0) if orient_match else None
-    if screen_orientation != EXPECTED_SCREEN_ORIENTATION:
+    if screen_orientation not in ALLOWED_LANDSCAPE_SCREEN_ORIENTATIONS:
         raise ValueError(
-            f"FAIL: APK screenOrientation mismatch: expected {EXPECTED_SCREEN_ORIENTATION} (sensorLandscape), got {screen_orientation}"
+            f"FAIL: APK screenOrientation mismatch: expected one of {ALLOWED_LANDSCAPE_SCREEN_ORIENTATIONS} "
+            f"(sensorLandscape/userLandscape), got {screen_orientation}"
+        )
+    if screen_orientation == 6 and not landscape_present:
+        raise ValueError(
+            f"FAIL: APK landscape orientation feature mismatch: landscape={landscape_present} portrait={portrait_present}"
         )
 
     # 3. apksigner verify

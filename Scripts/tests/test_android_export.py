@@ -560,16 +560,30 @@ class AndroidExportTests(unittest.TestCase):
             self.run_build()
         self.assertEqual(prev_bytes, (legacy_output / "veilward-0.1.0-vc1.apk").read_bytes())
 
-        # AND2-02 negative controls: single-landscape lock (screenOrientation=0) or missing orientation MUST FAIL.
+        # AND2-02: userLandscape (screenOrientation=11) is accepted even when aapt2 does not imply hardware.screen.landscape.
+        self.write_sdk_tools(
+            badging_override=self.badging_template.format(vc="1", vn="0.1.0").replace(
+                "  uses-feature: name='android.hardware.screen.landscape'\n", ""
+            ),
+            xmltree_override=self.xmltree_template.replace("screenOrientation(0x0101001e)=6", "screenOrientation(0x0101001e)=11"),
+        )
+        user_landscape_output = self.run_build()
+        audit_ul = json.loads((user_landscape_output / "apk-audit.json").read_text(encoding="utf-8"))
+        self.assertEqual(11, audit_ul["screenOrientation"])
+        prev_bytes = (user_landscape_output / "veilward-0.1.0-vc1.apk").read_bytes()
+
+        # AND2-02 negative controls: single-landscape lock (0), portrait (1), unspecified/sensor (4), or missing MUST FAIL.
         for label, xml_override in (
             ("single-landscape-0", self.xmltree_template.replace("screenOrientation(0x0101001e)=6", "screenOrientation(0x0101001e)=0")),
+            ("portrait-1", self.xmltree_template.replace("screenOrientation(0x0101001e)=6", "screenOrientation(0x0101001e)=1")),
+            ("full-sensor-4", self.xmltree_template.replace("screenOrientation(0x0101001e)=6", "screenOrientation(0x0101001e)=4")),
             ("missing-orientation", "          E: activity (line=73)\n"),
         ):
             with self.subTest(case=label):
                 self.write_sdk_tools(xmltree_override=xml_override)
                 with self.assertRaisesRegex(ValueError, "screenOrientation mismatch"):
                     self.run_build()
-                self.assertEqual(prev_bytes, (legacy_output / "veilward-0.1.0-vc1.apk").read_bytes())
+                self.assertEqual(prev_bytes, (user_landscape_output / "veilward-0.1.0-vc1.apk").read_bytes())
 
     def test_tracked_drift_distinguishes_unity_serialization_from_semantic_changes(self):
         previous = self.run_build()
