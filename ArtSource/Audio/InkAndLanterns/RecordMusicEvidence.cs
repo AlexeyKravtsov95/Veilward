@@ -29,6 +29,7 @@ public sealed class RecordMusicEvidence : MonoBehaviour
     private readonly List<object> _marks = new List<object>();
     private readonly List<string> _errors = new List<string>();
     private readonly Dictionary<string, object> _seamResults = new Dictionary<string, object>();
+    private readonly Dictionary<string, object> _transitionAudits = new Dictionary<string, object>();
 
     private BinaryWriter _videoAudio;
     private BinaryWriter _activeSeamAudio;
@@ -220,8 +221,244 @@ public sealed class RecordMusicEvidence : MonoBehaviour
 
         yield return RunRealUnitySeamCapture(MusicTrack.Battle, "battle_seam.f32");
         yield return RunRealUnitySeamCapture(MusicTrack.Menu, "menu_seam.f32");
+        yield return RunReviewTransitionAudit("transitions_audit.f32");
 
         Finish();
+    }
+
+    private IEnumerator RunReviewTransitionAudit(string pcmFilename)
+    {
+        var path = CaptureRoot + "/" + pcmFilename;
+        long totalFloats;
+
+        using (var writer = new BinaryWriter(File.OpenWrite(path)))
+        {
+            // 1. Cold start with persisted non-default volume (Master=0.85, Music=0.35), zero UI interaction.
+            const float coldMaster = 0.85f;
+            const float coldMusic = 0.35f;
+            new AudioPreferences(coldMaster, coldMusic, false).Save();
+            if (VeilwardMusicPlayer.Instance != null)
+            {
+                Destroy(VeilwardMusicPlayer.Instance.gameObject);
+                yield return null;
+            }
+
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return WaitUntil(() => MusicOwner != null && MusicOwner.IsMixerSynchronized && MusicOwner.ActiveSource != null && MusicOwner.ActiveSource.isPlaying);
+            var owner = MusicOwner;
+            var mixer = owner.Catalog.MusicGroup.audioMixer;
+            Need(mixer.GetFloat(VeilwardMusicCatalog.MasterVolumeParameter, out var coldMasterDb), "GetFloat MasterVolume failed.");
+            Need(mixer.GetFloat(VeilwardMusicCatalog.MusicVolumeParameter, out var coldMusicDb), "GetFloat MusicVolume failed.");
+            Need(mixer.GetFloat(VeilwardMusicCatalog.SfxVolumeParameter, out var sfxBaselineDb), "GetFloat SfxVolume failed.");
+            _transitionAudits["cold_start_non_default_mixer"] = new
+            {
+                persistedMaster = coldMaster,
+                persistedMusic = coldMusic,
+                expectedMasterDb = Math.Round(AudioPreferences.ToDecibels(coldMaster), 3),
+                actualMasterDb = Math.Round(coldMasterDb, 3),
+                expectedMusicDb = Math.Round(AudioPreferences.ToDecibels(coldMusic), 3),
+                actualMusicDb = Math.Round(coldMusicDb, 3),
+                sfxBaselineDb = Math.Round(sfxBaselineDb, 3),
+                mixerSynchronized = owner.IsMixerSynchronized,
+                uiTouched = false
+            };
+
+            // 2. Music-only Mute audit via AudioMixer.GetFloat(): MasterVolume & SfxVolume stay untouched.
+            owner.SetPreferences(owner.Preferences.WithMuted(true), save: false);
+            yield return null;
+            Need(mixer.GetFloat(VeilwardMusicCatalog.MasterVolumeParameter, out var mutedMasterDb), "GetFloat MasterVolume during mute failed.");
+            Need(mixer.GetFloat(VeilwardMusicCatalog.MusicVolumeParameter, out var mutedMusicDb), "GetFloat MusicVolume during mute failed.");
+            Need(mixer.GetFloat(VeilwardMusicCatalog.SfxVolumeParameter, out var mutedSfxDb), "GetFloat SfxVolume during mute failed.");
+            var activeSourceMuted = owner.ActiveSource.mute;
+            var secondarySourceMuted = owner.SecondarySource.mute;
+
+            owner.SetPreferences(new AudioPreferences(1f, 0.80f, false), save: false);
+            yield return null;
+            Need(mixer.GetFloat(VeilwardMusicCatalog.MasterVolumeParameter, out var unmutedMasterDb), "GetFloat MasterVolume after unmute failed.");
+            Need(mixer.GetFloat(VeilwardMusicCatalog.MusicVolumeParameter, out var unmutedMusicDb), "GetFloat MusicVolume after unmute failed.");
+            _transitionAudits["music_only_mute"] = new
+            {
+                masterDbBeforeMute = Math.Round(coldMasterDb, 3),
+                masterDbDuringMute = Math.Round(mutedMasterDb, 3),
+                masterUnchangedByMusicMute = Mathf.Abs(mutedMasterDb - coldMasterDb) < 0.05f,
+                sfxDbBeforeMute = Math.Round(sfxBaselineDb, 3),
+                sfxDbDuringMute = Math.Round(mutedSfxDb, 3),
+                sfxUnchangedByMusicMute = Mathf.Abs(mutedSfxDb - sfxBaselineDb) < 0.05f,
+                musicDbDuringMute = Math.Round(mutedMusicDb, 3),
+                musicSourcesMuted = activeSourceMuted && secondarySourceMuted,
+                masterDbRestored = Math.Round(unmutedMasterDb, 3),
+                musicDbRestored = Math.Round(unmutedMusicDb, 3)
+            };
+
+            // Record real AudioRenderer output across interrupted crossfades and ducked result exits.
+            _activeSeamAudio = writer;
+            yield return Hold(0.5f);
+
+            // 3. Interrupted crossfade: Menu -> Battle -> Menu mid-crossfade, plus Battle -> Menu -> Battle + Pause/Resume.
+            var menuSrc = owner.ActiveSource;
+            owner.RequestTrack(MusicTrack.Battle);
+            var battleSrc = owner.ActiveSource;
+            yield return Hold(0.25f);
+            var menuVolPreRev = menuSrc.volume;
+            var battleVolPreRev = battleSrc.volume;
+            var menuSamplesPreRev = menuSrc.timeSamples;
+
+            owner.RequestTrack(MusicTrack.Menu);
+            var reusedMenuSrc = ReferenceEquals(owner.ActiveSource, menuSrc);
+            var menuJumpAtRev = Mathf.Abs(menuSrc.volume - menuVolPreRev);
+            var battleJumpAtRev = Mathf.Abs(battleSrc.volume - battleVolPreRev);
+            var menuSamplesPreserved = menuSrc.timeSamples >= menuSamplesPreRev;
+
+            var maxFrameJumpRev = 0f;
+            var prevM = menuSrc.volume;
+            var prevB = battleSrc.volume;
+            for (var f = 0; f < Mathf.RoundToInt(0.95f * FrameRate); f++)
+            {
+                yield return null;
+                maxFrameJumpRev = Mathf.Max(maxFrameJumpRev, Mathf.Abs(menuSrc.volume - prevM), Mathf.Abs(battleSrc.volume - prevB));
+                prevM = menuSrc.volume;
+                prevB = battleSrc.volume;
+            }
+
+            // Battle -> Menu -> Battle + Pause/Resume mid-crossfade.
+            owner.RequestTrack(MusicTrack.Battle);
+            yield return Hold(0.95f);
+            var activeBattle = owner.ActiveSource;
+            owner.RequestTrack(MusicTrack.Menu);
+            var incomingMenu = owner.ActiveSource;
+            yield return Hold(0.25f);
+            var battleSamplesPreBack = activeBattle.timeSamples;
+            var battleVolPreBack = activeBattle.volume;
+            var menuVolPreBack = incomingMenu.volume;
+
+            owner.RequestTrack(MusicTrack.Battle);
+            var reusedBattleSrc = ReferenceEquals(owner.ActiveSource, activeBattle);
+            var battleJumpAtBack = Mathf.Abs(activeBattle.volume - battleVolPreBack);
+            var menuJumpAtBack = Mathf.Abs(incomingMenu.volume - menuVolPreBack);
+            var battleSamplesPreserved = activeBattle.timeSamples >= battleSamplesPreBack;
+
+            yield return Hold(0.15f);
+            owner.SetGameplayPaused(true);
+            var pauseFloatStart = writer.BaseStream.Position / sizeof(float);
+            var frozenBVol = activeBattle.volume;
+            var frozenMVol = incomingMenu.volume;
+            yield return Hold(0.45f);
+            var stayedFrozenDuringPause =
+                !activeBattle.isPlaying && !incomingMenu.isPlaying &&
+                Mathf.Abs(activeBattle.volume - frozenBVol) < 0.001f &&
+                Mathf.Abs(incomingMenu.volume - frozenMVol) < 0.001f;
+            var pauseFloatEnd = writer.BaseStream.Position / sizeof(float);
+            owner.SetGameplayPaused(false);
+            yield return Hold(0.95f);
+
+            var ownersAfter = FindObjectsByType<VeilwardMusicPlayer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+            var sourcesAfter = FindObjectsByType<AudioSource>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+            _transitionAudits["interrupted_crossfade"] = new
+            {
+                menuBattleMenuReusedSource = reusedMenuSrc,
+                menuSamplesPreserved,
+                menuGainJumpAtReversal = Math.Round(menuJumpAtRev, 5),
+                battleGainJumpAtReversal = Math.Round(battleJumpAtRev, 5),
+                maxFrameGainStepDuringReversal = Math.Round(maxFrameJumpRev, 5),
+                battleMenuBattleReusedSource = reusedBattleSrc,
+                battleSamplesPreserved,
+                battleGainJumpAtBackReversal = Math.Round(battleJumpAtBack, 5),
+                menuGainJumpAtBackReversal = Math.Round(menuJumpAtBack, 5),
+                crossfadeFrozenDuringPause = stayedFrozenDuringPause,
+                pauseFloatStart,
+                pauseFloatEnd,
+                ownersAfter,
+                sourcesAfter
+            };
+
+            // 4. Ducked terminal exits: Defeat -> MainMenu and Victory -> MainMenu.
+            yield return CaptureTerminalDuckExit(owner, isVictory: false, auditKey: "result_duck_exit_defeat");
+            yield return CaptureTerminalDuckExit(owner, isVictory: true, auditKey: "result_duck_exit_victory");
+
+            _activeSeamAudio = null;
+            writer.Flush();
+            totalFloats = writer.BaseStream.Position / sizeof(float);
+        }
+
+        _transitionAudits["pcm_file"] = pcmFilename;
+        _transitionAudits["total_floats"] = totalFloats;
+    }
+
+    private IEnumerator CaptureTerminalDuckExit(VeilwardMusicPlayer owner, bool isVictory, string auditKey)
+    {
+        yield return SceneManager.LoadSceneAsync("Battle");
+        yield return WaitUntil(() => Battle != null && Battle.Simulation != null);
+        yield return Hold(0.95f);
+
+        var choice = Battle.GetComponent<ElementChoiceController>();
+        Need(choice.SelectOption("flame"), "Select FLAME for terminal duck audit.");
+        Click("Confirm Element Button");
+        yield return null;
+
+        var sim = Battle.Simulation;
+        var cp = sim.ExportCheckpoint();
+        if (isVictory)
+        {
+            cp.phase = BattlePhase.Victory;
+            cp.waveIndex = 7;
+            cp.elementProgression.choicesEarned = 2;
+            cp.elementProgression.choicesSpent = 2;
+            cp.elementProgression.pendingChoiceId = "none";
+            cp.elementProgression.unlockedElementIds = new[] { "flame", "tide", "gale" };
+            cp.elementProgression.spentChoices = new[]
+            {
+                new SpentElementChoiceCheckpoint { choiceId = "after-wave-3", elementId = "tide" },
+                new SpentElementChoiceCheckpoint { choiceId = "after-wave-6", elementId = "gale" }
+            };
+        }
+        else
+        {
+            cp.phase = BattlePhase.Defeat;
+            cp.baseHealth = 0;
+        }
+
+        sim.RestoreCheckpoint(cp);
+        yield return Hold(1.25f);
+
+        var outgoingBattle = owner.ActiveSource;
+        var preExitDuckGain = owner.CurrentDuckGain;
+        var preExitBattleGain = outgoingBattle.volume;
+
+        Battle.ReturnToMenu();
+        yield return WaitUntil(() => FindFirstObjectByType<MainMenuController>() != null);
+
+        var postTransferDuckGain = owner.CurrentDuckGain;
+        var incomingMenu = owner.ActiveSource;
+        var maxOutgoingBattleGain = outgoingBattle.volume;
+        var outgoingEverSpiked = false;
+        var prevOut = outgoingBattle.volume;
+        var prevIn = incomingMenu.volume;
+        var menuDropped = false;
+
+        for (var f = 0; f < Mathf.RoundToInt(1.30f * FrameRate); f++)
+        {
+            yield return null;
+            if (outgoingBattle.volume > maxOutgoingBattleGain) maxOutgoingBattleGain = outgoingBattle.volume;
+            if (outgoingBattle.volume > prevOut + 0.005f) outgoingEverSpiked = true;
+            if (incomingMenu.volume < prevIn - 0.005f) menuDropped = true;
+            prevOut = outgoingBattle.volume;
+            prevIn = incomingMenu.volume;
+        }
+
+        _transitionAudits[auditKey] = new
+        {
+            terminalPhase = isVictory ? "Victory" : "Defeat",
+            preExitDuckGain = Math.Round(preExitDuckGain, 4),
+            preExitBattleGain = Math.Round(preExitBattleGain, 4),
+            postTransferDuckGain = Math.Round(postTransferDuckGain, 4),
+            noInstantDuckReset = postTransferDuckGain < 0.85f,
+            maxOutgoingBattleGainDuringExit = Math.Round(maxOutgoingBattleGain, 4),
+            outgoingPreservedWithoutSpike = !outgoingEverSpiked && maxOutgoingBattleGain <= preExitBattleGain + 0.015f,
+            menuRampedMonotonically = !menuDropped,
+            finalDuckGain = Math.Round(owner.CurrentDuckGain, 4),
+            finalMenuGain = Math.Round(incomingMenu.volume, 4),
+            outgoingStoppedAtEnd = !outgoingBattle.isPlaying
+        };
     }
 
     private IEnumerator RunRealUnitySeamCapture(MusicTrack track, string pcmFilename)
@@ -459,6 +696,7 @@ public sealed class RecordMusicEvidence : MonoBehaviour
             maxAudioSources = _maxSources,
             marks = _marks,
             seams = _seamResults,
+            transitions = _transitionAudits,
             errors = _errors
         }, Formatting.Indented));
         Destroy(gameObject);

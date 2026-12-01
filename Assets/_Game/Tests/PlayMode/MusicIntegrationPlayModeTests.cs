@@ -76,6 +76,52 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Ar1b01_ColdStartAppliesPersistedNonDefaultVolumeToAudioMixerWithoutUiInteraction()
+        {
+            // Persist a non-zero volume distinct from AudioPreferences.DefaultMusic (0.70f)
+            // and a distinct Master level before cold-booting MainMenu with zero UI interaction.
+            const float persistedMaster = 0.85f;
+            const float persistedMusic = 0.35f;
+            new AudioPreferences(persistedMaster, persistedMusic, false).Save();
+
+            if (VeilwardMusicPlayer.Instance != null)
+            {
+                Object.Destroy(VeilwardMusicPlayer.Instance.gameObject);
+                yield return null;
+            }
+
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            yield return null;
+
+            var owner = VeilwardMusicPlayer.Instance;
+            Assert.That(owner, Is.Not.Null);
+            Assert.That(owner.IsMixerSynchronized, Is.True, "Mixer parameters must synchronize on Start/Update.");
+            Assert.That(owner.ActiveSource.isPlaying, Is.True);
+            Assert.That(owner.ActiveSource.mute, Is.False);
+
+            var mixer = owner.Catalog.MusicGroup.audioMixer;
+            Assert.That(mixer.GetFloat(VeilwardMusicCatalog.MusicVolumeParameter, out var actualMusicDb), Is.True);
+            Assert.That(mixer.GetFloat(VeilwardMusicCatalog.MasterVolumeParameter, out var actualMasterDb), Is.True);
+            Assert.That(actualMusicDb, Is.EqualTo(AudioPreferences.ToDecibels(persistedMusic)).Within(0.05f),
+                "Cold boot must apply persisted non-default MusicVolume to AudioMixer without touching UI.");
+            Assert.That(actualMasterDb, Is.EqualTo(AudioPreferences.ToDecibels(persistedMaster)).Within(0.05f),
+                "Cold boot must apply persisted MasterVolume to AudioMixer.");
+
+            // Scene transfer (Awake of incoming scene's music host) must defer SetFloat to Update and preserve values.
+            Find<Button>("New Game Button").onClick.Invoke();
+            yield return null;
+            yield return null;
+
+            AssertSingleOwnerAndBoundedSources(MusicTrack.Battle);
+            Assert.That(owner.IsMixerSynchronized, Is.True);
+            Assert.That(mixer.GetFloat(VeilwardMusicCatalog.MusicVolumeParameter, out actualMusicDb), Is.True);
+            Assert.That(mixer.GetFloat(VeilwardMusicCatalog.MasterVolumeParameter, out actualMasterDb), Is.True);
+            Assert.That(actualMusicDb, Is.EqualTo(AudioPreferences.ToDecibels(persistedMusic)).Within(0.05f));
+            Assert.That(actualMasterDb, Is.EqualTo(AudioPreferences.ToDecibels(persistedMaster)).Within(0.05f));
+        }
+
+        [UnityTest]
         public IEnumerator Ar1b03_SceneRoutingSingleOwnerCrossfadeAndWaveContinuity()
         {
             yield return SceneManager.LoadSceneAsync("MainMenu");
@@ -154,6 +200,143 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Ar1b03_InterruptedCrossfadeRapidReversalsAndPauseResumePreserveGainContinuity()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            yield return null;
+
+            var owner = VeilwardMusicPlayer.Instance;
+            AssertSingleOwnerAndBoundedSources(MusicTrack.Menu);
+            yield return new WaitForSecondsRealtime(0.15f);
+
+            // 1. Rapid Menu -> Battle -> Menu mid-crossfade reversal.
+            var menuSource = owner.ActiveSource;
+            Assert.That(menuSource.clip, Is.SameAs(owner.Catalog.MenuMusic));
+            owner.RequestTrack(MusicTrack.Battle);
+            var battleSource = owner.ActiveSource;
+            Assert.That(battleSource, Is.Not.SameAs(menuSource));
+            Assert.That(owner.IsCrossfading, Is.True);
+
+            var t0 = Time.unscaledTime;
+            while (Time.unscaledTime - t0 < 0.25f)
+            {
+                yield return null;
+            }
+
+            Assert.That(owner.IsCrossfading, Is.True);
+            var menuVolBeforeReversal = menuSource.volume;
+            var battleVolBeforeReversal = battleSource.volume;
+            var menuSamplesBeforeReversal = menuSource.timeSamples;
+            Assert.That(menuVolBeforeReversal, Is.InRange(0.25f, 0.96f));
+            Assert.That(battleVolBeforeReversal, Is.InRange(0.20f, 0.90f));
+            Assert.That(menuSamplesBeforeReversal, Is.GreaterThan(0));
+
+            // Reverse back to Menu while crossfade is still active.
+            owner.RequestTrack(MusicTrack.Menu);
+            AssertSingleOwnerAndBoundedSources(MusicTrack.Menu);
+            Assert.That(owner.ActiveSource, Is.SameAs(menuSource), "Mid-crossfade reversal must reuse the already-playing Menu source.");
+            Assert.That(menuSource.isPlaying, Is.True);
+            Assert.That(battleSource.isPlaying, Is.True, "Previous active Battle source must fade out smoothly instead of being cut.");
+            Assert.That(menuSource.timeSamples, Is.GreaterThanOrEqualTo(menuSamplesBeforeReversal),
+                "Reversing mid-crossfade must not restart MenuMusic from sample 0.");
+            Assert.That(Mathf.Abs(menuSource.volume - menuVolBeforeReversal), Is.LessThan(0.02f),
+                "MenuMusic gain must stay continuous at reversal instant.");
+            Assert.That(Mathf.Abs(battleSource.volume - battleVolBeforeReversal), Is.LessThan(0.02f),
+                "BattleMusic gain must stay continuous at reversal instant.");
+
+            var prevMenuVol = menuSource.volume;
+            var prevBattleVol = battleSource.volume;
+            var finishStart = Time.unscaledTime;
+            while (Time.unscaledTime - finishStart < VeilwardMusicPlayer.CrossfadeSeconds + 0.15f)
+            {
+                yield return null;
+                Assert.That(menuSource.volume, Is.GreaterThanOrEqualTo(prevMenuVol - 0.005f), "Menu gain must rise monotonically.");
+                Assert.That(battleSource.volume, Is.LessThanOrEqualTo(prevBattleVol + 0.005f), "Battle gain must decay monotonically.");
+                Assert.That(Mathf.Abs(menuSource.volume - prevMenuVol), Is.LessThan(0.22f));
+                Assert.That(Mathf.Abs(battleSource.volume - prevBattleVol), Is.LessThan(0.22f));
+                prevMenuVol = menuSource.volume;
+                prevBattleVol = battleSource.volume;
+            }
+            Assert.That(owner.IsCrossfading, Is.False);
+            Assert.That(menuSource.volume, Is.EqualTo(1f).Within(0.01f));
+            Assert.That(battleSource.isPlaying, Is.False);
+            Assert.That(battleSource.volume, Is.EqualTo(0f).Within(0.001f));
+
+            // 2. Rapid Battle -> Menu -> Battle reversal + Pause/Resume mid-crossfade.
+            owner.RequestTrack(MusicTrack.Battle);
+            var settleStart = Time.unscaledTime;
+            while (Time.unscaledTime - settleStart < VeilwardMusicPlayer.CrossfadeSeconds + 0.15f)
+            {
+                yield return null;
+            }
+            Assert.That(owner.CurrentTrack, Is.EqualTo(MusicTrack.Battle));
+            Assert.That(owner.IsCrossfading, Is.False);
+            yield return new WaitForSecondsRealtime(0.15f);
+
+            var activeBattle = owner.ActiveSource;
+            owner.RequestTrack(MusicTrack.Menu);
+            var incomingMenu = owner.ActiveSource;
+            t0 = Time.unscaledTime;
+            while (Time.unscaledTime - t0 < 0.22f)
+            {
+                yield return null;
+            }
+
+            var battleVolBeforeBack = activeBattle.volume;
+            var menuVolBeforeBack = incomingMenu.volume;
+            var battleSamplesBeforeBack = activeBattle.timeSamples;
+
+            owner.RequestTrack(MusicTrack.Battle);
+            AssertSingleOwnerAndBoundedSources(MusicTrack.Battle);
+            Assert.That(owner.ActiveSource, Is.SameAs(activeBattle), "Reverse Battle->Menu->Battle must reuse playing Battle source.");
+            Assert.That(activeBattle.timeSamples, Is.GreaterThanOrEqualTo(battleSamplesBeforeBack));
+            Assert.That(Mathf.Abs(activeBattle.volume - battleVolBeforeBack), Is.LessThan(0.02f));
+            Assert.That(Mathf.Abs(incomingMenu.volume - menuVolBeforeBack), Is.LessThan(0.02f));
+
+            // Pause mid-crossfade: both sources freeze sample positions and gains.
+            yield return new WaitForSecondsRealtime(0.12f);
+            Assert.That(owner.IsCrossfading, Is.True);
+            owner.SetGameplayPaused(true);
+            yield return null;
+            Assert.That(activeBattle.isPlaying, Is.False);
+            Assert.That(incomingMenu.isPlaying, Is.False);
+            // Allow at most one in-flight 1024-sample DSP buffer (~21 ms) to settle before verifying zero drift.
+            yield return new WaitForSecondsRealtime(0.05f);
+            var frozenBattleVol = activeBattle.volume;
+            var frozenMenuVol = incomingMenu.volume;
+            var frozenBattleSamples = activeBattle.timeSamples;
+            var frozenMenuSamples = incomingMenu.timeSamples;
+
+            yield return new WaitForSecondsRealtime(0.22f);
+            Assert.That(activeBattle.isPlaying, Is.False);
+            Assert.That(incomingMenu.isPlaying, Is.False);
+            Assert.That(activeBattle.volume, Is.EqualTo(frozenBattleVol).Within(0.001f), "Crossfade gain must stay frozen during Pause.");
+            Assert.That(incomingMenu.volume, Is.EqualTo(frozenMenuVol).Within(0.001f), "Outgoing crossfade gain must stay frozen during Pause.");
+            Assert.That(activeBattle.timeSamples, Is.EqualTo(frozenBattleSamples));
+            Assert.That(incomingMenu.timeSamples, Is.EqualTo(frozenMenuSamples));
+
+            // Resume mid-crossfade: both sources resume seamlessly without gain jump and finish cleanly.
+            owner.SetGameplayPaused(false);
+            yield return null;
+            Assert.That(activeBattle.isPlaying, Is.True);
+            Assert.That(incomingMenu.isPlaying, Is.True);
+            Assert.That(Mathf.Abs(activeBattle.volume - frozenBattleVol), Is.LessThan(0.15f));
+            Assert.That(Mathf.Abs(incomingMenu.volume - frozenMenuVol), Is.LessThan(0.15f));
+
+            var resumeWait = Time.unscaledTime;
+            while (Time.unscaledTime - resumeWait < VeilwardMusicPlayer.CrossfadeSeconds + 0.15f)
+            {
+                yield return null;
+            }
+            AssertSingleOwnerAndBoundedSources(MusicTrack.Battle);
+            Assert.That(owner.IsCrossfading, Is.False);
+            Assert.That(activeBattle.volume, Is.EqualTo(1f).Within(0.01f));
+            Assert.That(incomingMenu.isPlaying, Is.False);
+            Assert.That(incomingMenu.volume, Is.EqualTo(0f).Within(0.001f));
+        }
+
+        [UnityTest]
         public IEnumerator Ar1b04_PauseBackgroundFocusLossTwoXAndResultDucking()
         {
             yield return SceneManager.LoadSceneAsync("Battle");
@@ -185,6 +368,8 @@ namespace Veilward.Tests.PlayMode
             Assert.That(owner.IsGameplayPaused, Is.True);
             Assert.That(owner.IsEffectivelyPaused, Is.True);
             Assert.That(owner.ActiveSource.isPlaying, Is.False);
+            // Allow at most one in-flight 1024-sample DSP buffer (~21 ms) to settle before verifying zero drift.
+            yield return new WaitForSecondsRealtime(0.05f);
             var pausedSamples = owner.ActiveSource.timeSamples;
 
             yield return new WaitForSecondsRealtime(0.20f);
@@ -212,7 +397,8 @@ namespace Veilward.Tests.PlayMode
             yield return new WaitForSecondsRealtime(0.15f);
             Assert.That(owner.ActiveSource.timeSamples, Is.GreaterThan(pausedSamples));
 
-            // 3. Defeat/Victory terminal result smoothly ducks music; returning to MainMenu restores full level.
+            // 3. Defeat terminal result smoothly ducks BattleMusic, and returning to MainMenu preserves
+            //    outgoing effective gain without an instant jump while smoothly bringing MenuMusic up to 1.0.
             var choice = battle.GetComponent<ElementChoiceController>();
             Assert.That(choice.SelectOption("flame"), Is.True);
             Find<Button>("Confirm Element Button").onClick.Invoke();
@@ -223,29 +409,45 @@ namespace Veilward.Tests.PlayMode
             sim.RestoreCheckpoint(cp);
             yield return null;
 
-            Assert.That(owner.IsResultDucked, Is.True);
-            var waitStart = Time.unscaledTime;
-            while (Time.unscaledTime - waitStart < VeilwardMusicPlayer.ResultDuckFadeSeconds + 0.25f)
-            {
-                yield return null;
-            }
-            Assert.That(owner.CurrentDuckGain, Is.EqualTo(VeilwardMusicPlayer.ResultDuckGain).Within(0.03f));
+            yield return VerifySmoothResultDuckAndReturnToMenu(owner, battle, "Defeat");
+        }
+
+        [UnityTest]
+        public IEnumerator Ar1b04_VictoryResultDuckAndReturnToMenuPreservesOutgoingGainAndRampsSmoothly()
+        {
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+            yield return null;
+
+            var owner = VeilwardMusicPlayer.Instance;
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            Assert.That(owner, Is.Not.Null);
             Assert.That(owner.ActiveSource.isPlaying, Is.True);
 
-            battle.ReturnToMenu();
+            // Drive a genuine deterministic 8-wave Victory on the active BattleSimulation.
+            var run = new AbilityBossTrace.Run(battle.Simulation, BossMissionScript.Load("flame"));
+            run.Play();
+            Assert.That(battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Victory));
             yield return null;
-            yield return null;
-            Assert.That(owner.IsResultDucked, Is.False);
-            Assert.That(owner.CurrentDuckGain, Is.EqualTo(1f).Within(0.01f));
-            Assert.That(owner.CurrentTrack, Is.EqualTo(MusicTrack.Menu));
+
+            yield return VerifySmoothResultDuckAndReturnToMenu(owner, battle, "Victory");
         }
 
         [UnityTest]
         public IEnumerator Ar1b05_MainMenuAndPauseMusicControlsPersistAndBlockModalRaycasts()
         {
+            const float customMaster = 0.85f;
+            new AudioPreferences(customMaster, AudioPreferences.DefaultMusic, false).Save();
+
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
             yield return null;
+
+            var owner = VeilwardMusicPlayer.Instance;
+            var mixer = owner.Catalog.MusicGroup.audioMixer;
+            Assert.That(mixer.GetFloat(VeilwardMusicCatalog.SfxVolumeParameter, out var initialSfxDb), Is.True);
+            Assert.That(mixer.GetFloat(VeilwardMusicCatalog.MasterVolumeParameter, out var masterDb), Is.True);
+            Assert.That(masterDb, Is.EqualTo(AudioPreferences.ToDecibels(customMaster)).Within(0.05f));
 
             var menuPanel = Object.FindFirstObjectByType<MusicSettingsPanel>();
             Assert.That(menuPanel, Is.Not.Null);
@@ -267,16 +469,32 @@ namespace Veilward.Tests.PlayMode
             menuPanel.VolumeSlider.value = 0.42f;
             yield return null;
             Assert.That(Find<Text>("Music Volume Value").text, Is.EqualTo("42%"));
+            Assert.That(mixer.GetFloat(VeilwardMusicCatalog.MusicVolumeParameter, out var musicDb), Is.True);
+            Assert.That(musicDb, Is.EqualTo(AudioPreferences.ToDecibels(0.42f)).Within(0.05f));
 
+            // Music Mute must affect only MusicVolume and music AudioSources, never MasterVolume or SfxVolume.
             menuPanel.MuteButton.onClick.Invoke();
             yield return null;
             Assert.That(Find<Text>("Music Volume Value").text, Is.EqualTo("Muted"));
-            Assert.That(VeilwardMusicPlayer.Instance.ActiveSource.mute, Is.True);
+            Assert.That(owner.ActiveSource.mute, Is.True);
+            Assert.That(owner.SecondarySource.mute, Is.True);
+            Assert.That(mixer.GetFloat(VeilwardMusicCatalog.MusicVolumeParameter, out musicDb), Is.True);
+            Assert.That(mixer.GetFloat(VeilwardMusicCatalog.MasterVolumeParameter, out masterDb), Is.True);
+            Assert.That(mixer.GetFloat(VeilwardMusicCatalog.SfxVolumeParameter, out var sfxDb), Is.True);
+            Assert.That(musicDb, Is.EqualTo(AudioPreferences.MinimumDecibels).Within(0.05f), "Music Mute must silence MusicVolume.");
+            Assert.That(masterDb, Is.EqualTo(AudioPreferences.ToDecibels(customMaster)).Within(0.05f),
+                "Music Mute must NOT alter MasterVolume so future SFX routing remains independent.");
+            Assert.That(sfxDb, Is.EqualTo(initialSfxDb).Within(0.05f), "Music Mute must NOT alter SfxVolume.");
 
             menuPanel.MuteButton.onClick.Invoke();
             yield return null;
             Assert.That(Find<Text>("Music Volume Value").text, Is.EqualTo("42%"));
-            Assert.That(VeilwardMusicPlayer.Instance.ActiveSource.mute, Is.False);
+            Assert.That(owner.ActiveSource.mute, Is.False);
+            Assert.That(owner.SecondarySource.mute, Is.False);
+            Assert.That(mixer.GetFloat(VeilwardMusicCatalog.MusicVolumeParameter, out musicDb), Is.True);
+            Assert.That(mixer.GetFloat(VeilwardMusicCatalog.MasterVolumeParameter, out masterDb), Is.True);
+            Assert.That(musicDb, Is.EqualTo(AudioPreferences.ToDecibels(0.42f)).Within(0.05f));
+            Assert.That(masterDb, Is.EqualTo(AudioPreferences.ToDecibels(customMaster)).Within(0.05f));
 
             menuPanel.CloseButton.onClick.Invoke();
             yield return null;
@@ -298,6 +516,8 @@ namespace Veilward.Tests.PlayMode
             pausePanel.VolumeSlider.value = 0.64f;
             yield return null;
             Assert.That(Find<Text>("Pause Music Value").text, Is.EqualTo("64%"));
+            Assert.That(mixer.GetFloat(VeilwardMusicCatalog.MusicVolumeParameter, out musicDb), Is.True);
+            Assert.That(musicDb, Is.EqualTo(AudioPreferences.ToDecibels(0.64f)).Within(0.05f));
 
             Find<Button>("Resume Button").onClick.Invoke();
             yield return null;
@@ -328,13 +548,23 @@ namespace Veilward.Tests.PlayMode
             foreach (var track in new[] { MusicTrack.Battle, MusicTrack.Menu })
             {
                 owner.RequestTrack(track, restartIfSame: true);
-                yield return null;
+                // Let crossfade settle and Streaming Vorbis decoder warm up before seeking near the seam.
+                var settle = Time.unscaledTime;
+                while ((owner.IsCrossfading || owner.ActiveSource.timeSamples == 0) && Time.unscaledTime - settle < 1.5f)
+                {
+                    yield return null;
+                }
+
                 var source = owner.ActiveSource;
                 var clip = source.clip;
                 Assert.That(clip, Is.Not.Null);
                 Assert.That(clip.loadType, Is.EqualTo(AudioClipLoadType.Streaming));
 
+                var channels = AudioSettings.speakerMode == AudioSpeakerMode.Mono ? 1 : 2;
                 var prevCaptureRate = Time.captureFramerate;
+
+                // Seam 1: seek 0.50s before seam and pump until real AudioSource wraps into cycle 2 (wall-clock bounded).
+                source.time = clip.length - 0.50f;
                 var rendererStarted = false;
                 try
                 {
@@ -342,25 +572,47 @@ namespace Veilward.Tests.PlayMode
                     rendererStarted = AudioRenderer.Start();
                     Assert.That(rendererStarted, Is.True, "AudioRenderer.Start() must succeed in Editor PlayMode.");
 
-                    var channels = AudioSettings.speakerMode == AudioSpeakerMode.Mono ? 1 : 2;
-
-                    // Seam 1: natural uninterrupted wrap from (length - 0.30s) across 0.0s into cycle 2.
-                    source.time = clip.length - 0.30f;
-                    var preSamples = source.timeSamples;
-                    var seam1Samples = new List<float>(48000 * 2);
+                    var prevSamples = source.timeSamples;
+                    var seam1Samples = new List<float>(48000 * 3);
                     var wrapped1 = false;
-                    for (var frame = 0; frame < 24; frame++)
+                    var postWrapFrames = 0;
+                    var seam1Deadline = Time.realtimeSinceStartup + 2.5f;
+                    while (Time.realtimeSinceStartup < seam1Deadline)
                     {
                         yield return null;
                         CaptureFrameSamples(channels, seam1Samples);
-                        if (source.timeSamples < preSamples) wrapped1 = true;
+                        var curSamples = source.timeSamples;
+                        if (!wrapped1 && curSamples < prevSamples && prevSamples > clip.samples / 2)
+                        {
+                            wrapped1 = true;
+                        }
+                        else if (wrapped1 && ++postWrapFrames >= 8)
+                        {
+                            break;
+                        }
+
+                        prevSamples = curSamples;
                     }
-                    Assert.That(wrapped1, Is.True, $"{track}: AudioSource did not wrap across Seam 1.");
+
+                    Assert.That(wrapped1, Is.True, $"{track}: AudioSource did not wrap across Seam 1 (last={prevSamples}/{clip.samples}).");
                     Assert.That(source.isPlaying, Is.True, $"{track}: AudioSource stopped after Seam 1.");
                     AssertAudioHealthy(seam1Samples, $"{track} Seam 1");
+                }
+                finally
+                {
+                    if (rendererStarted) AudioRenderer.Stop();
+                    rendererStarted = false;
+                    Time.captureFramerate = prevCaptureRate;
+                }
 
-                    // Seam 2: Pause 0.12s before seam, verify digital silence while paused, then Resume right across Seam 2.
-                    source.time = clip.length - 0.12f;
+                // Seam 2: seek 0.35s before seam, Pause (verify digital silence), then Resume across Seam 2.
+                source.time = clip.length - 0.35f;
+                try
+                {
+                    Time.captureFramerate = 30;
+                    rendererStarted = AudioRenderer.Start();
+                    Assert.That(rendererStarted, Is.True, "AudioRenderer.Start() must succeed for Seam 2.");
+
                     yield return null;
                     var dummy = new List<float>();
                     CaptureFrameSamples(channels, dummy);
@@ -376,17 +628,30 @@ namespace Veilward.Tests.PlayMode
                     var pausedPeak = pausedBuf.Count > 0 ? pausedBuf.Max(Mathf.Abs) : 0f;
                     Assert.That(pausedPeak, Is.LessThan(0.005f), $"{track}: Pause near seam must silence Unity audio output.");
 
-                    var beforeResumeSamples = source.timeSamples;
+                    var prevResumeSamples = source.timeSamples;
                     Assert.That(pause.Resume(), Is.True);
-                    var seam2Samples = new List<float>(48000 * 2);
+                    var seam2Samples = new List<float>(48000 * 3);
                     var wrapped2 = false;
-                    for (var frame = 0; frame < 20; frame++)
+                    var postWrapFrames = 0;
+                    var seam2Deadline = Time.realtimeSinceStartup + 2.5f;
+                    while (Time.realtimeSinceStartup < seam2Deadline)
                     {
                         yield return null;
                         CaptureFrameSamples(channels, seam2Samples);
-                        if (source.timeSamples < beforeResumeSamples) wrapped2 = true;
+                        var curSamples = source.timeSamples;
+                        if (!wrapped2 && curSamples < prevResumeSamples && prevResumeSamples > clip.samples / 2)
+                        {
+                            wrapped2 = true;
+                        }
+                        else if (wrapped2 && ++postWrapFrames >= 8)
+                        {
+                            break;
+                        }
+
+                        prevResumeSamples = curSamples;
                     }
-                    Assert.That(wrapped2, Is.True, $"{track}: AudioSource did not wrap across Seam 2 after Pause/Resume.");
+
+                    Assert.That(wrapped2, Is.True, $"{track}: AudioSource did not wrap across Seam 2 after Pause/Resume (last={prevResumeSamples}/{clip.samples}).");
                     Assert.That(source.isPlaying, Is.True, $"{track}: AudioSource stopped after Seam 2.");
                     AssertAudioHealthy(seam2Samples, $"{track} Seam 2 (after Pause/Resume)");
                 }
@@ -424,6 +689,66 @@ namespace Veilward.Tests.PlayMode
             Assert.That(run1.sim.State.Kills, Is.EqualTo(run2.sim.State.Kills));
             Assert.That(run1.sim.State.BaseHealth, Is.EqualTo(run2.sim.State.BaseHealth));
             Assert.That(VeilwardMusicPlayer.Instance.ActiveSource.isPlaying, Is.True);
+        }
+
+        private static IEnumerator VerifySmoothResultDuckAndReturnToMenu(
+            VeilwardMusicPlayer owner,
+            BattleSceneController battle,
+            string phaseLabel)
+        {
+            Assert.That(owner.IsResultDucked, Is.True, $"{phaseLabel}: terminal phase must activate result ducking.");
+            var waitStart = Time.unscaledTime;
+            while (Time.unscaledTime - waitStart < VeilwardMusicPlayer.ResultDuckFadeSeconds + 0.25f)
+            {
+                yield return null;
+            }
+
+            Assert.That(owner.CurrentDuckGain, Is.EqualTo(VeilwardMusicPlayer.ResultDuckGain).Within(0.03f),
+                $"{phaseLabel}: BattleMusic must smoothly reach ResultDuckGain.");
+            var outgoingBattle = owner.ActiveSource;
+            var preExitBattleGain = outgoingBattle.volume;
+            Assert.That(outgoingBattle.isPlaying, Is.True);
+            Assert.That(preExitBattleGain, Is.EqualTo(VeilwardMusicPlayer.ResultDuckGain).Within(0.03f));
+
+            battle.ReturnToMenu();
+            yield return null;
+
+            AssertSingleOwnerAndBoundedSources(MusicTrack.Menu);
+            Assert.That(owner.IsResultDucked, Is.False);
+            Assert.That(owner.CurrentTrack, Is.EqualTo(MusicTrack.Menu));
+            Assert.That(owner.CurrentDuckGain, Is.LessThan(0.85f),
+                $"{phaseLabel}: _duckGain must ramp smoothly instead of snapping immediately to 1.0 on ReturnToMenu.");
+
+            var incomingMenu = owner.ActiveSource;
+            Assert.That(incomingMenu, Is.Not.SameAs(outgoingBattle));
+            Assert.That(incomingMenu.clip, Is.SameAs(owner.Catalog.MenuMusic));
+            Assert.That(outgoingBattle.volume, Is.LessThanOrEqualTo(preExitBattleGain + 0.015f),
+                $"{phaseLabel}: outgoing ducked BattleMusic must preserve its effective gain without jumping up.");
+
+            var prevOutgoing = outgoingBattle.volume;
+            var prevIncoming = incomingMenu.volume;
+            var totalRamp = Mathf.Max(VeilwardMusicPlayer.CrossfadeSeconds, VeilwardMusicPlayer.ResultDuckFadeSeconds) + 0.25f;
+            var rampStart = Time.unscaledTime;
+            while (Time.unscaledTime - rampStart < totalRamp)
+            {
+                yield return null;
+                Assert.That(outgoingBattle.volume, Is.LessThanOrEqualTo(prevOutgoing + 0.005f),
+                    $"{phaseLabel}: outgoing BattleMusic must decay monotonically without spikes.");
+                Assert.That(outgoingBattle.volume, Is.LessThanOrEqualTo(preExitBattleGain + 0.015f),
+                    $"{phaseLabel}: outgoing BattleMusic must never exceed its ducked pre-exit gain.");
+                Assert.That(incomingMenu.volume, Is.GreaterThanOrEqualTo(prevIncoming - 0.005f),
+                    $"{phaseLabel}: incoming MenuMusic must rise smoothly toward target volume.");
+                prevOutgoing = outgoingBattle.volume;
+                prevIncoming = incomingMenu.volume;
+            }
+
+            Assert.That(owner.CurrentDuckGain, Is.EqualTo(1f).Within(0.01f),
+                $"{phaseLabel}: _duckGain must finish smoothly at 1.0 in MainMenu.");
+            Assert.That(incomingMenu.volume, Is.EqualTo(1f).Within(0.01f),
+                $"{phaseLabel}: MenuMusic must reach full target volume.");
+            Assert.That(outgoingBattle.isPlaying, Is.False,
+                $"{phaseLabel}: outgoing BattleMusic must stop cleanly after crossfade.");
+            Assert.That(outgoingBattle.volume, Is.EqualTo(0f).Within(0.001f));
         }
 
         private static void CaptureFrameSamples(int channels, List<float> sink)

@@ -198,6 +198,25 @@ def main() -> int:
             "pcm_audit": analyze_f32_pcm(pcm_path, sr, channels, info["pauseFloatStart"], info["pauseFloatEnd"]),
         }
 
+    # Encode real Unity AudioRenderer transition audit capture (interrupted crossfades + Victory/Defeat duck exits)
+    transitions_info = manifest.get("transitions", {})
+    transition_audit: dict[str, object] = dict(transitions_info)
+    if "pcm_file" in transitions_info:
+        tr_pcm = CAPTURE_DIR / transitions_info["pcm_file"]
+        tr_m4a = AUDIO_DIR / "UnityCapture_Transitions.m4a"
+        subprocess.run([
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "-f", "f32le", "-ar", str(sr), "-ac", str(channels),
+            "-i", str(tr_pcm),
+            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
+            str(tr_m4a),
+        ], check=True, cwd=ROOT)
+        ic = transitions_info.get("interrupted_crossfade", {})
+        transition_audit["m4a_path"] = str(tr_m4a.relative_to(ROOT))
+        transition_audit["pcm_audit"] = analyze_f32_pcm(
+            tr_pcm, sr, channels, ic.get("pauseFloatStart"), ic.get("pauseFloatEnd")
+        )
+
     # Copy key GameView screenshots
     for png in sorted((CAPTURE_DIR / "screenshots").glob("*.png")):
         shutil.copy2(png, SCREENSHOTS_DIR / png.name)
@@ -239,6 +258,7 @@ def main() -> int:
         },
         "marks": manifest["marks"],
         "unity_vorbis_seams": seam_audits,
+        "transition_audits": transition_audit,
     }
     (REPORTS_DIR / "unity-capture-audit.json").write_text(
         json.dumps(audit, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"

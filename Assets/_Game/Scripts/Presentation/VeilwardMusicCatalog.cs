@@ -13,6 +13,7 @@ namespace Veilward.Presentation
     {
         public const string MasterVolumeParameter = "MasterVolume";
         public const string MusicVolumeParameter = "MusicVolume";
+        public const string SfxVolumeParameter = "SfxVolume";
 
         [SerializeField] private AudioMixerGroup musicGroup;
         [SerializeField] private AudioClip menuMusic;

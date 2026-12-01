@@ -79,7 +79,7 @@
           "start_time": "0.000000",
           "duration_ts": 459264,
           "duration": "37.375000",
-          "bit_rate": "268197",
+          "bit_rate": "267884",
           "bits_per_raw_sample": "8",
           "nb_frames": "897",
           "extradata_size": 46,
@@ -133,7 +133,7 @@
           "start_time": "0.000000",
           "duration_ts": 1795584,
           "duration": "37.408000",
-          "bit_rate": "175834",
+          "bit_rate": "175931",
           "nb_frames": "1755",
           "extradata_size": 5,
           "disposition": {
@@ -172,8 +172,8 @@
         "format_long_name": "QuickTime / MOV",
         "start_time": "0.000000",
         "duration": "37.408000",
-        "size": "2102920",
-        "bit_rate": "449726",
+        "size": "2101900",
+        "bit_rate": "449508",
         "probe_score": 100,
         "tags": {
           "major_brand": "isom",
@@ -189,7 +189,7 @@
       "duration_sec": 37.408,
       "peak_linear": 0.566834,
       "peak_dbfs": -4.93,
-      "rms_dbfs": -21.64,
+      "rms_dbfs": -21.63,
       "non_finite": 0,
       "clipped": false
     },
@@ -198,13 +198,13 @@
         "t0_sec": 0.15,
         "t1_sec": 3.15,
         "peak_dbfs": -6.67,
-        "rms_dbfs": -23.45
+        "rms_dbfs": -23.43
       },
       "mainmenu_vol_42": {
         "t0_sec": 4.15,
         "t1_sec": 5.15,
         "peak_dbfs": -14.73,
-        "rms_dbfs": -29.15
+        "rms_dbfs": -29.4
       },
       "mainmenu_muted": {
         "t0_sec": 5.4,
@@ -216,7 +216,7 @@
         "t0_sec": 6.775,
         "t1_sec": 7.608,
         "peak_dbfs": -15.03,
-        "rms_dbfs": -26.11
+        "rms_dbfs": -26.13
       },
       "battle_wave1_combat": {
         "t0_sec": 11.358,
@@ -249,7 +249,7 @@
       "playing": true,
       "muted": false,
       "volume": 0.78,
-      "timeSamples": 3072
+      "timeSamples": 2048
     },
     {
       "label": "mainmenu-music-open",
@@ -261,7 +261,7 @@
       "playing": true,
       "muted": false,
       "volume": 0.78,
-      "timeSamples": 151552
+      "timeSamples": 150528
     },
     {
       "label": "mainmenu-volume-42",
@@ -273,7 +273,7 @@
       "playing": true,
       "muted": false,
       "volume": 0.42,
-      "timeSamples": 187392
+      "timeSamples": 186368
     },
     {
       "label": "mainmenu-muted",
@@ -285,7 +285,7 @@
       "playing": true,
       "muted": true,
       "volume": 0.42,
-      "timeSamples": 245760
+      "timeSamples": 244736
     },
     {
       "label": "mainmenu-unmuted-42",
@@ -297,7 +297,7 @@
       "playing": true,
       "muted": false,
       "volume": 0.42,
-      "timeSamples": 310272
+      "timeSamples": 309248
     },
     {
       "label": "mainmenu-volume-80",
@@ -309,7 +309,7 @@
       "playing": true,
       "muted": false,
       "volume": 0.8,
-      "timeSamples": 360448
+      "timeSamples": 359424
     },
     {
       "label": "mainmenu-music-close",
@@ -321,7 +321,7 @@
       "playing": true,
       "muted": false,
       "volume": 0.8,
-      "timeSamples": 397312
+      "timeSamples": 396288
     },
     {
       "label": "transition-new-game",
@@ -333,7 +333,7 @@
       "playing": true,
       "muted": false,
       "volume": 0.8,
-      "timeSamples": 420864
+      "timeSamples": 419840
     },
     {
       "label": "battle-entered",
@@ -500,27 +500,25 @@
       "loadType": "Streaming",
       "naturalNoSeek": true,
       "seam1Wrapped": true,
-      "seam1WrapFrom": 3832064,
-      "seam1WrapTo": 3328,
+      "seam1WrapFrom": 3836928,
+      "seam1WrapTo": 1280,
       "seam2Wrapped": true,
-      "seam2WrapFrom": 3833088,
-      "seam2WrapTo": 3328,
+      "seam2WrapFrom": 3822592,
+      "seam2WrapTo": 0,
       "pcmFile": "battle_seam.f32",
-      "totalFloats": 744448,
-      "pauseFloatStart": 460800,
-      "pauseFloatEnd": 516096,
+      "totalFloats": 3296256,
+      "pauseFloatStart": 0,
+      "pauseFloatEnd": 0,
       "m4a_path": "Docs/review/AUDIO.REWORK.1b/audio/UnityCapture_BattleSeam.m4a",
       "pcm_audit": {
-        "total_floats": 744448,
-        "frames": 372224,
-        "duration_sec": 7.7547,
+        "total_floats": 3296256,
+        "frames": 1648128,
+        "duration_sec": 34.336,
         "peak_linear": 0.56221,
         "peak_dbfs": -5.0,
-        "rms_dbfs": -19.53,
+        "rms_dbfs": -19.24,
         "non_finite": 0,
-        "clipped": false,
-        "paused_window_peak_linear": 0.0,
-        "paused_window_peak_dbfs": -240.0
+        "clipped": false
       }
     },
     "Menu": {
@@ -530,28 +528,110 @@
       "loadType": "Streaming",
       "naturalNoSeek": true,
       "seam1Wrapped": true,
-      "seam1WrapFrom": 3734272,
+      "seam1WrapFrom": 3724288,
       "seam1WrapTo": 2408,
       "seam2Wrapped": true,
-      "seam2WrapFrom": 3733864,
-      "seam2WrapTo": 976,
+      "seam2WrapFrom": 3733608,
+      "seam2WrapTo": 1488,
       "pcmFile": "menu_seam.f32",
-      "totalFloats": 4210688,
-      "pauseFloatStart": 2930688,
-      "pauseFloatEnd": 2987008,
+      "totalFloats": 851968,
+      "pauseFloatStart": 520192,
+      "pauseFloatEnd": 575488,
       "m4a_path": "Docs/review/AUDIO.REWORK.1b/audio/UnityCapture_MenuSeam.m4a",
       "pcm_audit": {
-        "total_floats": 4210688,
-        "frames": 2105344,
-        "duration_sec": 43.8613,
+        "total_floats": 851968,
+        "frames": 425984,
+        "duration_sec": 8.8747,
         "peak_linear": 0.476056,
         "peak_dbfs": -6.45,
-        "rms_dbfs": -23.21,
+        "rms_dbfs": -23.72,
         "non_finite": 0,
         "clipped": false,
         "paused_window_peak_linear": 0.0,
         "paused_window_peak_dbfs": -240.0
       }
+    }
+  },
+  "transition_audits": {
+    "cold_start_non_default_mixer": {
+      "persistedMaster": 0.85,
+      "persistedMusic": 0.35,
+      "expectedMasterDb": -1.412,
+      "actualMasterDb": -1.412,
+      "expectedMusicDb": -9.119,
+      "actualMusicDb": -9.119,
+      "sfxBaselineDb": -1.938,
+      "mixerSynchronized": true,
+      "uiTouched": false
+    },
+    "music_only_mute": {
+      "masterDbBeforeMute": -1.412,
+      "masterDbDuringMute": -1.412,
+      "masterUnchangedByMusicMute": true,
+      "sfxDbBeforeMute": -1.938,
+      "sfxDbDuringMute": -1.938,
+      "sfxUnchangedByMusicMute": true,
+      "musicDbDuringMute": -80.0,
+      "musicSourcesMuted": true,
+      "masterDbRestored": 0.0,
+      "musicDbRestored": -1.938
+    },
+    "interrupted_crossfade": {
+      "menuBattleMenuReusedSource": true,
+      "menuSamplesPreserved": true,
+      "menuGainJumpAtReversal": 0.0,
+      "battleGainJumpAtReversal": 0.0,
+      "maxFrameGainStepDuringReversal": 0.08878,
+      "battleMenuBattleReusedSource": true,
+      "battleSamplesPreserved": true,
+      "battleGainJumpAtBackReversal": 0.0,
+      "menuGainJumpAtBackReversal": 0.0,
+      "crossfadeFrozenDuringPause": true,
+      "pauseFloatStart": 295936,
+      "pauseFloatEnd": 339968,
+      "ownersAfter": 1,
+      "sourcesAfter": 2
+    },
+    "result_duck_exit_defeat": {
+      "terminalPhase": "Defeat",
+      "preExitDuckGain": 0.4629,
+      "preExitBattleGain": 0.4629,
+      "postTransferDuckGain": 0.5309,
+      "noInstantDuckReset": true,
+      "maxOutgoingBattleGainDuringExit": 0.4528,
+      "outgoingPreservedWithoutSpike": true,
+      "menuRampedMonotonically": true,
+      "finalDuckGain": 1.0,
+      "finalMenuGain": 1.0,
+      "outgoingStoppedAtEnd": true
+    },
+    "result_duck_exit_victory": {
+      "terminalPhase": "Victory",
+      "preExitDuckGain": 0.32,
+      "preExitBattleGain": 0.32,
+      "postTransferDuckGain": 0.3278,
+      "noInstantDuckReset": true,
+      "maxOutgoingBattleGainDuringExit": 0.3199,
+      "outgoingPreservedWithoutSpike": true,
+      "menuRampedMonotonically": true,
+      "finalDuckGain": 0.9756,
+      "finalMenuGain": 0.9756,
+      "outgoingStoppedAtEnd": true
+    },
+    "pcm_file": "transitions_audit.f32",
+    "total_floats": 1144832,
+    "m4a_path": "Docs/review/AUDIO.REWORK.1b/audio/UnityCapture_Transitions.m4a",
+    "pcm_audit": {
+      "total_floats": 1144832,
+      "frames": 572416,
+      "duration_sec": 11.9253,
+      "peak_linear": 0.518863,
+      "peak_dbfs": -5.7,
+      "rms_dbfs": -22.79,
+      "non_finite": 0,
+      "clipped": false,
+      "paused_window_peak_linear": 0.0,
+      "paused_window_peak_dbfs": -240.0
     }
   }
 }

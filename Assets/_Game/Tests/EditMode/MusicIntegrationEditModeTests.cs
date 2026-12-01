@@ -27,6 +27,7 @@ namespace Veilward.Tests.EditMode
             Assert.That(mixer.FindMatchingGroups("Master/SFX").Length, Is.EqualTo(1));
             Assert.That(mixer.GetFloat(VeilwardMusicCatalog.MasterVolumeParameter, out _), Is.True);
             Assert.That(mixer.GetFloat(VeilwardMusicCatalog.MusicVolumeParameter, out _), Is.True);
+            Assert.That(mixer.GetFloat(VeilwardMusicCatalog.SfxVolumeParameter, out _), Is.True);
 
             var catalog = AssetDatabase.LoadAssetAtPath<VeilwardMusicCatalog>(BattleSceneBuilder.MusicCatalogPath);
             Assert.That(catalog, Is.Not.Null);

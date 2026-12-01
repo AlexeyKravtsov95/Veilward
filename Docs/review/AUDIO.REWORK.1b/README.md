@@ -19,8 +19,14 @@ Refs #121 · Refs #49 · Refs #100 · **Статус передачи:** `Review
 
 - **Непрерывное Editor-видео со слышимым выходом Unity:** [editor-music-flow.mp4](editor-music-flow.mp4) (`1024×576`, `24 fps`, `H.264` + `AAC 48 kHz stereo`, `37.408 с`, `2.10 МБ`).
 - **Реальные захваты стыков импортированного `Vorbis Streaming` из Unity `AudioRenderer` (естественное воспроизведение без seek, `Seam 1` без паузы + `Seam 2` с `Pause/Resume` возле границы):**
-  - [UnityCapture_MenuSeam.m4a](audio/UnityCapture_MenuSeam.m4a) (`Seam 1`: `3 734 272 → 2 408`, `Seam 2`: `3 733 864 → 976` из `3 736 216`, окно паузы `-240.0 dBFS`, peak `-6.45 dBFS`, RMS `-23.21 dBFS`).
-  - [UnityCapture_BattleSeam.m4a](audio/UnityCapture_BattleSeam.m4a) (`Seam 1`: `3 832 064 → 3 328`, `Seam 2`: `3 833 088 → 3 328` из `3 840 000`, окно паузы `-240.0 dBFS`, peak `-5.00 dBFS`, RMS `-19.53 dBFS`).
+  - [UnityCapture_MenuSeam.m4a](audio/UnityCapture_MenuSeam.m4a) (`Seam 1`: `3 724 288 → 2 408`, `Seam 2`: `3 733 608 → 1 488` из `3 736 216`, окно паузы `-240.0 dBFS`, peak `-6.45 dBFS`, RMS `-23.72 dBFS`).
+  - [UnityCapture_BattleSeam.m4a](audio/UnityCapture_BattleSeam.m4a) (`Seam 1`: `3 836 928 → 1 280`, `Seam 2`: `3 822 592 → 0` из `3 840 000`, peak `-5.00 dBFS`, RMS `-19.24 dBFS`).
+- **Реальный захват исправленных аудиопереходов и аудит `AudioMixer.GetFloat()` (Review Fix PR #122):**
+  - [UnityCapture_Transitions.m4a](audio/UnityCapture_Transitions.m4a) (`11.925 с`, peak `-5.70 dBFS`, RMS `-22.79 dBFS`, `0` non-finite, `clipped = false`, пауза во время crossfade `-240.0 dBFS`).
+  - **Холодный старт без UI (`AudioMixer.GetFloat()`):** сохранённые `Master = 0.85` / `Music = 0.35` (отличные от default `0.70`) → фактические `MasterVolume = -1.412 dB` (ожид. `-1.412 dB`), `MusicVolume = -9.119 dB` (ожид. `-9.119 dB`), `mixerSynchronized = true`.
+  - **Music-only Mute (`AudioMixer.GetFloat()`):** при включении Mute `MusicVolume = -80.0 dB` и `AudioSource.mute = true` на обоих музыкальных источниках; `MasterVolume` остаётся `-1.412 dB` и `SfxVolume` остаётся `-1.938 dB` (независимость будущего SFX routing).
+  - **Прерванный crossfade:** `Menu → Battle → Menu` и `Battle → Menu → Battle` переиспользуют уже играющий источник без сброса `timeSamples` с нулевым скачком gain в момент разворота (`0.00000`), `Pause/Resume` замораживает и продолжает оба источника (`-240.0 dBFS` в паузе), `owners = 1`, `sources = 2`.
+  - **Плавный выход из `Defeat` и `Victory` в `MainMenu`:** `_duckGain` не сбрасывается мгновенно (`Defeat`: `0.4629 → 0.5309`, `Victory`: `0.3200 → 0.3278` после переноса), уходящая `BattleMusic` не даёт скачка вверх (`maxOutgoing <= preExit`), `MenuMusic` монотонно выходит на целевую громкость.
 - **Скриншоты GameView (Quality `Mobile`, эффективный URP `Mobile_RPAsset`):**
   - [MainMenu с кнопкой Music](screenshots/01-mainmenu.png)
   - [Модальная карточка Music в MainMenu](screenshots/02-mainmenu-music-modal.png)
@@ -55,7 +61,7 @@ Refs #121 · Refs #49 · Refs #100 · **Статус передачи:** `Review
 | --- | --- | --- |
 | Static checks (`.meta`, GUID, Unity version, packages, asmdef) | `./Scripts/run-static-checks.sh` | **38/38 OK**, Static Unity checks **PASS** |
 | EditMode suite (полный прогон без фильтра, включая `AR1B-01`, `AR1B-05` на 4 профилях safe area, roundtrip `BattleSceneBuilder`) | `./Scripts/run-edit-mode-tests.sh` | **1349/1349 PASS** (0 failed, 0 skipped, 0 inconclusive) |
-| PlayMode suite (полный прогон без фильтра, включая `AR1B-02` реальный Vorbis loop/seam, `AR1B-03`, `AR1B-04` Pause/2x/Result duck, `AR1B-05`, `AR1B-06` deterministic FLAME replay) | `./Scripts/run-play-mode-tests.sh` | **127/127 PASS** (0 failed, 0 skipped, 0 inconclusive) |
+| PlayMode suite (полный прогон без фильтра, включая `AR1B-01` холодный старт `AudioMixer.GetFloat()`, `AR1B-02` реальный Vorbis loop/seam, `AR1B-03` маршрутизация + прерванный crossfade + Pause/Resume, `AR1B-04` Pause/2x/`Defeat` & `Victory` smooth duck exit, `AR1B-05` Music-only Mute & UI, `AR1B-06` deterministic FLAME replay) | `./Scripts/run-play-mode-tests.sh` | **130/130 PASS** (0 failed, 0 skipped, 0 inconclusive) |
 | Read-only verifier полных циклов + воспроизводимость в temp | `python3 ArtSource/Audio/InkAndLanterns/verify_loops.py --check-repro --write-reports` | **PASS** (full decode WAV/M4A, LUFS/true-peak, seams, `wav_exact_matches: true`, `midi_exact_matches: true`, `read_only_temp_repro: true`) |
 | Unit-тесты verifier (сохранность изменённого MIDI, read-only checkout, отсутствие `clang++`/`sw_vers`) | `python3 ArtSource/Audio/InkAndLanterns/test_verify_loops.py -v` | **4/4 OK** |
 | Сохранность референсных демо `#119` | `python3 ArtSource/Audio/InkAndLanterns/verify_demos.py` | **PASS** (файлы `#119` не изменены) |
