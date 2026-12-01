@@ -1,0 +1,36 @@
+{
+  "autoResetPerformed": false,
+  "changedTrackedFiles": {
+    "Assets/Settings/DefaultVolumeProfile.asset": {
+      "afterSHA256": "463776c51ae49d4fef980e8fd268081b2f505610d79315003faae1acff8f4115",
+      "beforeSHA256": "3a6f825e8d07fe8b9f3b52e7d4e2dfa0e22c555b22335adb19f0ecc66dfa38dd"
+    },
+    "Assets/Settings/Mobile_RPAsset.asset": {
+      "afterSHA256": "5f7b6a49849873c32bac28040afecca532ae71a8932f459bcca593ec98b9dcb8",
+      "beforeSHA256": "077b30c366ee79c2b0906284297c3433c470b59a7bca563801901512d6cabf64"
+    },
+    "Assets/Settings/UniversalRenderPipelineGlobalSettings.asset": {
+      "afterSHA256": "361754a5b40d895e51250ba0a7476f2a6b76638b757dd4d3e4df8645cd39802d",
+      "beforeSHA256": "53db583ee71a9087b2cfc7dd03034b2185914ce2d94712096248de4ef64eb22d"
+    },
+    "ProjectSettings/ProjectSettings.asset": {
+      "afterSHA256": "7df91537c125f895d6093475e329dd9e4d9c80f3771eda0c47351736c4b14303",
+      "beforeSHA256": "3e8d77f103765c753317169fa12e8ad745615ff46e781cda5ef428056c30c23b"
+    },
+    "ProjectSettings/UnityConnectSettings.asset": {
+      "afterSHA256": "98f142992d8a623501c99648e1b7363adca08b67bb50390b566df368d00bc9a0",
+      "beforeSHA256": "b7dd1e8290598f5ce86919ba1c98b42b766c8c42191a30fa2c4d12195c4ecd00"
+    }
+  },
+  "knownDerivedFiles": [
+    "Assets/Settings/DefaultVolumeProfile.asset",
+    "Assets/Settings/Mobile_RPAsset.asset",
+    "Assets/Settings/UniversalRenderPipelineGlobalSettings.asset",
+    "ProjectSettings/ProjectSettings.asset",
+    "ProjectSettings/UnityConnectSettings.asset"
+  ],
+  "newProjectUntrackedFiles": [],
+  "policy": "report-derived",
+  "sourceSHA": "fd7e035f5343ea01b4237cd540d0ec72bcae6945",
+  "unexpectedTrackedFiles": []
+}
