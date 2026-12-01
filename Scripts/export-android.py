@@ -30,6 +30,18 @@ TARGET_SDK = 36
 ABI = "arm64-v8a"
 GRAPHICS_APIS = ["OpenGLES3"]
 PROJECT_GUARDED_DIRS = ("Assets", "Packages", "ProjectSettings")
+# Пять известных derived-файлов, которые Unity 6000.3.28f1 BuildPlayer сериализует
+# на диск при сборке (совпадают с QA.1 revision-2 import-audit). Они никогда не
+# сбрасываются автоматически и всегда явно раскрываются в tracked-drift.json/.patch.
+KNOWN_UNITY_DERIVED_DRIFT_FILES = frozenset(
+    {
+        "Assets/Settings/DefaultVolumeProfile.asset",
+        "Assets/Settings/Mobile_RPAsset.asset",
+        "Assets/Settings/UniversalRenderPipelineGlobalSettings.asset",
+        "ProjectSettings/ProjectSettings.asset",
+        "ProjectSettings/UnityConnectSettings.asset",
+    }
+)
 
 
 def validate_version(version, version_code):
@@ -282,7 +294,9 @@ def check_no_symlink_in_chain(root, rel_parts):
             raise ValueError("symlink build directories or outputs are not supported")
 
 
-def run_export(root, editor, version, version_code_str, development=False):
+def run_export(root, editor, version, version_code_str, development=False, tracked_drift_policy="report-derived"):
+    if tracked_drift_policy not in ("report-derived", "fail"):
+        raise ValueError("tracked_drift_policy must be 'report-derived' or 'fail'")
     root = Path(root).resolve()
     version_code = validate_version(version, version_code_str)
 
@@ -354,17 +368,29 @@ def run_export(root, editor, version, version_code_str, development=False):
                 if before_tracked.get(p) != after_tracked.get(p)
             }
             new_guarded_untracked = sorted(set(after_guarded_untracked) - set(before_guarded_untracked))
+            unexpected_drift_files = sorted(set(drift_files) - KNOWN_UNITY_DERIVED_DRIFT_FILES)
+            derived_drift_files = sorted(set(drift_files) & KNOWN_UNITY_DERIVED_DRIFT_FILES)
+            drift_report = {
+                "sourceSHA": source,
+                "policy": tracked_drift_policy,
+                "autoResetPerformed": False,
+                "changedTrackedFiles": drift_files,
+                "knownDerivedFiles": derived_drift_files,
+                "unexpectedTrackedFiles": unexpected_drift_files,
+                "newProjectUntrackedFiles": new_guarded_untracked,
+            }
+            drift_json_bytes = (json.dumps(drift_report, indent=2, sort_keys=True) + "\n").encode("utf-8")
+            drift_patch_bytes = git(root, "diff", "--binary", "HEAD") if (drift_files or tracked_dirty) else b""
+
             if drift_files or tracked_dirty or new_guarded_untracked:
-                drift_report = {
-                    "sourceSHA": source,
-                    "changedTrackedFiles": drift_files,
-                    "newProjectUntrackedFiles": new_guarded_untracked,
-                }
-                atomic_publish_bytes(
-                    (json.dumps(drift_report, indent=2, sort_keys=True) + "\n").encode("utf-8"),
-                    base / "last-tracked-drift.json",
-                )
-                atomic_publish_bytes(git(root, "diff", "--binary", "HEAD"), base / "last-tracked-drift.patch")
+                atomic_publish_bytes(drift_json_bytes, base / "last-tracked-drift.json")
+                atomic_publish_bytes(drift_patch_bytes, base / "last-tracked-drift.patch")
+
+            has_unexpected_drift = bool(unexpected_drift_files or new_guarded_untracked)
+            has_unexplained_dirty = bool(tracked_dirty and not drift_files)
+            if has_unexpected_drift or has_unexplained_dirty or (
+                tracked_drift_policy == "fail" and (drift_files or tracked_dirty)
+            ):
                 raise ValueError(
                     "FAIL: Unity changed tracked project files; inspect Builds/Android/last-tracked-drift.json and git diff locally"
                 )
@@ -409,6 +435,8 @@ def run_export(root, editor, version, version_code_str, development=False):
             (stage / "source-audit.json").write_text(
                 json.dumps(before_tracked, indent=2, sort_keys=True) + "\n", encoding="utf-8"
             )
+            (stage / "tracked-drift.json").write_bytes(drift_json_bytes)
+            (stage / "tracked-drift.patch").write_bytes(drift_patch_bytes)
 
             previous = base / f".{version}-{version_code}.previous"
             if previous.exists():
@@ -429,6 +457,13 @@ def run_export(root, editor, version, version_code_str, development=False):
             f"appId={APPLICATION_ID} version={version}({version_code}) "
             f"sha256={actual_sha256} sourceSHA={source}"
         )
+        if derived_drift_files:
+            print(
+                f"TRACKED_DRIFT: {len(derived_drift_files)} known Unity derived file(s) modified "
+                f"(not auto-reset; inspect {destination.relative_to(root)}/tracked-drift.json and git diff before commit): "
+                + ", ".join(derived_drift_files),
+                file=sys.stderr,
+            )
         return destination
     finally:
         lock.rmdir()
@@ -439,6 +474,12 @@ def main():
     parser.add_argument("--version", required=True, help="Explicit versionName (major.minor.patch)")
     parser.add_argument("--version-code", required=True, help="Explicit Android versionCode (1..999999999)")
     parser.add_argument("--development", action="store_true", help="Enable BuildOptions.Development")
+    parser.add_argument(
+        "--tracked-drift-policy",
+        choices=("report-derived", "fail"),
+        default="report-derived",
+        help="report-derived: disclose known Unity BuildPlayer derived drift without auto-reset; fail: fail on any tracked drift",
+    )
     args = parser.parse_args()
 
     root = Path(__file__).resolve().parent.parent
@@ -453,7 +494,14 @@ def main():
         )
     )
     try:
-        run_export(root, editor, args.version, args.version_code, development=args.development)
+        run_export(
+            root,
+            editor,
+            args.version,
+            args.version_code,
+            development=args.development,
+            tracked_drift_policy=args.tracked_drift_policy,
+        )
     except (ValueError, OSError, subprocess.SubprocessError) as error:
         print(
             str(error) if isinstance(error, ValueError) else f"FAIL: {type(error).__name__}; inspect local environment/output",

@@ -62,8 +62,9 @@ class AndroidExportTests(unittest.TestCase):
         self.write_sdk_tools()
 
         (self.root / ".gitignore").write_text("Builds/\nLibrary/\nTemp/\n", encoding="utf-8")
-        (self.root / "Assets").mkdir()
+        (self.root / "Assets/Settings").mkdir(parents=True)
         (self.root / "Assets/scene.meta").write_text("unchanged GUID\n", encoding="utf-8")
+        (self.root / "Assets/Settings/Mobile_RPAsset.asset").write_text("k_AssetVersion: 12\n", encoding="utf-8")
         for args in (
             ("init", "-q"),
             ("add", "."),
@@ -142,11 +143,25 @@ class AndroidExportTests(unittest.TestCase):
 
         return runner, captured_commands
 
-    def run_build(self, runner=None, version="0.1.0", version_code="1", development=False):
+    def run_build(
+        self,
+        runner=None,
+        version="0.1.0",
+        version_code="1",
+        development=False,
+        tracked_drift_policy="report-derived",
+    ):
         if runner is None:
             runner, _ = self.make_unity_runner()
         with patch.object(android.subprocess, "run", side_effect=runner):
-            return android.run_export(self.root, self.editor, version, version_code, development=development)
+            return android.run_export(
+                self.root,
+                self.editor,
+                version,
+                version_code,
+                development=development,
+                tracked_drift_policy=tracked_drift_policy,
+            )
 
     def test_invalid_version_and_version_code_rejected_before_unity(self):
         for version, code in (
@@ -324,16 +339,53 @@ class AndroidExportTests(unittest.TestCase):
         previous = self.run_build()
         prev_bytes = (previous / "veilward-0.1.0-vc1.apk").read_bytes()
 
-        def mutate_tracked(_cmd, _kwargs):
+        # 1. Unexpected tracked drift (Assets/scene.meta) ALWAYS fails, even in report-derived mode.
+        def mutate_unexpected(_cmd, _kwargs):
             (self.root / "Assets/scene.meta").write_text("mutated by unity\n", encoding="utf-8")
 
-        drift_runner, _ = self.make_unity_runner(extra_hook=mutate_tracked)
+        drift_runner, _ = self.make_unity_runner(extra_hook=mutate_unexpected)
         with self.assertRaisesRegex(ValueError, "changed tracked project files"):
-            self.run_build(runner=drift_runner)
-        # Source must NOT be silently reset!
+            self.run_build(runner=drift_runner, tracked_drift_policy="report-derived")
         self.assertEqual("mutated by unity\n", (self.root / "Assets/scene.meta").read_text(encoding="utf-8"))
-        self.assertTrue((self.root / "Builds/Android/last-tracked-drift.json").is_file())
+        drift_report = json.loads((self.root / "Builds/Android/last-tracked-drift.json").read_text(encoding="utf-8"))
+        self.assertEqual(["Assets/scene.meta"], drift_report["unexpectedTrackedFiles"])
+        self.assertFalse(drift_report["autoResetPerformed"])
         self.assertEqual(prev_bytes, (previous / "veilward-0.1.0-vc1.apk").read_bytes())
+
+        # Restore fixture for next sub-check
+        android.git(self.root, "checkout", "--", "Assets/scene.meta")
+
+        # 2. New untracked file inside Assets/ ALWAYS fails without deleting it.
+        def create_new_asset(_cmd, _kwargs):
+            (self.root / "Assets/UnwantedGenerated.txt").write_text("generated\n", encoding="utf-8")
+
+        untracked_runner, _ = self.make_unity_runner(extra_hook=create_new_asset)
+        with self.assertRaisesRegex(ValueError, "changed tracked project files"):
+            self.run_build(runner=untracked_runner, tracked_drift_policy="report-derived")
+        self.assertTrue((self.root / "Assets/UnwantedGenerated.txt").is_file())
+        (self.root / "Assets/UnwantedGenerated.txt").unlink()
+
+        # 3. Known derived drift in strict 'fail' mode fails without auto-reset.
+        def mutate_derived(_cmd, _kwargs):
+            (self.root / "Assets/Settings/Mobile_RPAsset.asset").write_text("k_AssetVersion: 13\n", encoding="utf-8")
+
+        derived_runner, _ = self.make_unity_runner(extra_hook=mutate_derived)
+        with self.assertRaisesRegex(ValueError, "changed tracked project files"):
+            self.run_build(runner=derived_runner, tracked_drift_policy="fail")
+        self.assertEqual("k_AssetVersion: 13\n", (self.root / "Assets/Settings/Mobile_RPAsset.asset").read_text(encoding="utf-8"))
+        self.assertEqual(prev_bytes, (previous / "veilward-0.1.0-vc1.apk").read_bytes())
+
+        # Restore fixture for report-derived check
+        android.git(self.root, "checkout", "--", "Assets/Settings/Mobile_RPAsset.asset")
+
+        # 4. Known derived drift in 'report-derived' mode discloses drift explicitly without auto-reset.
+        output = self.run_build(runner=derived_runner, tracked_drift_policy="report-derived")
+        self.assertEqual("k_AssetVersion: 13\n", (self.root / "Assets/Settings/Mobile_RPAsset.asset").read_text(encoding="utf-8"))
+        report = json.loads((output / "tracked-drift.json").read_text(encoding="utf-8"))
+        self.assertEqual(["Assets/Settings/Mobile_RPAsset.asset"], report["knownDerivedFiles"])
+        self.assertEqual([], report["unexpectedTrackedFiles"])
+        self.assertFalse(report["autoResetPerformed"])
+        self.assertIn(b"k_AssetVersion: 13", (output / "tracked-drift.patch").read_bytes())
 
     def test_symlink_build_dir_and_concurrent_lock_rejected(self):
         external = self.base_tmp / "outside"
