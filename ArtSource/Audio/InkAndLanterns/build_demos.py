@@ -170,10 +170,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build VEILWARD AUDIO.REWORK.1a music demos.")
     parser.add_argument("--stems-dir", type=Path, default=None, help="Optional directory to export stereo stems.")
     parser.add_argument("--out-dir", type=Path, default=OUT_DIR, help="Output directory for rendered audio files.")
+    parser.add_argument("--midi-dir", type=Path, default=MIDI_DIR, help="Output directory for exported MIDI files.")
     args = parser.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    MIDI_DIR.mkdir(parents=True, exist_ok=True)
+    args.midi_dir.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory(prefix="veilward_audio_") as tmp:
         tmp_path = Path(tmp)
@@ -190,7 +191,7 @@ def main() -> int:
         rendered_wavs: dict[str, Path] = {}
         for json_name, stem_name in targets:
             score = json.loads((SCORES_DIR / json_name).read_text(encoding="utf-8"))
-            midi_out = MIDI_DIR / f"{stem_name}.mid"
+            midi_out = args.midi_dir / f"{stem_name}.mid"
             write_midi_from_score(score, midi_out)
 
             ev_file = tmp_path / f"{stem_name}.events.txt"

@@ -7,7 +7,9 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import platform
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -17,16 +19,19 @@ import wave
 
 ROOT = Path(__file__).resolve().parents[3]
 SRC_DIR = Path(__file__).resolve().parent
+MIDI_DIR = SRC_DIR / "midi"
 REVIEW_DIR = ROOT / "Docs/review/AUDIO.REWORK.1a"
 AUDIO_DIR = REVIEW_DIR / "audio"
 REPORTS_DIR = REVIEW_DIR / "reports"
 
 WAV_TARGETS = ("MenuDemo.wav", "CombatDemo.wav")
+MIDI_TARGETS = ("MenuDemo.mid", "CombatDemo.mid")
 M4A_TARGETS = ("MenuDemo.m4a", "CombatDemo.m4a", "MenuToCombatPreview.m4a")
 SOURCE_FILES = (
     "ArtSource/Audio/InkAndLanterns/synth_engine.cpp",
     "ArtSource/Audio/InkAndLanterns/build_demos.py",
     "ArtSource/Audio/InkAndLanterns/verify_demos.py",
+    "ArtSource/Audio/InkAndLanterns/test_verify_demos.py",
     "ArtSource/Audio/InkAndLanterns/scores/menu_demo.json",
     "ArtSource/Audio/InkAndLanterns/scores/combat_demo.json",
     "ArtSource/Audio/InkAndLanterns/midi/MenuDemo.mid",
@@ -43,7 +48,15 @@ def sha256_file(path: Path) -> str:
 
 
 def run_cmd(cmd: list[str]) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(cmd, capture_output=True, text=True, check=False)
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, check=False)
+    except FileNotFoundError:
+        return subprocess.CompletedProcess(
+            args=cmd,
+            returncode=127,
+            stdout="",
+            stderr=f"executable not found: {cmd[0]}",
+        )
 
 
 def ffprobe_info(path: Path) -> dict:
@@ -90,7 +103,6 @@ def measure_ebur128(path: Path) -> dict:
     if proc.returncode != 0:
         raise RuntimeError(f"ebur128 failed for {path}: {proc.stderr[-300:]}")
     text = proc.stderr
-    # Parse final Summary block
     summary_idx = text.rfind("Summary:")
     tail = text[summary_idx:] if summary_idx != -1 else text[-1200:]
 
@@ -143,7 +155,6 @@ def analyze_wav_pcm(path: Path) -> dict:
     dc_l = sum_l / max(1, nframes)
     dc_r = sum_r / max(1, nframes)
 
-    # Edge cleanliness: first 5 ms and last 15 ms max abs
     edge_start_frames = min(nframes, int(0.005 * rate))
     edge_end_frames = min(nframes, int(0.015 * rate))
     start_peak = max(
@@ -153,7 +164,6 @@ def analyze_wav_pcm(path: Path) -> dict:
         abs(samples[i] * scale) for i in range((nframes - edge_end_frames) * 2, nframes * 2)
     ) if edge_end_frames > 0 else 0.0
 
-    # Longest internal silence (100ms RMS < -55 dBFS) inside [0.5s, duration - 2.5s]
     win = int(0.10 * rate)
     start_win = int(0.5 * rate)
     end_win = max(start_win, nframes - int(2.5 * rate))
@@ -195,7 +205,7 @@ def check_midi_header(path: Path) -> dict:
     data = path.read_bytes()
     if len(data) < 14 or data[:4] != b"MThd":
         raise RuntimeError(f"{path}: invalid MIDI header")
-    hdr_len, fmt, ntrks, division = struct.unpack(">IHHH", data[4:14])
+    _, fmt, ntrks, division = struct.unpack(">IHHH", data[4:14])
     return {
         "size_bytes": len(data),
         "format": fmt,
@@ -206,157 +216,261 @@ def check_midi_header(path: Path) -> dict:
 
 
 def get_tool_versions() -> dict:
-    def first_line(cmd: list[str]) -> str:
+    def first_line_optional(cmd: list[str]) -> str:
+        if shutil.which(cmd[0]) is None:
+            return "not installed"
         p = run_cmd(cmd)
+        if p.returncode != 0:
+            return f"unavailable (exit {p.returncode})"
         out = (p.stdout or p.stderr).strip().splitlines()
         return out[0] if out else "unknown"
 
+    os_info = f"{platform.system()} {platform.release()} ({platform.machine()})"
+    if sys.platform == "darwin" and shutil.which("sw_vers") is not None:
+        sw = run_cmd(["sw_vers", "-productVersion"])
+        if sw.returncode == 0 and sw.stdout.strip():
+            os_info = f"macOS {sw.stdout.strip()} ({platform.machine()})"
+
     return {
-        "python3": first_line(["python3", "--version"]),
-        "clang++": first_line(["clang++", "--version"]),
-        "ffmpeg": first_line(["ffmpeg", "-version"]),
-        "ffprobe": first_line(["ffprobe", "-version"]),
-        "os": first_line(["sw_vers", "-productVersion"]),
+        "python3": f"Python {platform.python_version()}",
+        "clang++": first_line_optional(["clang++", "--version"]),
+        "ffmpeg": first_line_optional(["ffmpeg", "-version"]),
+        "ffprobe": first_line_optional(["ffprobe", "-version"]),
+        "os": os_info,
     }
 
 
-def verify_reproducibility(expected_wav_hashes: dict[str, str]) -> dict:
+def verify_reproducibility(
+    expected_wav_hashes: dict[str, str],
+    expected_midi_hashes: dict[str, str],
+) -> dict:
+    """Re-render WAV, MIDI, and preview strictly inside a temp directory and compare hashes."""
+    if shutil.which("clang++") is None:
+        return {
+            "ok": False,
+            "prerequisite_missing": "clang++",
+            "error": "clang++ not found in PATH; --check-repro requires a C++17 compiler (clang++)",
+        }
+    if shutil.which("ffmpeg") is None:
+        return {
+            "ok": False,
+            "prerequisite_missing": "ffmpeg",
+            "error": "ffmpeg not found in PATH; --check-repro requires ffmpeg",
+        }
+
     with tempfile.TemporaryDirectory(prefix="veilward_repro_") as tmp:
-        tmp_dir = Path(tmp)
+        tmp_root = Path(tmp)
+        tmp_audio = tmp_root / "audio"
+        tmp_midi = tmp_root / "midi"
         proc = run_cmd([
             sys.executable,
             str(SRC_DIR / "build_demos.py"),
             "--out-dir",
-            str(tmp_dir),
+            str(tmp_audio),
+            "--midi-dir",
+            str(tmp_midi),
         ])
         if proc.returncode != 0:
-            return {"ok": False, "error": proc.stderr.strip()}
-        matches = {}
+            return {
+                "ok": False,
+                "error": (proc.stderr or proc.stdout).strip() or f"build_demos.py failed with exit {proc.returncode}",
+            }
+
+        wav_matches: dict[str, bool] = {}
+        wav_mismatches: list[str] = []
         for name, expected in expected_wav_hashes.items():
-            actual = sha256_file(tmp_dir / name)
-            matches[name] = (actual == expected)
-        return {
-            "ok": all(matches.values()),
-            "wav_exact_matches": matches,
+            actual = sha256_file(tmp_audio / name)
+            matched = (actual == expected)
+            wav_matches[name] = matched
+            if not matched:
+                wav_mismatches.append(f"{name}: expected {expected}, rebuilt {actual}")
+
+        midi_matches: dict[str, bool] = {}
+        midi_mismatches: list[str] = []
+        for name, expected in expected_midi_hashes.items():
+            actual = sha256_file(tmp_midi / name)
+            matched = (actual == expected)
+            midi_matches[name] = matched
+            if not matched:
+                midi_mismatches.append(f"{name}: expected {expected}, rebuilt {actual}")
+
+        preview_built = (tmp_audio / "MenuToCombatPreview.m4a").is_file()
+        ok = all(wav_matches.values()) and all(midi_matches.values()) and preview_built
+        result: dict[str, object] = {
+            "ok": ok,
+            "read_only_temp_repro": True,
+            "wav_exact_matches": wav_matches,
+            "midi_exact_matches": midi_matches,
+            "preview_rebuilt_in_temp": preview_built,
         }
+        if wav_mismatches:
+            result["wav_mismatches"] = wav_mismatches
+        if midi_mismatches:
+            result["midi_mismatches"] = midi_mismatches
+        return result
+
+
+def rel_or_str(path: Path) -> str:
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Verify AUDIO.REWORK.1a music demos.")
+    parser = argparse.ArgumentParser(description="Read-only verifier for AUDIO.REWORK.1a music demos.")
     parser.add_argument("--write-reports", action="store_true", help="Write audio-metrics.json and manifest.json.")
-    parser.add_argument("--check-repro", action="store_true", help="Re-render into temp dir and check exact WAV hashes.")
+    parser.add_argument(
+        "--check-repro",
+        action="store_true",
+        help="Re-render WAV, MIDI, and preview strictly into a temp dir and compare hashes (read-only on checkout).",
+    )
+    parser.add_argument("--audio-dir", type=Path, default=AUDIO_DIR, help="Directory containing WAV/M4A deliverables.")
+    parser.add_argument("--midi-dir", type=Path, default=MIDI_DIR, help="Directory containing editable MIDI files.")
     args = parser.parse_args()
 
     errors: list[str] = []
+    tools = get_tool_versions()
+
+    for req_tool in ("ffmpeg", "ffprobe"):
+        if shutil.which(req_tool) is None:
+            errors.append(f"Required tool missing in PATH: {req_tool}")
+
     files_report: dict[str, dict] = {}
+    if not errors:
+        for name in WAV_TARGETS:
+            p = args.audio_dir / name
+            if not p.is_file():
+                errors.append(f"Missing WAV: {p}")
+                continue
+            probe = ffprobe_info(p)
+            dec = decode_full_check(p)
+            lufs = measure_ebur128(p)
+            pcm = analyze_wav_pcm(p)
+            h = sha256_file(p)
+            files_report[name] = {
+                "path": rel_or_str(p),
+                "sha256": h,
+                "ffprobe": probe,
+                "decode": dec,
+                "ebur128": lufs,
+                "pcm": pcm,
+            }
+            if not dec["ok"]:
+                errors.append(f"{name}: decode failed: {dec['stderr']}")
+            if probe["sample_rate"] != 48000 or probe["channels"] != 2 or probe["codec_name"] != "pcm_s16le":
+                errors.append(f"{name}: unexpected WAV format {probe}")
+            if not (20.0 <= pcm["duration_exact_sec"] <= 30.0):
+                errors.append(f"{name}: duration {pcm['duration_exact_sec']}s outside 20..30s")
+            if pcm["clipped_samples"] > 0 or pcm["peak_dbfs"] > -1.5:
+                errors.append(f"{name}: peak/clipping violation peak={pcm['peak_dbfs']} clipped={pcm['clipped_samples']}")
+            if lufs["true_peak_dbtp"] is None or lufs["true_peak_dbtp"] > -1.5:
+                errors.append(f"{name}: true peak violation {lufs['true_peak_dbtp']}")
+            if abs(pcm["dc_offset_l"]) > 0.002 or abs(pcm["dc_offset_r"]) > 0.002:
+                errors.append(f"{name}: excessive DC offset")
+            if pcm["max_internal_silence_sec"] > 1.5:
+                errors.append(f"{name}: prolonged internal silence {pcm['max_internal_silence_sec']}s")
+            if pcm["rms_dbfs"] < -35.0:
+                errors.append(f"{name}: track appears empty/too quiet rms={pcm['rms_dbfs']}")
 
-    for name in WAV_TARGETS:
-        p = AUDIO_DIR / name
-        if not p.is_file():
-            errors.append(f"Missing WAV: {p}")
-            continue
-        probe = ffprobe_info(p)
-        dec = decode_full_check(p)
-        lufs = measure_ebur128(p)
-        pcm = analyze_wav_pcm(p)
-        h = sha256_file(p)
-        files_report[name] = {
-            "path": str(p.relative_to(ROOT)),
-            "sha256": h,
-            "ffprobe": probe,
-            "decode": dec,
-            "ebur128": lufs,
-            "pcm": pcm,
-        }
-        if not dec["ok"]:
-            errors.append(f"{name}: decode failed: {dec['stderr']}")
-        if probe["sample_rate"] != 48000 or probe["channels"] != 2 or probe["codec_name"] != "pcm_s16le":
-            errors.append(f"{name}: unexpected WAV format {probe}")
-        if not (20.0 <= pcm["duration_exact_sec"] <= 30.0):
-            errors.append(f"{name}: duration {pcm['duration_exact_sec']}s outside 20..30s")
-        if pcm["clipped_samples"] > 0 or pcm["peak_dbfs"] > -1.5:
-            errors.append(f"{name}: peak/clipping violation peak={pcm['peak_dbfs']} clipped={pcm['clipped_samples']}")
-        if lufs["true_peak_dbtp"] is None or lufs["true_peak_dbtp"] > -1.5:
-            errors.append(f"{name}: true peak violation {lufs['true_peak_dbtp']}")
-        if abs(pcm["dc_offset_l"]) > 0.002 or abs(pcm["dc_offset_r"]) > 0.002:
-            errors.append(f"{name}: excessive DC offset")
-        if pcm["max_internal_silence_sec"] > 1.5:
-            errors.append(f"{name}: prolonged internal silence {pcm['max_internal_silence_sec']}s")
-        if pcm["rms_dbfs"] < -35.0:
-            errors.append(f"{name}: track appears empty/too quiet rms={pcm['rms_dbfs']}")
+        for name in M4A_TARGETS:
+            p = args.audio_dir / name
+            if not p.is_file():
+                errors.append(f"Missing M4A: {p}")
+                continue
+            probe = ffprobe_info(p)
+            dec = decode_full_check(p)
+            lufs = measure_ebur128(p)
+            h = sha256_file(p)
+            files_report[name] = {
+                "path": rel_or_str(p),
+                "sha256": h,
+                "ffprobe": probe,
+                "decode": dec,
+                "ebur128": lufs,
+            }
+            if not dec["ok"]:
+                errors.append(f"{name}: decode failed: {dec['stderr']}")
+            if probe["sample_rate"] != 48000 or probe["channels"] != 2 or probe["codec_name"] != "aac":
+                errors.append(f"{name}: unexpected M4A format {probe}")
+            if lufs["true_peak_dbtp"] is None or lufs["true_peak_dbtp"] > -1.0:
+                errors.append(f"{name}: true peak violation {lufs['true_peak_dbtp']}")
 
-    for name in M4A_TARGETS:
-        p = AUDIO_DIR / name
-        if not p.is_file():
-            errors.append(f"Missing M4A: {p}")
-            continue
-        probe = ffprobe_info(p)
-        dec = decode_full_check(p)
-        lufs = measure_ebur128(p)
-        h = sha256_file(p)
-        files_report[name] = {
-            "path": str(p.relative_to(ROOT)),
-            "sha256": h,
-            "ffprobe": probe,
-            "decode": dec,
-            "ebur128": lufs,
-        }
-        if not dec["ok"]:
-            errors.append(f"{name}: decode failed: {dec['stderr']}")
-        if probe["sample_rate"] != 48000 or probe["channels"] != 2 or probe["codec_name"] != "aac":
-            errors.append(f"{name}: unexpected M4A format {probe}")
-        if lufs["true_peak_dbtp"] is None or lufs["true_peak_dbtp"] > -1.0:
-            errors.append(f"{name}: true peak violation {lufs['true_peak_dbtp']}")
-
-    # Loudness match comparison between MenuDemo and CombatDemo
-    menu_lufs = files_report["MenuDemo.wav"]["ebur128"]["integrated_lufs"]
-    combat_lufs = files_report["CombatDemo.wav"]["ebur128"]["integrated_lufs"]
-    lufs_delta = round(abs(menu_lufs - combat_lufs), 2)
-    if lufs_delta > 1.5:
-        errors.append(f"Loudness mismatch too large: Menu={menu_lufs} LUFS, Combat={combat_lufs} LUFS (delta={lufs_delta})")
-
-    # Exact timecodes for MenuToCombatPreview.m4a
-    menu_dur = files_report["MenuDemo.wav"]["pcm"]["duration_exact_sec"]
-    combat_dur = files_report["CombatDemo.wav"]["pcm"]["duration_exact_sec"]
-    pause_dur = 2.0
-    preview_timecodes = {
-        "menu_start_sec": 0.0,
-        "menu_end_sec": round(menu_dur, 3),
-        "pause_start_sec": round(menu_dur, 3),
-        "pause_end_sec": round(menu_dur + pause_dur, 3),
-        "combat_start_sec": round(menu_dur + pause_dur, 3),
-        "combat_end_sec": round(menu_dur + pause_dur + combat_dur, 3),
-        "expected_total_sec": round(menu_dur + pause_dur + combat_dur, 3),
-        "actual_m4a_duration_sec": files_report["MenuToCombatPreview.m4a"]["ffprobe"]["duration_sec"],
-    }
-
-    midi_info = {
-        "MenuDemo.mid": check_midi_header(SRC_DIR / "midi/MenuDemo.mid"),
-        "CombatDemo.mid": check_midi_header(SRC_DIR / "midi/CombatDemo.mid"),
-    }
-
-    repro = None
-    if args.check_repro:
-        repro = verify_reproducibility({
-            name: files_report[name]["sha256"] for name in WAV_TARGETS
-        })
-        if not repro["ok"]:
-            errors.append(f"Reproducibility check failed: {repro}")
-
-    report = {
-        "task": "AUDIO.REWORK.1a",
-        "issue": 119,
-        "status": "PASS" if not errors else "FAIL",
-        "errors": errors,
-        "tools": get_tool_versions(),
-        "loudness_comparison": {
+    loudness_comparison: dict[str, object] = {}
+    preview_timecodes: dict[str, object] = {}
+    if "MenuDemo.wav" in files_report and "CombatDemo.wav" in files_report:
+        menu_lufs = files_report["MenuDemo.wav"]["ebur128"]["integrated_lufs"]
+        combat_lufs = files_report["CombatDemo.wav"]["ebur128"]["integrated_lufs"]
+        lufs_delta = round(abs(menu_lufs - combat_lufs), 2)
+        if lufs_delta > 1.5:
+            errors.append(
+                f"Loudness mismatch too large: Menu={menu_lufs} LUFS, Combat={combat_lufs} LUFS (delta={lufs_delta})"
+            )
+        loudness_comparison = {
             "menu_lufs": menu_lufs,
             "combat_lufs": combat_lufs,
             "delta_lu": lufs_delta,
             "menu_true_peak_dbtp": files_report["MenuDemo.wav"]["ebur128"]["true_peak_dbtp"],
             "combat_true_peak_dbtp": files_report["CombatDemo.wav"]["ebur128"]["true_peak_dbtp"],
             "matched_within_1_5_lu": lufs_delta <= 1.5,
-        },
+        }
+
+        menu_dur = files_report["MenuDemo.wav"]["pcm"]["duration_exact_sec"]
+        combat_dur = files_report["CombatDemo.wav"]["pcm"]["duration_exact_sec"]
+        pause_dur = 2.0
+        preview_timecodes = {
+            "menu_start_sec": 0.0,
+            "menu_end_sec": round(menu_dur, 3),
+            "pause_start_sec": round(menu_dur, 3),
+            "pause_end_sec": round(menu_dur + pause_dur, 3),
+            "combat_start_sec": round(menu_dur + pause_dur, 3),
+            "combat_end_sec": round(menu_dur + pause_dur + combat_dur, 3),
+            "expected_total_sec": round(menu_dur + pause_dur + combat_dur, 3),
+            "actual_m4a_duration_sec": (
+                files_report["MenuToCombatPreview.m4a"]["ffprobe"]["duration_sec"]
+                if "MenuToCombatPreview.m4a" in files_report
+                else None
+            ),
+        }
+
+    midi_info: dict[str, dict] = {}
+    for name in MIDI_TARGETS:
+        mp = args.midi_dir / name
+        if not mp.is_file():
+            errors.append(f"Missing MIDI: {mp}")
+            continue
+        try:
+            midi_info[name] = check_midi_header(mp)
+        except RuntimeError as exc:
+            errors.append(str(exc))
+
+    repro = None
+    if args.check_repro:
+        if all(name in files_report for name in WAV_TARGETS) and all(name in midi_info for name in MIDI_TARGETS):
+            repro = verify_reproducibility(
+                expected_wav_hashes={name: files_report[name]["sha256"] for name in WAV_TARGETS},
+                expected_midi_hashes={name: midi_info[name]["sha256"] for name in MIDI_TARGETS},
+            )
+            if not repro["ok"]:
+                if repro.get("prerequisite_missing"):
+                    errors.append(f"Reproducibility NOT VERIFIED: {repro['error']}")
+                else:
+                    if repro.get("wav_mismatches"):
+                        errors.append(f"WAV reproducibility mismatch: {repro['wav_mismatches']}")
+                    if repro.get("midi_mismatches"):
+                        errors.append(f"MIDI reproducibility mismatch: {repro['midi_mismatches']}")
+                    if not repro.get("wav_mismatches") and not repro.get("midi_mismatches"):
+                        errors.append(f"Reproducibility check failed: {repro.get('error', repro)}")
+        else:
+            errors.append("Cannot run --check-repro: missing required WAV or MIDI inputs")
+
+    report = {
+        "task": "AUDIO.REWORK.1a",
+        "issue": 119,
+        "status": "PASS" if not errors else "FAIL",
+        "errors": errors,
+        "tools": tools,
+        "loudness_comparison": loudness_comparison,
         "preview_timecodes": preview_timecodes,
         "midi": midi_info,
         "files": files_report,
@@ -382,6 +496,7 @@ def main() -> int:
             "deliverables": {
                 files_report[name]["path"]: files_report[name]["sha256"]
                 for name in (*WAV_TARGETS, *M4A_TARGETS)
+                if name in files_report
             },
         }
         (REVIEW_DIR / "manifest.json").write_text(
@@ -392,7 +507,8 @@ def main() -> int:
     print(json.dumps({
         "status": report["status"],
         "errors": errors,
-        "loudness_comparison": report["loudness_comparison"],
+        "tools": tools,
+        "loudness_comparison": loudness_comparison,
         "preview_timecodes": preview_timecodes,
         "reproducibility": repro,
     }, indent=2, ensure_ascii=False))

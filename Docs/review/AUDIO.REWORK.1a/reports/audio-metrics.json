@@ -8,7 +8,7 @@
     "clang++": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
     "ffmpeg": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
     "ffprobe": "ffprobe version 9.0.2 Copyright (c) 2007-2026 the FFmpeg developers",
-    "os": "27.0.1"
+    "os": "macOS 27.0.1 (arm64)"
   },
   "loudness_comparison": {
     "menu_lufs": -16.2,
@@ -198,9 +198,15 @@
   },
   "reproducibility": {
     "ok": true,
+    "read_only_temp_repro": true,
     "wav_exact_matches": {
       "MenuDemo.wav": true,
       "CombatDemo.wav": true
-    }
+    },
+    "midi_exact_matches": {
+      "MenuDemo.mid": true,
+      "CombatDemo.mid": true
+    },
+    "preview_rebuilt_in_temp": true
   }
 }

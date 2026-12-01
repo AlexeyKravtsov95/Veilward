@@ -1,0 +1,9 @@
+test_check_repro_clean_preserves_checkout_mtime_and_bytes (__main__.VerifyDemosRegressionTests.test_check_repro_clean_preserves_checkout_mtime_and_bytes) ... ok
+test_check_repro_preserves_modified_midi_and_fails_on_mismatch (__main__.VerifyDemosRegressionTests.test_check_repro_preserves_modified_midi_and_fails_on_mismatch) ... ok
+test_check_repro_without_clang_fails_cleanly_without_traceback (__main__.VerifyDemosRegressionTests.test_check_repro_without_clang_fails_cleanly_without_traceback) ... ok
+test_plain_verify_succeeds_without_clang_or_sw_vers (__main__.VerifyDemosRegressionTests.test_plain_verify_succeeds_without_clang_or_sw_vers) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 17.701s
+
+OK

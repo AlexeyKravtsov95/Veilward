@@ -1,8 +1,8 @@
 # AUDIO.REWORK.1a — Демо музыки меню и боя («Чернила и фонари»)
 
-Refs #119 · Refs #49 · Refs #100 · **Статус передачи:** `Review / listening pending` (художественная приёмка владельцем; не full `AUDIO.1 PASS`)
+Refs #119 · Refs #49 · Refs #100 · **Статус передачи:** `Review` (владелец положительно оценил предложенное музыкальное направление — «неплохо»; исправлено техническое замечание P2 по read-only `--check-repro` и переносимости без переработки музыки; не full `AUDIO.1 PASS`)
 
-[Спецификация](../../AUDIO_REWORK_1A_MUSIC_DEMOS.md) · [Исходники и provenance](../../../ArtSource/Audio/InkAndLanterns/README.md) · [Метрики и хэши](reports/audio-metrics.json) · [Manifest](manifest.json)
+[Спецификация](../../AUDIO_REWORK_1A_MUSIC_DEMOS.md) · [Исходники и provenance](../../../ArtSource/Audio/InkAndLanterns/README.md) · [Метрики и хэши](reports/audio-metrics.json) · [Регрессии verifier](reports/verifier-tests.txt) · [Manifest](manifest.json)
 
 ## Файлы для прослушивания
 
@@ -43,16 +43,20 @@ Refs #119 · Refs #49 · Refs #100 · **Статус передачи:** `Review
 
 - **Технический аудит (`python3 ArtSource/Audio/InkAndLanterns/verify_demos.py --check-repro`):** `PASS`, 0 ошибок ([reports/audio-metrics.json](reports/audio-metrics.json)).
   - Полное декодирование FFmpeg (`ffmpeg -v error -i ... -f null -`) всех 5 аудиофайлов (`MenuDemo.wav`, `CombatDemo.wav`, `MenuDemo.m4a`, `CombatDemo.m4a`, `MenuToCombatPreview.m4a`): `0` ошибок.
-  - Форматы: WAV — `pcm_s16le`, `48000 Hz`, `2 ch`; M4A — `aac`, `48000 Hz`, `2 ch`, ~`250–264 kbps`.
+  - Форматы: WAV — `pcm_s16le`, `48000 Hz`, `2 ch`; M4A — `aac`, `48000 Hz`, `2 ch`, ~`249–264 kbps`.
   - Клиппинг и края: `0` clipped samples; `MenuDemo.wav` peak `-3.472 dBFS` / RMS `-18.930 dBFS` / true peak `-3.5 dBTP`; `CombatDemo.wav` peak `-2.761 dBFS` / RMS `-17.956 dBFS` / true peak `-2.8 dBTP`; DC offset `< 5e-6`; внутренняя непредвиденная тишина `0.0 с`; чистые границы старта и конца.
   - Согласование громкости: `-16.2 LUFS` vs `-16.3 LUFS` (`Δ = 0.1 LU`).
-  - Редактируемые исходники и воспроизводимость: Type-1 MIDI проверены (`MenuDemo.mid` — 8 треков, `CombatDemo.mid` — 9 треков, `480 TPQ`); повторная сборка во временный каталог дала **побайтное совпадение SHA-256** обоих lossless WAV.
-- **Статические проверки репозитория:** `./Scripts/run-static-checks.sh` (38/38 OK + Unity static checks PASS) и `git diff --check` PASS ([reports/static.txt](reports/static.txt)).
+  - Полностью read-only воспроизводимость (`--check-repro`): `build_demos.py` принимает `--out-dir` и `--midi-dir`, все временные WAV, M4A, preview и MIDI собираются исключительно в temp-каталоге; исходные MIDI и WAV в checkout только читаются и сравниваются по SHA-256 (`read_only_temp_repro: true`, `wav_exact_matches: true`, `midi_exact_matches: true`). Байты всех 5 аудиофайлов, 2 MIDI, 2 партитур и `synth_engine.cpp` остались неизменными по сравнению с ревизией `ba83feb56e38120ff2553c3baab6c1c3f48b28a1`.
+- **Регрессионные тесты verifier (`python3 ArtSource/Audio/InkAndLanterns/test_verify_demos.py`):** **4/4 OK** ([reports/verifier-tests.txt](reports/verifier-tests.txt)).
+  - На малом временном fixture с заранее изменённым `MenuDemo.mid` `--check-repro` возвращает явный `FAIL` (`MIDI reproducibility mismatch`), не изменяет bytes и `mtime` изменённого MIDI и не пишет внутрь checkout.
+  - На чистом checkout `--check-repro` проходит `PASS` без изменения bytes и `mtime` исходных MIDI и WAV.
+  - В окружении без `clang++` и `sw_vers` (ограниченный `PATH` только с `ffmpeg`/`ffprobe`): обычный `verify_demos.py` завершается `PASS` с переносимой метаинформацией ОС и `clang++: "not installed"`; `verify_demos.py --check-repro` возвращает структурированный `FAIL` (`prerequisite_missing: "clang++"`) без необработанного `FileNotFoundError` и без записи в checkout.
+- **Статические проверки репозитория:** `./Scripts/run-static-checks.sh` (38/38 OK + Static Unity checks PASS) и `git diff --check` PASS ([reports/static.txt](reports/static.txt)).
 - **Сохранение границ и локального состояния:** `Assets/`, `Packages/`, `ProjectSettings/`, старые `Docs/review/` и 57 принятых спрайтов не изменены; 4 локальных carry-in файла (`Assets/Settings/Mobile_RPAsset.asset`, `GrayboxSelection.mat`, `GrayboxTower.mat`, `GrayboxTowerPreview.mat`) сохранены побайтно и не включены в PR.
 
 ## NOT VERIFIED / BLOCKED
 
-- **Художественное прослушивание и выбор направления владельцем:** ожидает внешнего прослушивания владельцем (технические метрики и самопрослушивание автора не снимают художественный gate).
-- **Бесшовные runtime-лупы (≥3 циклов и seam check):** сознательно не входят в этот пакет; подготавливаются после утверждения музыкального направления.
+- **Повторное независимое техническое review исправления P2 и решение о merge PR #120:** ожидаются; self-merge и закрытие `#49`/`#100` не выполняются. Независимый reviewer по-прежнему не заявляет собственное прослушивание; зафиксированная положительная оценка владельца («неплохо») относится к направлению демо и не является полной приёмкой `AUDIO.1`.
+- **Воспроизведение байтов WAV на стороннем компиляторе/ОС (Linux без `clang++`):** авторская побайтная проверка воспроизводимости выполнена в зафиксированном macOS toolchain (`Apple clang 21.0.0`, `ffmpeg 9.0.2`, `Python 3.12.13`); кросс-компиляторная идентичность не заявляется.
+- **Бесшовные runtime-лупы (≥3 циклов и seam check):** сознательно не входят в этот пакет; подготавливаются следующим этапом после merge.
 - **Unity EditMode / PlayMode suites, runtime-интеграция, AudioMixer, реальный game mix с SFX и iOS/iPhone native audio sessions:** не запускались и не заявляются как PASS для authoring-only пакета (интеграция — следующий этап `#49`; физический iPhone — prerelease QA `#53/#54/#55`).
-- **Независимое review PR и merge:** ожидаются; self-merge и закрытие `#49`/`#100` не выполняются.

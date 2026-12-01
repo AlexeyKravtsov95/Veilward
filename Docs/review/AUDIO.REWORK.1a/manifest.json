@@ -10,8 +10,9 @@
   "loop_status": "Standalone 20-30s theme demos with clean intros/endings (seamless runtime loops deferred until musical direction is approved)",
   "sources": {
     "ArtSource/Audio/InkAndLanterns/synth_engine.cpp": "f04ee7e6d62186eac12bf3b784a10f6fa216a49951fd9afcf9ad5d4a6b600b33",
-    "ArtSource/Audio/InkAndLanterns/build_demos.py": "370ccefebea41185fb8c226fac4008318b3cc836ff9dfe429581fdd3bdc4754a",
-    "ArtSource/Audio/InkAndLanterns/verify_demos.py": "0d9eaab8a2fcd072910c5120e75701474d7177fb6998dd52dc84f219091dca7c",
+    "ArtSource/Audio/InkAndLanterns/build_demos.py": "20d049045668956073370382fd29b2177cf862aecd7fff1dee957009811ed1a3",
+    "ArtSource/Audio/InkAndLanterns/verify_demos.py": "18564192080a428ee8dff7b037f607948a149ab539eb89dfda1cb708cca90800",
+    "ArtSource/Audio/InkAndLanterns/test_verify_demos.py": "ef2b311c3ee977fd1df5680842364ab00274868c51ef2874ddd8739b0bce4389",
     "ArtSource/Audio/InkAndLanterns/scores/menu_demo.json": "ff3fad207f60b456ca8138d7aca3345992768aef342061a3653ffdbd9452417a",
     "ArtSource/Audio/InkAndLanterns/scores/combat_demo.json": "d30679e19aeb1e5c9f881e29a2fbeb115eaedd971b230f13d93504e3fb7546ac",
     "ArtSource/Audio/InkAndLanterns/midi/MenuDemo.mid": "0f3c4425bbf1444e6bd13da28bf02f253b24d487fc6f1bb80541468b27576d8d",

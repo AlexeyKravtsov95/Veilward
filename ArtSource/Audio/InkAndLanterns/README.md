@@ -18,8 +18,9 @@ Refs #119 · Refs #49 · Refs #100 · [Спецификация](../../../Docs/A
 | `scores/combat_demo.json` | Редактируемая партитура и настройки микса «Стражи четырёх печатей» (D minor, 4/4, 132 BPM, 14 тактов + 1.65 с хвост, 298 нот) |
 | `midi/MenuDemo.mid` | Стандартный Type-1 MIDI (8 дорожек, 480 TPQ), экспортируется из `scores/menu_demo.json` для открытия/правки в любой DAW |
 | `midi/CombatDemo.mid` | Стандартный Type-1 MIDI (9 дорожек, 480 TPQ), экспортируется из `scores/combat_demo.json` для открытия/правки в любой DAW |
-| `build_demos.py` | Воспроизводимая сборка MIDI, lossless WAV (48 kHz / 16-bit stereo), компактных AAC M4A (256 kbps) и последовательного preview (`MenuDemo → 2.0 с пауза → CombatDemo`); поддерживает `--stems-dir <dir>` для поинструментальных стемов |
-| `verify_demos.py` | Независимая read-only проверка полного декодирования FFmpeg, форматов, клиппинга, тишины, DC offset, краёв, EBU R128 loudness/true-peak, MIDI-заголовков, SHA-256 и побайтовой воспроизводимости WAV |
+| `build_demos.py` | Воспроизводимая сборка MIDI, lossless WAV (48 kHz / 16-bit stereo), компактных AAC M4A (256 kbps) и последовательного preview (`MenuDemo → 2.0 с пауза → CombatDemo`); поддерживает `--out-dir`, `--midi-dir` и `--stems-dir` |
+| `verify_demos.py` | Независимая read-only проверка полного декодирования FFmpeg, форматов, клиппинга, тишины, DC offset, краёв, EBU R128 loudness/true-peak, MIDI-заголовков, SHA-256 и побайтовой воспроизводимости WAV/MIDI (с `--check-repro` все временные WAV/M4A/preview/MIDI собираются строго в temp, исходные MIDI только сравниваются; отсутствие `clang++`/`sw_vers` обрабатывается без необработанного падения) |
+| `test_verify_demos.py` | Регрессионные unit-тесты (Python stdlib `unittest`): сохранность bytes/mtime изменённого MIDI и явный FAIL при mismatch, read-only сохранность checkout на чистом `--check-repro`, корректная работа без `clang++` и `sw_vers` |
 
 ## Инструменты и версии (зафиксированное окружение)
 
@@ -37,6 +38,9 @@ python3 ArtSource/Audio/InkAndLanterns/build_demos.py
 # Дополнительно выгрузить поинструментальные стемы во временную папку (не коммитить в git)
 python3 ArtSource/Audio/InkAndLanterns/build_demos.py --stems-dir /tmp/veilward_stems
 
-# Проверить целостность, декодирование, loudness и точную побайтовую воспроизводимость WAV
+# Проверить целостность, декодирование, loudness и точную read-only воспроизводимость WAV/MIDI (все артефакты рендера идут строго в temp)
 python3 ArtSource/Audio/InkAndLanterns/verify_demos.py --check-repro
+
+# Запустить регрессионные тесты read-only проверки, сохранности изменённого MIDI и переносимости без clang++/sw_vers
+python3 ArtSource/Audio/InkAndLanterns/test_verify_demos.py
 ```
