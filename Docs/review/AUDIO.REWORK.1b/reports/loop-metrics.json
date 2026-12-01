@@ -1,0 +1,206 @@
+{
+  "task": "AUDIO.REWORK.1b",
+  "issue": 121,
+  "status": "PASS",
+  "errors": [],
+  "tools": {
+    "python3": "Python 3.12.13",
+    "clang++": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+    "ffmpeg": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
+    "ffprobe": "ffprobe version 9.0.2 Copyright (c) 2007-2026 the FFmpeg developers",
+    "os": "macOS 27.0.1 (arm64)"
+  },
+  "loudness_comparison": {
+    "menu_lufs": -15.8,
+    "combat_lufs": -16.2,
+    "delta_lu": 0.4,
+    "menu_true_peak_dbtp": -2.9,
+    "combat_true_peak_dbtp": -2.8,
+    "matched_within_1_5_lu": true
+  },
+  "midi": {
+    "MenuLoop.mid": {
+      "size_bytes": 3760,
+      "format": 1,
+      "tracks": 8,
+      "ticks_per_quarter": 480,
+      "sha256": "f2b4959060542a61b84327c1e097e678c94b607a984da6d6324470b0c3714eea"
+    },
+    "CombatLoop.mid": {
+      "size_bytes": 9626,
+      "format": 1,
+      "tracks": 9,
+      "ticks_per_quarter": 480,
+      "sha256": "88a4762dc50b87568361acfba8fce01f7e3e602fa416fc975c629f02b1588584"
+    }
+  },
+  "sources": {
+    "ArtSource/Audio/InkAndLanterns/synth_engine_loop.cpp": "ed9320939d650182896cd6bd3753365ec3e657a11ded13c9a996038043c4b207",
+    "ArtSource/Audio/InkAndLanterns/build_loops.py": "4c2eceb7a9f784cd996fde30986af2ce24e3add9face6c87a3d0b39de0d7c7c7",
+    "ArtSource/Audio/InkAndLanterns/verify_loops.py": "b6660a4983532bbc0ca97d102dce2b51d6c2f6f62bcf3f3c45090df4606fc54d",
+    "ArtSource/Audio/InkAndLanterns/test_verify_loops.py": "ac8ed880e472bc090287d28a25c9a1a3f6879ac83a594710bf23f7832a33f1bf",
+    "ArtSource/Audio/InkAndLanterns/scores/menu_loop.json": "6a4527fec68906a687a41148c3c062385f1c4bb78ea488fc9f037cfc708d2e81",
+    "ArtSource/Audio/InkAndLanterns/scores/combat_loop.json": "ba117c2b21be1b65a7dadfb84f0b932c93259f650d8e16cf780e8d1df5521058",
+    "ArtSource/Audio/InkAndLanterns/midi/MenuLoop.mid": "f2b4959060542a61b84327c1e097e678c94b607a984da6d6324470b0c3714eea",
+    "ArtSource/Audio/InkAndLanterns/midi/CombatLoop.mid": "88a4762dc50b87568361acfba8fce01f7e3e602fa416fc975c629f02b1588584"
+  },
+  "files": {
+    "MenuMusic.wav": {
+      "path": "Assets/_Game/Audio/Music/MenuMusic.wav",
+      "sha256": "432a9082af0632e3bf069c6808d1a028228bf22f341c791fdfc5314a0d92ebff",
+      "ffprobe": {
+        "codec_name": "pcm_s16le",
+        "sample_fmt": "s16",
+        "sample_rate": 48000,
+        "channels": 2,
+        "channel_layout": null,
+        "duration_sec": 77.837833,
+        "bit_rate": 1536004,
+        "size_bytes": 14944908
+      },
+      "decode": {
+        "ok": true,
+        "returncode": 0,
+        "stderr": ""
+      },
+      "ebur128": {
+        "integrated_lufs": -15.8,
+        "lra_lu": 2.9,
+        "true_peak_dbtp": -2.9
+      },
+      "pcm": {
+        "frames": 3736216,
+        "duration_exact_sec": 77.837833,
+        "sample_rate": 48000,
+        "channels": 2,
+        "bit_depth": 16,
+        "peak_dbfs": -2.928,
+        "rms_dbfs": -18.136,
+        "clipped_samples": 0,
+        "dc_offset_l": 3e-07,
+        "dc_offset_r": 3e-07,
+        "max_internal_silence_sec": 0.0,
+        "seam": {
+          "cycle_1_to_2_sec": 77.837833,
+          "cycle_2_to_3_sec": 155.675667,
+          "jump_l_pcm16": 96,
+          "jump_r_pcm16": 92,
+          "jump_max_pcm16": 96,
+          "jump_dbfs": -50.66,
+          "pre_250ms_rms_dbfs": -25.48,
+          "post_250ms_rms_dbfs": -18.12,
+          "edge_rms_delta_db": 7.36
+        }
+      }
+    },
+    "BattleMusic.wav": {
+      "path": "Assets/_Game/Audio/Music/BattleMusic.wav",
+      "sha256": "973c19422d9701207e678cf2383558850c420a019470131a32dcc3c7a48376c6",
+      "ffprobe": {
+        "codec_name": "pcm_s16le",
+        "sample_fmt": "s16",
+        "sample_rate": 48000,
+        "channels": 2,
+        "channel_layout": null,
+        "duration_sec": 80.0,
+        "bit_rate": 1536004,
+        "size_bytes": 15360044
+      },
+      "decode": {
+        "ok": true,
+        "returncode": 0,
+        "stderr": ""
+      },
+      "ebur128": {
+        "integrated_lufs": -16.2,
+        "lra_lu": 2.3,
+        "true_peak_dbtp": -2.8
+      },
+      "pcm": {
+        "frames": 3840000,
+        "duration_exact_sec": 80.0,
+        "sample_rate": 48000,
+        "channels": 2,
+        "bit_depth": 16,
+        "peak_dbfs": -2.841,
+        "rms_dbfs": -17.482,
+        "clipped_samples": 0,
+        "dc_offset_l": 2.6e-06,
+        "dc_offset_r": 2.4e-06,
+        "max_internal_silence_sec": 0.0,
+        "seam": {
+          "cycle_1_to_2_sec": 80.0,
+          "cycle_2_to_3_sec": 160.0,
+          "jump_l_pcm16": 129,
+          "jump_r_pcm16": 106,
+          "jump_max_pcm16": 129,
+          "jump_dbfs": -48.1,
+          "pre_250ms_rms_dbfs": -15.1,
+          "post_250ms_rms_dbfs": -15.32,
+          "edge_rms_delta_db": 0.22
+        }
+      }
+    },
+    "MenuLoop_2Cycles.m4a": {
+      "path": "Docs/review/AUDIO.REWORK.1b/audio/MenuLoop_2Cycles.m4a",
+      "sha256": "84e10e2cb20d6919c167f2203996ddccf7c20a6cdd92a10e611b6e9c44c7d470",
+      "ffprobe": {
+        "codec_name": "aac",
+        "sample_fmt": "fltp",
+        "sample_rate": 48000,
+        "channels": 2,
+        "channel_layout": "stereo",
+        "duration_sec": 155.675667,
+        "bit_rate": 227495,
+        "size_bytes": 4426936
+      },
+      "decode": {
+        "ok": true,
+        "returncode": 0,
+        "stderr": ""
+      },
+      "ebur128": {
+        "integrated_lufs": -15.8,
+        "lra_lu": 3.0,
+        "true_peak_dbtp": -2.9
+      }
+    },
+    "CombatLoop_2Cycles.m4a": {
+      "path": "Docs/review/AUDIO.REWORK.1b/audio/CombatLoop_2Cycles.m4a",
+      "sha256": "b308094e51c24bc7c565c86e99fac66a32a3ecaf11df47077ca0da349d8e7d73",
+      "ffprobe": {
+        "codec_name": "aac",
+        "sample_fmt": "fltp",
+        "sample_rate": 48000,
+        "channels": 2,
+        "channel_layout": "stereo",
+        "duration_sec": 160.0,
+        "bit_rate": 228266,
+        "size_bytes": 4565337
+      },
+      "decode": {
+        "ok": true,
+        "returncode": 0,
+        "stderr": ""
+      },
+      "ebur128": {
+        "integrated_lufs": -16.2,
+        "lra_lu": 2.3,
+        "true_peak_dbtp": -2.9
+      }
+    }
+  },
+  "reproducibility": {
+    "ok": true,
+    "read_only_temp_repro": true,
+    "wav_exact_matches": {
+      "MenuMusic.wav": true,
+      "BattleMusic.wav": true
+    },
+    "midi_exact_matches": {
+      "MenuLoop.mid": true,
+      "CombatLoop.mid": true
+    },
+    "previews_rebuilt_in_temp": true
+  }
+}

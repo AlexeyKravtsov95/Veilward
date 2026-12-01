@@ -28,6 +28,7 @@ namespace Veilward.Presentation
             ValidateReference(resumeButton, nameof(resumeButton));
             pauseButton.onClick.AddListener(Pause);
             resumeButton.onClick.AddListener(HandleResumeClicked);
+            VeilwardMusicPlayer.Instance?.SetGameplayPaused(_isPaused);
             RefreshUi();
         }
 
@@ -57,6 +58,7 @@ namespace Veilward.Presentation
             }
 
             _isPaused = true;
+            VeilwardMusicPlayer.Instance?.SetGameplayPaused(true);
             if (battle != null) battle.FreezePresentationClock();
             if (placement != null)
             {
@@ -81,6 +83,7 @@ namespace Veilward.Presentation
             }
 
             _isPaused = false;
+            VeilwardMusicPlayer.Instance?.SetGameplayPaused(false);
             if (battle != null) battle.FreezePresentationClock();
             if (placement != null)
             {

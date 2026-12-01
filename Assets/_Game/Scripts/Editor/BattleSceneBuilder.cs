@@ -108,6 +108,7 @@ namespace Veilward.Editor
             var rangePreview = CreateRangePreview(rangeMaterial);
             var hud = CreateHud();
             CreateEventSystem();
+            CreateMusicOwner(MusicTrack.Battle);
             CreateController(
                 config,
                 enemyPrefab.transform,
@@ -598,7 +599,7 @@ namespace Veilward.Editor
 
         private static Camera CreateCamera()
         {
-            var cameraObject = new GameObject("Battle Camera", typeof(Camera));
+            var cameraObject = new GameObject("Battle Camera", typeof(Camera), typeof(AudioListener));
             cameraObject.tag = "MainCamera";
             cameraObject.transform.position = new Vector3(8f, 11f, 8f);
             cameraObject.transform.LookAt(Vector3.zero);

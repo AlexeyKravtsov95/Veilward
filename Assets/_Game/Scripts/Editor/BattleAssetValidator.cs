@@ -91,6 +91,8 @@ namespace Veilward.Editor
                     if (canvases[0].GetComponent<BattleHudSafeArea>() == null)
                         errors.Add("Main Menu requires a safe area.");
                 }
+
+                ValidateSceneAudio(roots, "Main Menu", MusicTrack.Menu, requireModalPanel: true, errors);
             }
             finally
             {
@@ -240,6 +242,95 @@ namespace Veilward.Editor
             ValidatePrefabAsset(EnemyPrefabPath, errors);
             ValidatePrefabAsset(InkBattleArtBuilder.Prefabs + "Shade.prefab", errors);
             ValidatePrefabAsset(TowerPrefabPath, errors);
+            ValidateSceneAudio(roots, "Battle", MusicTrack.Battle, requireModalPanel: false, errors);
+        }
+
+        private static void ValidateSceneAudio(
+            IEnumerable<GameObject> roots,
+            string sceneLabel,
+            MusicTrack expectedTrack,
+            bool requireModalPanel,
+            List<string> errors)
+        {
+            var listeners = FindComponents<AudioListener>(roots);
+            if (listeners.Count != 1)
+                errors.Add($"{sceneLabel} must contain exactly one AudioListener; found {listeners.Count}.");
+
+            var players = FindComponents<VeilwardMusicPlayer>(roots);
+            if (players.Count != 1)
+            {
+                errors.Add($"{sceneLabel} must contain exactly one VeilwardMusicPlayer; found {players.Count}.");
+            }
+            else
+            {
+                var refs = RequireReferences(players[0], new[] { "catalog" }, errors);
+                RequireAssetPath(refs["catalog"], BattleSceneBuilder.MusicCatalogPath, $"{sceneLabel} music catalog", errors);
+                using var serialized = new SerializedObject(players[0]);
+                if (serialized.FindProperty("sceneTrack").enumValueIndex != (int)expectedTrack)
+                    errors.Add($"{sceneLabel} VeilwardMusicPlayer must target track {expectedTrack}.");
+                ValidateMusicCatalog(refs["catalog"] as VeilwardMusicCatalog, errors);
+            }
+
+            var panels = FindComponents<MusicSettingsPanel>(roots);
+            if (panels.Count != 1)
+            {
+                errors.Add($"{sceneLabel} must contain exactly one MusicSettingsPanel; found {panels.Count}.");
+            }
+            else
+            {
+                var required = requireModalPanel
+                    ? new[] { "overlay", "underlyingActions", "openButton", "closeButton", "volumeSlider", "volumeValueText", "muteButton", "muteButtonLabel" }
+                    : new[] { "volumeSlider", "volumeValueText", "muteButton", "muteButtonLabel" };
+                var refs = RequireReferences(panels[0], required, errors);
+                if (requireModalPanel && refs["overlay"] is GameObject modal)
+                {
+                    if (modal.activeSelf) errors.Add($"{sceneLabel} Music Settings Overlay must start hidden.");
+                    var img = modal.GetComponent<UnityEngine.UI.Image>();
+                    if (img == null || !img.raycastTarget) errors.Add($"{sceneLabel} Music Settings Overlay must block raycasts.");
+                }
+            }
+        }
+
+        private static void ValidateMusicCatalog(VeilwardMusicCatalog catalog, List<string> errors)
+        {
+            if (catalog == null) return;
+            if (catalog.MusicGroup == null || catalog.MusicGroup.audioMixer == null)
+            {
+                errors.Add("VeilwardMusicCatalog is missing Master/Music AudioMixerGroup.");
+            }
+            else
+            {
+                RequireAssetPath(catalog.MusicGroup.audioMixer, BattleSceneBuilder.AudioMixerPath, "Music AudioMixer", errors);
+            }
+
+            ValidateImportedMusicClip(catalog.MenuMusic, BattleSceneBuilder.MenuMusicPath, "menuMusic", errors);
+            ValidateImportedMusicClip(catalog.BattleMusic, BattleSceneBuilder.BattleMusicPath, "battleMusic", errors);
+        }
+
+        private static void ValidateImportedMusicClip(AudioClip clip, string expectedPath, string label, List<string> errors)
+        {
+            if (clip == null)
+            {
+                errors.Add($"VeilwardMusicCatalog is missing {label}.");
+                return;
+            }
+
+            RequireAssetPath(clip, expectedPath, label, errors);
+            if (clip.channels != 2 || clip.frequency != 48000)
+                errors.Add($"{label} must be 48000 Hz stereo; actual {clip.frequency} Hz, {clip.channels} ch.");
+            if (clip.length < 60f || clip.length > 120f)
+                errors.Add($"{label} duration must be within 60..120s; actual {clip.length:F2}s.");
+            if (clip.loadType != AudioClipLoadType.Streaming)
+                errors.Add($"{label} must use Streaming load type; actual {clip.loadType}.");
+            if (AssetImporter.GetAtPath(expectedPath) is AudioImporter importer)
+            {
+                var settings = importer.defaultSampleSettings;
+                if (importer.forceToMono) errors.Add($"{label} must remain stereo (forceToMono = false).");
+                if (settings.compressionFormat != AudioCompressionFormat.Vorbis)
+                    errors.Add($"{label} must use Vorbis compression; actual {settings.compressionFormat}.");
+                if (settings.preloadAudioData)
+                    errors.Add($"{label} Streaming clip should not set preloadAudioData = true.");
+            }
         }
 
         private static void ValidateBattleController(BattleSceneController controller, List<string> errors)

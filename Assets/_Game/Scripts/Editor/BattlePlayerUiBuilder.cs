@@ -44,6 +44,12 @@ namespace Veilward.Editor
             var battle = scene.GetRootGameObjects().Select(root => root.GetComponent<BattleSceneController>())
                 .Single(component => component != null);
             var previous = scene.GetRootGameObjects().Single(root => root.GetComponent<BattlePlayerHud>() != null);
+            var battleCamera = scene.GetRootGameObjects().Select(root => root.GetComponent<Camera>()).FirstOrDefault(c => c != null);
+            if (battleCamera != null && battleCamera.GetComponent<AudioListener>() == null)
+                battleCamera.gameObject.AddComponent<AudioListener>();
+            foreach (var oldMusic in scene.GetRootGameObjects().Where(root => root.GetComponent<VeilwardMusicPlayer>() != null).ToArray())
+                Object.DestroyImmediate(oldMusic);
+            CreateMusicOwner(MusicTrack.Battle);
             var hud = CreateHud();
             BindPlayerUi(battle, hud);
             Object.DestroyImmediate(previous);
@@ -65,6 +71,10 @@ namespace Veilward.Editor
                 camera.transform.position = new Vector3(0, 1, -10);
                 camera.clearFlags = CameraClearFlags.SolidColor;
                 camera.backgroundColor = Ink;
+            }
+            else if (camera.GetComponent<AudioListener>() == null)
+            {
+                camera.gameObject.AddComponent<AudioListener>();
             }
 
             var canvas = UiCanvas("Main Menu Canvas");
@@ -91,14 +101,19 @@ namespace Veilward.Editor
             var status = Label("Status Text", actions, TopLeft, 41, -288, 145, 61, "", 13, Stone);
             var retry = Action("Retry Load Button", actions, "Retry", TopRight, -25, -288, 100, Option);
             retry.gameObject.SetActive(false);
-            ApplySafeRoots(canvas, safe);
+            var musicSafe = AddMainMenuMusicUi(canvas, safe, actions);
+            ApplySafeRoots(canvas, safe, musicSafe);
             if (Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() == null) CreateEventSystem();
             var menu = roots.Select(root => root.GetComponent<MainMenuController>()).FirstOrDefault(component => component != null);
             if (menu == null) menu = new GameObject("Main Menu Controller").AddComponent<MainMenuController>();
             Bind(menu, ("scenario", AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath)),
                 ("newGameButton", newGame), ("continueButton", continueButton), ("statusText", status), ("retryButton", retry));
             foreach (var root in roots)
-                if (root.GetComponent<Canvas>() != null) Object.DestroyImmediate(root);
+            {
+                if (root.GetComponent<Canvas>() != null || root.GetComponent<VeilwardMusicPlayer>() != null)
+                    Object.DestroyImmediate(root);
+            }
+            CreateMusicOwner(MusicTrack.Menu);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -234,13 +249,14 @@ namespace Veilward.Editor
             diagnostics.gameObject.SetActive(false);
 
             var pauseOverlay = Modal(canvas, "Pause Overlay", out var pauseSafe);
-            var pauseCard = Dialogue("Pause Dialog", pauseSafe, 339, 243);
-            DisplayLabel("Paused Label", pauseCard, Top, 0, -18, 270, 52, "Paused", 49, PaperText);
-            var resume = Action("Resume Button", pauseCard, "Resume", Top, 0, -75, 231, Primary, fontSize: 21);
-            ButtonIcon(resume, VeilwardGlyph.Flame, Gilt, 34, 20);
-            var menu = Action("Main Menu Button", pauseCard, "Main Menu", Top, 0, -138, 231, Secondary, fontSize: 21);
-            ButtonDecoration(menu, "Gate", 33, 20);
-            var pauseSave = Label("Pause Save Status", pauseCard, Bottom, 0, 13, 302, 26, "", 13, PaperMuted, TextAnchor.MiddleCenter);
+            var pauseCard = Dialogue("Pause Dialog", pauseSafe, 416, 324);
+            DisplayLabel("Paused Label", pauseCard, Top, 0, -14, 270, 52, "Paused", 49, PaperText);
+            var resume = Action("Resume Button", pauseCard, "Resume", TopLeft, 16, -74, 186, Primary, fontSize: 20);
+            ButtonIcon(resume, VeilwardGlyph.Flame, Gilt, 30, 14);
+            var menu = Action("Main Menu Button", pauseCard, "Main Menu", TopRight, -16, -74, 186, Secondary, fontSize: 20);
+            ButtonDecoration(menu, "Gate", 28, 12);
+            AddPauseMusicControls(pauseCard);
+            var pauseSave = Label("Pause Save Status", pauseCard, Bottom, 0, 14, 376, 28, "", 13, PaperMuted, TextAnchor.MiddleCenter);
 
             ApplySafeRoots(canvas, safe, sellSafe, choiceSafe, resultSafe, warningSafe, pauseSafe);
             var playerHud = canvas.gameObject.AddComponent<BattlePlayerHud>();

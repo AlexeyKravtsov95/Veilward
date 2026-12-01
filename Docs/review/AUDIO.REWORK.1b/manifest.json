@@ -1,0 +1,58 @@
+{
+  "task": "AUDIO.REWORK.1b",
+  "issue": 121,
+  "parent_issues": [
+    49,
+    100
+  ],
+  "base_reviewed_sha_pr120": "2af4d4494560b8ba0fff5d7acf06321a9f7b5159",
+  "authoring_method": "100% original C++17 physical-modeling synthesis (LOOP_MODE 1 circular wrap + pre-rolled FDN reverb and master bus) driven by editable JSON scores and Type-1 MIDI",
+  "license_and_provenance": "100% original VEILWARD project compositions and code; zero third-party samples, SoundFonts, Apple DLS, or AI-generated audio; Veilward.mixer reused from verified Unity 6.3 asset in PR #99",
+  "pinned_toolchain": {
+    "os": "macOS 27.0.1 (arm64)",
+    "unity": "6000.3.28f1 (8f082d2fe476)",
+    "clang++": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+    "python3": "Python 3.12.13",
+    "ffmpeg": "ffmpeg 9.0.2"
+  },
+  "verified_totals": {
+    "static_self_tests": "38/38 OK + Static Unity checks PASS",
+    "edit_mode": "1349/1349 PASS (0 failed, 0 skipped, 0 inconclusive)",
+    "play_mode": "130/130 PASS (0 failed, 0 skipped, 0 inconclusive)",
+    "verify_loops_repro": "PASS (wav_exact_matches=true, midi_exact_matches=true, read_only_temp_repro=true)",
+    "test_verify_loops": "4/4 OK",
+    "verify_demos_119_reference": "PASS",
+    "editor_capture_console_errors": 0,
+    "quality_and_urp": "Mobile / Mobile_RPAsset"
+  },
+  "sources": {
+    "ArtSource/Audio/InkAndLanterns/synth_engine_loop.cpp": "ed9320939d650182896cd6bd3753365ec3e657a11ded13c9a996038043c4b207",
+    "ArtSource/Audio/InkAndLanterns/scores/menu_loop.json": "6a4527fec68906a687a41148c3c062385f1c4bb78ea488fc9f037cfc708d2e81",
+    "ArtSource/Audio/InkAndLanterns/scores/combat_loop.json": "ba117c2b21be1b65a7dadfb84f0b932c93259f650d8e16cf780e8d1df5521058",
+    "ArtSource/Audio/InkAndLanterns/midi/MenuLoop.mid": "f2b4959060542a61b84327c1e097e678c94b607a984da6d6324470b0c3714eea",
+    "ArtSource/Audio/InkAndLanterns/midi/CombatLoop.mid": "88a4762dc50b87568361acfba8fce01f7e3e602fa416fc975c629f02b1588584",
+    "ArtSource/Audio/InkAndLanterns/build_loops.py": "4c2eceb7a9f784cd996fde30986af2ce24e3add9face6c87a3d0b39de0d7c7c7",
+    "ArtSource/Audio/InkAndLanterns/verify_loops.py": "b6660a4983532bbc0ca97d102dce2b51d6c2f6f62bcf3f3c45090df4606fc54d",
+    "ArtSource/Audio/InkAndLanterns/test_verify_loops.py": "ac8ed880e472bc090287d28a25c9a1a3f6879ac83a594710bf23f7832a33f1bf",
+    "ArtSource/Audio/InkAndLanterns/RecordMusicEvidence.cs": "e3479334fb9528413bb6b415a5e36a8f0d3ba94c9095e5a32d6383054cd285ca",
+    "ArtSource/Audio/InkAndLanterns/record_music_evidence.py": "a5f9a8051816af0b8d31c3ddf006c881497c2681b49b413d8df71060fd950295"
+  },
+  "unity_assets": {
+    "Assets/_Game/Audio/Veilward.mixer": "b0bcfdda219bb5593f620ed94fe3491dd43a2e738c173883c2dc385a0c17e70a",
+    "Assets/_Game/Audio/VeilwardMusicCatalog.asset": "87c0049af68a85689ec36cae8b29077742e8e351d5b7a32a8738827b9d2a9fae",
+    "Assets/_Game/Audio/Music/MenuMusic.wav": "432a9082af0632e3bf069c6808d1a028228bf22f341c791fdfc5314a0d92ebff",
+    "Assets/_Game/Audio/Music/BattleMusic.wav": "973c19422d9701207e678cf2383558850c420a019470131a32dcc3c7a48376c6"
+  },
+  "deliverables": {
+    "Docs/review/AUDIO.REWORK.1b/audio/MenuLoop_2Cycles.m4a": "84e10e2cb20d6919c167f2203996ddccf7c20a6cdd92a10e611b6e9c44c7d470",
+    "Docs/review/AUDIO.REWORK.1b/audio/CombatLoop_2Cycles.m4a": "b308094e51c24bc7c565c86e99fac66a32a3ecaf11df47077ca0da349d8e7d73",
+    "Docs/review/AUDIO.REWORK.1b/audio/UnityCapture_MenuSeam.m4a": "a632182057b4ced22a4a0fe44eafccfde17294337151906e0a5db80f6fc340c6",
+    "Docs/review/AUDIO.REWORK.1b/audio/UnityCapture_BattleSeam.m4a": "7b9704ef19ea511202e629a50121a7d54aefbe919680b6f57f14310023aa8e04",
+    "Docs/review/AUDIO.REWORK.1b/audio/UnityCapture_Transitions.m4a": "a234c60bcf7de50af3eec20d0f69b5e1da02fb614a73c14a7bedfdf7da758b54",
+    "Docs/review/AUDIO.REWORK.1b/editor-music-flow.mp4": "64e05d77f28fc8aea6325ecf17039556cc5c7330c4cb92df3d0f3c329fdec571",
+    "Docs/review/AUDIO.REWORK.1b/screenshots/01-mainmenu.png": "b0eb884ad9d7e5b45b71265594134f08a09b8ec4541c89a2f969ba2afc293790",
+    "Docs/review/AUDIO.REWORK.1b/screenshots/02-mainmenu-music-modal.png": "02b3da35d1406dc5905b29feba682b0d4c6f2f8d1b5f20fe1bec3a9afcb382f1",
+    "Docs/review/AUDIO.REWORK.1b/screenshots/03-battle-combat.png": "45406feec8ffd059cd0d10c791c234af98fcac38a195db2f4c800fca3de3dc56",
+    "Docs/review/AUDIO.REWORK.1b/screenshots/04-battle-pause-music.png": "bad56ac514cbac0177d2fbdc2118374ccaf7b4a59d4e283559b3990e76574747"
+  }
+}
