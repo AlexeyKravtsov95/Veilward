@@ -44,3 +44,33 @@ python3 ArtSource/Audio/InkAndLanterns/verify_demos.py --check-repro
 # Запустить регрессионные тесты read-only проверки, сохранности изменённого MIDI и переносимости без clang++/sw_vers
 python3 ArtSource/Audio/InkAndLanterns/test_verify_demos.py
 ```
+
+---
+
+## Полные бесшовные циклы (`AUDIO.REWORK.1b` / `#121`)
+
+Refs #121 · Refs #49 · Refs #100 · [Спецификация](../../../Docs/AUDIO_REWORK_1B_MUSIC_LOOPS.md) · [Evidence и видео Unity](../../../Docs/review/AUDIO.REWORK.1b/README.md)
+
+Принятые демо `#119` (`synth_engine.cpp`, `scores/*_demo.json`, `midi/*Demo.mid`, `build_demos.py`, `verify_demos.py`, `test_verify_demos.py`) сохранены без изменений как референс. Полные бесшовные циклы добавлены отдельными файлами на базе того же 100% оригинального C++17 движка физического моделирования с добавлением кругового режима `LOOP_MODE 1` (обёртка хвостов нот, предварительный прогрев 8-канальной FDN-реверберации и мастер-шины без edge fade-in/fade-out):
+
+| Файл | Назначение |
+| --- | --- |
+| `synth_engine_loop.cpp` | Расширение оригинального C++17 движка с `LOOP_MODE 1` (круговой бесшовный рендер без сторонних сэмплов/библиотек/AI) |
+| `scores/menu_loop.json` | Полная партитура «Святилище под луной» (`E major / C#m9`, `3/4`, `74 BPM`, 32 такта = `77.837833 с`, 362 ноты) |
+| `scores/combat_loop.json` | Полная партитура «Стражи четырёх печатей» (`D minor`, `4/4`, `132 BPM`, 44 такта = `80.000000 с`, 984 ноты) |
+| `midi/MenuLoop.mid` / `midi/CombatLoop.mid` | Редактируемые Type-1 MIDI (480 TPQ) для обоих полных циклов |
+| `build_loops.py` | Воспроизводимая сборка WAV masters (`Assets/_Game/Audio/Music/{MenuMusic,BattleMusic}.wav`), MIDI и two-cycle M4A previews |
+| `verify_loops.py` | Read-only проверка полного декодирования, форматов, клиппинга, тишины, DC, EBU R128 LUFS, стыков WAV, MIDI, SHA-256 и воспроизводимости строго в temp (`--check-repro`) |
+| `test_verify_loops.py` | Регрессионные unit-тесты read-only verifier (4/4 OK) |
+| `RecordMusicEvidence.cs` / `record_music_evidence.py` | Автоматизированная запись непрерывного Editor-видео с реальным аудиовыходом Unity (`AudioRenderer`) и естественных 2-seam проверок импортированного `Vorbis Streaming` |
+
+```bash
+# Собрать полные циклы (WAV masters + MIDI + two-cycle previews)
+python3 ArtSource/Audio/InkAndLanterns/build_loops.py
+
+# Проверить полные циклы и read-only воспроизводимость строго в temp
+python3 ArtSource/Audio/InkAndLanterns/verify_loops.py --check-repro
+
+# Запустить регрессионные тесты verifier полных циклов
+python3 ArtSource/Audio/InkAndLanterns/test_verify_loops.py -v
+```

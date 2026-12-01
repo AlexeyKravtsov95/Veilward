@@ -453,7 +453,16 @@ namespace Veilward.Presentation
             SynchronizeViews();
             if (bossHud != null) bossHud.Refresh();
             UpdateHud();
+            SyncMusicState();
 
+        }
+
+        private void SyncMusicState()
+        {
+            var music = VeilwardMusicPlayer.Instance;
+            if (music == null || _simulation == null) return;
+            var phase = _simulation.State.Phase;
+            music.SetResultDucking(phase == BattlePhase.Victory || phase == BattlePhase.Defeat);
         }
 
         private void ProcessAttackEvents()
@@ -626,6 +635,7 @@ namespace Veilward.Presentation
             if (reactionSummaryText != null) reactionSummaryText.text = string.Empty;
             SynchronizeTowerViews();
             SynchronizeEnemyViews(false);
+            SyncMusicState();
         }
 
         private void SynchronizeViews()

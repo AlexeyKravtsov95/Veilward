@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 698f2f005cf344fd987713ecc50382c9, type: 3}
+  m_Name: VeilwardMusicCatalog
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.VeilwardMusicCatalog
+  musicGroup: {fileID: 8248312587690313841, guid: e21a7b4c1b2d146eca9fca79957b0c88, type: 2}
+  menuMusic: {fileID: 8300000, guid: f456c039f76054bdc8d02d1d99581eae, type: 3}
+  battleMusic: {fileID: 8300000, guid: df874215e722a4e58a4e2fbb65a1f58a, type: 3}
