@@ -42,22 +42,47 @@ namespace Veilward.Presentation
                 diagnostics.SetActive(!diagnostics.activeSelf);
 #endif
             if (!keyboard.escapeKey.wasPressedThisFrame) return;
+            HandleBackAction();
+        }
+
+        public bool HandleBackAction()
+        {
+            if (battle == null || pause == null) return false;
             if (battle.IsPaused)
             {
-                pause.Resume();
-                return;
+                return pause.Resume();
+            }
+
+            if (result != null && result.activeSelf)
+            {
+                return false;
             }
 
             switch (battle.ActiveModalOwner)
             {
-                case BattleInputOwner.Ability: ability.CancelPreview(); break;
-                case BattleInputOwner.ElementChoice: choice.CancelSelection(); break;
-                case BattleInputOwner.Inspector: inspector.Close(); break;
-                case BattleInputOwner.Sell: placement.CancelSellConfirmation(); break;
-                case BattleInputOwner.Placement: placement.CancelSelection(); break;
+                case BattleInputOwner.Ability:
+                    ability.CancelPreview();
+                    return true;
+                case BattleInputOwner.ElementChoice:
+                    if (choice != null && !string.IsNullOrEmpty(choice.PreviewOptionId))
+                    {
+                        choice.CancelSelection();
+                        return true;
+                    }
+                    pause.Pause();
+                    return true;
+                case BattleInputOwner.Inspector:
+                    inspector.Close();
+                    return true;
+                case BattleInputOwner.Sell:
+                    placement.CancelSellConfirmation();
+                    return true;
+                case BattleInputOwner.Placement:
+                    placement.CancelSelection();
+                    return true;
                 default:
-                    if (!result.activeSelf) pause.Pause();
-                    break;
+                    pause.Pause();
+                    return true;
             }
         }
 

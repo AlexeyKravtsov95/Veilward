@@ -86,8 +86,9 @@ namespace Veilward.Editor
 
             if (PlayerSettings.allowedAutorotateToPortrait ||
                 PlayerSettings.allowedAutorotateToPortraitUpsideDown ||
-                (!PlayerSettings.allowedAutorotateToLandscapeLeft && !PlayerSettings.allowedAutorotateToLandscapeRight))
-                throw new InvalidOperationException("Landscape-only orientation is required.");
+                !PlayerSettings.allowedAutorotateToLandscapeLeft ||
+                !PlayerSettings.allowedAutorotateToLandscapeRight)
+                throw new InvalidOperationException("Both LandscapeLeft and LandscapeRight orientations (without portrait) are required.");
 
             if (!string.Equals(PlayerSettings.Android.appCategory.ToString(), "Game", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException($"Android app category must be Game (actual: {PlayerSettings.Android.appCategory}).");
@@ -162,6 +163,11 @@ namespace Veilward.Editor
             var oldApis = PlayerSettings.GetGraphicsAPIs(BuildTarget.Android);
             var oldAutomatic = PlayerSettings.GetUseDefaultGraphicsAPIs(BuildTarget.Android);
             var oldCustomKeystore = PlayerSettings.Android.useCustomKeystore;
+            var oldOrientation = PlayerSettings.defaultInterfaceOrientation;
+            var oldPortrait = PlayerSettings.allowedAutorotateToPortrait;
+            var oldPortraitUpsideDown = PlayerSettings.allowedAutorotateToPortraitUpsideDown;
+            var oldLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeLeft;
+            var oldLandscapeRight = PlayerSettings.allowedAutorotateToLandscapeRight;
             var oldBuildAppBundle = EditorUserBuildSettings.buildAppBundle;
             var oldAndroidBuildSystem = EditorUserBuildSettings.androidBuildSystem;
 
@@ -179,6 +185,12 @@ namespace Veilward.Editor
                 PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
                 PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { ExpectedGraphicsApi });
                 PlayerSettings.Android.useCustomKeystore = false;
+                // Emit sensorLandscape (screenOrientation=6) in AndroidManifest while keeping ProjectSettings/iOS untouched.
+                PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+                PlayerSettings.allowedAutorotateToPortrait = false;
+                PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+                PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+                PlayerSettings.allowedAutorotateToLandscapeRight = true;
                 EditorUserBuildSettings.buildAppBundle = false;
                 EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
 
@@ -235,6 +247,11 @@ namespace Veilward.Editor
             {
                 EditorUserBuildSettings.androidBuildSystem = oldAndroidBuildSystem;
                 EditorUserBuildSettings.buildAppBundle = oldBuildAppBundle;
+                PlayerSettings.allowedAutorotateToLandscapeRight = oldLandscapeRight;
+                PlayerSettings.allowedAutorotateToLandscapeLeft = oldLandscapeLeft;
+                PlayerSettings.allowedAutorotateToPortraitUpsideDown = oldPortraitUpsideDown;
+                PlayerSettings.allowedAutorotateToPortrait = oldPortrait;
+                PlayerSettings.defaultInterfaceOrientation = oldOrientation;
                 PlayerSettings.Android.useCustomKeystore = oldCustomKeystore;
                 PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, oldApis);
                 PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, oldAutomatic);

@@ -33,7 +33,8 @@ namespace Veilward.Tests.EditMode
                 PlayerSettings.GetGraphicsAPIs(BuildTarget.Android));
             Assert.That(PlayerSettings.allowedAutorotateToPortrait, Is.False);
             Assert.That(PlayerSettings.allowedAutorotateToPortraitUpsideDown, Is.False);
-            Assert.That(PlayerSettings.allowedAutorotateToLandscapeLeft || PlayerSettings.allowedAutorotateToLandscapeRight, Is.True);
+            Assert.That(PlayerSettings.allowedAutorotateToLandscapeLeft, Is.True);
+            Assert.That(PlayerSettings.allowedAutorotateToLandscapeRight, Is.True);
             Assert.That(string.Equals(PlayerSettings.Android.appCategory.ToString(), "Game", StringComparison.OrdinalIgnoreCase), Is.True);
             Assert.That(PlayerSettings.Android.useCustomKeystore, Is.False);
             Assert.That(AndroidBuild.ApkFileName("0.1.0", 1), Is.EqualTo("veilward-0.1.0-vc1.apk"));

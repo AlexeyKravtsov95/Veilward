@@ -33,6 +33,7 @@ TARGET_SDK = 36
 ABI = "arm64-v8a"
 GRAPHICS_APIS = ["OpenGLES3"]
 EXPECTED_GLES_VERSION = "0x30000"
+EXPECTED_SCREEN_ORIENTATION = 6  # Android ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
 PROJECT_GUARDED_DIRS = ("Assets", "Packages", "ProjectSettings")
 
 # Пять файлов, для которых Unity 6000.3.28f1 BuildPlayer выполняет известную
@@ -444,6 +445,26 @@ def inspect_apk(apk_path, toolchain, version, version_code):
             f"FAIL: APK landscape orientation feature mismatch: landscape={landscape_present} portrait={portrait_present}"
         )
 
+    # 2b. aapt2 dump xmltree AndroidManifest.xml — verify sensorLandscape (screenOrientation=6)
+    xmltree_proc = subprocess.run(
+        [str(toolchain["aapt2"]), "dump", "xmltree", str(apk_path), "--file", "AndroidManifest.xml"],
+        capture_output=True,
+        text=True,
+        env=tool_env,
+        check=False,
+    )
+    if xmltree_proc.returncode != 0:
+        raise ValueError("FAIL: aapt2 dump xmltree AndroidManifest.xml failed")
+    orient_match = re.search(
+        r"android:screenOrientation\([^)]*\)=((?:0x)?[0-9a-fA-F]+|-?\d+)",
+        xmltree_proc.stdout,
+    )
+    screen_orientation = int(orient_match.group(1), 0) if orient_match else None
+    if screen_orientation != EXPECTED_SCREEN_ORIENTATION:
+        raise ValueError(
+            f"FAIL: APK screenOrientation mismatch: expected {EXPECTED_SCREEN_ORIENTATION} (sensorLandscape), got {screen_orientation}"
+        )
+
     # 3. apksigner verify
     verify_proc = subprocess.run(
         [str(toolchain["apksigner"]), "verify", "--verbose", "--print-certs", str(apk_path)],
@@ -474,6 +495,7 @@ def inspect_apk(apk_path, toolchain, version, version_code):
         "usesGlEs": gles_value,
         "landscapeFeature": landscape_present,
         "portraitFeature": portrait_present,
+        "screenOrientation": screen_orientation,
         "apksignerVerified": True,
         "apksignerSchemes": schemes,
         "signerDn": signer_match.group(1).strip() if signer_match else None,
