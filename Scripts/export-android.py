@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Воспроизводимая локальная сборка Android APK в существующем checkout.
 
-Не создаёт worktree/clone/full copy, переиспользует Library, проверяет tracked drift,
-валидирует JSON receipt и реальную APK через Android SDK tools (aapt2/apksigner/ZIP).
+Не создаёт worktree/clone/full copy, переиспользует Library, проверяет source provenance
+(untracked/ignored в Assets/Packages/ProjectSettings, неизменность HEAD и inventory),
+различает служебную Unity serialization и semantic drift, валидирует JSON receipt и
+реальную APK через Android SDK tools (aapt2/apksigner/ZIP).
 """
 import argparse
+import difflib
 import hashlib
 import json
 import os
@@ -29,10 +32,12 @@ MIN_SDK = 29
 TARGET_SDK = 36
 ABI = "arm64-v8a"
 GRAPHICS_APIS = ["OpenGLES3"]
+EXPECTED_GLES_VERSION = "0x30000"
 PROJECT_GUARDED_DIRS = ("Assets", "Packages", "ProjectSettings")
-# Пять известных derived-файлов, которые Unity 6000.3.28f1 BuildPlayer сериализует
-# на диск при сборке (совпадают с QA.1 revision-2 import-audit). Они никогда не
-# сбрасываются автоматически и всегда явно раскрываются в tracked-drift.json/.patch.
+
+# Пять файлов, для которых Unity 6000.3.28f1 BuildPlayer выполняет известную
+# служебную пересириализацию (совпадает с QA.1 revision-2 import-audit).
+# Совпадение имени НЕ достаточно: каждый файл проходит строгий semantic diff validator.
 KNOWN_UNITY_DERIVED_DRIFT_FILES = frozenset(
     {
         "Assets/Settings/DefaultVolumeProfile.asset",
@@ -42,6 +47,26 @@ KNOWN_UNITY_DERIVED_DRIFT_FILES = frozenset(
         "ProjectSettings/UnityConnectSettings.asset",
     }
 )
+
+_MOBILE_RP_PREFILTER_RE = re.compile(r"^  m_Prefilter(?:ingMode)?[A-Za-z0-9_]+: [0-9]+$")
+_MOBILE_RP_ALLOWED_ADDED = frozenset(
+    {
+        "  m_ReflectionProbeAtlas: 1",
+        "  m_AllowPostProcessAlphaOutput: 0",
+    }
+)
+_MOBILE_RP_ALLOWED_DELETED = frozenset({"  m_UseLegacyLightmaps: 0"})
+_VOLUME_ALLOWED_INSERT_BLOCKS = (
+    ["  worldOffset:", "    m_OverrideState: 1", "    m_Value: {x: 0, y: 0, z: 0}"],
+    ["  filter:", "    m_OverrideState: 1", "    m_Value: 0"],
+)
+_VOLUME_ALLOWED_DELETED_REFS = frozenset(
+    {
+        "  - {fileID: -7750755424749557576}",
+        "  - {fileID: -5139089513906902183}",
+    }
+)
+_URP_GLOBAL_RID_RE = re.compile(r"^      - rid: (-?\d+)$")
 
 
 def validate_version(version, version_code):
@@ -64,6 +89,11 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
+def is_unity_ignored_path(rel_path):
+    """Пути, которые Unity сам игнорирует при импорте (dotfiles вроде .DS_Store и суффикс ~)."""
+    return any(part.startswith(".") or part.endswith("~") for part in Path(rel_path).parts)
+
+
 def snapshot_tracked(root):
     paths = git(root, "ls-files", "-z").decode("utf-8").split("\0")
     result = {}
@@ -78,6 +108,139 @@ def snapshot_tracked(root):
 def snapshot_guarded_untracked(root):
     raw = git(root, "ls-files", "--others", "--exclude-standard", "-z", "--", *PROJECT_GUARDED_DIRS)
     return sorted(p for p in raw.decode("utf-8").split("\0") if p)
+
+
+def snapshot_guarded_ignored(root):
+    raw = git(root, "ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--", *PROJECT_GUARDED_DIRS)
+    return sorted(p for p in raw.decode("utf-8").split("\0") if p and not is_unity_ignored_path(p))
+
+
+def validate_derived_serialization_drift(rel_path, before_bytes, after_bytes):
+    """Проверяет, что изменение allowlist-файла состоит строго из известной служебной сериализации Unity.
+
+    Возвращает None при допустимой служебной сериализации или текстовую причину отказа при semantic drift.
+    """
+    if rel_path not in KNOWN_UNITY_DERIVED_DRIFT_FILES:
+        return "file is outside known Unity derived set"
+    if before_bytes is None or after_bytes is None:
+        return "file was created or deleted instead of serialized in place"
+    try:
+        before_text = before_bytes.decode("utf-8")
+        after_text = after_bytes.decode("utf-8")
+    except UnicodeDecodeError:
+        return "non-UTF-8 binary mutation"
+
+    before_lines = before_text.splitlines()
+    after_lines = after_text.splitlines()
+    opcodes = [op for op in difflib.SequenceMatcher(None, before_lines, after_lines).get_opcodes() if op[0] != "equal"]
+    if not opcodes:
+        return "whitespace/newline-only unexpected mutation"
+
+    if rel_path == "ProjectSettings/ProjectSettings.asset":
+        expected_before = ["  m_BuildTargetBatching: []"]
+        expected_after = [
+            "  m_BuildTargetBatching:",
+            "  - m_BuildTarget: Android",
+            "    m_StaticBatching: 1",
+            "    m_DynamicBatching: 0",
+        ]
+        if len(opcodes) != 1:
+            return f"expected only Android m_BuildTargetBatching hunk, got {len(opcodes)} hunks"
+        tag, i1, i2, j1, j2 = opcodes[0]
+        if tag != "replace" or before_lines[i1:i2] != expected_before or after_lines[j1:j2] != expected_after:
+            return "semantic PlayerSettings drift outside Android m_BuildTargetBatching"
+        return None
+
+    if rel_path == "ProjectSettings/UnityConnectSettings.asset":
+        if len(opcodes) != 1:
+            return f"expected only top-level m_Enabled toggle, got {len(opcodes)} hunks"
+        tag, i1, i2, j1, j2 = opcodes[0]
+        if (
+            tag != "replace"
+            or before_lines[i1:i2] != ["  m_Enabled: 0"]
+            or after_lines[j1:j2] != ["  m_Enabled: 1"]
+            or i1 <= 0
+            or i1 >= 10
+            or not before_lines[i1 - 1].startswith("  serializedVersion:")
+        ):
+            return "semantic UnityConnectSettings drift outside top-level m_Enabled"
+        return None
+
+    if rel_path == "Assets/Settings/Mobile_RPAsset.asset":
+        for tag, i1, i2, j1, j2 in opcodes:
+            b_chunk = before_lines[i1:i2]
+            a_chunk = after_lines[j1:j2]
+            b_version = "  k_AssetVersion: 12" in b_chunk
+            a_version = "  k_AssetVersion: 13" in a_chunk
+            if b_version != a_version:
+                return f"semantic Mobile_RPAsset version change: {b_chunk[:2]} -> {a_chunk[:2]}"
+            for b_line in b_chunk:
+                if (
+                    b_line == "  k_AssetVersion: 12"
+                    or b_line in _MOBILE_RP_ALLOWED_DELETED
+                    or _MOBILE_RP_PREFILTER_RE.match(b_line)
+                ):
+                    continue
+                return f"semantic Mobile_RPAsset removed/changed line: {b_line}"
+            for a_line in a_chunk:
+                if (
+                    a_line == "  k_AssetVersion: 13"
+                    or a_line in _MOBILE_RP_ALLOWED_ADDED
+                    or _MOBILE_RP_PREFILTER_RE.match(a_line)
+                ):
+                    continue
+                return f"semantic Mobile_RPAsset added/changed line: {a_line}"
+        return None
+
+    if rel_path == "Assets/Settings/DefaultVolumeProfile.asset":
+        # Strip only newly inserted known Unity default override blocks from after_lines,
+        # and only removed obsolete component fileIDs from before_lines, then require exact equality.
+        filtered_after = []
+        idx = 0
+        while idx < len(after_lines):
+            matched_block = None
+            for block in _VOLUME_ALLOWED_INSERT_BLOCKS:
+                if after_lines[idx : idx + len(block)] == block:
+                    matched_block = block
+                    break
+            if matched_block is not None and matched_block[0] not in before_lines:
+                idx += len(matched_block)
+                continue
+            filtered_after.append(after_lines[idx])
+            idx += 1
+
+        filtered_before = [
+            line
+            for line in before_lines
+            if not (line in _VOLUME_ALLOWED_DELETED_REFS and line not in after_lines)
+        ]
+        if filtered_before != filtered_after:
+            return "semantic DefaultVolumeProfile change outside known worldOffset/filter/obsolete refs"
+        return None
+
+    if rel_path == "Assets/Settings/UniversalRenderPipelineGlobalSettings.asset":
+        if len(opcodes) != 1:
+            return f"expected only m_RuntimeSettings.m_List update, got {len(opcodes)} hunks"
+        tag, i1, i2, j1, j2 = opcodes[0]
+        b_chunk = before_lines[i1:i2]
+        a_chunk = after_lines[j1:j2]
+        if (
+            tag != "replace"
+            or i1 <= 0
+            or before_lines[i1 - 1] != "    m_RuntimeSettings:"
+            or b_chunk != ["      m_List: []"]
+            or len(a_chunk) < 2
+            or a_chunk[0] != "      m_List:"
+        ):
+            return "semantic UniversalRenderPipelineGlobalSettings drift outside m_RuntimeSettings.m_List"
+        known_rids = set(re.findall(r"^\s+- rid: (-?\d+)$", before_text, re.MULTILINE))
+        for line in a_chunk[1:]:
+            match = _URP_GLOBAL_RID_RE.match(line)
+            if not match or match.group(1) not in known_rids:
+                return f"unexpected UniversalRenderPipelineGlobalSettings runtime setting entry: {line}"
+        return None
+
+    return "no semantic validator registered"
 
 
 def atomic_publish_file(source_path, destination_path):
@@ -256,7 +419,30 @@ def inspect_apk(apk_path, toolchain, version, version_code):
         raise ValueError("FAIL: APK missing launchable-activity")
 
     gles_match = re.search(r"^\s*uses-gl-es:\s*'([^']+)'", badging, re.MULTILINE)
-    landscape_present = "android.hardware.screen.landscape" in badging
+    gles_value = gles_match.group(1) if gles_match else None
+    if gles_value is None or gles_value.lower() != EXPECTED_GLES_VERSION:
+        raise ValueError(
+            f"FAIL: APK uses-gl-es mismatch: expected {EXPECTED_GLES_VERSION}, got {gles_value or 'missing'}"
+        )
+
+    landscape_present = bool(
+        re.search(
+            r"^\s*uses-(?:implied-)?feature:\s+name='android\.hardware\.screen\.landscape'",
+            badging,
+            re.MULTILINE,
+        )
+    )
+    portrait_present = bool(
+        re.search(
+            r"^\s*uses-(?:implied-)?feature:\s+name='android\.hardware\.screen\.portrait'",
+            badging,
+            re.MULTILINE,
+        )
+    )
+    if not landscape_present or portrait_present:
+        raise ValueError(
+            f"FAIL: APK landscape orientation feature mismatch: landscape={landscape_present} portrait={portrait_present}"
+        )
 
     # 3. apksigner verify
     verify_proc = subprocess.run(
@@ -285,8 +471,9 @@ def inspect_apk(apk_path, toolchain, version, version_code):
         "targetSdk": int(target_match.group(1)),
         "nativeCode": native_codes,
         "launchableActivity": activity_match.group(1),
-        "usesGlEs": gles_match.group(1) if gles_match else None,
+        "usesGlEs": gles_value,
         "landscapeFeature": landscape_present,
+        "portraitFeature": portrait_present,
         "apksignerVerified": True,
         "apksignerSchemes": schemes,
         "signerDn": signer_match.group(1).strip() if signer_match else None,
@@ -325,13 +512,31 @@ def run_export(root, editor, version, version_code_str, development=False, track
     if git(root, "status", "--porcelain", "--untracked-files=no").strip():
         raise ValueError("BLOCKED: tracked files have uncommitted changes; commit or resolve before Android build")
 
+    pre_untracked = snapshot_guarded_untracked(root)
+    if pre_untracked:
+        raise ValueError(
+            "BLOCKED: pre-existing untracked files inside Assets/Packages/ProjectSettings: "
+            + ", ".join(pre_untracked[:5])
+        )
+
+    pre_ignored = snapshot_guarded_ignored(root)
+    if pre_ignored:
+        raise ValueError(
+            "BLOCKED: build-relevant ignored files inside Assets/Packages/ProjectSettings: "
+            + ", ".join(pre_ignored[:5])
+        )
+
     source = git(root, "rev-parse", "HEAD").decode("utf-8").strip()
     base.mkdir(parents=True, exist_ok=True)
     lock = base / ".export-lock"
     lock.mkdir()
 
     before_tracked = snapshot_tracked(root)
-    before_guarded_untracked = snapshot_guarded_untracked(root)
+    before_derived_bytes = {
+        p: (root / p).read_bytes()
+        for p in sorted(KNOWN_UNITY_DERIVED_DRIFT_FILES)
+        if (root / p).is_file()
+    }
     try:
         with tempfile.TemporaryDirectory(prefix=".export-", dir=base) as temp:
             stage = Path(temp)
@@ -368,36 +573,94 @@ def run_export(root, editor, version, version_code_str, development=False, track
             if log_file.exists():
                 atomic_publish_file(log_file, base / "last-export.log")
 
+            after_head = git(root, "rev-parse", "HEAD").decode("utf-8").strip()
             after_tracked = snapshot_tracked(root)
             after_guarded_untracked = snapshot_guarded_untracked(root)
+            after_guarded_ignored = snapshot_guarded_ignored(root)
+            staged_files = [
+                p for p in git(root, "diff", "--cached", "--name-only", "-z").decode("utf-8").split("\0") if p
+            ]
             tracked_dirty = git(root, "status", "--porcelain", "--untracked-files=no").strip()
+
+            inventory_added = sorted(set(after_tracked) - set(before_tracked))
+            inventory_removed = sorted(set(before_tracked) - set(after_tracked))
             drift_files = {
                 p: {"beforeSHA256": before_tracked.get(p), "afterSHA256": after_tracked.get(p)}
                 for p in sorted(set(before_tracked) | set(after_tracked))
                 if before_tracked.get(p) != after_tracked.get(p)
             }
-            new_guarded_untracked = sorted(set(after_guarded_untracked) - set(before_guarded_untracked))
+
             unexpected_drift_files = sorted(set(drift_files) - KNOWN_UNITY_DERIVED_DRIFT_FILES)
-            derived_drift_files = sorted(set(drift_files) & KNOWN_UNITY_DERIVED_DRIFT_FILES)
+            derived_drift_files = []
+            semantic_drift_files = {}
+            for rel_path in sorted(set(drift_files) & KNOWN_UNITY_DERIVED_DRIFT_FILES):
+                after_path = root / rel_path
+                after_bytes = after_path.read_bytes() if after_path.is_file() else None
+                reason = validate_derived_serialization_drift(
+                    rel_path,
+                    before_derived_bytes.get(rel_path),
+                    after_bytes,
+                )
+                if reason is None:
+                    derived_drift_files.append(rel_path)
+                else:
+                    semantic_drift_files[rel_path] = reason
+
+            head_changed = after_head != source
             drift_report = {
                 "sourceSHA": source,
+                "afterHeadSHA": after_head,
+                "headChanged": head_changed,
                 "policy": tracked_drift_policy,
                 "autoResetPerformed": False,
+                "trackedInventoryAdded": inventory_added,
+                "trackedInventoryRemoved": inventory_removed,
+                "stagedFiles": sorted(staged_files),
                 "changedTrackedFiles": drift_files,
                 "knownDerivedFiles": derived_drift_files,
+                "semanticDriftFiles": semantic_drift_files,
                 "unexpectedTrackedFiles": unexpected_drift_files,
-                "newProjectUntrackedFiles": new_guarded_untracked,
+                "newProjectUntrackedFiles": after_guarded_untracked,
+                "newProjectIgnoredFiles": after_guarded_ignored,
             }
             drift_json_bytes = (json.dumps(drift_report, indent=2, sort_keys=True) + "\n").encode("utf-8")
             drift_patch_bytes = git(root, "diff", "--binary", "HEAD") if (drift_files or tracked_dirty) else b""
 
-            if drift_files or tracked_dirty or new_guarded_untracked:
+            any_change = bool(
+                head_changed
+                or inventory_added
+                or inventory_removed
+                or staged_files
+                or drift_files
+                or tracked_dirty
+                or after_guarded_untracked
+                or after_guarded_ignored
+            )
+            if any_change:
                 atomic_publish_bytes(drift_json_bytes, base / "last-tracked-drift.json")
                 atomic_publish_bytes(drift_patch_bytes, base / "last-tracked-drift.patch")
 
-            has_unexpected_drift = bool(unexpected_drift_files or new_guarded_untracked)
+            if head_changed:
+                raise ValueError(
+                    f"FAIL: Git HEAD changed during Android build ({source} -> {after_head}); inspect Builds/Android/last-tracked-drift.json"
+                )
+            if inventory_added or inventory_removed or staged_files:
+                raise ValueError(
+                    "FAIL: tracked Git inventory changed during Android build; inspect Builds/Android/last-tracked-drift.json"
+                )
+            if after_guarded_untracked or after_guarded_ignored:
+                raise ValueError(
+                    "FAIL: new untracked or build-relevant ignored files created inside Assets/Packages/ProjectSettings; "
+                    "inspect Builds/Android/last-tracked-drift.json"
+                )
+            if semantic_drift_files:
+                details = "; ".join(f"{k}: {v}" for k, v in sorted(semantic_drift_files.items()))
+                raise ValueError(
+                    f"FAIL: unexpected semantic drift in Unity settings ({details}); "
+                    "inspect Builds/Android/last-tracked-drift.json and git diff locally"
+                )
             has_unexplained_dirty = bool(tracked_dirty and not drift_files)
-            if has_unexpected_drift or has_unexplained_dirty or (
+            if unexpected_drift_files or has_unexplained_dirty or (
                 tracked_drift_policy == "fail" and (drift_files or tracked_dirty)
             ):
                 raise ValueError(
@@ -468,7 +731,7 @@ def run_export(root, editor, version, version_code_str, development=False, track
         )
         if derived_drift_files:
             print(
-                f"TRACKED_DRIFT: {len(derived_drift_files)} known Unity derived file(s) modified "
+                f"TRACKED_DRIFT: {len(derived_drift_files)} verified Unity serialization-only derived file(s) modified "
                 f"(not auto-reset; inspect {destination.relative_to(root)}/tracked-drift.json and git diff before commit): "
                 + ", ".join(derived_drift_files),
                 file=sys.stderr,
@@ -487,7 +750,7 @@ def main():
         "--tracked-drift-policy",
         choices=("report-derived", "fail"),
         default="report-derived",
-        help="report-derived: disclose known Unity BuildPlayer derived drift without auto-reset; fail: fail on any tracked drift",
+        help="report-derived: disclose strictly verified Unity serialization-only derived drift without auto-reset; fail: fail on any tracked drift",
     )
     args = parser.parse_args()
 
