@@ -54,9 +54,11 @@ class AndroidExportTests(unittest.TestCase):
         self.build_tools = self.android_player / "SDK/build-tools/36.0.0"
         self.badging_template = (
             "package: name='com.veilward.spiritdefense' versionCode='{vc}' versionName='{vn}'\n"
-            "sdkVersion:'29'\n"
+            "minSdkVersion:'29'\n"
             "targetSdkVersion:'36'\n"
             "launchable-activity: name='com.unity3d.player.UnityPlayerGameActivity'\n"
+            "  uses-gl-es: '0x30000'\n"
+            "  uses-feature: name='android.hardware.screen.landscape'\n"
             "native-code: 'arm64-v8a'\n"
         )
         self.write_sdk_tools()
@@ -320,6 +322,15 @@ class AndroidExportTests(unittest.TestCase):
         runner, _ = self.make_unity_runner(apk_corrupt=True)
         with self.assertRaisesRegex(ValueError, "not a valid ZIP"):
             self.run_build(runner=runner)
+
+        # Legacy aapt2 sdkVersion label is also supported.
+        self.write_sdk_tools(
+            badging_override=self.badging_template.format(vc="1", vn="0.1.0").replace(
+                "minSdkVersion:'29'", "sdkVersion:'29'"
+            )
+        )
+        legacy_output = self.run_build()
+        self.assertTrue((legacy_output / "apk-audit.json").is_file())
 
         # Wrong package in aapt2 badging
         self.write_sdk_tools(

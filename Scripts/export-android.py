@@ -237,12 +237,14 @@ def inspect_apk(apk_path, toolchain, version, version_code):
             f"FAIL: APK package/version mismatch: got name={pkg_name} versionCode={pkg_vc} versionName={pkg_vn}"
         )
 
-    min_match = re.search(r"^sdkVersion:'(\d+)'", badging, re.MULTILINE)
+    min_match = re.search(r"^(?:minSdkVersion|sdkVersion):'(\d+)'", badging, re.MULTILINE)
     target_match = re.search(r"^targetSdkVersion:'(\d+)'", badging, re.MULTILINE)
     if not min_match or int(min_match.group(1)) != MIN_SDK:
-        raise ValueError(f"FAIL: APK minSdk mismatch: expected {MIN_SDK}")
+        found_min = min_match.group(1) if min_match else "missing"
+        raise ValueError(f"FAIL: APK minSdk mismatch: expected {MIN_SDK}, got {found_min}")
     if not target_match or int(target_match.group(1)) != TARGET_SDK:
-        raise ValueError(f"FAIL: APK targetSdk mismatch: expected {TARGET_SDK}")
+        found_target = target_match.group(1) if target_match else "missing"
+        raise ValueError(f"FAIL: APK targetSdk mismatch: expected {TARGET_SDK}, got {found_target}")
 
     native_match = re.search(r"^native-code:\s*(.+)$", badging, re.MULTILINE)
     native_codes = re.findall(r"'([^']+)'", native_match.group(1)) if native_match else []
@@ -252,6 +254,9 @@ def inspect_apk(apk_path, toolchain, version, version_code):
     activity_match = re.search(r"^launchable-activity:\s+name='([^']+)'", badging, re.MULTILINE)
     if not activity_match:
         raise ValueError("FAIL: APK missing launchable-activity")
+
+    gles_match = re.search(r"^\s*uses-gl-es:\s*'([^']+)'", badging, re.MULTILINE)
+    landscape_present = "android.hardware.screen.landscape" in badging
 
     # 3. apksigner verify
     verify_proc = subprocess.run(
@@ -267,6 +272,7 @@ def inspect_apk(apk_path, toolchain, version, version_code):
     schemes = sorted(
         re.findall(r"Verified using (v\d+(?:\.\d+)?) scheme.*:\s*true", verify_proc.stdout)
     )
+    signer_match = re.search(r"^Signer #1 certificate DN:\s*(.+)$", verify_proc.stdout, re.MULTILINE)
     return {
         "zipIntegrity": "PASS",
         "entryCount": len(names),
@@ -279,8 +285,11 @@ def inspect_apk(apk_path, toolchain, version, version_code):
         "targetSdk": int(target_match.group(1)),
         "nativeCode": native_codes,
         "launchableActivity": activity_match.group(1),
+        "usesGlEs": gles_match.group(1) if gles_match else None,
+        "landscapeFeature": landscape_present,
         "apksignerVerified": True,
         "apksignerSchemes": schemes,
+        "signerDn": signer_match.group(1).strip() if signer_match else None,
         "apkSizeBytes": apk_path.stat().st_size,
         "apkSha256": sha256_file(apk_path),
     }
