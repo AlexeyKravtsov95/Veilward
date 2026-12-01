@@ -1,5 +1,5 @@
 {
-    "sourceSHA": "fd7e035f5343ea01b4237cd540d0ec72bcae6945",
+    "sourceSHA": "dcdd9904e34fca2ed263ed98a1f716d90f642603",
     "version": "0.1.0",
     "versionCode": 1,
     "applicationId": "com.veilward.spiritdefense",
@@ -23,7 +23,7 @@
     "developmentBuild": false,
     "apkFileName": "veilward-0.1.0-vc1.apk",
     "apkSizeBytes": 58231417,
-    "apkSha256": "de13161eb84ec45168ff5ba158a17c7a3ce79442d6b668d3e921b3b0dc70434b",
+    "apkSha256": "5e1aa29417c6c576718a3f314d51fd7efedffa760d529fe55c7c18183337296e",
     "warnings": 1,
     "profile": "production",
     "purpose": "ANDROID.1 local APK build"

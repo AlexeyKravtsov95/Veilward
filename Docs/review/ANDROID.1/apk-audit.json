@@ -1,5 +1,5 @@
 {
-  "apkSha256": "de13161eb84ec45168ff5ba158a17c7a3ce79442d6b668d3e921b3b0dc70434b",
+  "apkSha256": "5e1aa29417c6c576718a3f314d51fd7efedffa760d529fe55c7c18183337296e",
   "apkSizeBytes": 58231417,
   "apksignerSchemes": [
     "v2"
@@ -24,6 +24,7 @@
     "lib/arm64-v8a/libunity.so"
   ],
   "packageName": "com.veilward.spiritdefense",
+  "portraitFeature": false,
   "signerDn": "C=US, O=Android, CN=Android Debug",
   "targetSdk": 36,
   "usesGlEs": "0x30000",

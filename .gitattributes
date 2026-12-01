@@ -4,3 +4,4 @@
 *.unity whitespace=-trailing-space
 *.meta whitespace=-trailing-space
 *.wlt whitespace=-trailing-space
+*.patch whitespace=-trailing-space
