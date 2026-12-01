@@ -1,0 +1,168 @@
+diff --git a/Assets/Settings/DefaultVolumeProfile.asset b/Assets/Settings/DefaultVolumeProfile.asset
+index 6fb1822..66d98de 100644
+--- a/Assets/Settings/DefaultVolumeProfile.asset
++++ b/Assets/Settings/DefaultVolumeProfile.asset
+@@ -342,6 +342,9 @@ MonoBehaviour:
+   skyOcclusionIntensityMultiplier:
+     m_OverrideState: 1
+     m_Value: 1
++  worldOffset:
++    m_OverrideState: 1
++    m_Value: {x: 0, y: 0, z: 0}
+ --- !u!114 &-1216621516061285780
+ MonoBehaviour:
+   m_ObjectHideFlags: 3
+@@ -376,6 +379,9 @@ MonoBehaviour:
+   highQualityFiltering:
+     m_OverrideState: 1
+     m_Value: 0
++  filter:
++    m_OverrideState: 1
++    m_Value: 0
+   downscale:
+     m_OverrideState: 1
+     m_Value: 0
+@@ -462,8 +468,6 @@ MonoBehaviour:
+   - {fileID: -6288072647309666549}
+   - {fileID: 7518938298396184218}
+   - {fileID: -1410297666881709256}
+-  - {fileID: -7750755424749557576}
+-  - {fileID: -5139089513906902183}
+ --- !u!114 &853819529557874667
+ MonoBehaviour:
+   m_ObjectHideFlags: 3
+diff --git a/Assets/Settings/Mobile_RPAsset.asset b/Assets/Settings/Mobile_RPAsset.asset
+index 7ceffe7..2fcba1c 100644
+--- a/Assets/Settings/Mobile_RPAsset.asset
++++ b/Assets/Settings/Mobile_RPAsset.asset
+@@ -12,7 +12,7 @@ MonoBehaviour:
+   m_Script: {fileID: 11500000, guid: bf2edee5c58d82540a51f03df9d42094, type: 3}
+   m_Name: Mobile_RPAsset
+   m_EditorClassIdentifier: 
+-  k_AssetVersion: 12
++  k_AssetVersion: 13
+   k_AssetPreviousVersion: 12
+   m_RendererType: 1
+   m_RendererData: {fileID: 0}
+@@ -53,6 +53,7 @@ MonoBehaviour:
+   m_AdditionalLightsShadowResolutionTierHigh: 1024
+   m_ReflectionProbeBlending: 1
+   m_ReflectionProbeBoxProjection: 1
++  m_ReflectionProbeAtlas: 1
+   m_ShadowDistance: 50
+   m_ShadowCascadeCount: 1
+   m_Cascade2Split: 0.25
+@@ -78,11 +79,11 @@ MonoBehaviour:
+   m_UseAdaptivePerformance: 1
+   m_ColorGradingMode: 0
+   m_ColorGradingLutSize: 32
++  m_AllowPostProcessAlphaOutput: 0
+   m_UseFastSRGBLinearConversion: 1
+   m_SupportDataDrivenLensFlare: 1
+   m_SupportScreenSpaceLensFlare: 1
+   m_GPUResidentDrawerMode: 0
+-  m_UseLegacyLightmaps: 0
+   m_SmallMeshScreenPercentage: 0
+   m_GPUResidentDrawerEnableOcclusionCullingInCameras: 0
+   m_ShadowType: 1
+@@ -100,23 +101,24 @@ MonoBehaviour:
+       m_Keys: []
+       m_Values: 
+   m_PrefilteringModeMainLightShadows: 3
+-  m_PrefilteringModeAdditionalLight: 4
++  m_PrefilteringModeAdditionalLight: 3
+   m_PrefilteringModeAdditionalLightShadows: 0
+   m_PrefilterXRKeywords: 1
+-  m_PrefilteringModeForwardPlus: 1
++  m_PrefilteringModeForwardPlus: 0
+   m_PrefilteringModeDeferredRendering: 0
+   m_PrefilteringModeScreenSpaceOcclusion: 0
+   m_PrefilterDebugKeywords: 1
+   m_PrefilterWriteRenderingLayers: 1
+   m_PrefilterHDROutput: 1
++  m_PrefilterAlphaOutput: 1
+   m_PrefilterSSAODepthNormals: 1
+   m_PrefilterSSAOSourceDepthLow: 1
+-  m_PrefilterSSAOSourceDepthMedium: 0
++  m_PrefilterSSAOSourceDepthMedium: 1
+   m_PrefilterSSAOSourceDepthHigh: 1
+-  m_PrefilterSSAOInterleaved: 0
++  m_PrefilterSSAOInterleaved: 1
+   m_PrefilterSSAOBlueNoise: 1
+   m_PrefilterSSAOSampleCountLow: 1
+-  m_PrefilterSSAOSampleCountMedium: 0
++  m_PrefilterSSAOSampleCountMedium: 1
+   m_PrefilterSSAOSampleCountHigh: 1
+   m_PrefilterDBufferMRT1: 1
+   m_PrefilterDBufferMRT2: 1
+@@ -126,8 +128,14 @@ MonoBehaviour:
+   m_PrefilterSoftShadowsQualityHigh: 1
+   m_PrefilterSoftShadows: 0
+   m_PrefilterScreenCoord: 1
++  m_PrefilterScreenSpaceIrradiance: 1
+   m_PrefilterNativeRenderPass: 1
+   m_PrefilterUseLegacyLightmaps: 0
++  m_PrefilterBicubicLightmapSampling: 1
++  m_PrefilterReflectionProbeRotation: 1
++  m_PrefilterReflectionProbeBlending: 0
++  m_PrefilterReflectionProbeBoxProjection: 0
++  m_PrefilterReflectionProbeAtlas: 1
+   m_ShaderVariantLogLevel: 0
+   m_ShadowCascades: 0
+   m_Textures:
+diff --git a/Assets/Settings/UniversalRenderPipelineGlobalSettings.asset b/Assets/Settings/UniversalRenderPipelineGlobalSettings.asset
+index 71aa631..becbcee 100644
+--- a/Assets/Settings/UniversalRenderPipelineGlobalSettings.asset
++++ b/Assets/Settings/UniversalRenderPipelineGlobalSettings.asset
+@@ -68,7 +68,21 @@ MonoBehaviour:
+       - rid: 4609416728803541007
+       - rid: 4609416728803541008
+     m_RuntimeSettings:
+-      m_List: []
++      m_List:
++      - rid: 6852985685364965378
++      - rid: 6852985685364965379
++      - rid: 6852985685364965380
++      - rid: 6852985685364965381
++      - rid: 6852985685364965384
++      - rid: 6852985685364965385
++      - rid: 6852985685364965392
++      - rid: 6852985685364965394
++      - rid: 8712630790384254976
++      - rid: 4609416728803540996
++      - rid: 4609416728803541001
++      - rid: 4609416728803541002
++      - rid: 4609416728803541006
++      - rid: 4609416728803541008
+   m_AssetVersion: 10
+   m_ObsoleteDefaultVolumeProfile: {fileID: 0}
+   m_RenderingLayerNames:
+diff --git a/ProjectSettings/ProjectSettings.asset b/ProjectSettings/ProjectSettings.asset
+index 4909d3a..7a90cac 100644
+--- a/ProjectSettings/ProjectSettings.asset
++++ b/ProjectSettings/ProjectSettings.asset
+@@ -528,7 +528,10 @@ PlayerSettings:
+       m_Height: 720
+       m_Kind: 1
+       m_SubKind: 
+-  m_BuildTargetBatching: []
++  m_BuildTargetBatching:
++  - m_BuildTarget: Android
++    m_StaticBatching: 1
++    m_DynamicBatching: 0
+   m_BuildTargetShaderSettings: []
+   m_BuildTargetGraphicsJobs: []
+   m_BuildTargetGraphicsJobMode: []
+diff --git a/ProjectSettings/UnityConnectSettings.asset b/ProjectSettings/UnityConnectSettings.asset
+index 029ad8b..7a17e8f 100644
+--- a/ProjectSettings/UnityConnectSettings.asset
++++ b/ProjectSettings/UnityConnectSettings.asset
+@@ -4,7 +4,7 @@
+ UnityConnectSettings:
+   m_ObjectHideFlags: 0
+   serializedVersion: 1
+-  m_Enabled: 0
++  m_Enabled: 1
+   m_TestMode: 0
+   m_EventOldUrl: https://api.uca.cloud.unity3d.com/v1/events
+   m_EventUrl: https://cdp.cloud.unity3d.com/v1/events
