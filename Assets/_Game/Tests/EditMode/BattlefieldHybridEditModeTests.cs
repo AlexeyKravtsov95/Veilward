@@ -264,5 +264,140 @@ namespace Veilward.Tests.EditMode
                 heart.ResetVisuals();
             }
         }
+
+        [Test]
+        public void Ar2b07_SpawnToriiAndPortal_AlignedOnRoadAxisWithDepthOccludingNearPillarAndContract()
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var camera = Camera.main;
+            var portal = Object.FindFirstObjectByType<SpawnPortalView>();
+            Assert.That(portal, Is.Not.Null, "Battle.unity must contain SpawnPortalView on Spawn Gate.");
+            Assert.That(portal.transform.position, Is.EqualTo(new Vector3(-5f, 0f, -2f)));
+
+            var threshold = portal.transform.Find("Spawn Threshold");
+            Assert.That(threshold, Is.Not.Null, "Spawn Gate must have common stone Spawn Threshold.");
+
+            var renderers = portal.GetComponentsInChildren<SpriteRenderer>(true);
+            var back = renderers.Single(r => r.name == "Torii Back");
+            var veil = renderers.Single(r => r.name == "Portal Veil");
+            var flare = renderers.Single(r => r.name == "Portal Flare");
+            var silhouette = renderers.Single(r => r.name == "Portal Silhouette");
+            var front = renderers.Single(r => r.name == "Torii Front");
+
+            portal.Face(camera);
+            var camPos = camera.transform.position;
+            var camFwd = camera.transform.forward;
+            float Depth(Vector3 worldPos) => Vector3.Dot(worldPos - camPos, camFwd);
+
+            var enemySpawnDepth = Depth(new Vector3(-5f, 0.6f, -2f));
+            var backDepth = Depth(back.transform.position);
+            var veilDepth = Depth(veil.transform.position);
+            var flareDepth = Depth(flare.transform.position);
+            var silDepth = Depth(silhouette.transform.position);
+            var frontDepth = Depth(front.transform.position);
+
+            Assert.That(backDepth, Is.GreaterThan(enemySpawnDepth), "Torii Back must sit behind emerging enemy center.");
+            Assert.That(backDepth, Is.GreaterThan(veilDepth), "Torii Back must sit behind Portal Veil.");
+            Assert.That(veilDepth, Is.GreaterThan(flareDepth), "Portal Veil must sit behind Portal Flare.");
+            Assert.That(flareDepth, Is.GreaterThan(silDepth), "Portal Flare must sit behind Portal Silhouette.");
+            Assert.That(silDepth, Is.GreaterThan(frontDepth), "Portal Silhouette must sit behind Torii Front.");
+            Assert.That(frontDepth, Is.LessThan(enemySpawnDepth - 0.25f), "Torii Front must sit strictly in front of emerging Shade to occlude it.");
+            Assert.That(front.sharedMaterial.renderQueue, Is.LessThanOrEqualTo(2500), "Torii Front must write depth (AlphaTest/Opaque).");
+            Assert.That(front.sharedMaterial.GetFloat("_StencilWriteMask"), Is.EqualTo(0f), "Torii Front must not trigger enemy stencil ghosting.");
+
+            try
+            {
+                portal.ResetVisuals();
+                Assert.That(portal.IsWaveActive, Is.False);
+                Assert.That(portal.IsSurgeActive, Is.False);
+                Assert.That(portal.SpawnPulseCount, Is.Zero);
+                Assert.That(veil.enabled, Is.True);
+                Assert.That(silhouette.enabled, Is.False);
+
+                portal.TriggerWaveActivation();
+                Assert.That(portal.IsWaveActive, Is.True);
+                Assert.That(portal.WaveActivationRemaining, Is.EqualTo(SpawnPortalView.WaveActivationDuration).Within(0.001f));
+                portal.Advance(0.12f);
+                Assert.That(silhouette.enabled, Is.True);
+
+                portal.TriggerEnemySpawn(false);
+                Assert.That(portal.SpawnPulseCount, Is.EqualTo(1));
+                Assert.That(portal.EnemySurgeRemaining, Is.EqualTo(SpawnPortalView.EnemySurgeDuration).Within(0.001f));
+
+                var frozenIdle = portal.IdleTime;
+                var frozenAct = portal.WaveActivationRemaining;
+                var frozenSurge = portal.EnemySurgeRemaining;
+                portal.Advance(0f);
+                Assert.That(portal.IdleTime, Is.EqualTo(frozenIdle));
+                Assert.That(portal.WaveActivationRemaining, Is.EqualTo(frozenAct));
+                Assert.That(portal.EnemySurgeRemaining, Is.EqualTo(frozenSurge));
+
+                portal.Advance(2.0f);
+                Assert.That(portal.IsSurgeActive, Is.False);
+                Assert.That(silhouette.enabled, Is.False);
+
+                portal.ResetVisuals();
+                Assert.That(portal.IsWaveActive, Is.False);
+                Assert.That(portal.SpawnPulseCount, Is.Zero);
+            }
+            finally
+            {
+                portal.ResetVisuals();
+            }
+        }
+
+        [TestCase(1600, 720)]
+        [TestCase(1600, 900)]
+        public void Ar2b08_IslandLowerCliffSilhouette_RemainsUnclippedAndInFrontOfCloudSkirt(int width, int height)
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var camera = Camera.main;
+            var framing = camera.GetComponent<BattleCameraFraming>();
+            var env = GameObject.Find(BattleEnvironmentBuilder.RootName);
+            var island = env.transform.Find("Sanctuary Island");
+            var cliff = island.Find("Island Cliff Skirt");
+            var cloudSkirt = env.transform.Find("Sanctuary Waterfalls/Under-Cliff Cloud Skirt");
+            Assert.That(cliff, Is.Not.Null);
+            Assert.That(cloudSkirt, Is.Not.Null);
+
+            var meshFilter = cliff.GetComponent<MeshFilter>();
+            var verts = meshFilter.sharedMesh.vertices;
+            var prevAspect = camera.aspect;
+            var prevOrtho = camera.orthographicSize;
+            try
+            {
+                var aspect = width / (float)height;
+                camera.aspect = aspect;
+                framing.ApplyForAspect(aspect);
+
+                var minVpY = float.PositiveInfinity;
+                var maxCliffDepth = float.NegativeInfinity;
+                var camPos = camera.transform.position;
+                var camFwd = camera.transform.forward;
+                foreach (var v in verts)
+                {
+                    var world = cliff.TransformPoint(v);
+                    var vp = camera.WorldToViewportPoint(world);
+                    if (vp.y < minVpY) minVpY = vp.y;
+                    var d = Vector3.Dot(world - camPos, camFwd);
+                    if (d > maxCliffDepth) maxCliffDepth = d;
+                }
+
+                var bottomMarginPx = minVpY * height;
+                Assert.That(bottomMarginPx, Is.GreaterThanOrEqualTo(4f),
+                    $"Lower island cliff silhouette must remain unclipped on {width}x{height} (margin={bottomMarginPx:F1}px).");
+
+                var skirtDepth = Vector3.Dot(cloudSkirt.position - camPos, camFwd);
+                var cliffCenterDepth = Vector3.Dot(cliff.GetComponent<Renderer>().bounds.center - camPos, camFwd);
+                Assert.That(skirtDepth, Is.GreaterThan(cliffCenterDepth),
+                    "Under-Cliff Cloud Skirt must sit behind the island rock cliff so it never cuts across the lower cliff silhouette.");
+            }
+            finally
+            {
+                camera.aspect = prevAspect;
+                camera.ResetAspect();
+                camera.orthographicSize = prevOrtho;
+            }
+        }
     }
 }

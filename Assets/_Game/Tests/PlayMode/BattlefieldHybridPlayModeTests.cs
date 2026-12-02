@@ -292,5 +292,156 @@ namespace Veilward.Tests.PlayMode
             var healthBars = battle.GetComponentsInChildren<EnemyHealthBarView>(false);
             Assert.That(healthBars.Length, Is.GreaterThanOrEqualTo(2));
         }
+
+        [UnityTest]
+        public IEnumerator Ar2b07_SpawnPortal_TriggersOnWaveStartAndEnemySpawns_FreezesOnPause_AndResetsOnContinueAndNewGame()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            GameObject.Find("New Game Button").GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            yield return null;
+
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            Assert.That(battle.ChooseElement(new ChooseElementCommand("start-resonance", "flame")).Success, Is.True);
+            var portal = battle.SpawnPortal;
+            Assert.That(portal, Is.Not.Null);
+            Assert.That(portal.IsWaveActive, Is.False);
+            Assert.That(portal.IsSurgeActive, Is.False);
+            Assert.That(portal.SpawnPulseCount, Is.Zero);
+
+            Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            Assert.That(portal.IsWaveActive, Is.True);
+            Assert.That(portal.WaveActivationRemaining, Is.GreaterThan(0f));
+
+            // Шагаем симуляцию до выхода первого врага и синхронизации view.
+            for (var step = 0; step < 30 && battle.Simulation.State.Enemies.Count == 0; step++)
+            {
+                battle.Simulation.Step();
+            }
+            yield return null;
+            Assert.That(battle.Simulation.State.Enemies.Count, Is.GreaterThanOrEqualTo(1));
+            Assert.That(portal.SpawnPulseCount, Is.GreaterThanOrEqualTo(1));
+            Assert.That(portal.EnemySurgeRemaining, Is.GreaterThan(0f));
+            var firstEnemy = battle.Simulation.State.Enemies[0];
+            var firstEnemyPos = battle.Simulation.Path.GetPosition(firstEnemy.DistanceAlongPath);
+            Assert.That(firstEnemyPos.Y, Is.EqualTo(-2.0f).Within(0.01f), "First enemy must emerge along the center of the first road segment (z = -2).");
+
+            // Пауза замораживает портал без продвижения.
+            var pause = battle.GetComponent<BattlePauseController>();
+            pause.Pause();
+            var frozenIdle = portal.IdleTime;
+            var frozenAct = portal.WaveActivationRemaining;
+            var frozenSurge = portal.EnemySurgeRemaining;
+            yield return new WaitForSeconds(0.15f);
+            Assert.That(portal.IdleTime, Is.EqualTo(frozenIdle));
+            Assert.That(portal.WaveActivationRemaining, Is.EqualTo(frozenAct));
+            Assert.That(portal.EnemySurgeRemaining, Is.EqualTo(frozenSurge));
+
+            pause.Resume();
+            yield return null;
+            Assert.That(portal.EnemySurgeRemaining, Is.EqualTo(frozenSurge).Within(0.06f));
+
+            // Continue и New Game чисто сбрасывают портал.
+            pause.Pause();
+            yield return null;
+            battle.ReturnToMenu();
+            yield return null;
+            yield return null;
+            GameObject.Find("Continue Button").GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            yield return null;
+            battle = Object.FindFirstObjectByType<BattleSceneController>();
+            Assert.That(battle.SpawnPortal.IsWaveActive, Is.False);
+            Assert.That(battle.SpawnPortal.IsSurgeActive, Is.False);
+            Assert.That(battle.SpawnPortal.SpawnPulseCount, Is.Zero);
+
+            battle.ReturnToMenu();
+            yield return null;
+            yield return null;
+            GameObject.Find("New Game Button").GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            yield return null;
+            battle = Object.FindFirstObjectByType<BattleSceneController>();
+            Assert.That(battle.SpawnPortal.IsWaveActive, Is.False);
+            Assert.That(battle.SpawnPortal.IsSurgeActive, Is.False);
+            Assert.That(battle.SpawnPortal.SpawnPulseCount, Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator Ar2b09_OpeningFoxBanner_ShowsOnceAfterNewGame_AllowsBuilding_AndStaysHiddenOnContinueAndWave2()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            GameObject.Find("New Game Button").GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            yield return null;
+
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            var banner = battle.OpeningFoxBanner;
+            Assert.That(banner, Is.Not.Null);
+            // Пока открыт стартовый выбор стихии, реплика лиса ждёт его закрытия.
+            Assert.That(banner.IsVisible, Is.False);
+
+            Assert.That(battle.ChooseElement(new ChooseElementCommand("start-resonance", "flame")).Success, Is.True);
+            yield return null;
+            Assert.That(banner.IsVisible, Is.True, "Opening Fox banner must appear in Wave 1 Preparation after initial element choice.");
+            Assert.That(banner.Message, Is.EqualTo(OpeningFoxBannerController.OpeningLine));
+
+            // Неблокирующий формат: игрок может выбрать клетку и поставить башню, пока реплика видна.
+            var placement = battle.GetComponent<BattlePlacementController>();
+            var cell = new GridCoordinate(-2, -1);
+            var worldPos = battle.GetCellCenter(cell);
+            var screenPos = (Vector2)Camera.main.WorldToScreenPoint(worldPos);
+            DispatchPointerMethod.Invoke(placement, new object[] { screenPos, 912, TouchPhase.Began });
+            DispatchPointerMethod.Invoke(placement, new object[] { screenPos, 912, TouchPhase.Ended });
+            yield return null;
+            Assert.That(placement.HasSelection, Is.True);
+            Assert.That(placement.SelectedCell, Is.EqualTo(cell));
+            placement.SelectTowerType(new TowerDefinitionId("flame"));
+            placement.ConfirmSelection();
+            yield return null;
+            Assert.That(battle.Simulation.State.Towers.Count, Is.EqualTo(1), "Confirming build must place the tower while Fox banner stays visible.");
+            Assert.That(banner.IsVisible, Is.True, "Building a tower in Wave 1 Prep must stay uninterrupted while Fox banner is shown.");
+
+            // При старте 1-й волны реплика скрывается.
+            Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            yield return null;
+            Assert.That(banner.IsVisible, Is.False);
+            Assert.That(banner.HasBeenDismissed, Is.True);
+
+            // Continue из сохранения НЕ показывает стартовую реплику снова.
+            battle.GetComponent<BattlePauseController>().Pause();
+            yield return null;
+            battle.ReturnToMenu();
+            yield return null;
+            yield return null;
+            GameObject.Find("Continue Button").GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            yield return null;
+            battle = Object.FindFirstObjectByType<BattleSceneController>();
+            Assert.That(battle.OpeningFoxBanner.IsVisible, Is.False, "Continue from checkpoint must not show opening Fox banner.");
+
+            // Во 2-й волне Preparation реплика также не показывается.
+            var cp = battle.Simulation.ExportCheckpoint();
+            cp.waveIndex = 1;
+            cp.phase = BattlePhase.Preparation;
+            battle.Simulation.RestoreCheckpoint(cp);
+            battle.OpeningFoxBanner.Refresh();
+            yield return null;
+            Assert.That(battle.OpeningFoxBanner.IsVisible, Is.False, "Wave 2+ must not show opening Fox banner.");
+
+            // Повторная New Game снова показывает реплику ровно один раз после выбора стихии.
+            battle.ReturnToMenu();
+            yield return null;
+            yield return null;
+            GameObject.Find("New Game Button").GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            yield return null;
+            battle = Object.FindFirstObjectByType<BattleSceneController>();
+            Assert.That(battle.ChooseElement(new ChooseElementCommand("start-resonance", "flame")).Success, Is.True);
+            yield return null;
+            Assert.That(battle.OpeningFoxBanner.IsVisible, Is.True, "Fresh New Game must show opening Fox banner again.");
+        }
     }
 }

@@ -103,22 +103,40 @@
       "sha256": "fbe8c3718c163534b2be46511f539c0b3e08876ae8608b34fc22be0dca0e5bbc",
       "width": 256
     },
+    "Assets/_Game/Art/Sprites/Battlefield/SpawnPortalFlare.png": {
+      "height": 512,
+      "mode": "RGBA",
+      "sha256": "2f54cccc09d0a72a154acc3c41cfc2f65d31c8ade2aa4b1d5105f1c6db0d632a",
+      "width": 384
+    },
+    "Assets/_Game/Art/Sprites/Battlefield/SpawnPortalSilhouette.png": {
+      "height": 512,
+      "mode": "RGBA",
+      "sha256": "19e8a76503c6ae96aad2871231079974c59060c184d38833ab6244efb0d9ca7a",
+      "width": 384
+    },
+    "Assets/_Game/Art/Sprites/Battlefield/SpawnPortalVeil.png": {
+      "height": 512,
+      "mode": "RGBA",
+      "sha256": "c35adffbd1eb17e31691ced3b0f7fef79457cf5f5c1610cf43f0d15398ebaf99",
+      "width": 384
+    },
     "Assets/_Game/Art/Sprites/Battlefield/SpawnToriiBack.png": {
       "height": 512,
       "mode": "RGBA",
-      "sha256": "68e66f1948db1cd734a947506497ca1d261c050b9d6a01085ee294b3baa966aa",
+      "sha256": "a6e0ed08b50fe9d62d69e99d95b66e2c2313ea25b466c6036587b79c074455eb",
       "width": 384
     },
     "Assets/_Game/Art/Sprites/Battlefield/SpawnToriiFront.png": {
       "height": 512,
       "mode": "RGBA",
-      "sha256": "c42472cb2c7d9fc2ec04839c87a467478ed85fdd1bd9c40f0a54c35b60e2cda3",
+      "sha256": "d94a5183c73de5924dc1fd1563226251c7f3504d0de1d3e910aae071b2040322",
       "width": 384
     },
     "Assets/_Game/Art/Sprites/Battlefield/SpawnToriiGate.png": {
       "height": 512,
       "mode": "RGBA",
-      "sha256": "15b1c4508e403d981eeba3c1b0108c5c3e81552c0d6c0dea3427528032f16088",
+      "sha256": "448099e84af9b48e3c43a60dac8db7742ed4272f60df22dbc68318296b908099",
       "width": 384
     },
     "Assets/_Game/Art/Sprites/Battlefield/WaterfallBasinLeft.png": {
@@ -154,13 +172,13 @@
     "Assets/_Game/Art/Textures/Battlefield/BattleCloudSkirt.png": {
       "height": 256,
       "mode": "RGBA",
-      "sha256": "d2cbffeaddbc9e549816a392df0972d44bfc179339d24c69092e5ae6de99ea71",
+      "sha256": "0945a8cbcc9707a684b6fef372d69b1a8f9b179a15786da84c37b2a72af24eed",
       "width": 1024
     },
     "Assets/_Game/Art/Textures/Battlefield/BattleIslandCliff.png": {
       "height": 1024,
       "mode": "RGB",
-      "sha256": "71bfab306da9aa1860a498e37cf7904f033743b5cedfe263152d492253a4d79f",
+      "sha256": "d15bf3c86f2b3965d42f7ddffebeddac1e818c9609772fd18f100e64a7cf515c",
       "width": 2048
     },
     "Assets/_Game/Art/Textures/Battlefield/BattleIslandTop.png": {
@@ -184,7 +202,7 @@
     "Assets/_Game/Art/Textures/Battlefield/BattleSpawnThreshold.png": {
       "height": 512,
       "mode": "RGBA",
-      "sha256": "e55ec02fef70fe08b0aef63ceeb3aed58ab1e5abbfecd39242e8507a505f18f7",
+      "sha256": "5bfc30218f1b73451def617db69d0c514ec4c60950afc0c1833eee368d396fe8",
       "width": 1024
     },
     "Assets/_Game/Art/Textures/Battlefield/BattleWaterfall.png": {

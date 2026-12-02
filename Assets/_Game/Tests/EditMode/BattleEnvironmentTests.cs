@@ -84,8 +84,9 @@ namespace Veilward.Tests.EditMode
             Assert.That(environment.transform.localScale, Is.EqualTo(Vector3.one));
             Assert.That(environment.GetComponentsInChildren<Collider>(true), Is.Empty);
             var behaviours = environment.GetComponentsInChildren<MonoBehaviour>(true);
-            Assert.That(behaviours.Length, Is.EqualTo(1));
-            Assert.That(behaviours[0], Is.InstanceOf<SealHeartView>());
+            Assert.That(behaviours.Length, Is.EqualTo(2));
+            Assert.That(behaviours.Any(b => b is SealHeartView), Is.True);
+            Assert.That(behaviours.Any(b => b is SpawnPortalView), Is.True);
             Assert.That(roots.Any(g => new[] { "Ground", "Build Grid", "Path Geometry" }.Contains(g.name)), Is.False);
             var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/EightWaveAbilityBossV2.asset");
             Assert.That(environment.GetComponentsInChildren<Transform>(true).Any(t =>

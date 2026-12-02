@@ -9,6 +9,12 @@ namespace Veilward.Presentation
         [SerializeField] private Sprite[] stride;
         [SerializeField] private bool warden;
         private float _facing = 1f;
+        private float _portalEmergence = 1f;
+
+        internal void SetPortalEmergence(float normalized)
+        {
+            _portalEmergence = Mathf.Clamp01(normalized);
+        }
 
         internal void Face(Camera camera, Vector3 tangent)
         {
@@ -46,12 +52,20 @@ namespace Veilward.Presentation
             var image = stride[frame];
             if (body.sprite != image) body.sprite = occluded.sprite = image;
             var tint = Color.Lerp(Color.white, new Color(1f, .52f, .36f), hit * .68f);
+            var emergeScale = 1f;
+            if (_portalEmergence < 0.999f && tail < 0f)
+            {
+                var emerge = Mathf.SmoothStep(0f, 1f, _portalEmergence);
+                tint = Color.Lerp(new Color(0.24f, 0.12f, 0.42f, 1f), tint, emerge);
+                opacity *= emerge;
+                emergeScale = Mathf.Lerp(0.80f, 1f, emerge);
+            }
             tint.a = opacity;
             body.color = occluded.color = tint;
             var pose = body.transform;
             pose.localPosition = new Vector3(offset, lift, 0f);
             pose.localRotation = Quaternion.Euler(0f, 0f, lean);
-            pose.localScale = new Vector3(_facing, 1f, 1f);
+            pose.localScale = new Vector3(_facing * emergeScale, emergeScale, 1f);
         }
     }
 }

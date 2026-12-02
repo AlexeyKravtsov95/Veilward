@@ -50,6 +50,8 @@ namespace Veilward.Presentation
         [SerializeField] private AbilityController abilityController;
         [SerializeField] private BossHudController bossHud;
         [SerializeField] private SealHeartView sealHeart;
+        [SerializeField] private SpawnPortalView spawnPortal;
+        [SerializeField] private OpeningFoxBannerController openingFoxBanner;
         private readonly AbilityEffectView[] _abilityPool = new AbilityEffectView[AbilityEffectView.CastCapacity + AbilityEffectView.HitCapacity];
         private int _nextAbilityCast;
         private int _nextAbilityHit;
@@ -80,6 +82,8 @@ namespace Veilward.Presentation
         public BattleSimulation Simulation => _simulation;
         public bool IsPaused => pauseController != null && pauseController.IsPaused;
         public SealHeartView SealHeart => sealHeart;
+        public SpawnPortalView SpawnPortal => spawnPortal;
+        public OpeningFoxBannerController OpeningFoxBanner => openingFoxBanner;
 
         public BattleInputOwner ActiveModalOwner
         {
@@ -223,10 +227,20 @@ namespace Veilward.Presentation
                 sealHeart.Face(worldCamera);
                 sealHeart.ResetVisuals();
             }
+            if (spawnPortal != null)
+            {
+                spawnPortal.Face(worldCamera);
+                spawnPortal.ResetVisuals();
+            }
+            if (openingFoxBanner != null)
+            {
+                openingFoxBanner.ConfigureSession(checkpoint == null);
+            }
             // Синхронный Cast может завершить волну в кадре без fixed Step.
             if (checkpointController != null) checkpointController.ObserveCommandCompletion();
             SynchronizeViews();
             if (bossHud != null) bossHud.Refresh();
+            if (openingFoxBanner != null) openingFoxBanner.Refresh();
             UpdateHud();
         }
 
@@ -352,6 +366,11 @@ namespace Veilward.Presentation
             }
 
             var result = _simulation.StartWave();
+            if (result == WaveTransitionResult.Started)
+            {
+                if (spawnPortal != null) spawnPortal.TriggerWaveActivation();
+                if (openingFoxBanner != null) openingFoxBanner.NotifyWaveStarted();
+            }
             if (checkpointController != null)
             {
                 checkpointController.ObservePhaseTransition();
@@ -433,6 +452,7 @@ namespace Veilward.Presentation
             for (var i = 0; i < _abilityPool.Length; i++) if (_abilityPool[i] != null) _abilityPool[i].Advance(activeDelta);
             foreach (var cue in _bossCues) if (cue != null) cue.Advance(activeDelta);
             if (sealHeart != null) sealHeart.Advance(activeDelta);
+            if (spawnPortal != null) spawnPortal.Advance(activeDelta);
             _accumulator += activeDelta;
             var steps = 0;
             while (_accumulator >= StepSeconds && steps < MaxStepsPerFrame)
@@ -462,6 +482,8 @@ namespace Veilward.Presentation
             if (checkpointController != null) checkpointController.ObserveCommandCompletion();
             SynchronizeViews();
             if (bossHud != null) bossHud.Refresh();
+            if (openingFoxBanner != null) openingFoxBanner.Refresh();
+            if (spawnPortal != null) spawnPortal.SetWaveActive(_simulation.State.Phase == BattlePhase.Combat);
             UpdateHud();
             SyncMusicState();
 
@@ -661,6 +683,15 @@ namespace Veilward.Presentation
                 sealHeart.Face(worldCamera);
                 sealHeart.ResetVisuals();
             }
+            if (spawnPortal != null)
+            {
+                spawnPortal.Face(worldCamera);
+                spawnPortal.ResetVisuals();
+            }
+            if (openingFoxBanner != null)
+            {
+                openingFoxBanner.Refresh();
+            }
             SynchronizeTowerViews();
             SynchronizeEnemyViews(false);
             SyncMusicState();
@@ -774,6 +805,10 @@ namespace Veilward.Presentation
                     if (view.IsBoss)
                     { view.Transform.name = "Страж Разрыва " + enemy.Id.Value; if (prefab == enemyPrefab) view.Transform.localScale *= 1.4f; }
                     _enemyViews.Add(enemy.Id, view);
+                    if (playBossCues && spawnPortal != null)
+                    {
+                        spawnPortal.TriggerEnemySpawn(view.IsBoss);
+                    }
                 }
 
                 var position = _simulation.Path.GetPosition(enemy.DistanceAlongPath);
@@ -783,7 +818,11 @@ namespace Veilward.Presentation
                 {
                     var ahead = _simulation.Path.GetPosition(Mathf.Min(_simulation.Path.TotalLength, enemy.DistanceAlongPath + .01f));
                     var forward = new Vector3(ahead.X - position.X, 0, ahead.Y - position.Y);
-                    if (view.Model != null) view.Model.Synchronize(forward, state.Phase == BattlePhase.Combat, worldCamera);
+                    if (view.Model != null)
+                    {
+                        view.Model.SetPortalEmergence(Mathf.Clamp01(enemy.DistanceAlongPath / 0.48f));
+                        view.Model.Synchronize(forward, state.Phase == BattlePhase.Combat, worldCamera);
+                    }
                     if (view.IsBoss)
                     {
                         if (firstView && playBossCues) PlayBossCue(BossCueKind.Spawn, enemy.Id, position, forward);

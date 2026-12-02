@@ -351,14 +351,20 @@ def build_road_flagstone() -> Image.Image:
 def build_island_cliff() -> Image.Image:
     """Non-repeating panoramic asymmetric terraced rock cliff facade (`AsymmetricTerracedCliff.jpg`, 2048x1024).
     Maps cleanly u=0..1 ONCE across the visible front/side cliff with massive asymmetric rock bastions,
-    overhanging jade-moss lip matching BattleIslandTop (86,126,97), and misty twilight base.
+    overhanging jade-moss lip matching BattleIslandTop (86,126,97), and a crisp readable dark-slate lower keel
+    (NO washed-out bright haze hiding the bottom rock silhouette!).
     """
     master = Image.open(MASTERS / "AsymmetricTerracedCliff.jpg").convert("RGB")
-    cliff = master.resize((2048, 1024), Image.Resampling.LANCZOS)
-    cliff = ImageEnhance.Contrast(cliff).enhance(1.06)
+    # Crop out the very bottom 12% washed-out misty haze of the master so the bottom of the cliff mesh
+    # ends on solid, dark-inked rocky strata that read crisply against the twilight clouds behind!
+    mw, mh = master.size
+    solid_rock = master.crop((0, 0, mw, int(mh * 0.88)))
+    cliff = solid_rock.resize((2048, 1024), Image.Resampling.LANCZOS)
+    cliff = ImageEnhance.Contrast(cliff).enhance(1.08)
     cliff = ImageEnhance.Color(cliff).enhance(1.04)
 
-    # Guarantee the very top 32px blends smoothly into the exact jade-moss tone (86, 126, 97) of BattleIslandTop
+    # Guarantee the very top 36px blends smoothly into the exact jade-moss tone (86, 126, 97) of BattleIslandTop
+    # and add subtle grounded dark-slate keel shading along the very bottom 44px so the lower rock contour pops!
     cp = cliff.load()
     target = (86, 126, 97)
     for y in range(36):
@@ -370,6 +376,12 @@ def build_island_cliff() -> Image.Image:
                 int(target[1] * (1.0 - t) + g * t),
                 int(target[2] * (1.0 - t) + b * t),
             )
+    for y in range(1024 - 64, 1024):
+        t = (y - (1024 - 64)) / 64.0
+        shade = 1.0 - 0.36 * (t * t)
+        for x in range(2048):
+            r, g, b = cp[x, y]
+            cp[x, y] = (int(r * shade), int(g * shade), int(b * (shade + 0.04 * t)))
     return cliff
 
 
@@ -398,9 +410,38 @@ def build_spawn_threshold() -> Image.Image:
             if a > 0:
                 px[x, y] = (r, g, b, int(a * smooth))
 
-    # Fit cleanly into 1024x512 RGBA preserving exact aspect ratio (centered vertically; slate threshold at ~63% X)
+    # Fit cleanly into 1024x512 RGBA preserving exact aspect ratio (centered vertically; slate threshold at ~61.7% X)
     out = crop_and_fit(cropped, 1024, 512, margin=8, bottom_align=False)
-    out = enhance_sprite_contrast(out, contrast=1.06, saturation=1.06, ink_radius=0)
+    # Apply a smooth ±55px horizontal shear across ONLY the vertical dark-slate threshold bar (u≈0.53..0.72)
+    # so the north plinth shifts to (-5.115, -1.42) and south plinth shifts to (-4.885, -2.58)
+    # while keeping the western mossy approach stones and eastern road join 100% aligned with the X-axis!
+    ow, oh = out.size
+    src_px = out.load()
+    aligned = Image.new("RGBA", (ow, oh), (0, 0, 0, 0))
+    dst_px = aligned.load()
+    for y in range(oh):
+        t_y = (y - oh * 0.5) / (oh * 0.5)  # -1 (north) .. +1 (south)
+        bar_shift = 55.0 * t_y  # north (-55px = -0.115u), south (+55px = +0.115u)
+        for x in range(ow):
+            # Smooth bell-curve weight peaking across the dark-slate bar & tapering cleanly to 0 at far-left & far-right
+            dist_from_bar = abs((x - bar_shift) - ow * 0.6167)
+            w_bar = max(0.0, 1.0 - dist_from_bar / 280.0)
+            w_bar = w_bar * w_bar * (3.0 - 2.0 * w_bar)
+            sx_f = x - bar_shift * w_bar
+            x0 = int(math.floor(sx_f))
+            frac = sx_f - x0
+            if 0 <= x0 < ow - 1:
+                c0 = src_px[x0, y]
+                c1 = src_px[x0 + 1, y]
+                dst_px[x, y] = (
+                    int(c0[0] * (1.0 - frac) + c1[0] * frac),
+                    int(c0[1] * (1.0 - frac) + c1[1] * frac),
+                    int(c0[2] * (1.0 - frac) + c1[2] * frac),
+                    int(c0[3] * (1.0 - frac) + c1[3] * frac),
+                )
+            elif 0 <= x0 < ow:
+                dst_px[x, y] = src_px[x0, y]
+    out = enhance_sprite_contrast(aligned, contrast=1.06, saturation=1.06, ink_radius=0)
     return out
 
 
@@ -765,31 +806,31 @@ def build_calm_b_backdrops():
     nd.rectangle([0, int(ch * 0.86), cw, ch], fill=(66, 78, 112, 235))
     near = near.filter(ImageFilter.GaussianBlur(radius=9.0))
 
+    # Layer 3: Soft twilight mist bank sitting BEHIND the cliff skirt (catches waterfall tails softly,
+    # zero harsh bright-white cut across the dark rock face!)
     sw, sh = 1024, 256
     skirt = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
     sd = ImageDraw.Draw(skirt)
     puff_specs = [
-        (145, 128, 125, 58, (168, 184, 208, 195)),
-        (218, 104, 105, 54, (206, 222, 234, 215)),
-        (335, 148, 145, 62, (132, 148, 178, 180)),
-        (500, 154, 175, 64, (124, 138, 172, 185)),
-        (665, 148, 145, 62, (136, 150, 180, 180)),
-        (792, 104, 105, 54, (206, 222, 234, 215)),
-        (880, 128, 125, 58, (162, 178, 204, 195)),
-        (60, 154, 120, 60, (118, 134, 168, 190)),
-        (964, 154, 120, 60, (118, 134, 168, 190)),
+        (145, 138, 135, 58, (108, 124, 158, 150)),
+        (225, 126, 115, 52, (132, 150, 182, 165)),
+        (355, 154, 155, 62, (92, 108, 144, 155)),
+        (512, 158, 185, 64, (86, 100, 138, 160)),
+        (670, 154, 155, 62, (92, 108, 144, 155)),
+        (792, 126, 115, 52, (132, 150, 182, 165)),
+        (885, 138, 135, 58, (104, 120, 154, 150)),
     ]
     for cx, cy, rx, ry, col in puff_specs:
         sd.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=col)
     for i in range(14):
         cx = int(i * (sw / 12.0))
-        cy = 200 + int(14 * math.sin(i * 1.1))
-        sd.ellipse([cx - 135, cy - 58, cx + 135, cy + 58], fill=(92, 104, 142, 225))
-    skirt = skirt.filter(ImageFilter.GaussianBlur(radius=12.0))
+        cy = 206 + int(14 * math.sin(i * 1.1))
+        sd.ellipse([cx - 140, cy - 56, cx + 140, cy + 56], fill=(74, 88, 124, 185))
+    skirt = skirt.filter(ImageFilter.GaussianBlur(radius=18.0))
     skp = skirt.load()
     for y in range(sh):
-        top_fade = min(1.0, y / 46.0)
-        bot_fade = min(1.0, (sh - 1 - y) / 18.0)
+        top_fade = min(1.0, y / 68.0)
+        bot_fade = min(1.0, (sh - 1 - y) / 24.0)
         fade = top_fade * bot_fade
         for x in range(sw):
             r, g, b, a = skp[x, y]
@@ -952,27 +993,227 @@ def build_seal_heart_v3() -> tuple[Image.Image, Image.Image, Image.Image, Image.
     return dais_fit, crys_fit, ring_back, ring_front
 
 
-def build_torii_layers(decor_sheet: Image.Image) -> tuple[Image.Image, Image.Image, Image.Image]:
-    """Prepare full Torii + Back (rear pillar & arch) + Front (front pillar & lantern) for walk-under passage."""
-    torii_raw = remove_white_matte(extract_panel(decor_sheet, 0.00, 0.37), open_holes_min=160)
+def build_torii_and_portal_layers(decor_sheet: Image.Image) -> tuple[Image.Image, Image.Image, Image.Image, Image.Image, Image.Image, Image.Image, tuple[float, float]]:
+    """Prepare perspective-aligned Torii (Back + Front) so BOTH pillars stand vertically on the common
+    stone threshold plinths at the north/south edges of the flagstones ((-5.18, -1.48) and (-4.82, -2.52))
+    with exact doorway midpoint on (-5.00, -2.00), PLUS 3 archway-masked Rift Portal sprites:
+    - SpawnPortalVeil.png: smoky-purple rift veil filling the exact archway opening
+    - SpawnPortalFlare.png: luminous violet-magenta activation & spawn flare
+    - SpawnPortalSilhouette.png: emerging smoky Shade silhouette (from real Shade0.png) inside the rift!
+    """
+    torii_raw = remove_white_matte(extract_panel(decor_sheet, 0.00, 0.37), open_holes_min=24)
     torii_flipped = torii_raw.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-    full = crop_and_fit(torii_flipped, 384, 512, margin=14, bottom_align=True)
+    base = crop_and_fit(torii_flipped, 384, 512, margin=14, bottom_align=True)
+
+    # Apply exact horizontal compression (0.50) + pure vertical shear (+0.62) around canvas center:
+    # Vertical pillars stay 100% upright vertical while their foot-to-foot screen vector matches
+    # world (-5.115, -1.42) <-> (-4.885, -2.58) (screen dx/dy = +0.547) on the common stone threshold!
+    w, h = 384, 512
+    sx = 0.50
+    shear_y = 0.62
+    cx, cy = w * 0.50, h * 0.52
+    a = 1.0 / sx
+    b = 0.0
+    c = cx - cx / sx
+    d = -shear_y
+    e = 1.0
+    f = shear_y * cx
+    # Expand into taller intermediate canvas (384x640) first so roof & front foot NEVER clip during shear!
+    pad_h = 640
+    padded = Image.new("RGBA", (w, pad_h), (0, 0, 0, 0))
+    padded.paste(base, (0, (pad_h - h) // 2))
+    warped = padded.transform((w, pad_h), Image.Transform.AFFINE, (a, b, c, d, e, f), resample=Image.Resampling.BICUBIC)
+    # Fit back cleanly into 384x512 preserving full upright proportions
+    full = crop_and_fit(warped, 384, 512, margin=10, bottom_align=True)
     full = add_subtle_ink_rim(full, rim_color=(24, 30, 38), radius=1, alpha_boost=0.75)
 
+    # Measure exact Back & Front pillar foot coordinates in the aligned 384x512 sprite!
+    fp_full = full.load()
+    # Left half = Back pillar (x in 50..188), Right half = Front pillar (x in 192..340)
+    back_max_y = max(y for y in range(h) for x in range(50, 188) if fp_full[x, y][3] > 120)
+    back_xs = [x for y in range(back_max_y - 10, back_max_y + 1) for x in range(50, 188) if fp_full[x, y][3] > 120]
+    bx = sum(back_xs) / len(back_xs)
+
+    front_max_y = max(y for y in range(h) for x in range(192, 340) if fp_full[x, y][3] > 120)
+    front_xs = [x for y in range(front_max_y - 10, front_max_y + 1) for x in range(192, 340) if fp_full[x, y][3] > 120]
+    fx = sum(front_xs) / len(front_xs)
+
+    mid_x = 0.5 * (bx + fx)
+    mid_y = 0.5 * (back_max_y + front_max_y)
+    pivot_u = mid_x / w
+    pivot_v = (h - 1 - mid_y) / h
+    print(f"  Aligned Torii feet: back=({bx:.1f},{back_max_y}) front=({fx:.1f},{front_max_y}) dx={fx-bx:.1f} dy={front_max_y-back_max_y:.1f} ratio={(fx-bx)/max(1,front_max_y-back_max_y):.4f} pivot=({pivot_u:.4f},{pivot_v:.4f})")
+
+    # Split cleanly into Back (rear pillar + entire roof + shimenawa + shide) and Front (near pillar + lantern)
     back = full.copy()
     front = Image.new("RGBA", full.size, (0, 0, 0, 0))
     bp = back.load()
     fp = front.load()
-    w, h = full.size
+    cut_x = int(fx - 14)
+    for y in range(h):
+        eff_cut_x = int(fx - 19) if y >= 370 else cut_x
+        for x in range(w):
+            r, g, b, al = bp[x, y]
+            if al == 0:
+                continue
+            beam_y = int(248 + (x - cut_x) * 0.85)
+            if x >= eff_cut_x and y >= beam_y:
+                fp[x, y] = (r, g, b, al)
+                bp[x, y] = (0, 0, 0, 0)
+
+    # --- Build 3 Rift Portal Sprites precisely masked to the exact archway opening! ---
+    x_left = int(bx + 3)
+    x_right = int(fx - 3)
+    y_top_l = int(back_max_y - 210)
+    y_top_r = int(front_max_y - 210)
+    y_bot_l = int(back_max_y - 2)
+    y_bot_r = int(front_max_y - 4)
+
+    arch_mask = Image.new("L", (w, h), 0)
+    amd = ImageDraw.Draw(arch_mask)
+    amd.polygon([(x_left, y_top_l), (x_right, y_top_r), (x_right, y_bot_r), (x_left, y_bot_l)], fill=255)
+    # Subtract ALL opaque pixels of Back & Front Torii (wood, pillars, shimenawa, white paper shide!)
+    # so the smoky-purple veil stays 100% INSIDE the doorway behind the rope & pillars!
+    amp_raw = arch_mask.load()
     for y in range(h):
         for x in range(w):
-            r, g, b, a = bp[x, y]
-            if a == 0:
+            if bp[x, y][3] > 80 or fp[x, y][3] > 80:
+                amp_raw[x, y] = 0
+    # Smoothly feather the bottom threshold edge (last 28px) so the misty veil dissolves softly onto the dark-slate sill!
+    for y in range(h):
+        for x in range(w):
+            if amp_raw[x, y] == 0:
                 continue
-            if x >= 232 and y >= 214 + int((270 - min(270, x)) * 0.5):
-                fp[x, y] = (r, g, b, a)
-                bp[x, y] = (0, 0, 0, 0)
-    return full, back, front
+            t_x = (x - x_left) / max(1.0, float(x_right - x_left))
+            y_floor = y_bot_l + (y_bot_r - y_bot_l) * t_x
+            d_floor = y_floor - y
+            if d_floor < 28.0:
+                t_f = max(0.0, d_floor / 28.0)
+                amp_raw[x, y] = int(amp_raw[x, y] * (t_f * t_f * (3.0 - 2.0 * t_f)))
+    arch_mask = arch_mask.filter(ImageFilter.GaussianBlur(radius=2.2))
+    amp = arch_mask.load()
+    for y in range(h):
+        for x in range(w):
+            if bp[x, y][3] > 140 or fp[x, y][3] > 140:
+                amp[x, y] = 0
+
+    # 1. Smoky-purple rift veil (SpawnPortalVeil.png)
+    veil = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    vp = veil.load()
+    rng = random.Random(20261291)
+    cx_arch = 0.5 * (x_left + x_right)
+    cy_arch = 0.25 * (y_top_l + y_top_r + y_bot_l + y_bot_r)
+    rx_arch = max(12.0, 0.52 * (x_right - x_left))
+    ry_arch = max(24.0, 0.52 * ((y_bot_l + y_bot_r) * 0.5 - (y_top_l + y_top_r) * 0.5))
+
+    for y in range(h):
+        for x in range(w):
+            m = amp[x, y]
+            if m == 0:
+                continue
+            nx = (x - cx_arch) / rx_arch
+            # Tilt y coordinate along arch slope so glow follows doorway cleanly
+            slope_off = (x - cx_arch) * ((y_bot_r - y_bot_l) / max(1.0, x_right - x_left))
+            ny = (y - (cy_arch + slope_off)) / ry_arch
+            r_norm = math.sqrt(nx * nx * 0.85 + ny * ny * 0.80)
+            # Swirling painterly violet-plum smoke density
+            swirl = 0.5 + 0.5 * math.sin(ny * 4.5 + math.sin(nx * 3.2) * 1.4) * math.cos(nx * 2.6 - ny * 1.8)
+            core = math.exp(-(r_norm * r_norm) * 1.35)
+            cr = int(52 + 78 * core + 28 * swirl)
+            cg = int(24 + 34 * core + 16 * swirl)
+            cb = int(88 + 112 * core + 34 * swirl)
+            base_a = min(232, int((150 + 78 * core + 22 * swirl) * (m / 255.0)))
+            vp[x, y] = (min(255, cr), min(255, cg), min(255, cb), base_a)
+
+    # Paint stylized ink-and-smoke curling violet mist tendrils inside the doorway
+    wisps = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    wd = ImageDraw.Draw(wisps)
+    for _ in range(18):
+        wx = rng.randint(x_left + 8, x_right - 8)
+        slope_off = (wx - cx_arch) * ((y_bot_r - y_bot_l) / max(1.0, x_right - x_left))
+        wy = int(cy_arch + slope_off + rng.randint(-75, 75))
+        rw_w = rng.randint(14, 34)
+        rh_w = rng.randint(24, 52)
+        col = (146, 92, 214, 96) if rng.random() > 0.45 else (34, 16, 58, 128)
+        wd.ellipse([wx - rw_w, wy - rh_w, wx + rw_w, wy + rh_w], fill=col)
+    wisps = wisps.filter(ImageFilter.GaussianBlur(radius=7.5))
+    wp = wisps.load()
+    for y in range(h):
+        for x in range(w):
+            m = amp[x, y]
+            if m < 255:
+                r, g, b, al = wp[x, y]
+                wp[x, y] = (r, g, b, int(al * (m / 255.0)))
+    veil = Image.alpha_composite(veil, wisps)
+
+    # 2. Luminous violet-magenta activation & spawn flare (SpawnPortalFlare.png)
+    flare = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    flp = flare.load()
+    for y in range(h):
+        for x in range(w):
+            m = amp[x, y]
+            if m == 0:
+                continue
+            nx = (x - cx_arch) / (rx_arch * 0.92)
+            slope_off = (x - cx_arch) * ((y_bot_r - y_bot_l) / max(1.0, x_right - x_left))
+            ny = (y - (cy_arch + slope_off)) / (ry_arch * 0.92)
+            r2 = nx * nx + ny * ny * 0.72
+            glow = math.exp(-r2 * 1.9)
+            rim = math.exp(-((math.sqrt(r2) - 0.75) / 0.24) ** 2) * 0.55
+            val = min(1.0, glow + rim)
+            if val > 0.02:
+                cr = int(172 + 83 * glow)
+                cg = int(96 + 132 * (glow ** 1.4))
+                cb = int(248 + 7 * glow)
+                flp[x, y] = (cr, cg, cb, int(min(255, val * 245) * (m / 255.0)))
+
+    # 3. Emerging smoky Shade silhouette (SpawnPortalSilhouette.png) built from real production Shade0.png!
+    shade_src = Image.open(REPO / "Assets" / "_Game" / "Art" / "Sprites" / "InkAndLanterns" / "ShadeStride0.png").convert("RGBA")
+    sbbox = shade_src.getchannel("A").point(lambda al: 255 if al >= 40 else 0).getbbox()
+    shade_crop = shade_src.crop(sbbox)
+    # Fit Shade silhouette cleanly upright inside the glowing heart of the archway opening (~94px tall)
+    target_sh = 94
+    target_sw = max(1, round(shade_crop.width * (target_sh / shade_crop.height)))
+    shade_resized = shade_crop.resize((target_sw, target_sh), Image.Resampling.LANCZOS)
+    sil_a = shade_resized.getchannel("A")
+    sil_dil = sil_a.filter(ImageFilter.MaxFilter(5))
+    sil_img = Image.new("RGBA", shade_resized.size, (0, 0, 0, 0))
+    sip = sil_img.load()
+    srp = shade_resized.load()
+    sap = sil_a.load()
+    sdp = sil_dil.load()
+    for yy in range(shade_resized.height):
+        for xx in range(shade_resized.width):
+            oa = sap[xx, yy]
+            da = sdp[xx, yy]
+            if oa > 30:
+                sr, sg, sb, _ = srp[xx, yy]
+                # Preserve subtle eerie pale-lavender mask highlights inside the dark void-violet body!
+                lum = (sr + sg + sb) / 765.0
+                mask_hint = max(0.0, (lum - 0.68) / 0.32) if yy < shade_resized.height * 0.52 else 0.0
+                foot_fade = 1.0 - max(0.0, (yy / shade_resized.height - 0.80) / 0.20) * 0.45
+                cr = int(26 + 150 * mask_hint)
+                cg = int(12 + 108 * mask_hint)
+                cb = int(48 + 188 * mask_hint)
+                sip[xx, yy] = (cr, cg, cb, int(min(242, oa * 0.94 * foot_fade)))
+            elif da > 25:
+                sip[xx, yy] = (212, 152, 255, int(da * 0.85))
+    sil_img = sil_img.filter(ImageFilter.GaussianBlur(radius=0.6))
+
+    silhouette = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px_s = int(cx_arch - target_sw * 0.48)
+    py_s = int(mid_y - target_sh - 22)
+    silhouette.paste(sil_img, (px_s, py_s), sil_img)
+    # Mask strictly inside archway so silhouette materializes FROM inside the rift veil!
+    silp = silhouette.load()
+    for y in range(h):
+        for x in range(w):
+            m = amp[x, y]
+            if m < 255:
+                r, g, b, al = silp[x, y]
+                silp[x, y] = (r, g, b, int(al * (m / 255.0)))
+
+    return full, back, front, veil, flare, silhouette, (pivot_u, pivot_v)
 
 
 def build_heart_vfx_sprites():
@@ -1091,12 +1332,15 @@ def main():
     save_png(shock, SPR_OUT / "SealHeartShock.png")
     save_png(wisps, SPR_OUT / "SealHeartWisps.png")
 
-    # 6. Spawn Torii Gate (full + Back/Front walk-under layers) & Outer Decor
+    # 6. Spawn Torii Gate (perspective-aligned Back/Front + 3 Rift Portal layers) & Outer Decor
     decor = Image.open(MASTERS / "SpawnToriiAndDecorSheet.jpg")
-    torii_full, torii_back, torii_front = build_torii_layers(decor)
+    torii_full, torii_back, torii_front, portal_veil, portal_flare, portal_sil, torii_pivot = build_torii_and_portal_layers(decor)
     save_png(torii_full, SPR_OUT / "SpawnToriiGate.png")
     save_png(torii_back, SPR_OUT / "SpawnToriiBack.png")
     save_png(torii_front, SPR_OUT / "SpawnToriiFront.png")
+    save_png(portal_veil, SPR_OUT / "SpawnPortalVeil.png")
+    save_png(portal_flare, SPR_OUT / "SpawnPortalFlare.png")
+    save_png(portal_sil, SPR_OUT / "SpawnPortalSilhouette.png")
 
     sakura_raw = remove_white_matte(extract_panel(decor, 0.37, 0.79), open_holes_min=90)
     lantern_raw = keep_largest_component(remove_white_matte(extract_panel(decor, 0.79, 1.00), open_holes_min=120))

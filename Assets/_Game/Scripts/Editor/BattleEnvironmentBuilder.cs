@@ -103,9 +103,13 @@ namespace Veilward.Editor
             ConfigureBattlefieldSprite("SealHeartGlow", new Vector2(0.5f, 0.5f), 256, false);
             ConfigureBattlefieldSprite("SealHeartShock", new Vector2(0.5f, 0.5f), 256, false);
             ConfigureBattlefieldSprite("SealHeartWisps", new Vector2(0.5f, 0.15f), 256, false);
-            ConfigureBattlefieldSprite("SpawnToriiGate", new Vector2(0.469f, 0.117f), 512, true);
-            ConfigureBattlefieldSprite("SpawnToriiBack", new Vector2(0.469f, 0.117f), 512, true);
-            ConfigureBattlefieldSprite("SpawnToriiFront", new Vector2(0.469f, 0.117f), 512, true);
+            var toriiPivot = new Vector2(0.4933f, 0.1533f);
+            ConfigureBattlefieldSprite("SpawnToriiGate", toriiPivot, 512, true);
+            ConfigureBattlefieldSprite("SpawnToriiBack", toriiPivot, 512, true);
+            ConfigureBattlefieldSprite("SpawnToriiFront", toriiPivot, 512, true);
+            ConfigureBattlefieldSprite("SpawnPortalVeil", toriiPivot, 512, false);
+            ConfigureBattlefieldSprite("SpawnPortalFlare", toriiPivot, 512, false);
+            ConfigureBattlefieldSprite("SpawnPortalSilhouette", toriiPivot, 512, false);
             ConfigureBattlefieldSprite("WaterfallBasinLeft", new Vector2(0.5f, 0.72f), 512, false);
             ConfigureBattlefieldSprite("WaterfallBasinRight", new Vector2(0.5f, 0.72f), 512, false);
             ConfigureBattlefieldSprite("PropSakuraBranch", new Vector2(0.20f, 0.08f), 512, true);
@@ -126,6 +130,8 @@ namespace Veilward.Editor
             EnsureUnlitMaterial("MAT_Battle_SanctuaryStairs", LoadTex("BattleSanctuaryStairs"), transparent: true, renderQueue: (int)RenderQueue.Transparent - 26);
             EnsureUnlitMaterial("MAT_Battle_Waterfall", LoadTex("BattleWaterfall"), transparent: true, renderQueue: (int)RenderQueue.Transparent - 20);
             EnsureWaterfallBasinMaterial();
+            EnsureToriiMaterial();
+            EnsurePortalVeilMaterial();
             EnsureHeartGlowMaterial();
 
             BuildIslandMeshes();
@@ -172,25 +178,33 @@ namespace Veilward.Editor
             var route = Child("Sanctuary Route", root.transform);
             CreateStaticMesh("Sanctuary Path Surface", route, LoadMesh("SanctuaryRoute"), LoadMat("MAT_Battle_RoadFlagstone"), receiveShadows: false);
 
-            // 4. Sculpted mossy stone waterfall basins & cascades dissolving into under-cliff clouds (outside playable bounds).
-            // Сдвиг вдоль -camForward сохраняет точную экранную позицию на углах утёса, но полностью исключает пересечение чаш кромкой острова по Z-буферу!
+            // 4. Sculpted mossy stone waterfall basins embedded into the asymmetric front rock ledges.
+            // Передний слой облаков перенесён ЗА скалу (+camForward * 4.8f), чтобы нижний силуэт утёса
+            // целиком читался в нативных 1600x720 и 1600x900 без светлого среза под правым водопадом.
             var waterfalls = Child("Sanctuary Waterfalls", root.transform);
             var waterfallMat = LoadMat("MAT_Battle_WaterfallBasin");
             PlaceWaterfallBasin("Waterfall Left", waterfalls, LoadSprite("WaterfallBasinLeft"), waterfallMat,
-                new Vector3(-5.78f, BuildCellOverlay.IslandSurfaceY - 0.12f, -4.94f) - camForward * 1.18f, camRot, 4.34f);
+                new Vector3(-5.78f, BuildCellOverlay.IslandSurfaceY - 0.10f, -4.90f) - camForward * 1.18f, camRot, 3.52f);
             PlaceWaterfallBasin("Waterfall Right", waterfalls, LoadSprite("WaterfallBasinRight"), waterfallMat,
-                new Vector3(4.32f, BuildCellOverlay.IslandSurfaceY - 0.22f, -5.12f) - camForward * 1.18f, camRot, 4.38f);
-            // Soft foreground twilight cloud skirt strictly in front of lower waterfall tails (-camForward * 2.0f) so water dissolves into clouds!
+                new Vector3(4.30f, BuildCellOverlay.IslandSurfaceY - 0.18f, -5.06f) - camForward * 1.18f, camRot, 3.52f);
             CreateBackdropPlane("Under-Cliff Cloud Skirt", waterfalls, quadMesh, LoadMat("MAT_Battle_CloudSkirt"),
-                CameraLookTarget - camForward * 2.0f - camUp * 4.58f, camRot, new Vector3(25.5f, 3.15f, 1f));
+                CameraLookTarget + camForward * 4.8f - camUp * 4.35f, camRot, new Vector3(25.5f, 3.20f, 1f));
 
-            // 5. Walk-under Spawn Entrance Torii Gate at (-5, 0, -2)
+            // 5. Walk-under Spawn Entrance Torii Gate with Rift Portal at (-5, 0, -2)
             var start = simulation.Path.GetPosition(0f);
             var spawnPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SpawnGatePrefabPath);
             var spawn = Instance(spawnPrefab, new Vector3(start.X, 0f, start.Y), root.transform);
             spawn.name = "Spawn Entrance";
-            var spawnBillboard = spawn.Find("Billboard");
-            if (spawnBillboard != null) spawnBillboard.rotation = camRot;
+            var portalView = spawn.GetComponent<SpawnPortalView>();
+            if (portalView != null && portalView.BillboardTransform != null)
+            {
+                portalView.BillboardTransform.rotation = camRot;
+            }
+            else
+            {
+                var spawnBillboard = spawn.Find("Billboard");
+                if (spawnBillboard != null) spawnBillboard.rotation = camRot;
+            }
 
             // 6. Compact Heart of the Seal (Concept A) at (5, 0, 2) with SealHeartView
             var end = simulation.Path.GetPosition(simulation.Path.TotalLength);
@@ -296,7 +310,8 @@ namespace Veilward.Editor
                 AssetDatabase.LoadAssetAtPath<Mesh>(BattlefieldModelsFolder + "SanctuaryRoute.asset") == null ||
                 AssetDatabase.LoadAssetAtPath<Material>(BattlefieldMaterialsFolder + "MAT_Battle_CloudSkirt.mat") == null ||
                 AssetDatabase.LoadAssetAtPath<Material>(BattlefieldMaterialsFolder + "MAT_Battle_SpawnThreshold.mat") == null ||
-                AssetDatabase.LoadAssetAtPath<Material>(BattlefieldMaterialsFolder + "MAT_Battle_SanctuaryStairs.mat") == null)
+                AssetDatabase.LoadAssetAtPath<Material>(BattlefieldMaterialsFolder + "MAT_Battle_SanctuaryStairs.mat") == null ||
+                AssetDatabase.LoadAssetAtPath<Material>(BattlefieldMaterialsFolder + "MAT_Battle_PortalVeil.mat") == null)
             {
                 ImportBattlefieldArt();
             }
@@ -439,6 +454,52 @@ namespace Veilward.Editor
             return mat;
         }
 
+        private static Material EnsureToriiMaterial()
+        {
+            var path = BattlefieldMaterialsFolder + "MAT_Battle_Torii.mat";
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Game/Art/Shaders/InkBattleSprite.shader");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetColor("_Tint", Color.white);
+            mat.SetFloat("_Cutoff", 0.5f);
+            mat.SetFloat("_Ghost", 0f);
+            mat.SetFloat("_DepthTest", (float)CompareFunction.LessEqual);
+            mat.SetFloat("_DepthWrite", 1f);
+            mat.SetFloat("_StencilCompare", (float)CompareFunction.Always);
+            mat.SetFloat("_StencilPass", (float)StencilOp.Keep);
+            mat.SetFloat("_StencilWriteMask", 0f);
+            mat.renderQueue = (int)RenderQueue.AlphaTest;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material EnsurePortalVeilMaterial()
+        {
+            var path = BattlefieldMaterialsFolder + "MAT_Battle_PortalVeil.mat";
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Game/Art/Shaders/InkBattleSprite.shader");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetColor("_Tint", Color.white);
+            mat.SetFloat("_Cutoff", 0.005f);
+            mat.SetFloat("_Ghost", 0f);
+            mat.SetFloat("_DepthTest", (float)CompareFunction.LessEqual);
+            mat.SetFloat("_DepthWrite", 0f);
+            mat.SetFloat("_StencilCompare", (float)CompareFunction.Always);
+            mat.SetFloat("_StencilPass", (float)StencilOp.Keep);
+            mat.SetFloat("_StencilWriteMask", 0f);
+            mat.renderQueue = (int)RenderQueue.Transparent - 4;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
         private static Material EnsureHeartGlowMaterial()
         {
             var path = BattlefieldMaterialsFolder + "MAT_Battle_HeartGlow.mat";
@@ -552,11 +613,11 @@ namespace Veilward.Editor
             var rings = new (float y, float scale, float frontJut, float v)[]
             {
                 (BuildCellOverlay.IslandSurfaceY, 1.000f, 0.00f, 0.968f),
-                (BuildCellOverlay.IslandSurfaceY - 0.34f, 0.996f, 0.06f, 0.840f),
-                (-0.96f, 0.986f, 0.72f, 0.640f),  // Крупный верхний асимметричный каменный бастион
-                (-1.68f, 0.968f, 0.66f, 0.420f),  // Вертикальный скальный фасад верхнего уступа
-                (-2.42f, 0.912f, 0.34f, 0.200f),  // Нижний ступенчатый каменный уступ
-                (-3.35f, 0.810f, 0.00f, 0.000f),  // Нижний туманный край, уходящий в облака
+                (BuildCellOverlay.IslandSurfaceY - 0.24f, 0.996f, 0.05f, 0.850f),
+                (-0.74f, 0.986f, 0.60f, 0.640f),  // Крупный верхний асимметричный каменный бастион
+                (-1.26f, 0.966f, 0.52f, 0.420f),  // Вертикальный скальный фасад верхнего уступа
+                (-1.74f, 0.908f, 0.24f, 0.180f),  // Нижний ступенчатый каменный уступ
+                (-2.12f, 0.805f, 0.00f, 0.000f),  // Чёткий нижний силуэт скалы целиком внутри кадра 1600x720 и 1600x900
             };
             const float cx = -0.5f, cz = -0.5f;
             var n = rim.Length;
@@ -604,7 +665,7 @@ namespace Veilward.Editor
             }
 
             var bottomCenter = verts.Count;
-            verts.Add(new Vector3(cx, -3.50f, cz));
+            verts.Add(new Vector3(cx, -2.22f, cz));
             uvs.Add(new Vector2(0.5f, 0f));
             var lastRingStart = (rings.Length - 1) * stride;
             for (var i = 0; i < n; i++)
@@ -777,16 +838,17 @@ namespace Veilward.Editor
             var root = new GameObject("P_Environment_SpawnGate_Ink");
             try
             {
-                var shrineMat = LoadShrineMaterial();
+                var toriiMat = LoadMat("MAT_Battle_Torii");
+                var portalMat = LoadMat("MAT_Battle_PortalVeil");
                 var quadMesh = LoadMesh("SanctuaryBackdropQuad");
 
-                // Каменный порог с пьедесталами под обеими стойками ториев + короткий подход из выветренных плит слева
-                // (плоский декор на плоскости дороги без коллайдеров — клетка (-6,-2) остаётся полностью доступной для строительства).
+                // Общий каменный порог с пьедесталами по краям плит дороги + короткий подход слева.
+                // Центр сланцевого порога (u=0.6167) совмещён строго с (0,0) = (-5.00, -2.00) на оси дороги!
                 var threshold = new GameObject("Spawn Threshold", typeof(MeshFilter), typeof(MeshRenderer));
                 threshold.transform.SetParent(root.transform, false);
-                threshold.transform.localPosition = new Vector3(-0.14f, RoadSurfaceY + 0.012f, 0f);
+                threshold.transform.localPosition = new Vector3(-0.25f, RoadSurfaceY + 0.012f, 0f);
                 threshold.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                threshold.transform.localScale = new Vector3(2.14f, 1.44f, 1f);
+                threshold.transform.localScale = new Vector3(2.14f, 1.48f, 1f);
                 threshold.GetComponent<MeshFilter>().sharedMesh = quadMesh;
                 var thresholdMr = threshold.GetComponent<MeshRenderer>();
                 thresholdMr.sharedMaterial = LoadMat("MAT_Battle_SpawnThreshold");
@@ -794,13 +856,39 @@ namespace Veilward.Editor
                 thresholdMr.receiveShadows = false;
 
                 var billboard = Child("Billboard", root.transform);
-                // Точный pivot (0.469, 0.117) = середина между основаниями задней и передней стоек;
-                // ставим ось прохода точно на центр сланцевого порога (-5.08, -2), чтобы обе стойки стояли на пьедесталах.
-                billboard.localPosition = new Vector3(-0.08f, RoadSurfaceY + 0.005f, 0f);
-                var back = CreateSpriteChild("Torii Back", billboard, LoadSprite("SpawnToriiBack"), shrineMat, new Vector3(0f, 0f, 0.45f), 2.42f);
+                // Точный pivot (0.4933, 0.1533) = центр проёма на (-5.00, -2.00):
+                // лёгкая посадка (-0.025, -0.082) центрирует круглые башмаки обеих стоек ровно на верхних гранях
+                // обоих квадратных сланцевых пьедесталов порога по краям плит дороги.
+                billboard.localPosition = new Vector3(-0.025f, RoadSurfaceY - 0.082f, 0f);
+
+                // Истинное 2.5D-разделение по глубине вдоль оси ортографической камеры (+Z дальше, -Z ближе):
+                // Back (-0.02) -> Enemy (-0.366) -> Portal Veil/Flare/Silhouette (-0.43/-0.44/-0.45, мягкая завеса в проёме) -> Front (-0.82)!
+                // Все слои строго выше плоскости земли (0 подрезки землёй!), а ближняя стойка на -0.82 с ZWrite=On
+                // и StencilWriteMask=0 чисто перекрывает выходящую Тень без голубого stencil-просвета.
+                const float toriiHeight = 2.66f;
+                var back = CreateSpriteChild("Torii Back", billboard, LoadSprite("SpawnToriiBack"), toriiMat, new Vector3(0f, 0f, -0.02f), toriiHeight);
                 back.sortingOrder = 0;
-                var front = CreateSpriteChild("Torii Front", billboard, LoadSprite("SpawnToriiFront"), shrineMat, new Vector3(0f, 0f, -0.45f), 2.42f);
+                var veil = CreateSpriteChild("Portal Veil", billboard, LoadSprite("SpawnPortalVeil"), portalMat, new Vector3(0f, 0f, -0.43f), toriiHeight);
+                veil.sortingOrder = 0;
+                var flare = CreateSpriteChild("Portal Flare", billboard, LoadSprite("SpawnPortalFlare"), portalMat, new Vector3(0f, 0f, -0.44f), toriiHeight);
+                flare.sortingOrder = 1;
+                var silPose = Child("Portal Silhouette Pose", billboard);
+                silPose.localPosition = new Vector3(0f, 0f, -0.45f);
+                var silhouette = CreateSpriteChild("Portal Silhouette", silPose, LoadSprite("SpawnPortalSilhouette"), portalMat, Vector3.zero, toriiHeight);
+                silhouette.sortingOrder = 2;
+                silhouette.enabled = false;
+                var front = CreateSpriteChild("Torii Front", billboard, LoadSprite("SpawnToriiFront"), toriiMat, new Vector3(0f, 0f, -0.82f), toriiHeight);
                 front.sortingOrder = 0;
+
+                var portalView = root.AddComponent<SpawnPortalView>();
+                var so = new SerializedObject(portalView);
+                so.FindProperty("billboard").objectReferenceValue = billboard;
+                so.FindProperty("portalVeil").objectReferenceValue = veil;
+                so.FindProperty("portalFlare").objectReferenceValue = flare;
+                so.FindProperty("silhouetteTransform").objectReferenceValue = silPose;
+                so.FindProperty("shadeSilhouette").objectReferenceValue = silhouette;
+                so.ApplyModifiedPropertiesWithoutUndo();
+
                 PrefabUtility.SaveAsPrefabAsset(root, SpawnGatePrefabPath);
                 EnemyModelBuilder.NormalizeSerializedWhitespace(SpawnGatePrefabPath);
             }

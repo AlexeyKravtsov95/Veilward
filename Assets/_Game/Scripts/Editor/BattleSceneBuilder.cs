@@ -101,6 +101,7 @@ namespace Veilward.Editor
             var battleCamera = CreateCamera();
             var environment = BattleEnvironmentBuilder.Create(config, battleCamera);
             var sealHeart = environment.GetComponentInChildren<SealHeartView>(true);
+            var spawnPortal = environment.GetComponentInChildren<SpawnPortalView>(true);
             CreateLight();
             BattleEnvironmentBuilder.ApplyAtmosphere(battleCamera, Object.FindFirstObjectByType<Light>());
             var cellSize = config.CreateSimulation().Grid.Map.CellSize;
@@ -120,7 +121,8 @@ namespace Veilward.Editor
                 rangePreview,
                 beamMaterial,
                 hud,
-                sealHeart);
+                sealHeart,
+                spawnPortal);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -481,7 +483,7 @@ namespace Veilward.Editor
             var propertyNames = new[]
             {
                 "scenario", "enemyPrefab", "inkShadePrefab", "inkWardenPrefab", "towerPrefab", "hudText", "worldCamera", "attackBeamMaterial",
-                "pauseController", "placementController", "checkpointController", "enemyInspector", "reactionSummaryText", "reactionEffectMaterial", "abilityController", "bossHud", "sealHeart"
+                "pauseController", "placementController", "checkpointController", "enemyInspector", "reactionSummaryText", "reactionEffectMaterial", "abilityController", "bossHud", "sealHeart", "spawnPortal", "openingFoxBanner"
             };
             foreach (var propertyName in propertyNames)
             {
@@ -680,7 +682,8 @@ namespace Veilward.Editor
             LineRenderer rangePreview,
             Material beamMaterial,
             HudReferences hud,
-            SealHeartView sealHeart = null)
+            SealHeartView sealHeart = null,
+            SpawnPortalView spawnPortal = null)
         {
             var controllerObject = new GameObject(
                 "Battle Controller",
@@ -688,7 +691,8 @@ namespace Veilward.Editor
                 typeof(BattlePlacementController),
                 typeof(BattlePauseController),
                 typeof(BattleCheckpointController),
-                typeof(EnemyInspectorController), typeof(ElementChoiceController), typeof(AbilityController), typeof(BossHudController));
+                typeof(EnemyInspectorController), typeof(ElementChoiceController), typeof(AbilityController),
+                typeof(BossHudController), typeof(OpeningFoxBannerController));
             var battle = controllerObject.GetComponent<BattleSceneController>();
             var placement = controllerObject.GetComponent<BattlePlacementController>();
             BindBuildCellVisuals(battle, selection, preview, rangePreview.sharedMaterial);
@@ -717,6 +721,7 @@ namespace Veilward.Editor
             serialized.FindProperty("flameProjectileCoreMaterial").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Materials/ART1/MAT_Art1_EmberCore.mat");
             serialized.FindProperty("reactionEffectMaterial").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(MaterialsFolder + "/ReactionEffect.mat");
             serialized.FindProperty("sealHeart").objectReferenceValue = sealHeart;
+            serialized.FindProperty("spawnPortal").objectReferenceValue = spawnPortal;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             BindPlayerUi(battle, hud);
@@ -731,11 +736,15 @@ namespace Veilward.Editor
             var choice = battle.GetComponent<ElementChoiceController>();
             var ability = battle.GetComponent<AbilityController>();
             var boss = battle.GetComponent<BossHudController>();
+            var foxBanner = battle.GetComponent<OpeningFoxBannerController>();
+            if (foxBanner == null) foxBanner = battle.gameObject.AddComponent<OpeningFoxBannerController>();
 
             Bind(battle, ("hudText", hud.StatsText), ("pauseController", pause), ("placementController", placement),
                 ("checkpointController", checkpoints), ("enemyInspector", inspector), ("elementChoice", choice),
-                ("abilityController", ability), ("bossHud", boss), ("mainMenuButton", hud.MainMenuButton),
-                ("reactionSummaryText", hud.ReactionSummaryText));
+                ("abilityController", ability), ("bossHud", boss), ("openingFoxBanner", foxBanner),
+                ("mainMenuButton", hud.MainMenuButton), ("reactionSummaryText", hud.ReactionSummaryText));
+            Bind(foxBanner, ("battle", battle), ("placement", placement), ("panel", hud.OpeningFoxPanel),
+                ("messageText", hud.OpeningFoxText), ("dismissButton", hud.OpeningFoxDismiss));
             Bind(boss, ("battle", battle), ("placement", placement), ("panel", hud.BossPanel),
                 ("noticeText", hud.BossNotice), ("healthText", hud.BossHealth), ("healthFill", hud.BossFill));
             AddBossBadges(boss, inspector, (RectTransform)hud.BossPanel.transform);
@@ -775,6 +784,9 @@ namespace Veilward.Editor
             public GameObject BossPanel;
             public UnityEngine.UI.Text BossNotice, BossHealth;
             public UnityEngine.UI.Image BossFill;
+            public GameObject OpeningFoxPanel;
+            public UnityEngine.UI.Text OpeningFoxText;
+            public UnityEngine.UI.Button OpeningFoxDismiss;
             public UnityEngine.UI.Button AbilityBegin, AbilityConfirm, AbilityCancel;
             public GameObject AbilityPanel;
             public UnityEngine.UI.Text AbilityStatus, AbilityFeedback;

@@ -3,26 +3,31 @@
 - **Branch:** `art-rework2b-battlefield-hybrid` ([PR #131](https://github.com/AlexeyKravtsov95/Veilward/pull/131))
 - **Base:** `origin/main` (`9cde1e5`, PR #130)
 - **Specification:** [Docs/ART_REWORK_2B_BATTLEFIELD.md](../../ART_REWORK_2B_BATTLEFIELD.md) · [Docs/ART_REWORK_2A_BATTLEFIELD_CONCEPT.md](../../ART_REWORK_2A_BATTLEFIELD_CONCEPT.md)
-- **Regression contract:** `AR2B-01`…`AR2B-06` in [Docs/REGRESSION.md](../../REGRESSION.md)
+- **Regression contract:** `AR2B-01`…`AR2B-09` in [Docs/REGRESSION.md](../../REGRESSION.md)
 - **Unity:** `6000.3.28f1`, URP `17.3.0`, Quality `Mobile` (`Mobile_RPAsset.asset`), 0 новых packages, 0 новых Render Features.
 
 ---
 
-## 1. Нативные кадры GameView (без вертикального сжатия) и сравнение `1600×720` (20:9)
+## 1. Видео из Unity, нативные кадры GameView и крупный план торий
+
+- **Короткое видео из Unity (`1280×576`, `20 fps`, `7.0 с`, H.264, `170.6 КБ`):** [opening-wave1-portal.mp4](opening-wave1-portal.mp4) — показывает однократную реплику лиса в подготовке 1-й волны после `New Game` → запуск 1-й волны и скрытие реплики → вспышку дымчато-фиолетового портала Разлома и проявление силуэта Тени → проход первых Теней через каменный порог с перекрытием ближней стойкой торий прямо на середину дороги.
 
 Все кадры в `frames/` сняты после переключения окна Unity `GameView` на нативный `FixedResolution` целевого профиля (`Camera.main.pixelWidth × pixelHeight` и `Camera.main.aspect` проверены перед каждым захватом):
-- `1600×720` (20:9): `aspect = 2.2222`, `orthoSize = 5.450`, горизонтальный центр Сердца **`heartX = 71.41%`** ширины кадра.
-- `1600×900` (16:9): `aspect = 1.7778`, `orthoSize = 5.450`, горизонтальный центр Сердца **`heartX = 76.77%`** ширины кадра (нативная более узкая горизонтальная композиция без растяжения/сжатия).
-- `1136×640`: `aspect = 1.7750`, `orthoSize = 5.450`, **`heartX = 76.81%`**.
-- `2560×1600` (16:10): `aspect = 1.6000`, `orthoSize = 5.620`, **`heartX = 78.84%`**.
-- `2048×1536` (4:3): `aspect = 1.3333`, `orthoSize = 6.744`, **`heartX = 78.84%`**.
+- `1600×720` (20:9): `aspect = 2.2222`, `orthoSize = 5.450`, `heartX = 71.41%`, **запас нижнего края скалы острова `+27.3 px`** (остров целиком в кадре, 0 обрезки, 0 светлого среза под правым водопадом).
+- `1600×900` (16:9): `aspect = 1.7778`, `orthoSize = 5.450`, `heartX = 76.77%`, **запас нижнего края скалы острова `+34.1 px`**.
+- `1136×640`: `aspect = 1.7750`, `orthoSize = 5.450`, `heartX = 76.81%`, нижний запас скалы `+24.2 px`.
+- `2560×1600` (16:10): `aspect = 1.6000`, `orthoSize = 5.620`, `heartX = 78.84%`, нижний запас скалы `+83.0 px`.
+- `2048×1536` (4:3): `aspect = 1.3333`, `orthoSize = 6.744`, `heartX = 78.84%`, нижний запас скалы `+194.4 px`.
 
-| Состояние (`1600×720` нативный 20:9, одинаковая камера) | Предыдущая ревизия PR #131 (`before-polish/`) | Пересобранная композиция A + B (`frames/`) |
+| Состояние (`1600×720` нативный 20:9, одинаковая камера) | Предыдущая ревизия PR #131 (`before-polish/`) | Актуальная версия PR #131 (`frames/`) |
 |---|---|---|
-| **Пустое поле** (асимметричные скальные террасы со встроенными чашами, каменный порог с подходом под тории, широкая дорога с бордюром и обочинами, 4 ступени к монументальному Сердцу) | [01-current-1600x720-empty.png](before-polish/01-current-1600x720-empty.png) | [00-after-1600x720-empty.png](frames/00-after-1600x720-empty.png) |
-| **Начало волны — выход из-под торий** (`tick 7`: `Shade` выходят из-под арки через каменный порог прямо на середину дороги) | — | [00b-after-1600x720-wave-start-torii.png](frames/00b-after-1600x720-wave-start-torii.png) |
+| **Пустое поле `1600×720` (целый необрезанный остров)** — нижний силуэт скалы целиком читается (включая участок под правым водопадом), облачный слой перенесён за скалу | [01-current-1600x720-empty.png](before-polish/01-current-1600x720-empty.png) | [00-after-1600x720-empty.png](frames/00-after-1600x720-empty.png) |
+| **Пустое поле `1600×900` (целый необрезанный остров)** | — | [00-after-1600x900-empty.png](frames/00-after-1600x900-empty.png) |
+| **Реплика лиса перед 1-й волной (`New Game`)** — компактный неблокирующий баннер в верхнем левом небе с точным текстом | — | [00a-after-1600x720-fox-opening.png](frames/00a-after-1600x720-fox-opening.png) |
+| **Выход первой Тени из портала торий (игровая камера `1600×720`)** — вспышка фиолетовой завесы, выход строго на середину дороги | — | [00b-after-1600x720-wave-start-torii.png](frames/00b-after-1600x720-wave-start-torii.png) |
+| **Крупный план торий и порога (`1200×900`)** — обе стойки по центру пьедесталов порога, фиолетовая завеса и силуэт Тени, перекрытие ближней стойкой без stencil-просвета | — | [00c-torii-threshold-closeup.png](frames/00c-torii-threshold-closeup.png) |
 | **Строительство** (6 семейств L3, выбор `(4,3)` у Сердца Печати, панель строительства, спокойная читаемая площадка) | [02-current-1600x720-building.png](before-polish/02-current-1600x720-building.png) | [01-after-1600x720-prep-6families.png](frames/01-after-1600x720-prep-6families.png) |
-| **Плотный бой с боссом** (Волна 8: все 6 L3 + `Rift Warden` со статусами и снарядами, Boss HUD, читаемая дорога) | [03-current-1600x720-boss-dense.png](before-polish/03-current-1600x720-boss-dense.png) | [03-after-1600x720-boss-dense.png](frames/03-after-1600x720-boss-dense.png) |
+| **Плотный бой с боссом** (Волна 8: все 6 L3 + `Shade` + `Rift Warden`, выходящий из портала, Boss HUD, читаемая дорога) | [03-current-1600x720-boss-dense.png](before-polish/03-current-1600x720-boss-dense.png) | [03-after-1600x720-boss-dense.png](frames/03-after-1600x720-boss-dense.png) |
 
 ### Дополнительные нативные кадры (`Quality = Mobile`)
 
@@ -47,27 +52,26 @@
 - **Консервативный bbox-зазор** (`RectTransform` кнопки `Start Wave` ↔ верхняя граница полного спрайт-прямоугольника Сердца в пиках `idle` / `leak`, проверяемый также в EditMode `BattlefieldHybridEditModeTests`).
 - **Прямой пиксельный зазор по PNG** (от видимой нижней кромки красной кнопки `Start Wave` до видимой вершины кристалла Сердца прямо в сохранённом нативном кадре).
 
-| Профиль | Insets (L/R/B/T px) | `orthoSize` | Консерв. bbox-зазор idle / leak (треб. `≥ 15 px`) | Прямой PNG-зазор в нативном кадре | Запас нижнего ряда `z=-4` до safe bottom (px) |
+| Профиль | Insets (L/R/B/T px) | `orthoSize` | Консерв. bbox-зазор idle / leak (треб. `≥ 15 px`) | Прямой PNG-зазор в нативном кадре | Запас нижнего края скалы (px) |
 |---|---:|---:|---:|---:|---:|
-| **`1600×720` (нативный 20:9)** | `0/0/0/0` | `5.450` | **`+31.0 / +31.5 px`** | **`+52 px`** (`swBot=108`, `heartTop=160`) | `+179.2` |
-| `1600×720` Spark 40 Left / Right | `80/0/48/0` · `0/80/48/0` | `5.450` | **`+31.0 / +31.5 px`** | — | `+131.2` |
-| `1600×900` (нативный 16:9) | `0/0/0/0` | `5.450` | **`+44.7 / +45.4 px`** | **`+73 px`** (`swBot=129`, `heartTop=202`) | `+223.9` |
-| `1600×900` Narrow + 3-btn | `70/120/0/0` | `5.450` | **`+44.7 / +45.4 px`** | — | `+223.9` |
-| `1136×640` (нативный) | `0/0/0/0` | `5.450` | **`+32.0 / +32.4 px`** | **`+51 px`** (`swBot=92`, `heartTop=143`) | `+159.2` |
-| `2560×1600` | `0/0/0/0` | `5.620` | **`+119.6 / +120.7 px`** | **`+160 px`** (`swBot=208`, `heartTop=368`) | `+410.3` |
-| **`2560×1600` Tablet Bars** | **`0/0/96/48`** | **`5.620`** | **`+71.6 / +72.7 px`** | **`+112 px`** (с учётом `48 px` top bar) | **`+314.3`** |
-| `2048×1536` (нативный 4:3) | `0/0/0/0` | `6.744` | **`+223.7 / +224.6 px`** | **`+256 px`** (`swBot=166`, `heartTop=422`) | `+456.2` |
-| `2048×1536` iPad Home | `0/0/40/0` | `6.744` | **`+223.7 / +224.6 px`** | — | `+416.2` |
+| **`1600×720` (нативный 20:9)** | `0/0/0/0` | `5.450` | **`+31.0 / +31.5 px`** | **`+52 px`** (`swBot=108`, `heartTop=160`) | **`+27.3`** |
+| `1600×720` Spark 40 Left / Right | `80/0/48/0` · `0/80/48/0` | `5.450` | **`+31.0 / +31.5 px`** | — | `+27.3` |
+| **`1600×900` (нативный 16:9)** | `0/0/0/0` | `5.450` | **`+44.7 / +45.4 px`** | **`+73 px`** (`swBot=129`, `heartTop=202`) | **`+34.1`** |
+| `1600×900` Narrow + 3-btn | `70/120/0/0` | `5.450` | **`+44.7 / +45.4 px`** | — | `+34.1` |
+| `1136×640` (нативный) | `0/0/0/0` | `5.450` | **`+32.0 / +32.4 px`** | **`+51 px`** (`swBot=92`, `heartTop=143`) | `+24.2` |
+| `2560×1600` | `0/0/0/0` | `5.620` | **`+119.6 / +120.7 px`** | **`+160 px`** (`swBot=208`, `heartTop=368`) | `+83.0` |
+| **`2560×1600` Tablet Bars** | **`0/0/96/48`** | **`5.620`** | **`+71.6 / +72.7 px`** | **`+112 px`** (с учётом `48 px` top bar) | **`+83.0`** |
+| `2048×1536` (нативный 4:3) | `0/0/0/0` | `6.744` | **`+223.7 / +224.6 px`** | **`+256 px`** (`swBot=166`, `heartTop=422`) | `+194.4` |
+| `2048×1536` iPad Home | `0/0/40/0` | `6.744` | **`+223.7 / +224.6 px`** | — | `+194.4` |
 
 ---
 
 ## 3. Результаты проверок (VERIFIED)
 
 - **Static checks:** `./Scripts/run-static-checks.sh` — **PASS** (`38/38` unittest + `Static Unity checks: PASS (version, packages, .meta, GUID, Assembly Definitions)`).
-- **Android exporter unit tests:** `python3 -m unittest discover -s Scripts/tests -p "test_android_export.py"` — **12/12 PASS**.
 - **Git whitespace/conflict check:** `git diff --check` — **PASS** (exit 0, 0 предупреждений).
-- **EditMode suite:** `./Scripts/run-edit-mode-tests.sh` — **1390 / 1390 PASS** (`Failed: 0`, `Skipped: 0`, `Inconclusive: 0`), включая `BattlefieldHybridEditModeTests` (зазор `≥ 15 px` в обоих состояниях `idle` и `leak` на всех 10 профилях, компактный подиум `≤ 1.35 u`, `Art403` периферийный зазор и непрерывность пути `0..14 u`, 3-слойный фон B, `SealHeartView`, повторная генерация `BattleSceneBuilder.Build()`).
-- **PlayMode suite:** `./Scripts/run-play-mode-tests.sh` — **137 / 137 PASS** (`Failed: 0`, `Skipped: 0`, `Inconclusive: 0`), включая `BattlefieldHybridPlayModeTests` (соседи Сердца `(4,3), (5,3), (4,1), (5,1)`, отклонение `(4,2)`/`(5,2)`, нижний ряд `z=-4` с `48 px` gesture inset и верхней панелью, реальный прорыв/пауза/`Continue`/`New Game`, плотный бой Волны 8 с `Shade` + `Rift Warden` + 6 L3) и `BattleEnvironmentPlayModeTests` (все 81 строительная и 15 заблокированных клеток).
+- **EditMode suite:** `./Scripts/run-edit-mode-tests.sh` — **1393 / 1393 PASS** (`Failed: 0`, `Skipped: 0`, `Inconclusive: 0`), включая `BattlefieldHybridEditModeTests` (`AR2B-01`…`AR2B-08`: зазор `≥ 15 px` в `idle` и `leak` на всех 10 профилях, выравнивание и глубина слоёв торий/портала `MAT_Battle_Torii` без stencil-просвета, полный необрезанный нижний силуэт скалы острова в `1600×720` и `1600×900` перед слоем облаков, touch floor `≥ 44 pt` для `Opening Fox Dismiss`).
+- **PlayMode suite:** `./Scripts/run-play-mode-tests.sh` — **139 / 139 PASS** (`Failed: 0`, `Skipped: 0`, `Inconclusive: 0`), включая `BattlefieldHybridPlayModeTests` (`AR2B-02`…`AR2B-09`: `SpawnPortalView` старт волны / импульсы появления врагов / пауза / `Continue` / `New Game`, `OpeningFoxBannerController` однократный показ после `New Game` и выбора стихии / беспрепятственное строительство / скрытие при старте 1-й волны / отсутствие показа на `Continue` и волнах 2+, `SealHeartView`, плотный бой 8-й волны с `Shade` + `Rift Warden` + 6 L3).
 
 ---
 
