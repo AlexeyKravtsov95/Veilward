@@ -7,6 +7,18 @@ namespace Veilward.Presentation
     {
         private const string MainMenuSceneName = "MainMenu";
 
+#if UNITY_ANDROID && !UNITY_EDITOR
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void ConfigureAndroidDualLandscape()
+        {
+            Screen.autorotateToPortrait = false;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.autorotateToLandscapeLeft = true;
+            Screen.autorotateToLandscapeRight = true;
+            Screen.orientation = ScreenOrientation.AutoRotation;
+        }
+#endif
+
         private void Start()
         {
             if (!UnityEngine.Application.CanStreamedLevelBeLoaded(MainMenuSceneName))

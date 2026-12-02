@@ -70,14 +70,29 @@ namespace Veilward.Presentation
             }
         }
 
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused)
+            {
+                FlushIfDirty();
+            }
+        }
+
         private void Update()
         {
             if (!IsModalMode || !IsOpen) return;
             var keyboard = Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
             {
-                Close();
+                HandleBackAction();
             }
+        }
+
+        public bool HandleBackAction()
+        {
+            if (!IsModalMode || !IsOpen) return false;
+            Close();
+            return true;
         }
 
         public void Open()

@@ -66,6 +66,7 @@ namespace Veilward.Presentation
         private BattleInputOwner _lastPointerOwner;
         private bool _lastPointerPaused;
         private BuildCellOverlay _cellOverlay;
+        private float _lastBuildDrawerSafeWidth = -1f;
 
         public bool HasSelection => _hasSelection;
         internal bool ShowsBuildDrawer => confirmationPanel != null && confirmationPanel.activeSelf;
@@ -175,6 +176,24 @@ namespace Veilward.Presentation
         {
             HideSelectionVisuals();
             EnhancedTouchSupport.Disable();
+            _heldPointers.Clear();
+            SuppressPointerForCurrentFrame();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            ResetHeldPointersForOsLifecycle();
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            ResetHeldPointersForOsLifecycle();
+        }
+
+        internal void ResetHeldPointersForOsLifecycle()
+        {
+            // Android обрывает поток касаний при уходе в фон/потере фокуса без Ended/Canceled;
+            // очищаем устаревшие pointerId и заново фиксируем только реально удерживаемые касания.
             _heldPointers.Clear();
             SuppressPointerForCurrentFrame();
         }
@@ -318,11 +337,13 @@ namespace Veilward.Presentation
             var cell = battle.GetCellCenter(coordinate);
             var drawer = (RectTransform)confirmationPanel.transform;
             _selectedCellOnRight = worldCamera.WorldToViewportPoint(cell).x >= .5f;
+            _lastBuildDrawerSafeWidth = -1f;
+            UpdateBuildDrawerFit();
             if (_usesBuildStrip && drawer.parent is RectTransform root &&
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(root, worldCamera.WorldToScreenPoint(cell), null, out var point))
             {
                 // Лента уходит над полем, если нижний край закрывает выбранную клетку.
-                var above = point.y <= root.rect.yMin + edge + drawer.rect.height + previewClearance;
+                var above = point.y <= root.rect.yMin + edge + drawer.rect.height * drawer.localScale.y + previewClearance;
                 var center = new Vector2(.5f, above ? 1 : 0);
                 drawer.anchorMin = drawer.anchorMax = drawer.pivot = center;
                 drawer.anchoredPosition = new Vector2(0, above ? -78f : edge);
@@ -332,6 +353,23 @@ namespace Veilward.Presentation
             var anchor = _selectedCellOnRight ? Vector2.zero : Vector2.right;
             drawer.anchorMin = drawer.anchorMax = drawer.pivot = anchor;
             drawer.anchoredPosition = new Vector2(_selectedCellOnRight ? 10 : -10, 10);
+        }
+
+        internal void UpdateBuildDrawerFit()
+        {
+            if (!_usesBuildStrip || confirmationPanel == null) return;
+            var drawer = (RectTransform)confirmationPanel.transform;
+            if (!(drawer.parent is RectTransform root)) return;
+            var safeWidth = root.rect.width;
+            var drawerWidth = drawer.rect.width;
+            if (safeWidth <= 0f || drawerWidth <= 0f) return;
+            if (Mathf.Approximately(safeWidth, _lastBuildDrawerSafeWidth)) return;
+            _lastBuildDrawerSafeWidth = safeWidth;
+            const float horizontalMargin = 16f;
+            var fit = safeWidth >= drawerWidth + horizontalMargin
+                ? 1f
+                : Mathf.Clamp((safeWidth - horizontalMargin) / drawerWidth, 0.75f, 1f);
+            drawer.localScale = new Vector3(fit, fit, 1f);
         }
 
         private void ShowSelectionVisual(GridCoordinate coordinate, float radius, bool isPlacement)
@@ -557,6 +595,7 @@ namespace Veilward.Presentation
             var showBuildMarks = showDrawer && !isPaused && grid.Map.Contains(SelectedCell) &&
                                  grid.GetState(SelectedCell) == GridCellState.Available;
             confirmationPanel.SetActive(showDrawer);
+            if (showDrawer) UpdateBuildDrawerFit();
             selectionHighlight.gameObject.SetActive(showBuildMarks || tower != null);
             if (_cellOverlay != null && selectionHighlight.gameObject.activeSelf)
                 _cellOverlay.Show(grid, SelectedCell, showBuildMarks);

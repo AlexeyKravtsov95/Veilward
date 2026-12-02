@@ -24,12 +24,14 @@ namespace Veilward.Presentation
         private void ApplySafeArea(Rect area, Vector2 size, float scale)
         {
             if (size.x <= 0 || size.y <= 0 || area.width <= 0 || area.height <= 0 || scale <= 0 || safeRoots == null) return;
+            var min = new Vector2(Mathf.Clamp01(area.xMin / size.x), Mathf.Clamp01(area.yMin / size.y));
+            var max = new Vector2(Mathf.Clamp01(area.xMax / size.x), Mathf.Clamp01(area.yMax / size.y));
+            if (min.x >= max.x || min.y >= max.y) return;
             AppliedArea = area;
             AppliedScreenSize = size;
-            var min = new Vector2(area.xMin / size.x, area.yMin / size.y);
-            var max = new Vector2(area.xMax / size.x, area.yMax / size.y);
             foreach (var root in safeRoots)
             {
+                if (root == null) continue;
                 root.anchorMin = min;
                 root.anchorMax = max;
                 root.offsetMin = root.offsetMax = Vector2.zero;

@@ -87,9 +87,17 @@ namespace Veilward.Presentation
         private void OnEnable()
         {
             if (_instance != this) return;
+            AudioSettings.OnAudioConfigurationChanged -= HandleAudioConfigurationChanged;
+            AudioSettings.OnAudioConfigurationChanged += HandleAudioConfigurationChanged;
             _mixerDirty = true;
             ApplySourceMuteAndVolumes();
             SynchronizePauseState();
+        }
+
+        private void OnDisable()
+        {
+            if (_instance != this) return;
+            AudioSettings.OnAudioConfigurationChanged -= HandleAudioConfigurationChanged;
         }
 
         private void Start()
@@ -158,6 +166,7 @@ namespace Veilward.Presentation
         private void OnDestroy()
         {
             if (_instance != this) return;
+            AudioSettings.OnAudioConfigurationChanged -= HandleAudioConfigurationChanged;
             for (var i = 0; i < _sources.Length; i++)
             {
                 if (_sources[i] != null)
@@ -216,6 +225,53 @@ namespace Veilward.Presentation
         {
             _hasFocus = focused;
             SynchronizePauseState();
+        }
+
+        internal void NotifyAudioConfigurationChangedForTests(bool deviceWasChanged) =>
+            HandleAudioConfigurationChanged(deviceWasChanged);
+
+        private void HandleAudioConfigurationChanged(bool deviceWasChanged)
+        {
+            if (_instance != this) return;
+            _mixerDirty = true;
+            ApplySourceMuteAndVolumes();
+            if (_mixerReady)
+            {
+                TryApplyMixerParameters();
+            }
+
+            if (!_hasTrack || _sources[0] == null) return;
+
+            if (IsEffectivelyPaused)
+            {
+                _sourcesPaused = true;
+                for (var i = 0; i < _sources.Length; i++)
+                {
+                    if (_sources[i] != null && _sources[i].isPlaying)
+                    {
+                        _sources[i].Pause();
+                    }
+                }
+
+                return;
+            }
+
+            _sourcesPaused = false;
+            ResumeSourceAfterAudioReset(_sources[_activeIndex]);
+            if (_isCrossfading && _fadingOutIndex >= 0 && _fadingOutIndex < _sources.Length)
+            {
+                ResumeSourceAfterAudioReset(_sources[_fadingOutIndex]);
+            }
+        }
+
+        private static void ResumeSourceAfterAudioReset(AudioSource source)
+        {
+            if (source == null || source.clip == null || source.isPlaying) return;
+            source.UnPause();
+            if (!source.isPlaying)
+            {
+                source.Play();
+            }
         }
 
         public void RequestTrack(MusicTrack track, bool restartIfSame = false)
