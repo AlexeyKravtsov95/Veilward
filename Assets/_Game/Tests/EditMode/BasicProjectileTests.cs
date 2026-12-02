@@ -50,11 +50,11 @@ namespace Veilward.Tests.EditMode
                 for (var i = 1; i < level; i++) Assert.That(s.UpgradeTower(s.State.Towers[0].Id).Success, Is.True);
                 Call(battle, "SynchronizeViews");
                 var binding = battle.GetComponentsInChildren<FlameModelBinding>().Single();
-                var source = binding.ShotSource.position;
                 s.StartWave(); s.Step(); var attack = s.AttackEvents.Single();
                 Assert.That(s.State.Enemies[0].Statuses.Single().Kind, Is.EqualTo(levels[0].StatusEffect.Kind));
                 Assert.That(s.State.Enemies[0].Health, Is.LessThan(1000));
                 Call(battle, "ProcessAttackEvents"); Call(battle, "ProcessAttackEvents");
+                var source = binding.ShotSource.position;
                 var pool = battle.BasicProjectiles; var view = pool.GetView(0);
                 Assert.That(view.Kind, Is.EqualTo(BasicProjectilePool.KindFor(id)));
                 Assert.That(pool.GetLevel(0), Is.EqualTo(level)); Assert.That(pool.GetEvent(0), Is.EqualTo(attack));

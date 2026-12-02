@@ -1,0 +1,277 @@
+{
+  "quality": "Mobile",
+  "cameraPosition": [
+    -2.2,
+    10.6,
+    -13.6
+  ],
+  "cameraTarget": [
+    -0.5,
+    0.18,
+    -0.15
+  ],
+  "baseOrthoSize": 5.45,
+  "referenceMinAspect": 1.65,
+  "profiles": [
+    {
+      "name": "1600x720",
+      "width": 1600,
+      "height": 720,
+      "insets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "ortho": 5.45,
+      "pxPerUnit": 66.06,
+      "startWaveBottomPx": 122.4,
+      "heartTopIdlePx": 158.0,
+      "gapIdlePx": 35.6,
+      "heartTopLeakPx": 156.7,
+      "gapLeakPx": 34.3,
+      "heartBboxPx": [
+        1106.1,
+        158.0,
+        1192.4,
+        273.7
+      ],
+      "bottomRowCellYPx": 550.9,
+      "bottomRowMarginPx": 169.1
+    },
+    {
+      "name": "1600x900",
+      "width": 1600,
+      "height": 900,
+      "insets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "ortho": 5.45,
+      "pxPerUnit": 82.57,
+      "startWaveBottomPx": 147.0,
+      "heartTopIdlePx": 197.6,
+      "gapIdlePx": 50.5,
+      "heartTopLeakPx": 195.8,
+      "gapLeakPx": 48.8,
+      "heartBboxPx": [
+        1182.6,
+        197.6,
+        1290.5,
+        342.1
+      ],
+      "bottomRowCellYPx": 688.7,
+      "bottomRowMarginPx": 211.3
+    },
+    {
+      "name": "1136x640",
+      "width": 1136,
+      "height": 640,
+      "insets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "ortho": 5.45,
+      "pxPerUnit": 58.72,
+      "startWaveBottomPx": 104.4,
+      "heartTopIdlePx": 140.5,
+      "gapIdlePx": 36.1,
+      "heartTopLeakPx": 139.3,
+      "gapLeakPx": 34.9,
+      "heartBboxPx": [
+        840.1,
+        140.5,
+        916.8,
+        243.3
+      ],
+      "bottomRowCellYPx": 489.7,
+      "bottomRowMarginPx": 150.3
+    },
+    {
+      "name": "2560x1600",
+      "width": 2560,
+      "height": 1600,
+      "insets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "ortho": 5.6203,
+      "pxPerUnit": 142.34,
+      "startWaveBottomPx": 235.2,
+      "heartTopIdlePx": 364.8,
+      "gapIdlePx": 129.6,
+      "heartTopLeakPx": 361.8,
+      "gapLeakPx": 126.6,
+      "heartBboxPx": [
+        1939.6,
+        364.8,
+        2125.6,
+        614.0
+      ],
+      "bottomRowCellYPx": 1211.5,
+      "bottomRowMarginPx": 388.5
+    },
+    {
+      "name": "2048x1536",
+      "width": 2048,
+      "height": 1536,
+      "insets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "ortho": 6.7444,
+      "pxPerUnit": 113.87,
+      "startWaveBottomPx": 188.2,
+      "heartTopIdlePx": 419.8,
+      "gapIdlePx": 231.6,
+      "heartTopLeakPx": 417.5,
+      "gapLeakPx": 229.3,
+      "heartBboxPx": [
+        1551.6,
+        419.8,
+        1700.4,
+        619.2
+      ],
+      "bottomRowCellYPx": 1097.2,
+      "bottomRowMarginPx": 438.8
+    },
+    {
+      "name": "1600x720_spark40_left",
+      "width": 1600,
+      "height": 720,
+      "insets": [
+        80,
+        0,
+        48,
+        0
+      ],
+      "ortho": 5.45,
+      "pxPerUnit": 66.06,
+      "startWaveBottomPx": 122.4,
+      "heartTopIdlePx": 158.0,
+      "gapIdlePx": 35.6,
+      "heartTopLeakPx": 156.7,
+      "gapLeakPx": 34.3,
+      "heartBboxPx": [
+        1106.1,
+        158.0,
+        1192.4,
+        273.7
+      ],
+      "bottomRowCellYPx": 550.9,
+      "bottomRowMarginPx": 121.1
+    },
+    {
+      "name": "1600x720_spark40_right",
+      "width": 1600,
+      "height": 720,
+      "insets": [
+        0,
+        80,
+        48,
+        0
+      ],
+      "ortho": 5.45,
+      "pxPerUnit": 66.06,
+      "startWaveBottomPx": 122.4,
+      "heartTopIdlePx": 158.0,
+      "gapIdlePx": 35.6,
+      "heartTopLeakPx": 156.7,
+      "gapLeakPx": 34.3,
+      "heartBboxPx": [
+        1106.1,
+        158.0,
+        1192.4,
+        273.7
+      ],
+      "bottomRowCellYPx": 550.9,
+      "bottomRowMarginPx": 121.1
+    },
+    {
+      "name": "1600x900_narrow_3btn",
+      "width": 1600,
+      "height": 900,
+      "insets": [
+        70,
+        120,
+        0,
+        0
+      ],
+      "ortho": 5.45,
+      "pxPerUnit": 82.57,
+      "startWaveBottomPx": 147.0,
+      "heartTopIdlePx": 197.6,
+      "gapIdlePx": 50.5,
+      "heartTopLeakPx": 195.8,
+      "gapLeakPx": 48.8,
+      "heartBboxPx": [
+        1182.6,
+        197.6,
+        1290.5,
+        342.1
+      ],
+      "bottomRowCellYPx": 688.7,
+      "bottomRowMarginPx": 211.3
+    },
+    {
+      "name": "2560x1600_tablet_bars",
+      "width": 2560,
+      "height": 1600,
+      "insets": [
+        0,
+        0,
+        96,
+        48
+      ],
+      "ortho": 5.6203,
+      "pxPerUnit": 142.34,
+      "startWaveBottomPx": 283.2,
+      "heartTopIdlePx": 364.8,
+      "gapIdlePx": 81.6,
+      "heartTopLeakPx": 361.8,
+      "gapLeakPx": 78.6,
+      "heartBboxPx": [
+        1939.6,
+        364.8,
+        2125.6,
+        614.0
+      ],
+      "bottomRowCellYPx": 1211.5,
+      "bottomRowMarginPx": 292.5
+    },
+    {
+      "name": "2048x1536_ipad_home",
+      "width": 2048,
+      "height": 1536,
+      "insets": [
+        0,
+        0,
+        40,
+        0
+      ],
+      "ortho": 6.7444,
+      "pxPerUnit": 113.87,
+      "startWaveBottomPx": 188.2,
+      "heartTopIdlePx": 419.8,
+      "gapIdlePx": 231.6,
+      "heartTopLeakPx": 417.5,
+      "gapLeakPx": 229.3,
+      "heartBboxPx": [
+        1551.6,
+        419.8,
+        1700.4,
+        619.2
+      ],
+      "bottomRowCellYPx": 1097.2,
+      "bottomRowMarginPx": 398.8
+    }
+  ]
+}

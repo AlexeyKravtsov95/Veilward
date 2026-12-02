@@ -98,8 +98,9 @@ namespace Veilward.Editor
                 Object.DestroyImmediate(root);
             }
 
-            BattleEnvironmentBuilder.Create(config);
             var battleCamera = CreateCamera();
+            var environment = BattleEnvironmentBuilder.Create(config, battleCamera);
+            var sealHeart = environment.GetComponentInChildren<SealHeartView>(true);
             CreateLight();
             BattleEnvironmentBuilder.ApplyAtmosphere(battleCamera, Object.FindFirstObjectByType<Light>());
             var cellSize = config.CreateSimulation().Grid.Map.CellSize;
@@ -118,7 +119,8 @@ namespace Veilward.Editor
                 preview,
                 rangePreview,
                 beamMaterial,
-                hud);
+                hud,
+                sealHeart);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -448,7 +450,9 @@ namespace Veilward.Editor
             var selection = (Transform)placement.FindProperty("selectionHighlight").objectReferenceValue;
             var preview = (Transform)placement.FindProperty("towerPreview").objectReferenceValue;
             var range = (LineRenderer)placement.FindProperty("rangePreview").objectReferenceValue;
-            var sockets = GameObject.Find(BattleEnvironmentBuilder.RootName).transform.Find("Build Sockets");
+            var environmentRoot = GameObject.Find(BattleEnvironmentBuilder.RootName)
+                ?? GameObject.Find(BattleEnvironmentBuilder.LegacyArt4RootName);
+            var sockets = environmentRoot != null ? environmentRoot.transform.Find("Build Sockets") : null;
             if (sockets != null) Object.DestroyImmediate(sockets.gameObject);
             BindBuildCellVisuals(battle, selection, preview, range.sharedMaterial);
             EditorSceneManager.SaveScene(scene);
@@ -477,7 +481,7 @@ namespace Veilward.Editor
             var propertyNames = new[]
             {
                 "scenario", "enemyPrefab", "inkShadePrefab", "inkWardenPrefab", "towerPrefab", "hudText", "worldCamera", "attackBeamMaterial",
-                "pauseController", "placementController", "checkpointController", "enemyInspector", "reactionSummaryText", "reactionEffectMaterial", "abilityController", "bossHud"
+                "pauseController", "placementController", "checkpointController", "enemyInspector", "reactionSummaryText", "reactionEffectMaterial", "abilityController", "bossHud", "sealHeart"
             };
             foreach (var propertyName in propertyNames)
             {
@@ -599,15 +603,21 @@ namespace Veilward.Editor
 
         private static Camera CreateCamera()
         {
-            var cameraObject = new GameObject("Battle Camera", typeof(Camera), typeof(AudioListener));
+            var cameraObject = new GameObject("Battle Camera", typeof(Camera), typeof(AudioListener), typeof(BattleCameraFraming));
             cameraObject.tag = "MainCamera";
-            cameraObject.transform.position = new Vector3(8f, 11f, 8f);
-            cameraObject.transform.LookAt(Vector3.zero);
+            cameraObject.transform.position = BattleEnvironmentBuilder.CameraPosition;
+            cameraObject.transform.LookAt(BattleEnvironmentBuilder.CameraLookTarget);
             var camera = cameraObject.GetComponent<Camera>();
             camera.orthographic = true;
-            camera.orthographicSize = 8.5f;
+            camera.orthographicSize = BattleEnvironmentBuilder.CameraBaseOrthoSize;
+            camera.nearClipPlane = 0.3f;
+            camera.farClipPlane = 65f;
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(0.04f, 0.05f, 0.08f);
+            camera.backgroundColor = new Color(0.24f, 0.31f, 0.41f);
+            var framing = new SerializedObject(cameraObject.GetComponent<BattleCameraFraming>());
+            framing.FindProperty("baseOrthoSize").floatValue = BattleEnvironmentBuilder.CameraBaseOrthoSize;
+            framing.FindProperty("referenceMinAspect").floatValue = BattleEnvironmentBuilder.CameraReferenceMinAspect;
+            framing.ApplyModifiedPropertiesWithoutUndo();
             return camera;
         }
 
@@ -669,7 +679,8 @@ namespace Veilward.Editor
             Transform preview,
             LineRenderer rangePreview,
             Material beamMaterial,
-            HudReferences hud)
+            HudReferences hud,
+            SealHeartView sealHeart = null)
         {
             var controllerObject = new GameObject(
                 "Battle Controller",
@@ -705,6 +716,7 @@ namespace Veilward.Editor
             serialized.FindProperty("flameProjectileMaterial").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Materials/ART1/MAT_Art1_EmberStroke.mat");
             serialized.FindProperty("flameProjectileCoreMaterial").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Materials/ART1/MAT_Art1_EmberCore.mat");
             serialized.FindProperty("reactionEffectMaterial").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(MaterialsFolder + "/ReactionEffect.mat");
+            serialized.FindProperty("sealHeart").objectReferenceValue = sealHeart;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             BindPlayerUi(battle, hud);

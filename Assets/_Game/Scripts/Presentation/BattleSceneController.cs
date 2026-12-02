@@ -49,6 +49,7 @@ namespace Veilward.Presentation
         [SerializeField] private ElementChoiceController elementChoice;
         [SerializeField] private AbilityController abilityController;
         [SerializeField] private BossHudController bossHud;
+        [SerializeField] private SealHeartView sealHeart;
         private readonly AbilityEffectView[] _abilityPool = new AbilityEffectView[AbilityEffectView.CastCapacity + AbilityEffectView.HitCapacity];
         private int _nextAbilityCast;
         private int _nextAbilityHit;
@@ -74,9 +75,11 @@ namespace Veilward.Presentation
         private BattleSimulation _simulation;
         private float _accumulator;
         private bool _skipNextDelta;
+        private int _observedBaseHealth;
 
         public BattleSimulation Simulation => _simulation;
         public bool IsPaused => pauseController != null && pauseController.IsPaused;
+        public SealHeartView SealHeart => sealHeart;
 
         public BattleInputOwner ActiveModalOwner
         {
@@ -214,6 +217,12 @@ namespace Veilward.Presentation
             }
 
             if (mainMenuButton != null) mainMenuButton.onClick.AddListener(ReturnToMenu);
+            _observedBaseHealth = _simulation.State.BaseHealth;
+            if (sealHeart != null)
+            {
+                sealHeart.Face(worldCamera);
+                sealHeart.ResetVisuals();
+            }
             // Синхронный Cast может завершить волну в кадре без fixed Step.
             if (checkpointController != null) checkpointController.ObserveCommandCompletion();
             SynchronizeViews();
@@ -423,6 +432,7 @@ namespace Veilward.Presentation
                 if (_reactionPool[i] != null) _reactionPool[i].Advance(activeDelta);
             for (var i = 0; i < _abilityPool.Length; i++) if (_abilityPool[i] != null) _abilityPool[i].Advance(activeDelta);
             foreach (var cue in _bossCues) if (cue != null) cue.Advance(activeDelta);
+            if (sealHeart != null) sealHeart.Advance(activeDelta);
             _accumulator += activeDelta;
             var steps = 0;
             while (_accumulator >= StepSeconds && steps < MaxStepsPerFrame)
@@ -540,6 +550,8 @@ namespace Veilward.Presentation
                         end,
                         this);
                 }
+
+                ObserveBaseHealthLoss();
             }
             finally
             {
@@ -549,6 +561,16 @@ namespace Veilward.Presentation
                 _simulation.ClearReactionEvents();
                 _simulation.ClearDamageEvents();
             }
+        }
+
+        private void ObserveBaseHealthLoss()
+        {
+            var currentHealth = _simulation.State.BaseHealth;
+            if (currentHealth < _observedBaseHealth && sealHeart != null)
+            {
+                sealHeart.TriggerLeakPulse();
+            }
+            _observedBaseHealth = currentHealth;
         }
 
         private void PlayAbilityCast(AbilityCastEvent cast, IReadOnlyList<DamageResolvedEvent> damages)
@@ -633,6 +655,12 @@ namespace Veilward.Presentation
             if (placementController != null) placementController.ClearSelection();
             if (elementChoice != null) elementChoice.ClearPreview();
             if (reactionSummaryText != null) reactionSummaryText.text = string.Empty;
+            _observedBaseHealth = _simulation != null ? _simulation.State.BaseHealth : 0;
+            if (sealHeart != null)
+            {
+                sealHeart.Face(worldCamera);
+                sealHeart.ResetVisuals();
+            }
             SynchronizeTowerViews();
             SynchronizeEnemyViews(false);
             SyncMusicState();

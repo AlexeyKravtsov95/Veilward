@@ -340,7 +340,7 @@ namespace Veilward.Editor
                 new[]
                 {
                     "scenario", "enemyPrefab", "towerPrefab", "hudText", "worldCamera", "attackBeamMaterial",
-                    "pauseController", "placementController", "checkpointController", "enemyInspector", "elementChoice", "abilityController", "bossHud", "mainMenuButton", "reactionSummaryText", "reactionEffectMaterial"
+                    "pauseController", "placementController", "checkpointController", "enemyInspector", "elementChoice", "abilityController", "bossHud", "sealHeart", "mainMenuButton", "reactionSummaryText", "reactionEffectMaterial"
                 },
                 errors);
             RequireAssetPath(references["scenario"], ConfigPath, "scenario", errors);
@@ -375,6 +375,17 @@ namespace Veilward.Editor
             var flameData = new SerializedObject(controller);
             ValidateMaterial(flameData.FindProperty("flameProjectileMaterial").objectReferenceValue as Material, "flameProjectileMaterial", errors);
             ValidateMaterial(flameData.FindProperty("flameProjectileCoreMaterial").objectReferenceValue as Material, "flameProjectileCoreMaterial", errors);
+            if (references["worldCamera"] is Camera battleCam && battleCam.GetComponent<BattleCameraFraming>() == null)
+                errors.Add("Battle camera requires BattleCameraFraming for adaptive aspect ratio framing.");
+            if (references["sealHeart"] is SealHeartView heartView)
+            {
+                RequireReferences(heartView, new[]
+                {
+                    "billboard", "crystal", "crystalNormal", "crystalDamaged",
+                    "runeRing", "runeRingNormal", "runeRingDamaged", "idleGlow",
+                    "shockRing", "shockRingRenderer", "voidWisps", "voidWispsRenderer"
+                }, errors);
+            }
         }
 
         private static Dictionary<string, UnityEngine.Object> RequireReferences(
