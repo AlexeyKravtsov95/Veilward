@@ -1,0 +1,2827 @@
+{
+  "cameraModelOverlapAudit": {
+    "Baseline": {
+      "1600x720": {
+        "l3TopHudHitCount": 0,
+        "l3TopHudHits": [],
+        "l3BossHudHitCount": 0,
+        "l3BossHudHits": [],
+        "l3BotPlacementHitCount": 0,
+        "l3BotPlacementCells": [],
+        "l3RiftSealHitCount": 0,
+        "l3OobCount": 0,
+        "heartBbox": [
+          690.7,
+          481.1,
+          729.6,
+          518.8
+        ],
+        "heartHudOverlaps": [],
+        "heartNeighborCellCenters": [
+          {
+            "cell": [
+              4,
+              3
+            ],
+            "center": [
+              770.1,
+              506.1
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              3
+            ],
+            "center": [
+              740.1,
+              527.0
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              4,
+              1
+            ],
+            "center": [
+              710.2,
+              464.4
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              1
+            ],
+            "center": [
+              680.2,
+              485.3
+            ],
+            "coveredByHeartSprite": false
+          }
+        ],
+        "bossAndBadgesHudHitCount": 0,
+        "shadeAndBadgesHudHitCount": 0,
+        "frontRowL3Occlusion": {
+          "dyZpx": 20.9,
+          "l3MaxHeightPx": 78.4,
+          "overhangPastBackRowGroundPx": 57.5,
+          "deltaVsBackRowShadeHpBarPx": 7.1,
+          "deltaVsBackRowWardenHpBarPx": -20.0,
+          "note": "Positive deltaVsBackRowShadeHpBarPx means tall L3 spire tip reaches Shade HP bar height in row z+1; mitigated by SpiritOccluded stencil-64 and HP/status render ordering verified in AR2B-03."
+        }
+      },
+      "1600x900": {
+        "l3TopHudHitCount": 1,
+        "l3TopHudHits": [
+          {
+            "cell": [
+              -6,
+              -4
+            ],
+            "hud": "PhasePlate",
+            "topY": 91.1,
+            "overlapPct": 4.3
+          }
+        ],
+        "l3BossHudHitCount": 0,
+        "l3BossHudHits": [],
+        "l3BotPlacementHitCount": 0,
+        "l3BotPlacementCells": [],
+        "l3RiftSealHitCount": 0,
+        "l3OobCount": 0,
+        "heartBbox": [
+          663.3,
+          601.4,
+          712.0,
+          648.6
+        ],
+        "heartHudOverlaps": [],
+        "heartNeighborCellCenters": [
+          {
+            "cell": [
+              4,
+              3
+            ],
+            "center": [
+              762.6,
+              632.7
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              3
+            ],
+            "center": [
+              725.1,
+              658.8
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              4,
+              1
+            ],
+            "center": [
+              687.7,
+              580.5
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              1
+            ],
+            "center": [
+              650.3,
+              606.6
+            ],
+            "coveredByHeartSprite": false
+          }
+        ],
+        "bossAndBadgesHudHitCount": 0,
+        "shadeAndBadgesHudHitCount": 0,
+        "frontRowL3Occlusion": {
+          "dyZpx": 26.1,
+          "l3MaxHeightPx": 97.9,
+          "overhangPastBackRowGroundPx": 71.8,
+          "deltaVsBackRowShadeHpBarPx": 8.8,
+          "deltaVsBackRowWardenHpBarPx": -25.0,
+          "note": "Positive deltaVsBackRowShadeHpBarPx means tall L3 spire tip reaches Shade HP bar height in row z+1; mitigated by SpiritOccluded stencil-64 and HP/status render ordering verified in AR2B-03."
+        }
+      },
+      "1136x640": {
+        "l3TopHudHitCount": 1,
+        "l3TopHudHits": [
+          {
+            "cell": [
+              -6,
+              -4
+            ],
+            "hud": "PhasePlate",
+            "topY": 64.8,
+            "overlapPct": 4.5
+          }
+        ],
+        "l3BossHudHitCount": 0,
+        "l3BossHudHits": [],
+        "l3BotPlacementHitCount": 0,
+        "l3BotPlacementCells": [],
+        "l3RiftSealHitCount": 0,
+        "l3OobCount": 0,
+        "heartBbox": [
+          470.8,
+          427.7,
+          505.5,
+          461.2
+        ],
+        "heartHudOverlaps": [],
+        "heartNeighborCellCenters": [
+          {
+            "cell": [
+              4,
+              3
+            ],
+            "center": [
+              541.4,
+              449.9
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              3
+            ],
+            "center": [
+              514.8,
+              468.5
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              4,
+              1
+            ],
+            "center": [
+              488.1,
+              412.8
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              1
+            ],
+            "center": [
+              461.5,
+              431.3
+            ],
+            "coveredByHeartSprite": false
+          }
+        ],
+        "bossAndBadgesHudHitCount": 0,
+        "shadeAndBadgesHudHitCount": 0,
+        "frontRowL3Occlusion": {
+          "dyZpx": 18.6,
+          "l3MaxHeightPx": 69.6,
+          "overhangPastBackRowGroundPx": 51.1,
+          "deltaVsBackRowShadeHpBarPx": 6.3,
+          "deltaVsBackRowWardenHpBarPx": -17.8,
+          "note": "Positive deltaVsBackRowShadeHpBarPx means tall L3 spire tip reaches Shade HP bar height in row z+1; mitigated by SpiritOccluded stencil-64 and HP/status render ordering verified in AR2B-03."
+        }
+      },
+      "2560x1600": {
+        "l3TopHudHitCount": 1,
+        "l3TopHudHits": [
+          {
+            "cell": [
+              -6,
+              -4
+            ],
+            "hud": "PhasePlate",
+            "topY": 162.0,
+            "overlapPct": 11.8
+          }
+        ],
+        "l3BossHudHitCount": 0,
+        "l3BossHudHits": [],
+        "l3BotPlacementHitCount": 0,
+        "l3BotPlacementCells": [],
+        "l3RiftSealHitCount": 0,
+        "l3OobCount": 0,
+        "heartBbox": [
+          1037.1,
+          1069.2,
+          1123.6,
+          1153.0
+        ],
+        "heartHudOverlaps": [],
+        "heartNeighborCellCenters": [
+          {
+            "cell": [
+              4,
+              3
+            ],
+            "center": [
+              1213.4,
+              1124.7
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              3
+            ],
+            "center": [
+              1146.9,
+              1171.1
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              4,
+              1
+            ],
+            "center": [
+              1080.3,
+              1032.0
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              1
+            ],
+            "center": [
+              1013.8,
+              1078.4
+            ],
+            "coveredByHeartSprite": false
+          }
+        ],
+        "bossAndBadgesHudHitCount": 0,
+        "shadeAndBadgesHudHitCount": 0,
+        "frontRowL3Occlusion": {
+          "dyZpx": 46.4,
+          "l3MaxHeightPx": 174.1,
+          "overhangPastBackRowGroundPx": 127.7,
+          "deltaVsBackRowShadeHpBarPx": 15.7,
+          "deltaVsBackRowWardenHpBarPx": -44.5,
+          "note": "Positive deltaVsBackRowShadeHpBarPx means tall L3 spire tip reaches Shade HP bar height in row z+1; mitigated by SpiritOccluded stencil-64 and HP/status render ordering verified in AR2B-03."
+        }
+      },
+      "2048x1536": {
+        "l3TopHudHitCount": 1,
+        "l3TopHudHits": [
+          {
+            "cell": [
+              -6,
+              -4
+            ],
+            "hud": "PhasePlate",
+            "topY": 155.5,
+            "overlapPct": 11.8
+          }
+        ],
+        "l3BossHudHitCount": 2,
+        "l3BossHudHits": [
+          {
+            "cell": [
+              -2,
+              -4
+            ],
+            "overlapPct": 8.8
+          },
+          {
+            "cell": [
+              -1,
+              -4
+            ],
+            "overlapPct": 1.8
+          }
+        ],
+        "l3BotPlacementHitCount": 0,
+        "l3BotPlacementCells": [],
+        "l3RiftSealHitCount": 0,
+        "l3OobCount": 0,
+        "heartBbox": [
+          790.8,
+          1026.5,
+          873.9,
+          1106.9
+        ],
+        "heartHudOverlaps": [],
+        "heartNeighborCellCenters": [
+          {
+            "cell": [
+              4,
+              3
+            ],
+            "center": [
+              960.1,
+              1079.8
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              3
+            ],
+            "center": [
+              896.2,
+              1124.3
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              4,
+              1
+            ],
+            "center": [
+              832.3,
+              990.7
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              1
+            ],
+            "center": [
+              768.4,
+              1035.2
+            ],
+            "coveredByHeartSprite": false
+          }
+        ],
+        "bossAndBadgesHudHitCount": 0,
+        "shadeAndBadgesHudHitCount": 0,
+        "frontRowL3Occlusion": {
+          "dyZpx": 44.5,
+          "l3MaxHeightPx": 167.2,
+          "overhangPastBackRowGroundPx": 122.6,
+          "deltaVsBackRowShadeHpBarPx": 15.1,
+          "deltaVsBackRowWardenHpBarPx": -42.7,
+          "note": "Positive deltaVsBackRowShadeHpBarPx means tall L3 spire tip reaches Shade HP bar height in row z+1; mitigated by SpiritOccluded stencil-64 and HP/status render ordering verified in AR2B-03."
+        }
+      }
+    },
+    "Concept A (Wide 3/4 Diorama)": {
+      "1600x720": {
+        "l3TopHudHitCount": 0,
+        "l3TopHudHits": [],
+        "l3BossHudHitCount": 1,
+        "l3BossHudHits": [
+          {
+            "cell": [
+              -6,
+              3
+            ],
+            "overlapPct": 11.7
+          }
+        ],
+        "l3BotPlacementHitCount": 0,
+        "l3BotPlacementCells": [],
+        "l3RiftSealHitCount": 0,
+        "l3OobCount": 0,
+        "heartBbox": [
+          1091.4,
+          130.3,
+          1193.8,
+          275.6
+        ],
+        "heartHudOverlaps": [],
+        "heartNeighborCellCenters": [
+          {
+            "cell": [
+              4,
+              3
+            ],
+            "center": [
+              1068.8,
+              220.9
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              3
+            ],
+            "center": [
+              1134.3,
+              215.9
+            ],
+            "coveredByHeartSprite": true
+          },
+          {
+            "cell": [
+              4,
+              1
+            ],
+            "center": [
+              1085.4,
+              300.8
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              1
+            ],
+            "center": [
+              1150.9,
+              295.7
+            ],
+            "coveredByHeartSprite": false
+          }
+        ],
+        "bossAndBadgesHudHitCount": 0,
+        "shadeAndBadgesHudHitCount": 0,
+        "frontRowL3Occlusion": {
+          "dyZpx": 39.9,
+          "l3MaxHeightPx": 128.3,
+          "overhangPastBackRowGroundPx": 88.4,
+          "deltaVsBackRowShadeHpBarPx": 5.8,
+          "deltaVsBackRowWardenHpBarPx": -38.5,
+          "note": "Positive deltaVsBackRowShadeHpBarPx means tall L3 spire tip reaches Shade HP bar height in row z+1; mitigated by SpiritOccluded stencil-64 and HP/status render ordering verified in AR2B-03."
+        }
+      },
+      "1600x900": {
+        "l3TopHudHitCount": 2,
+        "l3TopHudHits": [
+          {
+            "cell": [
+              4,
+              3
+            ],
+            "hud": "StartWave",
+            "topY": 115.8,
+            "overlapPct": 2.8
+          },
+          {
+            "cell": [
+              5,
+              3
+            ],
+            "hud": "StartWave",
+            "topY": 109.4,
+            "overlapPct": 12.8
+          }
+        ],
+        "l3BossHudHitCount": 7,
+        "l3BossHudHits": [
+          {
+            "cell": [
+              -5,
+              2
+            ],
+            "overlapPct": 0.9
+          },
+          {
+            "cell": [
+              -4,
+              2
+            ],
+            "overlapPct": 2.9
+          },
+          {
+            "cell": [
+              -3,
+              2
+            ],
+            "overlapPct": 0.3
+          },
+          {
+            "cell": [
+              -6,
+              3
+            ],
+            "overlapPct": 25.3
+          },
+          {
+            "cell": [
+              -5,
+              3
+            ],
+            "overlapPct": 28.8
+          },
+          {
+            "cell": [
+              -4,
+              3
+            ],
+            "overlapPct": 23.8
+          },
+          {
+            "cell": [
+              -3,
+              3
+            ],
+            "overlapPct": 4.3
+          }
+        ],
+        "l3BotPlacementHitCount": 0,
+        "l3BotPlacementCells": [],
+        "l3RiftSealHitCount": 0,
+        "l3OobCount": 0,
+        "heartBbox": [
+          1164.3,
+          162.9,
+          1292.3,
+          344.5
+        ],
+        "heartHudOverlaps": [],
+        "heartNeighborCellCenters": [
+          {
+            "cell": [
+              4,
+              3
+            ],
+            "center": [
+              1136.0,
+              276.1
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              3
+            ],
+            "center": [
+              1217.9,
+              269.8
+            ],
+            "coveredByHeartSprite": true
+          },
+          {
+            "cell": [
+              4,
+              1
+            ],
+            "center": [
+              1156.7,
+              376.0
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              1
+            ],
+            "center": [
+              1238.6,
+              369.7
+            ],
+            "coveredByHeartSprite": false
+          }
+        ],
+        "bossAndBadgesHudHitCount": 0,
+        "shadeAndBadgesHudHitCount": 0,
+        "frontRowL3Occlusion": {
+          "dyZpx": 49.9,
+          "l3MaxHeightPx": 160.4,
+          "overhangPastBackRowGroundPx": 110.5,
+          "deltaVsBackRowShadeHpBarPx": 7.3,
+          "deltaVsBackRowWardenHpBarPx": -48.2,
+          "note": "Positive deltaVsBackRowShadeHpBarPx means tall L3 spire tip reaches Shade HP bar height in row z+1; mitigated by SpiritOccluded stencil-64 and HP/status render ordering verified in AR2B-03."
+        }
+      },
+      "1136x640": {
+        "l3TopHudHitCount": 2,
+        "l3TopHudHits": [
+          {
+            "cell": [
+              4,
+              3
+            ],
+            "hud": "StartWave",
+            "topY": 82.3,
+            "overlapPct": 2.9
+          },
+          {
+            "cell": [
+              5,
+              3
+            ],
+            "hud": "StartWave",
+            "topY": 77.8,
+            "overlapPct": 12.9
+          }
+        ],
+        "l3BossHudHitCount": 7,
+        "l3BossHudHits": [
+          {
+            "cell": [
+              -5,
+              2
+            ],
+            "overlapPct": 0.9
+          },
+          {
+            "cell": [
+              -4,
+              2
+            ],
+            "overlapPct": 2.9
+          },
+          {
+            "cell": [
+              -3,
+              2
+            ],
+            "overlapPct": 0.4
+          },
+          {
+            "cell": [
+              -6,
+              3
+            ],
+            "overlapPct": 25.3
+          },
+          {
+            "cell": [
+              -5,
+              3
+            ],
+            "overlapPct": 28.8
+          },
+          {
+            "cell": [
+              -4,
+              3
+            ],
+            "overlapPct": 24.1
+          },
+          {
+            "cell": [
+              -3,
+              3
+            ],
+            "overlapPct": 4.7
+          }
+        ],
+        "l3BotPlacementHitCount": 0,
+        "l3BotPlacementCells": [],
+        "l3RiftSealHitCount": 0,
+        "l3OobCount": 0,
+        "heartBbox": [
+          827.1,
+          115.8,
+          918.1,
+          245.0
+        ],
+        "heartHudOverlaps": [],
+        "heartNeighborCellCenters": [
+          {
+            "cell": [
+              4,
+              3
+            ],
+            "center": [
+              806.9,
+              196.4
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              3
+            ],
+            "center": [
+              865.2,
+              191.9
+            ],
+            "coveredByHeartSprite": true
+          },
+          {
+            "cell": [
+              4,
+              1
+            ],
+            "center": [
+              821.7,
+              267.4
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              1
+            ],
+            "center": [
+              879.9,
+              262.9
+            ],
+            "coveredByHeartSprite": false
+          }
+        ],
+        "bossAndBadgesHudHitCount": 0,
+        "shadeAndBadgesHudHitCount": 0,
+        "frontRowL3Occlusion": {
+          "dyZpx": 35.5,
+          "l3MaxHeightPx": 114.1,
+          "overhangPastBackRowGroundPx": 78.6,
+          "deltaVsBackRowShadeHpBarPx": 5.2,
+          "deltaVsBackRowWardenHpBarPx": -34.3,
+          "note": "Positive deltaVsBackRowShadeHpBarPx means tall L3 spire tip reaches Shade HP bar height in row z+1; mitigated by SpiritOccluded stencil-64 and HP/status render ordering verified in AR2B-03."
+        }
+      },
+      "2560x1600": {
+        "l3TopHudHitCount": 3,
+        "l3TopHudHits": [
+          {
+            "cell": [
+              3,
+              3
+            ],
+            "hud": "StartWave",
+            "topY": 234.7,
+            "overlapPct": 0.4
+          },
+          {
+            "cell": [
+              4,
+              3
+            ],
+            "hud": "StartWave",
+            "topY": 223.8,
+            "overlapPct": 4.5
+          },
+          {
+            "cell": [
+              5,
+              3
+            ],
+            "hud": "StartWave",
+            "topY": 212.9,
+            "overlapPct": 9.4
+          }
+        ],
+        "l3BossHudHitCount": 7,
+        "l3BossHudHits": [
+          {
+            "cell": [
+              -4,
+              2
+            ],
+            "overlapPct": 0.4
+          },
+          {
+            "cell": [
+              -3,
+              2
+            ],
+            "overlapPct": 2.4
+          },
+          {
+            "cell": [
+              -6,
+              3
+            ],
+            "overlapPct": 21.3
+          },
+          {
+            "cell": [
+              -5,
+              3
+            ],
+            "overlapPct": 24.9
+          },
+          {
+            "cell": [
+              -4,
+              3
+            ],
+            "overlapPct": 28.4
+          },
+          {
+            "cell": [
+              -3,
+              3
+            ],
+            "overlapPct": 21.4
+          },
+          {
+            "cell": [
+              -2,
+              3
+            ],
+            "overlapPct": 2.1
+          }
+        ],
+        "l3BotPlacementHitCount": 0,
+        "l3BotPlacementCells": [],
+        "l3RiftSealHitCount": 0,
+        "l3OobCount": 0,
+        "heartBbox": [
+          1908.0,
+          305.0,
+          2128.6,
+          618.2
+        ],
+        "heartHudOverlaps": [],
+        "heartNeighborCellCenters": [
+          {
+            "cell": [
+              4,
+              3
+            ],
+            "center": [
+              1859.3,
+              500.3
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              3
+            ],
+            "center": [
+              2000.5,
+              489.4
+            ],
+            "coveredByHeartSprite": true
+          },
+          {
+            "cell": [
+              4,
+              1
+            ],
+            "center": [
+              1895.0,
+              672.4
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              1
+            ],
+            "center": [
+              2036.2,
+              661.5
+            ],
+            "coveredByHeartSprite": false
+          }
+        ],
+        "bossAndBadgesHudHitCount": 0,
+        "shadeAndBadgesHudHitCount": 0,
+        "frontRowL3Occlusion": {
+          "dyZpx": 86.1,
+          "l3MaxHeightPx": 276.5,
+          "overhangPastBackRowGroundPx": 190.4,
+          "deltaVsBackRowShadeHpBarPx": 12.6,
+          "deltaVsBackRowWardenHpBarPx": -83.1,
+          "note": "Positive deltaVsBackRowShadeHpBarPx means tall L3 spire tip reaches Shade HP bar height in row z+1; mitigated by SpiritOccluded stencil-64 and HP/status render ordering verified in AR2B-03."
+        }
+      },
+      "2048x1536": {
+        "l3TopHudHitCount": 0,
+        "l3TopHudHits": [],
+        "l3BossHudHitCount": 4,
+        "l3BossHudHits": [
+          {
+            "cell": [
+              -4,
+              3
+            ],
+            "overlapPct": 2.3
+          },
+          {
+            "cell": [
+              -3,
+              3
+            ],
+            "overlapPct": 5.8
+          },
+          {
+            "cell": [
+              -2,
+              3
+            ],
+            "overlapPct": 7.9
+          },
+          {
+            "cell": [
+              -1,
+              3
+            ],
+            "overlapPct": 3.0
+          }
+        ],
+        "l3BotPlacementHitCount": 0,
+        "l3BotPlacementCells": [],
+        "l3RiftSealHitCount": 0,
+        "l3OobCount": 0,
+        "heartBbox": [
+          1526.4,
+          372.0,
+          1702.9,
+          622.5
+        ],
+        "heartHudOverlaps": [],
+        "heartNeighborCellCenters": [
+          {
+            "cell": [
+              4,
+              3
+            ],
+            "center": [
+              1487.4,
+              528.2
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              3
+            ],
+            "center": [
+              1600.4,
+              519.5
+            ],
+            "coveredByHeartSprite": true
+          },
+          {
+            "cell": [
+              4,
+              1
+            ],
+            "center": [
+              1516.0,
+              665.9
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              1
+            ],
+            "center": [
+              1628.9,
+              657.2
+            ],
+            "coveredByHeartSprite": false
+          }
+        ],
+        "bossAndBadgesHudHitCount": 0,
+        "shadeAndBadgesHudHitCount": 0,
+        "frontRowL3Occlusion": {
+          "dyZpx": 68.8,
+          "l3MaxHeightPx": 221.2,
+          "overhangPastBackRowGroundPx": 152.4,
+          "deltaVsBackRowShadeHpBarPx": 10.1,
+          "deltaVsBackRowWardenHpBarPx": -66.5,
+          "note": "Positive deltaVsBackRowShadeHpBarPx means tall L3 spire tip reaches Shade HP bar height in row z+1; mitigated by SpiritOccluded stencil-64 and HP/status render ordering verified in AR2B-03."
+        }
+      }
+    },
+    "Concept B (Tactical 2.5D Iso)": {
+      "1600x720": {
+        "l3TopHudHitCount": 2,
+        "l3TopHudHits": [
+          {
+            "cell": [
+              -6,
+              3
+            ],
+            "hud": "PhasePlate",
+            "topY": 53.2,
+            "overlapPct": 24.7
+          },
+          {
+            "cell": [
+              -5,
+              3
+            ],
+            "hud": "PhasePlate",
+            "topY": 71.9,
+            "overlapPct": 7.3
+          }
+        ],
+        "l3BossHudHitCount": 0,
+        "l3BossHudHits": [],
+        "l3BotPlacementHitCount": 4,
+        "l3BotPlacementCells": [
+          [
+            3,
+            -4
+          ],
+          [
+            4,
+            -4
+          ],
+          [
+            5,
+            -4
+          ],
+          [
+            5,
+            -3
+          ]
+        ],
+        "l3RiftSealHitCount": 0,
+        "l3OobCount": 0,
+        "heartBbox": [
+          1082.6,
+          319.8,
+          1175.4,
+          418.2
+        ],
+        "heartHudOverlaps": [],
+        "heartNeighborCellCenters": [
+          {
+            "cell": [
+              4,
+              3
+            ],
+            "center": [
+              1107.4,
+              349.3
+            ],
+            "coveredByHeartSprite": true
+          },
+          {
+            "cell": [
+              5,
+              3
+            ],
+            "center": [
+              1156.5,
+              368.0
+            ],
+            "coveredByHeartSprite": true
+          },
+          {
+            "cell": [
+              4,
+              1
+            ],
+            "center": [
+              1052.5,
+              416.0
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              1
+            ],
+            "center": [
+              1101.5,
+              434.7
+            ],
+            "coveredByHeartSprite": false
+          }
+        ],
+        "bossAndBadgesHudHitCount": 0,
+        "shadeAndBadgesHudHitCount": 0,
+        "frontRowL3Occlusion": {
+          "dyZpx": 33.4,
+          "l3MaxHeightPx": 109.3,
+          "overhangPastBackRowGroundPx": 75.9,
+          "deltaVsBackRowShadeHpBarPx": 5.6,
+          "deltaVsBackRowWardenHpBarPx": -32.2,
+          "note": "Positive deltaVsBackRowShadeHpBarPx means tall L3 spire tip reaches Shade HP bar height in row z+1; mitigated by SpiritOccluded stencil-64 and HP/status render ordering verified in AR2B-03."
+        }
+      },
+      "1600x900": {
+        "l3TopHudHitCount": 5,
+        "l3TopHudHits": [
+          {
+            "cell": [
+              -6,
+              2
+            ],
+            "hud": "StatsPanel",
+            "topY": 108.2,
+            "overlapPct": 2.4
+          },
+          {
+            "cell": [
+              -6,
+              3
+            ],
+            "hud": "StatsPanel",
+            "topY": 66.5,
+            "overlapPct": 20.0
+          },
+          {
+            "cell": [
+              -6,
+              3
+            ],
+            "hud": "PhasePlate",
+            "topY": 66.5,
+            "overlapPct": 4.3
+          },
+          {
+            "cell": [
+              -5,
+              3
+            ],
+            "hud": "StatsPanel",
+            "topY": 89.9,
+            "overlapPct": 1.9
+          },
+          {
+            "cell": [
+              -5,
+              3
+            ],
+            "hud": "PhasePlate",
+            "topY": 89.9,
+            "overlapPct": 6.6
+          }
+        ],
+        "l3BossHudHitCount": 5,
+        "l3BossHudHits": [
+          {
+            "cell": [
+              -6,
+              0
+            ],
+            "overlapPct": 18.9
+          },
+          {
+            "cell": [
+              -5,
+              0
+            ],
+            "overlapPct": 2.1
+          },
+          {
+            "cell": [
+              -6,
+              1
+            ],
+            "overlapPct": 28.6
+          },
+          {
+            "cell": [
+              -5,
+              1
+            ],
+            "overlapPct": 1.6
+          },
+          {
+            "cell": [
+              -6,
+              2
+            ],
+            "overlapPct": 19.5
+          }
+        ],
+        "l3BotPlacementHitCount": 4,
+        "l3BotPlacementCells": [
+          [
+            3,
+            -4
+          ],
+          [
+            4,
+            -4
+          ],
+          [
+            5,
+            -4
+          ],
+          [
+            5,
+            -3
+          ]
+        ],
+        "l3RiftSealHitCount": 0,
+        "l3OobCount": 0,
+        "heartBbox": [
+          1153.3,
+          399.7,
+          1269.3,
+          522.8
+        ],
+        "heartHudOverlaps": [],
+        "heartNeighborCellCenters": [
+          {
+            "cell": [
+              4,
+              3
+            ],
+            "center": [
+              1184.3,
+              436.6
+            ],
+            "coveredByHeartSprite": true
+          },
+          {
+            "cell": [
+              5,
+              3
+            ],
+            "center": [
+              1245.6,
+              460.0
+            ],
+            "coveredByHeartSprite": true
+          },
+          {
+            "cell": [
+              4,
+              1
+            ],
+            "center": [
+              1115.6,
+              520.0
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              1
+            ],
+            "center": [
+              1176.9,
+              543.4
+            ],
+            "coveredByHeartSprite": false
+          }
+        ],
+        "bossAndBadgesHudHitCount": 0,
+        "shadeAndBadgesHudHitCount": 0,
+        "frontRowL3Occlusion": {
+          "dyZpx": 41.7,
+          "l3MaxHeightPx": 136.6,
+          "overhangPastBackRowGroundPx": 94.9,
+          "deltaVsBackRowShadeHpBarPx": 7.0,
+          "deltaVsBackRowWardenHpBarPx": -40.2,
+          "note": "Positive deltaVsBackRowShadeHpBarPx means tall L3 spire tip reaches Shade HP bar height in row z+1; mitigated by SpiritOccluded stencil-64 and HP/status render ordering verified in AR2B-03."
+        }
+      },
+      "1136x640": {
+        "l3TopHudHitCount": 5,
+        "l3TopHudHits": [
+          {
+            "cell": [
+              -6,
+              2
+            ],
+            "hud": "StatsPanel",
+            "topY": 77.0,
+            "overlapPct": 2.4
+          },
+          {
+            "cell": [
+              -6,
+              3
+            ],
+            "hud": "StatsPanel",
+            "topY": 47.3,
+            "overlapPct": 20.3
+          },
+          {
+            "cell": [
+              -6,
+              3
+            ],
+            "hud": "PhasePlate",
+            "topY": 47.3,
+            "overlapPct": 4.0
+          },
+          {
+            "cell": [
+              -5,
+              3
+            ],
+            "hud": "StatsPanel",
+            "topY": 63.9,
+            "overlapPct": 2.0
+          },
+          {
+            "cell": [
+              -5,
+              3
+            ],
+            "hud": "PhasePlate",
+            "topY": 63.9,
+            "overlapPct": 6.5
+          }
+        ],
+        "l3BossHudHitCount": 5,
+        "l3BossHudHits": [
+          {
+            "cell": [
+              -6,
+              0
+            ],
+            "overlapPct": 19.2
+          },
+          {
+            "cell": [
+              -5,
+              0
+            ],
+            "overlapPct": 2.1
+          },
+          {
+            "cell": [
+              -6,
+              1
+            ],
+            "overlapPct": 29.1
+          },
+          {
+            "cell": [
+              -5,
+              1
+            ],
+            "overlapPct": 2.0
+          },
+          {
+            "cell": [
+              -6,
+              2
+            ],
+            "overlapPct": 20.2
+          }
+        ],
+        "l3BotPlacementHitCount": 4,
+        "l3BotPlacementCells": [
+          [
+            3,
+            -4
+          ],
+          [
+            4,
+            -4
+          ],
+          [
+            5,
+            -4
+          ],
+          [
+            5,
+            -3
+          ]
+        ],
+        "l3RiftSealHitCount": 0,
+        "l3OobCount": 0,
+        "heartBbox": [
+          819.2,
+          284.2,
+          901.7,
+          371.7
+        ],
+        "heartHudOverlaps": [],
+        "heartNeighborCellCenters": [
+          {
+            "cell": [
+              4,
+              3
+            ],
+            "center": [
+              841.3,
+              310.5
+            ],
+            "coveredByHeartSprite": true
+          },
+          {
+            "cell": [
+              5,
+              3
+            ],
+            "center": [
+              884.9,
+              327.1
+            ],
+            "coveredByHeartSprite": true
+          },
+          {
+            "cell": [
+              4,
+              1
+            ],
+            "center": [
+              792.4,
+              369.8
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              1
+            ],
+            "center": [
+              836.0,
+              386.4
+            ],
+            "coveredByHeartSprite": false
+          }
+        ],
+        "bossAndBadgesHudHitCount": 0,
+        "shadeAndBadgesHudHitCount": 0,
+        "frontRowL3Occlusion": {
+          "dyZpx": 29.7,
+          "l3MaxHeightPx": 97.1,
+          "overhangPastBackRowGroundPx": 67.5,
+          "deltaVsBackRowShadeHpBarPx": 5.0,
+          "deltaVsBackRowWardenHpBarPx": -28.6,
+          "note": "Positive deltaVsBackRowShadeHpBarPx means tall L3 spire tip reaches Shade HP bar height in row z+1; mitigated by SpiritOccluded stencil-64 and HP/status render ordering verified in AR2B-03."
+        }
+      },
+      "2560x1600": {
+        "l3TopHudHitCount": 1,
+        "l3TopHudHits": [
+          {
+            "cell": [
+              -6,
+              3
+            ],
+            "hud": "StatsPanel",
+            "topY": 165.8,
+            "overlapPct": 13.2
+          }
+        ],
+        "l3BossHudHitCount": 8,
+        "l3BossHudHits": [
+          {
+            "cell": [
+              -6,
+              0
+            ],
+            "overlapPct": 10.2
+          },
+          {
+            "cell": [
+              -6,
+              1
+            ],
+            "overlapPct": 37.6
+          },
+          {
+            "cell": [
+              -5,
+              1
+            ],
+            "overlapPct": 13.6
+          },
+          {
+            "cell": [
+              -4,
+              1
+            ],
+            "overlapPct": 0.5
+          },
+          {
+            "cell": [
+              -6,
+              2
+            ],
+            "overlapPct": 55.3
+          },
+          {
+            "cell": [
+              -5,
+              2
+            ],
+            "overlapPct": 15.5
+          },
+          {
+            "cell": [
+              -6,
+              3
+            ],
+            "overlapPct": 40.4
+          },
+          {
+            "cell": [
+              -5,
+              3
+            ],
+            "overlapPct": 0.7
+          }
+        ],
+        "l3BotPlacementHitCount": 2,
+        "l3BotPlacementCells": [
+          [
+            4,
+            -4
+          ],
+          [
+            5,
+            -4
+          ]
+        ],
+        "l3RiftSealHitCount": 0,
+        "l3OobCount": 0,
+        "heartBbox": [
+          1864.2,
+          716.9,
+          2056.1,
+          920.3
+        ],
+        "heartHudOverlaps": [],
+        "heartNeighborCellCenters": [
+          {
+            "cell": [
+              4,
+              3
+            ],
+            "center": [
+              1915.5,
+              777.9
+            ],
+            "coveredByHeartSprite": true
+          },
+          {
+            "cell": [
+              5,
+              3
+            ],
+            "center": [
+              2017.0,
+              816.5
+            ],
+            "coveredByHeartSprite": true
+          },
+          {
+            "cell": [
+              4,
+              1
+            ],
+            "center": [
+              1801.9,
+              915.8
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              1
+            ],
+            "center": [
+              1903.3,
+              954.4
+            ],
+            "coveredByHeartSprite": false
+          }
+        ],
+        "bossAndBadgesHudHitCount": 0,
+        "shadeAndBadgesHudHitCount": 0,
+        "frontRowL3Occlusion": {
+          "dyZpx": 69.0,
+          "l3MaxHeightPx": 225.9,
+          "overhangPastBackRowGroundPx": 156.9,
+          "deltaVsBackRowShadeHpBarPx": 11.6,
+          "deltaVsBackRowWardenHpBarPx": -66.5,
+          "note": "Positive deltaVsBackRowShadeHpBarPx means tall L3 spire tip reaches Shade HP bar height in row z+1; mitigated by SpiritOccluded stencil-64 and HP/status render ordering verified in AR2B-03."
+        }
+      },
+      "2048x1536": {
+        "l3TopHudHitCount": 0,
+        "l3TopHudHits": [],
+        "l3BossHudHitCount": 7,
+        "l3BossHudHits": [
+          {
+            "cell": [
+              -6,
+              1
+            ],
+            "overlapPct": 5.6
+          },
+          {
+            "cell": [
+              -6,
+              2
+            ],
+            "overlapPct": 33.0
+          },
+          {
+            "cell": [
+              -5,
+              2
+            ],
+            "overlapPct": 17.7
+          },
+          {
+            "cell": [
+              -4,
+              2
+            ],
+            "overlapPct": 1.7
+          },
+          {
+            "cell": [
+              -6,
+              3
+            ],
+            "overlapPct": 60.5
+          },
+          {
+            "cell": [
+              -5,
+              3
+            ],
+            "overlapPct": 44.1
+          },
+          {
+            "cell": [
+              -4,
+              3
+            ],
+            "overlapPct": 13.0
+          }
+        ],
+        "l3BotPlacementHitCount": 0,
+        "l3BotPlacementCells": [],
+        "l3RiftSealHitCount": 0,
+        "l3OobCount": 0,
+        "heartBbox": [
+          1491.4,
+          701.5,
+          1644.9,
+          864.3
+        ],
+        "heartHudOverlaps": [],
+        "heartNeighborCellCenters": [
+          {
+            "cell": [
+              4,
+              3
+            ],
+            "center": [
+              1532.4,
+              750.3
+            ],
+            "coveredByHeartSprite": true
+          },
+          {
+            "cell": [
+              5,
+              3
+            ],
+            "center": [
+              1613.6,
+              781.2
+            ],
+            "coveredByHeartSprite": true
+          },
+          {
+            "cell": [
+              4,
+              1
+            ],
+            "center": [
+              1441.5,
+              860.6
+            ],
+            "coveredByHeartSprite": false
+          },
+          {
+            "cell": [
+              5,
+              1
+            ],
+            "center": [
+              1522.7,
+              891.5
+            ],
+            "coveredByHeartSprite": false
+          }
+        ],
+        "bossAndBadgesHudHitCount": 0,
+        "shadeAndBadgesHudHitCount": 0,
+        "frontRowL3Occlusion": {
+          "dyZpx": 55.2,
+          "l3MaxHeightPx": 180.7,
+          "overhangPastBackRowGroundPx": 125.5,
+          "deltaVsBackRowShadeHpBarPx": 9.3,
+          "deltaVsBackRowWardenHpBarPx": -53.2,
+          "note": "Positive deltaVsBackRowShadeHpBarPx means tall L3 spire tip reaches Shade HP bar height in row z+1; mitigated by SpiritOccluded stencil-64 and HP/status render ordering verified in AR2B-03."
+        }
+      }
+    }
+  },
+  "mockupProjectionAndRenderAudit": [
+    {
+      "file": "Docs/review/ART.REWORK.2a/concepts/concept-a-1600x720-prep.png",
+      "variant": "A",
+      "viewport": "1600x720",
+      "mode": "prep",
+      "cameraPxPerUnit": 66.06,
+      "unitScale": 1.05,
+      "effectiveSpritePxPerUnit": 69.36,
+      "masterSimilarityFit": {
+        "scale": 0.9037,
+        "x0": 197.6,
+        "y0": 36.5
+      },
+      "waypointProjectionErrorsPx": [
+        15.9,
+        28.2,
+        11.2,
+        21.1
+      ],
+      "rmsWaypointErrorPx": 20.1,
+      "maxWaypointErrorPx": 28.2,
+      "paintedAffineStepXpx": 67.5,
+      "paintedAffineStepZpx": 36.9,
+      "renderedEntityHudHitCount": 0,
+      "renderedEntities": [
+        {
+          "kind": "stormL1",
+          "cell": [
+            3,
+            1
+          ],
+          "bbox": [
+            987,
+            207,
+            1045.0,
+            310.9
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "galeL1",
+          "cell": [
+            1,
+            1
+          ],
+          "bbox": [
+            841,
+            232,
+            924,
+            329.7
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "steamL1",
+          "cell": [
+            -1,
+            1
+          ],
+          "bbox": [
+            718,
+            250,
+            796,
+            348.5
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "tideL1",
+          "cell": [
+            -1,
+            -1
+          ],
+          "bbox": [
+            733,
+            319,
+            817,
+            417.2
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "flameL2",
+          "cell": [
+            -3,
+            -1
+          ],
+          "bbox": [
+            605,
+            309,
+            677,
+            436.0
+          ],
+          "hudHits": []
+        }
+      ]
+    },
+    {
+      "file": "Docs/review/ART.REWORK.2a/concepts/concept-a-1600x720-combat.png",
+      "variant": "A",
+      "viewport": "1600x720",
+      "mode": "combat",
+      "cameraPxPerUnit": 66.06,
+      "unitScale": 1.05,
+      "effectiveSpritePxPerUnit": 69.36,
+      "masterSimilarityFit": {
+        "scale": 0.9037,
+        "x0": 197.6,
+        "y0": 36.5
+      },
+      "waypointProjectionErrorsPx": [
+        15.9,
+        28.2,
+        11.2,
+        21.1
+      ],
+      "rmsWaypointErrorPx": 20.1,
+      "maxWaypointErrorPx": 28.2,
+      "paintedAffineStepXpx": 67.5,
+      "paintedAffineStepZpx": 36.9,
+      "renderedEntityHudHitCount": 0,
+      "renderedEntities": [
+        {
+          "kind": "shade",
+          "dist": 12.1,
+          "bbox": [
+            973,
+            147.5,
+            1051,
+            262
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "shade",
+          "dist": 10.3,
+          "bbox": [
+            852,
+            164.4,
+            930,
+            279
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "stormL3",
+          "cell": [
+            3,
+            0
+          ],
+          "bbox": [
+            998,
+            209,
+            1067,
+            345.3
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "stoneL2",
+          "cell": [
+            -2,
+            1
+          ],
+          "bbox": [
+            630,
+            256,
+            740,
+            357.9
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "steamL2",
+          "cell": [
+            1,
+            0
+          ],
+          "bbox": [
+            854,
+            250,
+            947,
+            364.1
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "shade",
+          "dist": 7.2,
+          "bbox": [
+            790,
+            238.4,
+            868,
+            353
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "flameL3",
+          "cell": [
+            -4,
+            0
+          ],
+          "bbox": [
+            517,
+            273,
+            612,
+            411.1
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "galeL2",
+          "cell": [
+            2,
+            -2
+          ],
+          "bbox": [
+            939,
+            311,
+            1037,
+            423.3
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "shade",
+          "dist": 4.9,
+          "bbox": [
+            813,
+            314.9,
+            891,
+            430
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "warden",
+          "dist": 2.1,
+          "bbox": [
+            605,
+            296.8,
+            724,
+            457
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "tideL2",
+          "cell": [
+            -2,
+            -3
+          ],
+          "bbox": [
+            684,
+            383,
+            787,
+            495.3
+          ],
+          "hudHits": []
+        }
+      ]
+    },
+    {
+      "file": "Docs/review/ART.REWORK.2a/concepts/concept-a-1600x900-prep.png",
+      "variant": "A",
+      "viewport": "1600x900",
+      "mode": "prep",
+      "cameraPxPerUnit": 82.57,
+      "unitScale": 1.05,
+      "effectiveSpritePxPerUnit": 86.7,
+      "masterSimilarityFit": {
+        "scale": 1.1296,
+        "x0": 47.0,
+        "y0": 45.6
+      },
+      "waypointProjectionErrorsPx": [
+        19.9,
+        35.2,
+        14.0,
+        26.4
+      ],
+      "rmsWaypointErrorPx": 25.1,
+      "maxWaypointErrorPx": 35.2,
+      "paintedAffineStepXpx": 84.4,
+      "paintedAffineStepZpx": 46.1,
+      "renderedEntityHudHitCount": 0,
+      "renderedEntities": [
+        {
+          "kind": "stormL1",
+          "cell": [
+            3,
+            1
+          ],
+          "bbox": [
+            1034,
+            259,
+            1106.3,
+            388.7
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "galeL1",
+          "cell": [
+            1,
+            1
+          ],
+          "bbox": [
+            852,
+            290,
+            955,
+            412.2
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "steamL1",
+          "cell": [
+            -1,
+            1
+          ],
+          "bbox": [
+            697,
+            313,
+            795,
+            435.7
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "tideL1",
+          "cell": [
+            -1,
+            -1
+          ],
+          "bbox": [
+            716,
+            398,
+            821,
+            521.5
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "flameL2",
+          "cell": [
+            -3,
+            -1
+          ],
+          "bbox": [
+            555,
+            386,
+            647,
+            545.0
+          ],
+          "hudHits": []
+        }
+      ]
+    },
+    {
+      "file": "Docs/review/ART.REWORK.2a/concepts/concept-a-1600x900-combat.png",
+      "variant": "A",
+      "viewport": "1600x900",
+      "mode": "combat",
+      "cameraPxPerUnit": 82.57,
+      "unitScale": 1.05,
+      "effectiveSpritePxPerUnit": 86.7,
+      "masterSimilarityFit": {
+        "scale": 1.1296,
+        "x0": 47.0,
+        "y0": 45.6
+      },
+      "waypointProjectionErrorsPx": [
+        19.9,
+        35.2,
+        14.0,
+        26.4
+      ],
+      "rmsWaypointErrorPx": 25.1,
+      "maxWaypointErrorPx": 35.2,
+      "paintedAffineStepXpx": 84.4,
+      "paintedAffineStepZpx": 46.1,
+      "renderedEntityHudHitCount": 0,
+      "renderedEntities": [
+        {
+          "kind": "shade",
+          "dist": 12.1,
+          "bbox": [
+            1016,
+            185.8,
+            1113,
+            328
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "shade",
+          "dist": 10.3,
+          "bbox": [
+            866,
+            207.0,
+            963,
+            349
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "stormL3",
+          "cell": [
+            3,
+            0
+          ],
+          "bbox": [
+            1047,
+            262,
+            1134,
+            431.6
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "stoneL2",
+          "cell": [
+            -2,
+            1
+          ],
+          "bbox": [
+            587,
+            320,
+            724,
+            447.4
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "steamL2",
+          "cell": [
+            1,
+            0
+          ],
+          "bbox": [
+            869,
+            312,
+            984,
+            455.1
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "shade",
+          "dist": 7.2,
+          "bbox": [
+            788,
+            299.5,
+            885,
+            442
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "flameL3",
+          "cell": [
+            -4,
+            0
+          ],
+          "bbox": [
+            446,
+            341,
+            565,
+            513.8
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "galeL2",
+          "cell": [
+            2,
+            -2
+          ],
+          "bbox": [
+            973,
+            389,
+            1097,
+            529.2
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "shade",
+          "dist": 4.9,
+          "bbox": [
+            816,
+            395.1,
+            913,
+            537
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "warden",
+          "dist": 2.1,
+          "bbox": [
+            556,
+            372.5,
+            705,
+            572
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "tideL2",
+          "cell": [
+            -2,
+            -3
+          ],
+          "bbox": [
+            655,
+            479,
+            783,
+            619.1
+          ],
+          "hudHits": []
+        }
+      ]
+    },
+    {
+      "file": "Docs/review/ART.REWORK.2a/concepts/concept-b-1600x720-prep.png",
+      "variant": "B",
+      "viewport": "1600x720",
+      "mode": "prep",
+      "cameraPxPerUnit": 56.25,
+      "unitScale": 1.05,
+      "effectiveSpritePxPerUnit": 59.06,
+      "masterSimilarityFit": {
+        "scale": 0.94,
+        "x0": 174.7,
+        "y0": 37.7
+      },
+      "waypointProjectionErrorsPx": [
+        25.7,
+        10.8,
+        20.5,
+        21.7
+      ],
+      "rmsWaypointErrorPx": 20.4,
+      "maxWaypointErrorPx": 25.7,
+      "paintedAffineStepXpx": 51.8,
+      "paintedAffineStepZpx": 45.6,
+      "renderedEntityHudHitCount": 0,
+      "renderedEntities": [
+        {
+          "kind": "steamL1",
+          "cell": [
+            -1,
+            1
+          ],
+          "bbox": [
+            784,
+            245,
+            851,
+            329.1
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "flameL2",
+          "cell": [
+            -3,
+            -1
+          ],
+          "bbox": [
+            624,
+            244,
+            686,
+            352.1
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "galeL1",
+          "cell": [
+            1,
+            1
+          ],
+          "bbox": [
+            869,
+            291,
+            939,
+            373.9
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "tideL1",
+          "cell": [
+            -1,
+            -1
+          ],
+          "bbox": [
+            713,
+            313,
+            785,
+            396.8
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "stormL1",
+          "cell": [
+            3,
+            1
+          ],
+          "bbox": [
+            972,
+            330,
+            1022,
+            418.6
+          ],
+          "hudHits": []
+        }
+      ]
+    },
+    {
+      "file": "Docs/review/ART.REWORK.2a/concepts/concept-b-1600x720-combat.png",
+      "variant": "B",
+      "viewport": "1600x720",
+      "mode": "combat",
+      "cameraPxPerUnit": 56.25,
+      "unitScale": 1.05,
+      "effectiveSpritePxPerUnit": 59.06,
+      "masterSimilarityFit": {
+        "scale": 0.94,
+        "x0": 174.7,
+        "y0": 37.7
+      },
+      "waypointProjectionErrorsPx": [
+        25.7,
+        10.8,
+        20.5,
+        21.7
+      ],
+      "rmsWaypointErrorPx": 20.4,
+      "maxWaypointErrorPx": 25.7,
+      "paintedAffineStepXpx": 51.8,
+      "paintedAffineStepZpx": 45.6,
+      "renderedEntityHudHitCount": 0,
+      "renderedEntities": [
+        {
+          "kind": "flameL3",
+          "cell": [
+            -4,
+            0
+          ],
+          "bbox": [
+            601,
+            179,
+            683,
+            295.9
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "stoneL2",
+          "cell": [
+            -2,
+            1
+          ],
+          "bbox": [
+            720,
+            220,
+            813,
+            306.8
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "shade",
+          "dist": 10.3,
+          "bbox": [
+            917,
+            236.3,
+            983,
+            335
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "shade",
+          "dist": 7.2,
+          "bbox": [
+            802,
+            268.1,
+            868,
+            367
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "shade",
+          "dist": 12.1,
+          "bbox": [
+            1002,
+            276.6,
+            1068,
+            376
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "warden",
+          "dist": 2.1,
+          "bbox": [
+            582,
+            239.9,
+            683,
+            378
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "steamL2",
+          "cell": [
+            1,
+            0
+          ],
+          "bbox": [
+            838,
+            311,
+            917,
+            407.7
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "tideL2",
+          "cell": [
+            -2,
+            -3
+          ],
+          "bbox": [
+            597,
+            347,
+            685,
+            442.1
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "shade",
+          "dist": 4.9,
+          "bbox": [
+            730,
+            340.4,
+            796,
+            439
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "stormL3",
+          "cell": [
+            3,
+            0
+          ],
+          "bbox": [
+            939,
+            336,
+            998,
+            452.5
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "galeL2",
+          "cell": [
+            2,
+            -2
+          ],
+          "bbox": [
+            816,
+            402,
+            899,
+            497.8
+          ],
+          "hudHits": []
+        }
+      ]
+    },
+    {
+      "file": "Docs/review/ART.REWORK.2a/concepts/concept-b-1600x900-prep.png",
+      "variant": "B",
+      "viewport": "1600x900",
+      "mode": "prep",
+      "cameraPxPerUnit": 70.31,
+      "unitScale": 1.05,
+      "effectiveSpritePxPerUnit": 73.83,
+      "masterSimilarityFit": {
+        "scale": 1.175,
+        "x0": 18.3,
+        "y0": 47.1
+      },
+      "waypointProjectionErrorsPx": [
+        32.2,
+        13.5,
+        25.6,
+        27.2
+      ],
+      "rmsWaypointErrorPx": 25.5,
+      "maxWaypointErrorPx": 32.2,
+      "paintedAffineStepXpx": 64.7,
+      "paintedAffineStepZpx": 57.0,
+      "renderedEntityHudHitCount": 0,
+      "renderedEntities": [
+        {
+          "kind": "steamL1",
+          "cell": [
+            -1,
+            1
+          ],
+          "bbox": [
+            780,
+            307,
+            863,
+            411.4
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "flameL2",
+          "cell": [
+            -3,
+            -1
+          ],
+          "bbox": [
+            580,
+            305,
+            657,
+            440.1
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "galeL1",
+          "cell": [
+            1,
+            1
+          ],
+          "bbox": [
+            886,
+            364,
+            974,
+            467.3
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "tideL1",
+          "cell": [
+            -1,
+            -1
+          ],
+          "bbox": [
+            691,
+            391,
+            781,
+            496.0
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "stormL1",
+          "cell": [
+            3,
+            1
+          ],
+          "bbox": [
+            1015,
+            413,
+            1077.3,
+            523.3
+          ],
+          "hudHits": []
+        }
+      ]
+    },
+    {
+      "file": "Docs/review/ART.REWORK.2a/concepts/concept-b-1600x900-combat.png",
+      "variant": "B",
+      "viewport": "1600x900",
+      "mode": "combat",
+      "cameraPxPerUnit": 70.31,
+      "unitScale": 1.05,
+      "effectiveSpritePxPerUnit": 73.83,
+      "masterSimilarityFit": {
+        "scale": 1.175,
+        "x0": 18.3,
+        "y0": 47.1
+      },
+      "waypointProjectionErrorsPx": [
+        32.2,
+        13.5,
+        25.6,
+        27.2
+      ],
+      "rmsWaypointErrorPx": 25.5,
+      "maxWaypointErrorPx": 32.2,
+      "paintedAffineStepXpx": 64.7,
+      "paintedAffineStepZpx": 57.0,
+      "renderedEntityHudHitCount": 0,
+      "renderedEntities": [
+        {
+          "kind": "flameL3",
+          "cell": [
+            -4,
+            0
+          ],
+          "bbox": [
+            551,
+            223,
+            653,
+            369.8
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "stoneL2",
+          "cell": [
+            -2,
+            1
+          ],
+          "bbox": [
+            700,
+            275,
+            816,
+            383.4
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "shade",
+          "dist": 10.3,
+          "bbox": [
+            947,
+            296.4,
+            1030,
+            419
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "shade",
+          "dist": 7.2,
+          "bbox": [
+            802,
+            336.2,
+            885,
+            459
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "shade",
+          "dist": 12.1,
+          "bbox": [
+            1052,
+            346.7,
+            1135,
+            470
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "warden",
+          "dist": 2.1,
+          "bbox": [
+            527,
+            300.9,
+            653,
+            472
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "steamL2",
+          "cell": [
+            1,
+            0
+          ],
+          "bbox": [
+            848,
+            388,
+            946,
+            509.6
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "tideL2",
+          "cell": [
+            -2,
+            -3
+          ],
+          "bbox": [
+            547,
+            434,
+            656,
+            552.6
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "shade",
+          "dist": 4.9,
+          "bbox": [
+            712,
+            426.4,
+            795,
+            549
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "stormL3",
+          "cell": [
+            3,
+            0
+          ],
+          "bbox": [
+            974,
+            421,
+            1048,
+            565.6
+          ],
+          "hudHits": []
+        },
+        {
+          "kind": "galeL2",
+          "cell": [
+            2,
+            -2
+          ],
+          "bbox": [
+            820,
+            503,
+            924,
+            622.2
+          ],
+          "hudHits": []
+        }
+      ]
+    }
+  ]
+}

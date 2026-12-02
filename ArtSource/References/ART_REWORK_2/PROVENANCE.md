@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | `ArtSource/References/ART_REWORK_0/ink-and-lanterns-concept.png` | Утверждённый стилевой референс направления B («Чернила и фонари») | Принят владельцем в `#100` (git blob `bca4ed2d46e325b65a7ee9f580322ee4da2a269b`) |
 | `Assets/_Game/Art/Sprites/InkAndLanterns/*.png` | Реальные production-спрайты 6 семейств башен, Shade и Rift Warden | Поставлены в `ART.REWORK.0a` и `ART.REWORK.1a–1e` (`#100`, `#109`, `#111`, `#113`, `#115`, `#117`) |
-| `Docs/review/ART.REWORK.2a/baseline/01..06-*.png` | Фактические кадры production `Battle.unity` и элементы реального HUD | Сняты в Unity Editor `6000.3.28f1` (`Quality = Mobile`, `Assets/Settings/Mobile_RPAsset.asset`) |
+| `Docs/review/ART.REWORK.2a/baseline/01..07-*.png` | Фактические кадры production `Battle.unity` (`1600×720`, `1600×900`, `1136×640`, `2048×1536`, Prep и Combat) и элементы реального HUD | Сняты в Unity Editor `6000.3.28f1` (`Quality = Mobile`, `Assets/Settings/Mobile_RPAsset.asset`) |
 | `ArtSource/References/ART_REWORK_2/blueprint_concept_a_1600x720.png` | Точная геометрическая схема сетки 12×8, пути и эндпоинтов для камеры A | Сгенерирована детерминированным Python-скриптом из математической проекции `EightWaveAbilityBossV2` |
 | `ArtSource/References/ART_REWORK_2/blueprint_concept_b_1600x720.png` | Точная геометрическая схема сетки 12×8, пути и эндпоинтов для камеры B | Сгенерирована детерминированным Python-скриптом из математической проекции `EightWaveAbilityBossV2` |
 
@@ -52,9 +52,9 @@
 - **Промпт:**
   > High-resolution 16:9 hand-painted "Ink and Lanterns" (Style B) 2x2 concept design sheet on warm textured cream parchment with thin dark-ink dividers and zero text/letters/UI/characters, orthographic 3/4 view (~38 degrees), showing two Heart of the Seal architectural shrine variants in normal state vs enemy-leak / HP-loss cue state: Top-Left Floating Crystal Seal Sanctum (normal serene jade-gold glow), Top-Right Floating Crystal Seal Sanctum (enemy leak cue: coral-crimson crystal fractures, splintered vermilion runic ring, shockwave, purple-indigo void wisps), Bottom-Left Runic Astrolabe Seal Altar (normal luminous jade-gold floor runes and lotus-crystal in twin bronze arcs), Bottom-Right Runic Astrolabe Seal Altar (enemy leak cue: pulsing coral-red runes and arcs, fractured coral-amber impact flash, shattered shock ring, void smoke tendrils).
 
-## 3. Воспроизводимая сборка композитов
+## 3. Воспроизводимая сборка композитов и аудит проекции
 
 - **Скрипт:** `ArtSource/References/ART_REWORK_2/compose_concepts.py`
 - **Команда воспроизведения:** `python3.12 ArtSource/References/ART_REWORK_2/compose_concepts.py`
-- **Зависимости:** Python 3.12 + Pillow (стандартный стек проекта из `ArtSource/InkAndLanterns/prepare_sprites.py`).
-- **Принцип честности:** каждый боевой/подготовительный макет комбинирует AI-фон/остров с **реальными production RGBA-спрайтами** из `Assets/_Game/Art/Sprites/InkAndLanterns/` и **реальными панелями HUD**, извлечёнными из baseline GameView, по точной аффинной проекции сетки 12×8 и маршрута `(-5,-2) → (0,-2) → (0,2) → (5,2)`, и содержит явную маркировку `CONCEPT A/B MOCKUP · NOT Unity GameView`.
+- **Зависимости:** Python 3.12 + Pillow `12.3.0` (стандартный стек проекта из `ArtSource/InkAndLanterns/prepare_sprites.py`).
+- **Единая модель и принцип честности:** `CAMERA_MODELS` внутри `compose_concepts.py` является единственным источником ортографических параметров камеры для `camera-comparison.json`, `projection-and-overlap-audit.json` и всех 12 PNG-артефактов (включая `1600×720` и `1600×900` в `Preparation` и `Dense Combat` для A и B, лист Heart of the Seal, сравнительный лист и 1:1 native crops). AI-мастера выравниваются по оптимальному подобию (`uniform scale + translation`, без нелинейного искажения), масштаб спрайтов строго равен `camera_px_per_unit × 1.05`, погрешности проекции (`RMS / max px`) и проверки визуальных bounding-box перекрытий экспортируются в JSON, а каждый макет содержит явную маркировку `CONCEPT A/B MOCKUP · NOT GameView`.
