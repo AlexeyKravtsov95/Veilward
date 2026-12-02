@@ -72,7 +72,14 @@
 
 ## 4. Android APK для TECNO Spark 40
 
-*Будет обновлено после пересборки `python3 Scripts/export-android.py --version 0.1.0 --version-code 3` на финальном commit.*
+- **Команда сборки:** `python3 Scripts/export-android.py --version 0.1.0 --version-code 3`
+- **Файл (gitignored, локальный артефакт):** `Builds/Android/0.1.0-3/veilward-0.1.0-vc3.apk`
+- **Параметры:** `com.veilward.spiritdefense` · `versionName = 0.1.0` · `versionCode = 3` · `arm64-v8a` · `minSdk 29` · `targetSdk 36` · `screenOrientation = 11` (sensorLandscape)
+- **Размер / состав:** `62 021 253` байт (`59.15 MiB`), `499` записей, `zipIntegrity = PASS`, `apksignerVerified = true` (`v2`)
+- **SHA-256:** `c4096481ff1517cf5ab9eddbac20c87104c943c698f4835e59b7647ede69ab75`
+- **Исходный коммит сборки (`sourceSHA`):** `ba4fc809b5955fc85e578ccdda736c1633e4bf99`
+- **Установка на устройство:** `adb install -r Builds/Android/0.1.0-3/veilward-0.1.0-vc3.apk`
+- **Drift после сборки:** 5 подтверждённых serialization-only файлов из `Builds/Android/0.1.0-3/tracked-drift.json` возвращены через `git checkout --`, рабочее дерево чистое.
 
 ---
 
