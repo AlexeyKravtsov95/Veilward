@@ -1,0 +1,983 @@
+{
+  "Baseline": {
+    "1600x720": {
+      "w": 1600,
+      "h": 720,
+      "ortho": 8.5,
+      "pxPerUnit": 42.35,
+      "pitchDeg": 44.2,
+      "yawDeg": -135.0,
+      "gridWpx": 599.0,
+      "gridHpx": 417.5,
+      "gridWPct": 37.4,
+      "gridHPct": 58.0,
+      "gridMinX": 500.5,
+      "gridMaxX": 1099.5,
+      "gridMinY": 130.4,
+      "gridMaxY": 547.9,
+      "topHudPx": 92.8,
+      "botPlacePx": 569.6,
+      "cellsUnderTopHud": 0,
+      "cellsUnderBotPlace": 0,
+      "cellsOob": 0,
+      "flame1Px": 57.2,
+      "flame3Px": 73.7,
+      "shadePx": 47.4,
+      "wardenPx": 72.8,
+      "heartPx": 25.0,
+      "stepXpx": 36.5,
+      "stepZpx": 36.5,
+      "waypoints": [
+        [
+          889.8,
+          213.9
+        ],
+        [
+          740.1,
+          318.2
+        ],
+        [
+          859.9,
+          401.8
+        ],
+        [
+          710.2,
+          506.1
+        ]
+      ],
+      "gridCorners": [
+        [
+          859.9,
+          130.4
+        ],
+        [
+          500.5,
+          380.9
+        ],
+        [
+          740.1,
+          547.9
+        ],
+        [
+          1099.5,
+          297.4
+        ]
+      ],
+      "unitScale": 1.0
+    },
+    "1600x900": {
+      "w": 1600,
+      "h": 900,
+      "ortho": 8.5,
+      "pxPerUnit": 52.94,
+      "pitchDeg": 44.2,
+      "yawDeg": -135.0,
+      "gridWpx": 748.7,
+      "gridHpx": 521.9,
+      "gridWPct": 46.8,
+      "gridHPct": 58.0,
+      "gridMinX": 425.6,
+      "gridMaxX": 1174.4,
+      "gridMinY": 162.9,
+      "gridMaxY": 684.9,
+      "topHudPx": 116.0,
+      "botPlacePx": 712.0,
+      "cellsUnderTopHud": 0,
+      "cellsUnderBotPlace": 0,
+      "cellsOob": 0,
+      "flame1Px": 71.5,
+      "flame3Px": 92.1,
+      "shadePx": 59.3,
+      "wardenPx": 91.1,
+      "heartPx": 31.2,
+      "stepXpx": 45.6,
+      "stepZpx": 45.6,
+      "waypoints": [
+        [
+          912.3,
+          267.3
+        ],
+        [
+          725.1,
+          397.8
+        ],
+        [
+          874.9,
+          502.2
+        ],
+        [
+          687.7,
+          632.7
+        ]
+      ],
+      "gridCorners": [
+        [
+          874.9,
+          162.9
+        ],
+        [
+          425.6,
+          476.1
+        ],
+        [
+          725.1,
+          684.9
+        ],
+        [
+          1174.4,
+          371.7
+        ]
+      ],
+      "unitScale": 1.0
+    },
+    "1136x640": {
+      "w": 1136,
+      "h": 640,
+      "ortho": 8.5,
+      "pxPerUnit": 37.65,
+      "pitchDeg": 44.2,
+      "yawDeg": -135.0,
+      "gridWpx": 532.4,
+      "gridHpx": 371.1,
+      "gridWPct": 46.9,
+      "gridHPct": 58.0,
+      "gridMinX": 301.8,
+      "gridMaxX": 834.2,
+      "gridMinY": 115.9,
+      "gridMaxY": 487.0,
+      "topHudPx": 82.5,
+      "botPlacePx": 506.3,
+      "cellsUnderTopHud": 0,
+      "cellsUnderBotPlace": 0,
+      "cellsOob": 0,
+      "flame1Px": 50.8,
+      "flame3Px": 65.5,
+      "shadePx": 42.2,
+      "wardenPx": 64.8,
+      "heartPx": 22.2,
+      "stepXpx": 32.5,
+      "stepZpx": 32.5,
+      "waypoints": [
+        [
+          647.9,
+          190.1
+        ],
+        [
+          514.8,
+          282.9
+        ],
+        [
+          621.2,
+          357.1
+        ],
+        [
+          488.1,
+          449.9
+        ]
+      ],
+      "gridCorners": [
+        [
+          621.2,
+          115.9
+        ],
+        [
+          301.8,
+          338.6
+        ],
+        [
+          514.8,
+          487.0
+        ],
+        [
+          834.2,
+          264.3
+        ]
+      ],
+      "unitScale": 1.0
+    },
+    "2560x1600": {
+      "w": 2560,
+      "h": 1600,
+      "ortho": 8.5,
+      "pxPerUnit": 94.12,
+      "pitchDeg": 44.2,
+      "yawDeg": -135.0,
+      "gridWpx": 1331.0,
+      "gridHpx": 927.9,
+      "gridWPct": 52.0,
+      "gridHPct": 58.0,
+      "gridMinX": 614.5,
+      "gridMaxX": 1945.5,
+      "gridMinY": 289.7,
+      "gridMaxY": 1217.5,
+      "topHudPx": 206.2,
+      "botPlacePx": 1265.8,
+      "cellsUnderTopHud": 0,
+      "cellsUnderBotPlace": 0,
+      "cellsOob": 0,
+      "flame1Px": 127.1,
+      "flame3Px": 163.8,
+      "shadePx": 105.4,
+      "wardenPx": 161.9,
+      "heartPx": 55.5,
+      "stepXpx": 81.1,
+      "stepZpx": 81.1,
+      "waypoints": [
+        [
+          1479.7,
+          475.3
+        ],
+        [
+          1146.9,
+          707.2
+        ],
+        [
+          1413.1,
+          892.8
+        ],
+        [
+          1080.3,
+          1124.7
+        ]
+      ],
+      "gridCorners": [
+        [
+          1413.1,
+          289.7
+        ],
+        [
+          614.5,
+          846.4
+        ],
+        [
+          1146.9,
+          1217.5
+        ],
+        [
+          1945.5,
+          660.8
+        ]
+      ],
+      "unitScale": 1.0
+    },
+    "2048x1536": {
+      "w": 2048,
+      "h": 1536,
+      "ortho": 8.5,
+      "pxPerUnit": 90.35,
+      "pitchDeg": 44.2,
+      "yawDeg": -135.0,
+      "gridWpx": 1277.8,
+      "gridHpx": 890.7,
+      "gridWPct": 62.4,
+      "gridHPct": 58.0,
+      "gridMinX": 385.1,
+      "gridMaxX": 1662.9,
+      "gridMinY": 278.1,
+      "gridMaxY": 1168.8,
+      "topHudPx": 198.0,
+      "botPlacePx": 1215.1,
+      "cellsUnderTopHud": 0,
+      "cellsUnderBotPlace": 0,
+      "cellsOob": 0,
+      "flame1Px": 122.0,
+      "flame3Px": 157.2,
+      "shadePx": 101.2,
+      "wardenPx": 155.4,
+      "heartPx": 53.3,
+      "stepXpx": 77.9,
+      "stepZpx": 77.9,
+      "waypoints": [
+        [
+          1215.7,
+          456.2
+        ],
+        [
+          896.2,
+          678.9
+        ],
+        [
+          1151.8,
+          857.1
+        ],
+        [
+          832.3,
+          1079.8
+        ]
+      ],
+      "gridCorners": [
+        [
+          1151.8,
+          278.1
+        ],
+        [
+          385.1,
+          812.5
+        ],
+        [
+          896.2,
+          1168.8
+        ],
+        [
+          1662.9,
+          634.4
+        ]
+      ],
+      "unitScale": 1.0
+    }
+  },
+  "Concept A (Wide 3/4 Diorama)": {
+    "1600x720": {
+      "w": 1600,
+      "h": 720,
+      "ortho": 5.05,
+      "pxPerUnit": 71.29,
+      "pitchDeg": 38.3,
+      "yawDeg": 7.3,
+      "gridWpx": 921.1,
+      "gridHpx": 418.1,
+      "gridWPct": 57.6,
+      "gridHPct": 58.1,
+      "gridMinX": 340.8,
+      "gridMaxX": 1261.9,
+      "gridMinY": 138.0,
+      "gridMaxY": 556.0,
+      "topHudPx": 92.8,
+      "botPlacePx": 569.6,
+      "cellsUnderTopHud": 0,
+      "cellsUnderBotPlace": 0,
+      "cellsOob": 0,
+      "flame1Px": 107.8,
+      "flame3Px": 138.9,
+      "shadePx": 89.4,
+      "wardenPx": 137.3,
+      "heartPx": 153.3,
+      "stepXpx": 70.9,
+      "stepZpx": 44.8,
+      "waypoints": [
+        [
+          496.8,
+          438.0
+        ],
+        [
+          850.3,
+          409.9
+        ],
+        [
+          814.0,
+          234.6
+        ],
+        [
+          1167.6,
+          206.5
+        ]
+      ],
+      "gridCorners": [
+        [
+          413.4,
+          556.0
+        ],
+        [
+          1261.9,
+          488.5
+        ],
+        [
+          1189.3,
+          138.0
+        ],
+        [
+          340.8,
+          205.4
+        ]
+      ],
+      "unitScale": 1.12
+    },
+    "1600x900": {
+      "w": 1600,
+      "h": 900,
+      "ortho": 5.05,
+      "pxPerUnit": 89.11,
+      "pitchDeg": 38.3,
+      "yawDeg": 7.3,
+      "gridWpx": 1151.3,
+      "gridHpx": 522.6,
+      "gridWPct": 72.0,
+      "gridHPct": 58.1,
+      "gridMinX": 226.0,
+      "gridMaxX": 1377.4,
+      "gridMinY": 172.5,
+      "gridMaxY": 695.0,
+      "topHudPx": 116.0,
+      "botPlacePx": 712.0,
+      "cellsUnderTopHud": 0,
+      "cellsUnderBotPlace": 0,
+      "cellsOob": 0,
+      "flame1Px": 134.7,
+      "flame3Px": 173.7,
+      "shadePx": 111.8,
+      "wardenPx": 171.7,
+      "heartPx": 191.6,
+      "stepXpx": 88.7,
+      "stepZpx": 55.9,
+      "waypoints": [
+        [
+          421.0,
+          547.5
+        ],
+        [
+          862.9,
+          512.4
+        ],
+        [
+          817.5,
+          293.3
+        ],
+        [
+          1259.5,
+          258.1
+        ]
+      ],
+      "gridCorners": [
+        [
+          316.8,
+          695.0
+        ],
+        [
+          1377.4,
+          610.7
+        ],
+        [
+          1286.6,
+          172.5
+        ],
+        [
+          226.0,
+          256.8
+        ]
+      ],
+      "unitScale": 1.12
+    },
+    "1136x640": {
+      "w": 1136,
+      "h": 640,
+      "ortho": 5.05,
+      "pxPerUnit": 63.37,
+      "pitchDeg": 38.3,
+      "yawDeg": 7.3,
+      "gridWpx": 818.7,
+      "gridHpx": 371.6,
+      "gridWPct": 72.1,
+      "gridHPct": 58.1,
+      "gridMinX": 159.8,
+      "gridMaxX": 978.6,
+      "gridMinY": 122.6,
+      "gridMaxY": 494.2,
+      "topHudPx": 82.5,
+      "botPlacePx": 506.3,
+      "cellsUnderTopHud": 0,
+      "cellsUnderBotPlace": 0,
+      "cellsOob": 0,
+      "flame1Px": 95.8,
+      "flame3Px": 123.5,
+      "shadePx": 79.5,
+      "wardenPx": 122.1,
+      "heartPx": 136.2,
+      "stepXpx": 63.0,
+      "stepZpx": 39.8,
+      "waypoints": [
+        [
+          298.5,
+          389.4
+        ],
+        [
+          612.7,
+          364.4
+        ],
+        [
+          580.5,
+          208.6
+        ],
+        [
+          894.7,
+          183.6
+        ]
+      ],
+      "gridCorners": [
+        [
+          224.4,
+          494.2
+        ],
+        [
+          978.6,
+          434.3
+        ],
+        [
+          914.1,
+          122.6
+        ],
+        [
+          159.8,
+          182.6
+        ]
+      ],
+      "unitScale": 1.12
+    },
+    "2560x1600": {
+      "w": 2560,
+      "h": 1600,
+      "ortho": 5.21,
+      "pxPerUnit": 153.62,
+      "pitchDeg": 38.3,
+      "yawDeg": 7.3,
+      "gridWpx": 1984.8,
+      "gridHpx": 900.9,
+      "gridWPct": 77.5,
+      "gridHPct": 56.3,
+      "gridMinX": 290.5,
+      "gridMaxX": 2275.3,
+      "gridMinY": 321.5,
+      "gridMaxY": 1222.4,
+      "topHudPx": 206.2,
+      "botPlacePx": 1265.8,
+      "cellsUnderTopHud": 0,
+      "cellsUnderBotPlace": 0,
+      "cellsOob": 0,
+      "flame1Px": 232.3,
+      "flame3Px": 299.4,
+      "shadePx": 192.7,
+      "wardenPx": 295.9,
+      "heartPx": 330.3,
+      "stepXpx": 152.8,
+      "stepZpx": 96.4,
+      "waypoints": [
+        [
+          626.6,
+          968.1
+        ],
+        [
+          1388.4,
+          907.6
+        ],
+        [
+          1310.2,
+          529.8
+        ],
+        [
+          2072.1,
+          469.2
+        ]
+      ],
+      "gridCorners": [
+        [
+          446.9,
+          1222.4
+        ],
+        [
+          2275.3,
+          1077.0
+        ],
+        [
+          2118.9,
+          321.5
+        ],
+        [
+          290.5,
+          466.9
+        ]
+      ],
+      "unitScale": 1.12
+    },
+    "2048x1536": {
+      "w": 2048,
+      "h": 1536,
+      "ortho": 6.25,
+      "pxPerUnit": 122.89,
+      "pitchDeg": 38.3,
+      "yawDeg": 7.3,
+      "gridWpx": 1587.8,
+      "gridHpx": 720.7,
+      "gridWPct": 77.5,
+      "gridHPct": 46.9,
+      "gridMinX": 232.4,
+      "gridMaxX": 1820.3,
+      "gridMinY": 385.2,
+      "gridMaxY": 1105.9,
+      "topHudPx": 198.0,
+      "botPlacePx": 1215.1,
+      "cellsUnderTopHud": 0,
+      "cellsUnderBotPlace": 0,
+      "cellsOob": 0,
+      "flame1Px": 185.8,
+      "flame3Px": 239.5,
+      "shadePx": 154.2,
+      "wardenPx": 236.7,
+      "heartPx": 264.2,
+      "stepXpx": 122.3,
+      "stepZpx": 77.1,
+      "waypoints": [
+        [
+          501.3,
+          902.5
+        ],
+        [
+          1110.8,
+          854.1
+        ],
+        [
+          1048.2,
+          551.9
+        ],
+        [
+          1657.7,
+          503.4
+        ]
+      ],
+      "gridCorners": [
+        [
+          357.5,
+          1105.9
+        ],
+        [
+          1820.3,
+          989.6
+        ],
+        [
+          1695.1,
+          385.2
+        ],
+        [
+          232.4,
+          501.5
+        ]
+      ],
+      "unitScale": 1.12
+    }
+  },
+  "Concept B (Tactical 2.5D Iso)": {
+    "1600x720": {
+      "w": 1600,
+      "h": 720,
+      "ortho": 6.15,
+      "pxPerUnit": 58.54,
+      "pitchDeg": 43.5,
+      "yawDeg": -29.7,
+      "gridWpx": 842.2,
+      "gridHpx": 519.1,
+      "gridWPct": 52.6,
+      "gridHPct": 72.1,
+      "gridMinX": 374.6,
+      "gridMaxX": 1216.7,
+      "gridMinY": 103.6,
+      "gridMaxY": 622.6,
+      "topHudPx": 92.8,
+      "botPlacePx": 569.6,
+      "cellsUnderTopHud": 0,
+      "cellsUnderBotPlace": 2,
+      "cellsOob": 0,
+      "flame1Px": 88.5,
+      "flame3Px": 114.1,
+      "shadePx": 73.4,
+      "wardenPx": 112.8,
+      "heartPx": 102.4,
+      "stepXpx": 54.6,
+      "stepZpx": 45.4,
+      "waypoints": [
+        [
+          523.3,
+          325.9
+        ],
+        [
+          777.6,
+          425.6
+        ],
+        [
+          893.6,
+          285.7
+        ],
+        [
+          1147.8,
+          385.4
+        ]
+      ],
+      "gridCorners": [
+        [
+          374.6,
+          383.4
+        ],
+        [
+          984.8,
+          622.6
+        ],
+        [
+          1216.7,
+          342.9
+        ],
+        [
+          606.5,
+          103.6
+        ]
+      ],
+      "unitScale": 1.12
+    },
+    "1600x900": {
+      "w": 1600,
+      "h": 900,
+      "ortho": 6.15,
+      "pxPerUnit": 73.17,
+      "pitchDeg": 43.5,
+      "yawDeg": -29.7,
+      "gridWpx": 1052.7,
+      "gridHpx": 648.8,
+      "gridWPct": 65.8,
+      "gridHPct": 72.1,
+      "gridMinX": 268.2,
+      "gridMaxX": 1320.9,
+      "gridMinY": 129.5,
+      "gridMaxY": 778.3,
+      "topHudPx": 116.0,
+      "botPlacePx": 712.0,
+      "cellsUnderTopHud": 0,
+      "cellsUnderBotPlace": 2,
+      "cellsOob": 0,
+      "flame1Px": 110.6,
+      "flame3Px": 142.6,
+      "shadePx": 91.8,
+      "wardenPx": 141.0,
+      "heartPx": 128.0,
+      "stepXpx": 68.3,
+      "stepZpx": 56.8,
+      "waypoints": [
+        [
+          454.2,
+          407.3
+        ],
+        [
+          772.0,
+          531.9
+        ],
+        [
+          916.9,
+          357.1
+        ],
+        [
+          1234.8,
+          481.7
+        ]
+      ],
+      "gridCorners": [
+        [
+          268.2,
+          479.2
+        ],
+        [
+          1031.0,
+          778.3
+        ],
+        [
+          1320.9,
+          428.6
+        ],
+        [
+          558.1,
+          129.5
+        ]
+      ],
+      "unitScale": 1.12
+    },
+    "1136x640": {
+      "w": 1136,
+      "h": 640,
+      "ortho": 6.15,
+      "pxPerUnit": 52.03,
+      "pitchDeg": 43.5,
+      "yawDeg": -29.7,
+      "gridWpx": 748.6,
+      "gridHpx": 461.4,
+      "gridWPct": 65.9,
+      "gridHPct": 72.1,
+      "gridMinX": 189.8,
+      "gridMaxX": 938.4,
+      "gridMinY": 92.1,
+      "gridMaxY": 553.5,
+      "topHudPx": 82.5,
+      "botPlacePx": 506.3,
+      "cellsUnderTopHud": 0,
+      "cellsUnderBotPlace": 2,
+      "cellsOob": 0,
+      "flame1Px": 78.7,
+      "flame3Px": 101.4,
+      "shadePx": 65.3,
+      "wardenPx": 100.2,
+      "heartPx": 91.1,
+      "stepXpx": 48.6,
+      "stepZpx": 40.4,
+      "waypoints": [
+        [
+          322.1,
+          289.6
+        ],
+        [
+          548.1,
+          378.3
+        ],
+        [
+          651.2,
+          253.9
+        ],
+        [
+          877.2,
+          342.5
+        ]
+      ],
+      "gridCorners": [
+        [
+          189.8,
+          340.8
+        ],
+        [
+          732.3,
+          553.5
+        ],
+        [
+          938.4,
+          304.8
+        ],
+        [
+          396.0,
+          92.1
+        ]
+      ],
+      "unitScale": 1.12
+    },
+    "2560x1600": {
+      "w": 2560,
+      "h": 1600,
+      "ortho": 6.61,
+      "pxPerUnit": 121.01,
+      "pitchDeg": 43.5,
+      "yawDeg": -29.7,
+      "gridWpx": 1740.9,
+      "gridHpx": 1073.0,
+      "gridWPct": 68.0,
+      "gridHPct": 67.1,
+      "gridMinX": 400.6,
+      "gridMaxX": 2141.5,
+      "gridMinY": 270.0,
+      "gridMaxY": 1342.9,
+      "topHudPx": 206.2,
+      "botPlacePx": 1265.8,
+      "cellsUnderTopHud": 0,
+      "cellsUnderBotPlace": 1,
+      "cellsOob": 0,
+      "flame1Px": 183.0,
+      "flame3Px": 235.8,
+      "shadePx": 151.8,
+      "wardenPx": 233.1,
+      "heartPx": 211.8,
+      "stepXpx": 112.9,
+      "stepZpx": 93.9,
+      "waypoints": [
+        [
+          708.1,
+          729.4
+        ],
+        [
+          1233.7,
+          935.5
+        ],
+        [
+          1473.4,
+          646.3
+        ],
+        [
+          1999.0,
+          852.4
+        ]
+      ],
+      "gridCorners": [
+        [
+          400.6,
+          848.3
+        ],
+        [
+          1662.0,
+          1342.9
+        ],
+        [
+          2141.5,
+          764.6
+        ],
+        [
+          880.0,
+          270.0
+        ]
+      ],
+      "unitScale": 1.12
+    },
+    "2048x1536": {
+      "w": 2048,
+      "h": 1536,
+      "ortho": 7.93,
+      "pxPerUnit": 96.8,
+      "pitchDeg": 43.5,
+      "yawDeg": -29.7,
+      "gridWpx": 1392.7,
+      "gridHpx": 858.4,
+      "gridWPct": 68.0,
+      "gridHPct": 55.9,
+      "gridMinX": 320.4,
+      "gridMaxX": 1713.2,
+      "gridMinY": 344.0,
+      "gridMaxY": 1202.4,
+      "topHudPx": 198.0,
+      "botPlacePx": 1215.1,
+      "cellsUnderTopHud": 0,
+      "cellsUnderBotPlace": 0,
+      "cellsOob": 0,
+      "flame1Px": 146.4,
+      "flame3Px": 188.7,
+      "shadePx": 121.4,
+      "wardenPx": 186.5,
+      "heartPx": 169.4,
+      "stepXpx": 90.3,
+      "stepZpx": 75.1,
+      "waypoints": [
+        [
+          566.5,
+          711.5
+        ],
+        [
+          986.9,
+          876.4
+        ],
+        [
+          1178.7,
+          645.1
+        ],
+        [
+          1599.2,
+          809.9
+        ]
+      ],
+      "gridCorners": [
+        [
+          320.4,
+          806.7
+        ],
+        [
+          1329.6,
+          1202.4
+        ],
+        [
+          1713.2,
+          739.7
+        ],
+        [
+          704.0,
+          344.0
+        ]
+      ],
+      "unitScale": 1.12
+    }
+  }
+}
