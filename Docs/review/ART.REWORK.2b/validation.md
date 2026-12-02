@@ -62,7 +62,26 @@
 
 ## 4. Android APK для TECNO Spark 40
 
-*Будет обновлено после пересборки `python3 Scripts/export-android.py --version 0.1.0 --version-code 3` на финальном commit визуальной полировки.*
+- **Команда сборки:** `python3 Scripts/export-android.py --version 0.1.0 --version-code 3`
+- **APK (локальный ignored-артефакт):** `Builds/Android/0.1.0-3/veilward-0.1.0-vc3.apk`
+- **Размер:** `61,902,265` байт (`59.0 MB`)
+- **SHA-256:** `b09fa7069ae7c7ecaeae9c28d2578c9386490bf50d2c4e700190777ced3f34ae`
+- **`sourceSHA` сборки:** `dbf8e8bbcd373beb56326fb5dd63a40902d58781` (следующий коммит обновляет только данный `validation.md` этим чеком)
+- **Контракт и аудит (`Builds/Android/0.1.0-3/apk-audit.json` & `veilward-android-build.json`):**
+  - `applicationId`: `com.veilward.spiritdefense`
+  - `versionName / versionCode`: `0.1.0 / 3`
+  - `scriptingBackend / ABI`: `IL2CPP / arm64-v8a` (`6` native `.so`)
+  - `minSdk / targetSdk`: `29 / 36`
+  - `graphicsApis / usesGlEs`: `OpenGLES3 / 0x30000`
+  - `screenOrientation / portraitFeature`: `11 (userLandscape) / false`
+  - `contentId`: `eight-wave-ability-boss-v2` (`Assets/_Game/Configs/EightWaveAbilityBossV2.asset`)
+  - `apksignerVerified`: `true` (`v2`, `debug-local`), `zipIntegrity`: `PASS` (`499` entries)
+  - `tracked-drift.json`: `semanticDriftFiles = {}`, `unexpectedTrackedFiles = []`, `5` подтверждённых Unity serialization-only derived-файлов проверены и откачены перед push.
+- **Установка на TECNO Spark 40 (`adb`):**
+  ```bash
+  adb install -r Builds/Android/0.1.0-3/veilward-0.1.0-vc3.apk
+  adb shell monkey -p com.veilward.spiritdefense -c android.intent.category.LAUNCHER 1
+  ```
 
 ---
 
