@@ -100,13 +100,17 @@ namespace Veilward.Editor
             ConfigureBattlefieldSprite("SealHeartGlow", new Vector2(0.5f, 0.5f), 256, false);
             ConfigureBattlefieldSprite("SealHeartShock", new Vector2(0.5f, 0.5f), 256, false);
             ConfigureBattlefieldSprite("SealHeartWisps", new Vector2(0.5f, 0.15f), 256, false);
-            ConfigureBattlefieldSprite("SpawnToriiGate", new Vector2(0.5f, 0.04f), 512, true);
-            ConfigureBattlefieldSprite("SpawnToriiBack", new Vector2(0.5f, 0.04f), 512, true);
-            ConfigureBattlefieldSprite("SpawnToriiFront", new Vector2(0.5f, 0.04f), 512, true);
+            ConfigureBattlefieldSprite("SpawnToriiGate", new Vector2(0.469f, 0.117f), 512, true);
+            ConfigureBattlefieldSprite("SpawnToriiBack", new Vector2(0.469f, 0.117f), 512, true);
+            ConfigureBattlefieldSprite("SpawnToriiFront", new Vector2(0.469f, 0.117f), 512, true);
             ConfigureBattlefieldSprite("WaterfallBasinLeft", new Vector2(0.5f, 0.72f), 512, false);
             ConfigureBattlefieldSprite("WaterfallBasinRight", new Vector2(0.5f, 0.72f), 512, false);
             ConfigureBattlefieldSprite("PropSakuraBranch", new Vector2(0.20f, 0.08f), 512, true);
             ConfigureBattlefieldSprite("PropStoneLantern", new Vector2(0.5f, 0.04f), 512, true);
+            ConfigureBattlefieldSprite("PropMossRocksA", new Vector2(0.5f, 0.08f), 256, true);
+            ConfigureBattlefieldSprite("PropBonsaiShrub", new Vector2(0.5f, 0.08f), 256, true);
+            ConfigureBattlefieldSprite("PropFernTuft", new Vector2(0.5f, 0.08f), 256, true);
+            ConfigureBattlefieldSprite("PropRiverBoulders", new Vector2(0.5f, 0.08f), 256, true);
 
             EnsureUnlitMaterial("MAT_Battle_BackdropSky", LoadTex("BattleBackdropSky"), transparent: false, renderQueue: (int)RenderQueue.Background + 100);
             EnsureUnlitMaterial("MAT_Battle_BackdropClouds", LoadTex("BattleBackdropClouds"), transparent: true, renderQueue: (int)RenderQueue.Background + 120);
@@ -163,16 +167,17 @@ namespace Veilward.Editor
             var route = Child("Sanctuary Route", root.transform);
             CreateStaticMesh("Sanctuary Path Surface", route, LoadMesh("SanctuaryRoute"), LoadMat("MAT_Battle_RoadFlagstone"), receiveShadows: false);
 
-            // 4. Sculpted mossy stone waterfall basins & cascades dissolving into under-cliff clouds (outside playable bounds)
+            // 4. Sculpted mossy stone waterfall basins & cascades dissolving into under-cliff clouds (outside playable bounds).
+            // Сдвиг вдоль -camForward сохраняет точную экранную позицию на углах утёса, но полностью исключает пересечение чаш кромкой острова по Z-буферу!
             var waterfalls = Child("Sanctuary Waterfalls", root.transform);
             var waterfallMat = LoadMat("MAT_Battle_WaterfallBasin");
             PlaceWaterfallBasin("Waterfall Left", waterfalls, LoadSprite("WaterfallBasinLeft"), waterfallMat,
-                new Vector3(-5.96f, BuildCellOverlay.IslandSurfaceY - 0.04f, -4.96f), camRot, 4.15f);
+                new Vector3(-5.96f, BuildCellOverlay.IslandSurfaceY - 0.04f, -4.96f) - camForward * 1.15f, camRot, 4.15f);
             PlaceWaterfallBasin("Waterfall Right", waterfalls, LoadSprite("WaterfallBasinRight"), waterfallMat,
-                new Vector3(4.18f, BuildCellOverlay.IslandSurfaceY - 0.04f, -4.98f), camRot, 4.15f);
-            // Soft foreground twilight cloud skirt strictly in front of lower waterfall tails (-camForward) so water dissolves into clouds!
+                new Vector3(4.18f, BuildCellOverlay.IslandSurfaceY - 0.04f, -4.98f) - camForward * 1.15f, camRot, 4.15f);
+            // Soft foreground twilight cloud skirt strictly in front of lower waterfall tails (-camForward * 2.0f) so water dissolves into clouds!
             CreateBackdropPlane("Under-Cliff Cloud Skirt", waterfalls, quadMesh, LoadMat("MAT_Battle_CloudSkirt"),
-                CameraLookTarget - camForward * 0.8f - camUp * 4.55f, camRot, new Vector3(25.5f, 3.10f, 1f));
+                CameraLookTarget - camForward * 2.0f - camUp * 4.55f, camRot, new Vector3(25.5f, 3.10f, 1f));
 
             // 5. Walk-under Spawn Entrance Torii Gate at (-5, 0, -2)
             var start = simulation.Path.GetPosition(0f);
@@ -218,13 +223,30 @@ namespace Veilward.Editor
             var shrineMat = LoadShrineMaterial();
             var sakuraSprite = LoadSprite("PropSakuraBranch");
             var lanternSprite = LoadSprite("PropStoneLantern");
+            var mossRocks = LoadSprite("PropMossRocksA");
+            var bonsai = LoadSprite("PropBonsaiShrub");
+            var fern = LoadSprite("PropFernTuft");
+            var boulders = LoadSprite("PropRiverBoulders");
 
-            // Позиции строго за пределами игровой площадки [-6.5, 5.5] x [-4.5, 3.5] с учётом габаритов billboard.
+            // Позиции строго за пределами игровой площадки [-6.5, 5.5] x [-4.5, 3.5] (81 строительная клетка остаётся полностью свободной).
             PlaceDecorSprite("Sakura Left", garden, sakuraSprite, shrineMat, new Vector3(-7.62f, BuildCellOverlay.IslandSurfaceY, 2.25f), camRot, 1.78f, flipX: false);
             PlaceDecorSprite("Sakura Right", garden, sakuraSprite, shrineMat, new Vector3(6.62f, BuildCellOverlay.IslandSurfaceY, -1.45f), camRot, 1.68f, flipX: true);
             PlaceDecorSprite("Lantern West", garden, lanternSprite, shrineMat, new Vector3(-7.08f, BuildCellOverlay.IslandSurfaceY, 1.05f), camRot, 0.74f, flipX: false);
             PlaceDecorSprite("Lantern SouthWest", garden, lanternSprite, shrineMat, new Vector3(-7.02f, BuildCellOverlay.IslandSurfaceY, -3.55f), camRot, 0.68f, flipX: false);
             PlaceDecorSprite("Lantern East", garden, lanternSprite, shrineMat, new Vector3(6.12f, BuildCellOverlay.IslandSurfaceY, -2.55f), camRot, 0.72f, flipX: false);
+
+            // Группы камней и растений у чаш водопадов и по внешнему периметру острова (все строго снаружи [-6.5,5.5] x [-4.5,3.5])
+            var camFwd = camRot * Vector3.forward;
+            PlaceDecorSprite("BasinLeft Boulders West", garden, boulders, shrineMat, new Vector3(-6.86f, BuildCellOverlay.IslandSurfaceY, -4.18f) - camFwd * 0.35f, camRot, 0.58f, flipX: false);
+            PlaceDecorSprite("BasinLeft Rocks East", garden, mossRocks, shrineMat, new Vector3(-4.48f, BuildCellOverlay.IslandSurfaceY, -4.78f) - camFwd * 0.35f, camRot, 0.62f, flipX: false);
+            PlaceDecorSprite("BasinRight Rocks West", garden, mossRocks, shrineMat, new Vector3(2.75f, BuildCellOverlay.IslandSurfaceY, -4.82f) - camFwd * 0.35f, camRot, 0.62f, flipX: true);
+            PlaceDecorSprite("BasinRight Boulders East", garden, boulders, shrineMat, new Vector3(5.32f, BuildCellOverlay.IslandSurfaceY, -4.42f) - camFwd * 0.35f, camRot, 0.58f, flipX: true);
+
+            PlaceDecorSprite("Rim NorthWest Bonsai", garden, bonsai, shrineMat, new Vector3(-3.85f, BuildCellOverlay.IslandSurfaceY, 4.02f), camRot, 0.78f, flipX: false);
+            PlaceDecorSprite("Rim NorthEast Rocks", garden, mossRocks, shrineMat, new Vector3(1.65f, BuildCellOverlay.IslandSurfaceY, 4.08f), camRot, 0.62f, flipX: true);
+            PlaceDecorSprite("Rim East Fern", garden, fern, shrineMat, new Vector3(6.22f, BuildCellOverlay.IslandSurfaceY, 0.35f), camRot, 0.64f, flipX: false);
+            PlaceDecorSprite("Rim SouthCenter Rocks", garden, boulders, shrineMat, new Vector3(-0.85f, BuildCellOverlay.IslandSurfaceY, -4.92f), camRot, 0.58f, flipX: false);
+            PlaceDecorSprite("Rim SouthCenter Fern", garden, fern, shrineMat, new Vector3(-0.22f, BuildCellOverlay.IslandSurfaceY, -4.96f), camRot, 0.50f, flipX: true);
         }
 
         private static void PlaceDecorSprite(string name, Transform parent, Sprite sprite, Material material,
@@ -600,8 +622,9 @@ namespace Veilward.Editor
             const float radius = 0.56f;
             const int arcSegs = 8;
 
-            // Вход под ториями (-5.28, -2) до начала первого скруглённого поворота у (0, -2)
-            centerPts.Add(new Vector2(-5.28f, -2f));
+            // Вход под ториями: плиты начинаются с (-5.48, -2) строго внутри стартовой клетки (-5,-2) под обеими стойками,
+            // не затрагивая строительную клетку (-6,-2), и ведут к первому скруглённому повороту у (0, -2).
+            centerPts.Add(new Vector2(-5.48f, -2f));
             centerPts.Add(new Vector2(-radius, -2f));
 
             // Скругление 1: центр дуги (-radius, -2 + radius), угол -90° -> 0°
@@ -753,13 +776,14 @@ namespace Veilward.Editor
             {
                 var shrineMat = LoadShrineMaterial();
                 var billboard = Child("Billboard", root.transform);
-                // Тории охватывают начало дороги (-5,-2), чтобы враги выходили прямо из-под арки.
-                billboard.localPosition = new Vector3(-0.14f, RoadSurfaceY - 0.16f, -0.02f);
+                // Точный pivot (0.469, 0.117) = середина между основаниями задней и передней стоек;
+                // ставим ось прохода точно на центр первого прямого участка (-5.06, -2), чтобы обе стойки обрамляли плиты.
+                billboard.localPosition = new Vector3(-0.06f, RoadSurfaceY, 0f);
                 // Разделение по глубине вдоль оси ортографической камеры (+Z локально = глубже, -Z = ближе):
-                // враги на (-5,-2) физически проходят ПОД верхней балкой и ЗА передним столбом без разрыва силуэта!
-                var back = CreateSpriteChild("Torii Back", billboard, LoadSprite("SpawnToriiBack"), shrineMat, new Vector3(0f, 0f, 0.42f), 2.26f);
+                // враги, появляясь на (-5,-2), выходят прямо из-под арки на середину дороги за передней стойкой!
+                var back = CreateSpriteChild("Torii Back", billboard, LoadSprite("SpawnToriiBack"), shrineMat, new Vector3(0f, 0f, 0.45f), 2.34f);
                 back.sortingOrder = 0;
-                var front = CreateSpriteChild("Torii Front", billboard, LoadSprite("SpawnToriiFront"), shrineMat, new Vector3(0f, 0f, -0.42f), 2.26f);
+                var front = CreateSpriteChild("Torii Front", billboard, LoadSprite("SpawnToriiFront"), shrineMat, new Vector3(0f, 0f, -0.45f), 2.34f);
                 front.sortingOrder = 0;
                 PrefabUtility.SaveAsPrefabAsset(root, SpawnGatePrefabPath);
                 EnemyModelBuilder.NormalizeSerializedWhitespace(SpawnGatePrefabPath);
@@ -777,37 +801,37 @@ namespace Veilward.Editor
                 var billboard = Child("Billboard", root.transform);
                 billboard.localPosition = new Vector3(0f, RoadSurfaceY, 0f);
 
-                // Компактный ступенчатый каменный подиум <= 1.34u со ступенями к дороге (4,2),
-                // пик кристалла <= 1.48u над дорогой (зазор до Start Wave >= 15 px в idle и leak на всех 10 профилях).
-                var dais = CreateSpriteChild("Dais", billboard, LoadSprite("SealHeartDais"), shrineMat, new Vector3(0.04f, -0.32f, -0.02f), 1.08f);
+                // Ступенчатый каменный подиум <= 1.34u: сдвиг (-0.06, -0.18, -0.38) ставит нижнюю ступень точно на центр
+                // приходящей дороги (4.5, 2) и перекрывает край полотна по Z-буферу (убирая прямой срез дороги!).
+                var dais = CreateSpriteChild("Dais", billboard, LoadSprite("SealHeartDais"), shrineMat, new Vector3(-0.06f, -0.18f, -0.38f), 1.08f);
                 var daisW = dais.sprite.bounds.size.x * dais.transform.localScale.x;
                 if (daisW > 1.34f)
                 {
                     dais.transform.localScale *= 1.34f / daisW;
                 }
 
-                var idleGlow = CreateSpriteChild("Idle Glow", billboard, LoadSprite("SealHeartGlow"), glowMat, new Vector3(0.06f, 0.82f, 0.024f), 1.36f);
+                var idleGlow = CreateSpriteChild("Idle Glow", billboard, LoadSprite("SealHeartGlow"), glowMat, new Vector3(0.02f, 0.84f, -0.18f), 1.36f);
 
-                // Руническое кольцо плотно обрамляет кристалл, образуя цельный контрастный силуэт.
+                // Руническое кольцо и кристалл образуют цельный силуэт над светящимся колодцем подиума.
                 var ringPose = Child("Rune Ring Pose", billboard);
-                ringPose.localPosition = new Vector3(0.06f, 0.78f, 0.010f);
+                ringPose.localPosition = new Vector3(0.02f, 0.80f, -0.22f);
                 var ringNormal = CreateSpriteChild("Rune Ring", ringPose, LoadSprite("SealHeartRing"), glowMat, Vector3.zero, 0.98f);
                 var ringDamaged = CreateSpriteChild("Rune Ring Damaged", ringPose, LoadSprite("SealHeartRingDamaged"), glowMat, new Vector3(0f, 0f, -0.004f), 1.02f);
                 ringDamaged.enabled = false;
 
                 var crystalPose = Child("Crystal Pose", billboard);
-                crystalPose.localPosition = new Vector3(0.06f, 0.86f, -0.020f);
+                crystalPose.localPosition = new Vector3(0.02f, 0.88f, -0.26f);
                 var crystalNormal = CreateSpriteChild("Crystal", crystalPose, LoadSprite("SealHeartCrystal"), shrineMat, Vector3.zero, 1.12f);
                 var crystalDamaged = CreateSpriteChild("Crystal Damaged", crystalPose, LoadSprite("SealHeartCrystalDamaged"), glowMat, new Vector3(0f, 0f, -0.008f), 1.12f);
                 crystalDamaged.enabled = false;
 
                 var shockPose = Child("Shock Ring Pose", billboard);
-                shockPose.localPosition = new Vector3(0.06f, 0.78f, -0.038f);
+                shockPose.localPosition = new Vector3(0.02f, 0.80f, -0.30f);
                 var shockRenderer = CreateSpriteChild("Shock Ring", shockPose, LoadSprite("SealHeartShock"), glowMat, Vector3.zero, 0.88f);
                 shockRenderer.enabled = false;
 
                 var wispsPose = Child("Void Wisps Pose", billboard);
-                wispsPose.localPosition = new Vector3(0.06f, 0.06f, -0.034f);
+                wispsPose.localPosition = new Vector3(0.02f, 0.14f, -0.42f);
                 var wispsRenderer = CreateSpriteChild("Void Wisps", wispsPose, LoadSprite("SealHeartWisps"), glowMat, Vector3.zero, 0.56f);
                 wispsRenderer.enabled = false;
 

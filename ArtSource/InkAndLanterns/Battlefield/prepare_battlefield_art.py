@@ -410,102 +410,150 @@ def build_island_grass_top() -> Image.Image:
     img = Image.blend(base, broad, 0.72)
     img = Image.blend(img, mid, 0.34).convert("RGBA")
 
-    # 2. Intentional hand-painted light/shadow pools matching Concept A composition
-    # (warm sunlit sage-olive patches across center-left & upper-right meadows; cool deep moss pools near flanks & south edge)
+    # 2. Richer hand-painted light/shadow & moss/grass tonal patches breaking up uniform meadows
+    # (low local frequency & gentle contrast so all 81 buildable cells stay open and readable even without towers!)
     pools = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     pd = ImageDraw.Draw(pools)
     sunlit_patches = [
-        (-2.8, 0.6, 3.2, 2.0, (124, 158, 104, 72)),
-        (2.4, 2.2, 2.6, 1.5, (120, 154, 102, 66)),
-        (1.6, -1.8, 2.9, 1.8, (116, 150, 100, 62)),
-        (-4.5, -3.1, 2.2, 1.2, (112, 144, 96, 54)),
+        (-3.6, 1.4, 2.6, 1.5, (132, 164, 106, 86)),   # upper-left sunlit glade
+        (-1.6, 2.5, 2.2, 1.2, (124, 158, 102, 76)),   # upper-center moss warmth
+        (-2.2, -0.5, 2.1, 1.3, (128, 160, 104, 72)),  # mid-left warm sweep
+        (2.4, 2.3, 2.4, 1.4, (128, 160, 104, 82)),    # upper-right meadow near Heart
+        (2.6, -1.0, 2.5, 1.5, (126, 158, 102, 82)),   # lower-right sunlit clearing
+        (0.9, -3.0, 2.2, 1.2, (118, 150, 98, 72)),    # south-center clearing
+        (-4.6, -3.3, 2.0, 1.1, (118, 148, 98, 64)),   # south-west moss patch
+    ]
+    moss_dapples = [
+        (-5.2, 0.2, 1.8, 1.3, (64, 100, 78, 76)),     # cool mossy pocket left
+        (-2.8, 2.9, 1.9, 1.0, (60, 96, 76, 74)),      # northern moss band
+        (-1.2, -3.2, 1.9, 1.1, (62, 98, 78, 70)),     # south-left cool moss
+        (1.6, 0.5, 1.7, 1.2, (64, 100, 80, 68)),      # mid-right mossy patch
+        (4.2, -0.2, 2.0, 1.3, (60, 96, 76, 76)),      # east meadow cool patch
+        (2.8, -3.2, 2.1, 1.1, (56, 92, 74, 78)),      # southeast moss bank
     ]
     shadow_patches = [
-        (-5.8, 2.4, 2.8, 1.9, (52, 84, 72, 74)),
-        (-5.2, -4.4, 2.6, 1.3, (46, 76, 68, 86)),
-        (0.2, -4.7, 3.8, 1.4, (48, 78, 68, 82)),
-        (5.1, -3.5, 2.6, 1.9, (50, 82, 72, 84)),
-        (5.4, 2.8, 2.0, 1.4, (56, 88, 76, 60)),
-        (-0.8, 3.6, 4.2, 1.2, (58, 92, 78, 56)),
+        (-6.0, 2.5, 2.6, 1.8, (48, 80, 68, 84)),
+        (-5.6, -4.4, 2.4, 1.3, (44, 74, 66, 86)),
+        (0.0, -4.7, 3.6, 1.3, (46, 76, 66, 84)),
+        (5.2, -3.4, 2.5, 1.8, (48, 80, 70, 86)),
+        (5.5, 2.9, 1.9, 1.3, (52, 84, 72, 68)),
+        (-0.8, 3.8, 4.4, 1.1, (54, 88, 74, 66)),
     ]
-    for wx, wz, rx_u, rz_u, col in sunlit_patches + shadow_patches:
+    for wx, wz, rx_u, rz_u, col in sunlit_patches + moss_dapples + shadow_patches:
         cx, cy = world_to_island_px(wx, wz, size)
         rx_px = rx_u / (ISLAND_MAX_X - ISLAND_MIN_X) * size
         ry_px = rz_u / (ISLAND_MAX_Z - ISLAND_MIN_Z) * size
         pd.ellipse([cx - rx_px, cy - ry_px, cx + rx_px, cy + ry_px], fill=col)
-    pools = pools.filter(ImageFilter.GaussianBlur(radius=34.0))
+    pools = pools.filter(ImageFilter.GaussianBlur(radius=28.0))
     img = Image.alpha_composite(img, pools)
 
-    # 3. Soft embedded mossy-earth shadow framing the curved S-road so flagstones feel seated into terrain
+    # 3. Soft embedded mossy-earth shadow framing the curved S-road + worn stone thresholds at Torii & Seal Heart
     road_ao = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     rd = ImageDraw.Draw(road_ao)
-    # Centerline points matching softened S-path (-5,-2) -> (0,-2) -> (0,2) -> (5,2)
     route_pts = [
-        world_to_island_px(-5.35, -2.0, size),
-        world_to_island_px(-0.52, -2.0, size),
-        world_to_island_px(-0.15, -1.85, size),
-        world_to_island_px(0.0, -1.48, size),
-        world_to_island_px(0.0, 1.48, size),
-        world_to_island_px(0.15, 1.85, size),
-        world_to_island_px(0.52, 2.0, size),
-        world_to_island_px(4.95, 2.0, size),
+        world_to_island_px(-5.48, -2.0, size),
+        world_to_island_px(-0.56, -2.0, size),
+        world_to_island_px(-0.16, -1.84, size),
+        world_to_island_px(0.0, -1.44, size),
+        world_to_island_px(0.0, 1.44, size),
+        world_to_island_px(0.16, 1.84, size),
+        world_to_island_px(0.56, 2.0, size),
+        world_to_island_px(5.00, 2.0, size),
     ]
-    rd.line(route_pts, fill=(46, 72, 58, 66), width=78, joint="curve")
-    rd.line(route_pts, fill=(36, 56, 46, 78), width=58, joint="curve")
-    # Grounded contact shadows under Torii (-5,-2), Seal Heart (5,2), Sakura trees & Lanterns
+    rd.line(route_pts, fill=(44, 70, 56, 72), width=78, joint="curve")
+    rd.line(route_pts, fill=(34, 54, 44, 82), width=58, joint="curve")
+
+    # Warm weathered earth/stone wear softly framing the Torii entrance threshold and Seal Heart staircase landing
+    wear = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    wd = ImageDraw.Draw(wear)
+    for wx, wz, rx_u, rz_u, col in [
+        (-5.25, -2.0, 0.72, 0.62, (132, 126, 94, 78)),   # worn earth beneath Torii threshold
+        (4.55, 2.0, 0.85, 0.68, (148, 136, 102, 92)),    # stone landing approach leading into Seal Heart stairs
+    ]:
+        cx, cy = world_to_island_px(wx, wz, size)
+        rx_px = rx_u / (ISLAND_MAX_X - ISLAND_MIN_X) * size
+        ry_px = rz_u / (ISLAND_MAX_Z - ISLAND_MIN_Z) * size
+        wd.ellipse([cx - rx_px, cy - ry_px, cx + rx_px, cy + ry_px], fill=col)
+    img = Image.alpha_composite(img, wear.filter(ImageFilter.GaussianBlur(radius=12.0)))
+
+    # Grounded soft contact shadows under Torii pillars/arch, Seal Heart dais/stairs, sakura, lanterns, rocks & basins
     contact_shadows = [
-        (-5.05, -2.0, 0.95, 0.80, (26, 38, 36, 125)),
-        (5.05, 2.0, 1.05, 0.82, (24, 36, 38, 135)),
-        (-7.45, 2.20, 0.85, 0.55, (28, 42, 38, 120)),
-        (6.48, -1.45, 0.80, 0.52, (28, 42, 38, 120)),
-        (-7.05, 1.05, 0.42, 0.30, (28, 40, 36, 105)),
-        (-7.00, -3.55, 0.40, 0.28, (28, 40, 36, 105)),
-        (6.10, -2.55, 0.42, 0.30, (28, 40, 36, 105)),
-        (-5.65, -4.85, 1.15, 0.72, (34, 54, 56, 125)),
-        (4.02, -4.90, 1.15, 0.72, (34, 54, 56, 125)),
+        (-5.06, -2.00, 0.72, 0.62, (24, 38, 36, 98)),    # Torii archway shadow
+        (-5.30, -1.52, 0.30, 0.24, (20, 32, 32, 118)),   # Torii back pillar base
+        (-4.84, -2.44, 0.30, 0.24, (20, 32, 32, 118)),   # Torii front pillar base
+        (4.92, 2.00, 1.08, 0.82, (22, 36, 38, 118)),     # Seal Heart stepped dais shadow
+        (4.44, 1.96, 0.50, 0.40, (26, 40, 38, 86)),      # Seal Heart stairs foot shadow
+        (-7.45, 2.20, 0.82, 0.52, (26, 42, 38, 96)),     # Sakura left
+        (6.48, -1.45, 0.80, 0.50, (26, 42, 38, 96)),     # Sakura right
+        (-7.05, 1.05, 0.38, 0.26, (26, 40, 36, 88)),
+        (-7.00, -3.55, 0.36, 0.25, (26, 40, 36, 88)),
+        (6.10, -2.55, 0.38, 0.26, (26, 40, 36, 88)),
+        # Peripheral rock & foliage cluster soft shadows (strictly outside playable [-6.5,5.5] x [-4.5,3.5])
+        (-6.75, -4.35, 0.52, 0.34, (26, 42, 38, 86)),
+        (-4.68, -4.85, 0.50, 0.32, (26, 42, 38, 86)),
+        (3.05, -4.88, 0.50, 0.32, (26, 42, 38, 86)),
+        (5.22, -4.55, 0.52, 0.34, (26, 42, 38, 86)),
+        (-3.85, 4.02, 0.50, 0.32, (26, 42, 38, 82)),
+        (1.65, 4.08, 0.50, 0.32, (26, 42, 38, 82)),
+        (6.22, 0.35, 0.48, 0.32, (26, 42, 38, 84)),
+        (-0.85, -4.95, 0.56, 0.32, (26, 42, 38, 86)),
     ]
     for wx, wz, rx_u, rz_u, col in contact_shadows:
         cx, cy = world_to_island_px(wx, wz, size)
         rx_px = rx_u / (ISLAND_MAX_X - ISLAND_MIN_X) * size
         ry_px = rz_u / (ISLAND_MAX_Z - ISLAND_MIN_Z) * size
         rd.ellipse([cx - rx_px, cy - ry_px, cx + rx_px, cy + ry_px], fill=col)
-    road_ao = road_ao.filter(ImageFilter.GaussianBlur(radius=14.0))
+    road_ao = road_ao.filter(ImageFilter.GaussianBlur(radius=13.0))
     img = Image.alpha_composite(img, road_ao)
 
-    # 4. Subtle hand-painted organic grass-tuft clusters (calm, low contrast, clustered naturally)
+    # 4. Hand-painted organic grass-tuft clusters & delicate moss-pebble flecks (calm, low local contrast!)
     tufts = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     td = ImageDraw.Draw(tufts)
-    for _ in range(180):
-        cx = rng.randint(56, size - 56)
-        cy = rng.randint(56, size - 56)
-        # Keep tufts calm and sparse; slightly warmer olive or soft pine
-        warm = rng.random() > 0.45
-        col = (122, 156, 104, 48) if warm else (54, 88, 70, 52)
-        for dx, h_blade in ((-4, 7), (0, 10), (4, 6)):
+    for _ in range(280):
+        cx = rng.randint(52, size - 52)
+        cy = rng.randint(52, size - 52)
+        warm = rng.random() > 0.44
+        col = (130, 166, 108, 58) if warm else (50, 84, 68, 62)
+        for dx, h_blade in ((-5, 7), (-1, 11), (3, 8), (6, 5)):
             td.line([(cx + dx, cy), (cx + dx + rng.randint(-2, 2), cy - h_blade)], fill=col, width=2)
+    # Subtle small organic moss patches & pale-stone flecks near road edges & outer meadow corners
+    for _ in range(95):
+        cx = rng.randint(72, size - 72)
+        cy = rng.randint(72, size - 72)
+        r_p = rng.randint(3, 7)
+        col = (138, 154, 126, 46) if rng.random() > 0.5 else (62, 96, 76, 48)
+        td.ellipse([cx - r_p, cy - int(r_p * 0.7), cx + r_p, cy + int(r_p * 0.7)], fill=col)
     tufts = tufts.filter(ImageFilter.GaussianBlur(radius=0.8))
     img = Image.alpha_composite(img, tufts)
 
-    # 5. Hand-inked mossy rim highlight + crisp dark-ink border tracing the exact sculpted rim polygon!
+    # 5. Hand-inked mossy rim highlight + crisp dark-ink border tracing the exact sculpted rim polygon,
+    #    CLEANLY BROKEN across the two stone waterfall basins so no straight rim line cuts across either pool!
     rim_world = island_rim_polygon(48)
     rim_px = [world_to_island_px(wx, wz, size) for wx, wz in rim_world]
+
+    def skip_rim_ink(wx: float, wz: float) -> bool:
+        # По южной фронтальной кромке (wz < -4.2) верхняя текстура плавно переходит в рисованный
+        # волнистый мшистый карниз BattleIslandCliff и в чаши водопадов — без прямой линии поверх травы и воды!
+        return wz < -4.20
+
     rim_layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     rld = ImageDraw.Draw(rim_layer)
-    # Soft dark moss bevel just inside the cliff brink
-    rld.polygon(rim_px, outline=(42, 68, 54, 155), width=26)
-    rim_soft = rim_layer.filter(ImageFilter.GaussianBlur(radius=6.0))
-    img = Image.alpha_composite(img, rim_soft)
-
     ink_rim = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     idraw = ImageDraw.Draw(ink_rim)
-    # Crisp dark-ink outline right along the island brink (matches Concept A ink style!)
-    idraw.polygon(rim_px, outline=(28, 36, 44, 235), width=8)
-    # Bright sunlit moss highlight lip just inside the dark rim
     inner_px = [
         world_to_island_px(-0.5 + (wx + 0.5) * 0.982, -0.5 + (wz + 0.5) * 0.976, size)
         for wx, wz in rim_world
     ]
-    idraw.polygon(inner_px, outline=(126, 160, 106, 90), width=5)
+    n_rim = len(rim_world)
+    for i in range(n_rim):
+        j = (i + 1) % n_rim
+        if skip_rim_ink(*rim_world[i]) or skip_rim_ink(*rim_world[j]):
+            continue
+        rld.line([rim_px[i], rim_px[j]], fill=(42, 68, 54, 155), width=26)
+        idraw.line([rim_px[i], rim_px[j]], fill=(28, 36, 44, 235), width=8)
+        idraw.line([inner_px[i], inner_px[j]], fill=(126, 160, 106, 90), width=5)
+
+    img = Image.alpha_composite(img, rim_layer.filter(ImageFilter.GaussianBlur(radius=6.0)))
     img = Image.alpha_composite(img, ink_rim.filter(ImageFilter.GaussianBlur(radius=0.8)))
 
     return img.convert("RGB")
@@ -870,6 +918,21 @@ def enhance_sprite_contrast(rgba: Image.Image, contrast: float = 1.15, saturatio
     return out
 
 
+def extract_peripheral_rock_foliage_props() -> tuple[Image.Image, Image.Image, Image.Image, Image.Image]:
+    """Extract 4 hand-painted Style B rock & botanical foliage props from PeripheralRocksAndFoliageSheet.jpg."""
+    sheet = Image.open(MASTERS / "PeripheralRocksAndFoliageSheet.jpg")
+    rocks_a = remove_white_matte(extract_panel(sheet, 0.00, 0.50, 0.00, 0.50), open_holes_min=60)
+    bonsai = remove_white_matte(extract_panel(sheet, 0.50, 1.00, 0.00, 0.50), open_holes_min=45)
+    fern = remove_white_matte(extract_panel(sheet, 0.00, 0.50, 0.50, 1.00), open_holes_min=35)
+    boulders = remove_white_matte(extract_panel(sheet, 0.50, 1.00, 0.50, 1.00), open_holes_min=60)
+    return (
+        crop_and_fit(rocks_a, 256, 256, margin=10, bottom_align=True),
+        crop_and_fit(bonsai, 256, 256, margin=10, bottom_align=True),
+        crop_and_fit(fern, 256, 256, margin=10, bottom_align=True),
+        crop_and_fit(boulders, 256, 256, margin=10, bottom_align=True),
+    )
+
+
 def main():
     TEX_OUT.mkdir(parents=True, exist_ok=True)
     SPR_OUT.mkdir(parents=True, exist_ok=True)
@@ -940,6 +1003,12 @@ def main():
     lantern_raw = keep_largest_component(remove_white_matte(extract_panel(decor, 0.79, 1.00), open_holes_min=120))
     save_png(crop_and_fit(sakura_raw, 512, 384, margin=14, bottom_align=True), SPR_OUT / "PropSakuraBranch.png")
     save_png(crop_and_fit(lantern_raw, 256, 384, margin=14, bottom_align=True), SPR_OUT / "PropStoneLantern.png")
+
+    rocks_a, bonsai, fern, boulders = extract_peripheral_rock_foliage_props()
+    save_png(rocks_a, SPR_OUT / "PropMossRocksA.png")
+    save_png(bonsai, SPR_OUT / "PropBonsaiShrub.png")
+    save_png(fern, SPR_OUT / "PropFernTuft.png")
+    save_png(boulders, SPR_OUT / "PropRiverBoulders.png")
 
     manifest = {
         "masters": {

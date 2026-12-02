@@ -1,6 +1,7 @@
 {
   "masters": {
     "IslandCliffSide.jpg": "194020735a4f3e3fa9b5763a265bf7af4ed19635b518a18041b8468fe701a502",
+    "PeripheralRocksAndFoliageSheet.jpg": "953a5b1f5e4bd0257e855aee634b9b4488fc083d22d018bf71fc6e781971793a",
     "RoadFlagstone.jpg": "7bfe0f6665fc1a303b24645e536a5885085b2a577b75a3cf4fc44c23f35cd933",
     "SealHeartDamagedSheet.jpg": "53cffe3de58c02d89381040f8b0e1e80b8ecf2d2ed66d282a6324c3a77fd5492",
     "SealHeartNormalSheet.jpg": "e62a61e4025c3b24cb1c77c7e059db0d95e426d9d8e2649aa8f968965f9e18a8",
@@ -8,6 +9,30 @@
     "SpawnToriiAndDecorSheet.jpg": "0b4d4ccd0a6b94fe12ff1046293a9de35b2b6c1494e7e25c2e85649897796772"
   },
   "outputs": {
+    "Assets/_Game/Art/Sprites/Battlefield/PropBonsaiShrub.png": {
+      "height": 256,
+      "mode": "RGBA",
+      "sha256": "1eff930908ec807ed9a59137f3bac4ccd84c9bccda637d534071621ea415adc6",
+      "width": 256
+    },
+    "Assets/_Game/Art/Sprites/Battlefield/PropFernTuft.png": {
+      "height": 256,
+      "mode": "RGBA",
+      "sha256": "9de73b2193207f29287b76d7a8d3e79c9246b795317172208df946ec212636f1",
+      "width": 256
+    },
+    "Assets/_Game/Art/Sprites/Battlefield/PropMossRocksA.png": {
+      "height": 256,
+      "mode": "RGBA",
+      "sha256": "7999b83adf4ccdd51539118f25fa3c348f757b5c1675bf5162ef6387c8ea5946",
+      "width": 256
+    },
+    "Assets/_Game/Art/Sprites/Battlefield/PropRiverBoulders.png": {
+      "height": 256,
+      "mode": "RGBA",
+      "sha256": "d7c9f4c0eaab65edfd72cac03d50be7507f44be5516671a47d331bd49ba35054",
+      "width": 256
+    },
     "Assets/_Game/Art/Sprites/Battlefield/PropSakuraBranch.png": {
       "height": 384,
       "mode": "RGBA",
@@ -131,7 +156,7 @@
     "Assets/_Game/Art/Textures/Battlefield/BattleIslandTop.png": {
       "height": 1024,
       "mode": "RGB",
-      "sha256": "58277f4f8f573e17cb30700e898e85125868cff7001a2ac6ae71ef96618b3db0",
+      "sha256": "09e0ff26748e7aae4a377812bed9520e833a7d21466e77807b3950a5d62567e2",
       "width": 1024
     },
     "Assets/_Game/Art/Textures/Battlefield/BattleRoadFlagstone.png": {
