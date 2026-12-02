@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
 """
-Unified camera model, projection/overlap auditor, and deterministic concept compositor
-for VEILWARD ART.REWORK.2a (#129).
+Unified camera model, exact production HUD & Heart silhouette auditor, and deterministic
+concept compositor for VEILWARD ART.REWORK.2a (#129).
 
-Single source of truth:
-  - CAMERA_MODELS defines exact orthographic camera poses & unit scale multipliers for
-    Baseline, Concept A, and Concept B.
-  - Exports Docs/review/ART.REWORK.2a/baseline/camera-comparison.json directly from CAMERA_MODELS.
-  - Aligns AI-painted environment masters via least-squares similarity fit (uniform scale +
-    translation, zero distortion) to exact orthographic waypoints and exports exact projection
-    residuals + full visual bounding-box overlap audits to
-    Docs/review/ART.REWORK.2a/baseline/projection-and-overlap-audit.json.
-  - Composites real production Ink & Lanterns RGBA sprites (scaled strictly by
-    camera_px_per_unit * unit_scale from CAMERA_MODELS) and real Unity HUD overlays onto
-    1600x720 and 1600x900 frames in both Preparation and Dense Combat.
+Production HUD geometry source of truth:
+  - Assets/_Game/Scenes/Battle.unity + Assets/_Game/Scripts/Editor/BattlePlayerUiBuilder.cs:
+      CanvasScaler ScaleWithScreenSize, ScreenMatchMode.Expand, referenceResolution = (740, 400).
+      scaleFactor = min(screenWidth / 740, screenHeight / 400).
+  - Assets/_Game/Scripts/Presentation/BattleHudSafeArea.cs:
+      Normalized safe area [left, top, width-right, height-bottom].
+  - Assets/_Game/Scripts/Presentation/BattlePlacementController.cs (DockBuildDrawer & UpdateBuildDrawerFit):
+      drawer = 718x84, horizontalMargin = 16, fit = 1 if safeW >= 734 else clamp((safeW - 16)/718, 0.75, 1.0),
+      bottom dock y = sy1 - (8 + 84*fit)*s .. sy1 - 8*s,
+      top dock (when tapped cell within edge + 84*fit + 18 from bottom) y = sy0 + 78*s .. sy0 + (78 + 84*fit)*s.
+
+Heart of the Seal silhouette masks:
+  - Deterministic binary masks (heart_silhouette_mask_a.png, heart_silhouette_mask_b.png) extracted
+    from the 1376x768 concept masters and transformed by the exact same similarity fit (sf, x0, y0)
+    used during mockup composition to measure exact pixel overlaps & gaps against HUD, road abutment,
+    pre-terminal path segments, and neighboring buildable cells.
 
 All concept outputs are explicitly marked as CONCEPT MOCKUPs (not Unity GameView renders).
 """
@@ -80,15 +85,23 @@ CAMERA_MODELS = {
     },
 }
 
+# Five baseline viewports (zero safe-area inset)
 VIEWPORTS = [
-    ("1600x720", 1600, 720),
-    ("1600x900", 1600, 900),
-    ("1136x640", 1136, 640),
-    ("2560x1600", 2560, 1600),
-    ("2048x1536", 2048, 1536),
+    ("1600x720", 1600, 720, (0, 0, 0, 0)),
+    ("1600x900", 1600, 900, (0, 0, 0, 0)),
+    ("1136x640", 1136, 640, (0, 0, 0, 0)),
+    ("2560x1600", 2560, 1600, (0, 0, 0, 0)),
+    ("2048x1536", 2048, 1536, (0, 0, 0, 0)),
 ]
 
-# Calibrated path waypoints on the 1376x768 hand-painted concept masters
+# Additional real-device safe-area profiles from AndroidCompatibilityEditModeTests.cs & ART.REWORK.1e
+SAFE_AREA_PROFILES = [
+    ("1600x720_spark40_cutout", 1600, 720, (80, 0, 48, 0)),          # TECNO Spark 40 punch-hole + gesture bar
+    ("1600x900_narrow_3btn_nav", 1600, 900, (70, 120, 0, 0)),        # Narrow 16:9 cutout + 3-button nav (fit < 1.0)
+    ("2560x1600_tablet_bars", 2560, 1600, (0, 0, 96, 48)),           # Pixel Tablet taskbar + status bar
+    ("2048x1536_ipad_home", 2048, 1536, (0, 0, 40, 0)),              # iPad home indicator
+]
+
 MASTER_WAYPOINTS = {
     "A": [(345.0, 488.0), (748.0, 434.0), (688.0, 282.0), (1025.0, 232.0)],
     "B": [(368.0, 304.0), (645.0, 438.0), (775.0, 294.0), (995.0, 398.0)],
@@ -153,22 +166,69 @@ def path_pos(dist: float):
     return (d - 9.0, 2.0)
 
 
-def get_hud_boxes(w: int, h: int, mode: str):
-    """Exact HUD boxes from BattlePlayerUiBuilder.cs (CanvasScaler ref 800x450 matchHeight=1)."""
-    s = h / 450.0
-    boxes = {
-        "StatsPanel": (10 * s, 10 * s, 295 * s, 56 * s),
-        "PhasePlate": (304 * s, 12 * s, 432 * s, 52 * s),
-        "PauseButton": (w - 70 * s, 8 * s, w - 10 * s, 68 * s),
-    }
-    if mode == "prep":
-        boxes["StartWave"] = (w - 215 * s, 8 * s, w - 78 * s, 68 * s)
-        pw = min(718 * s, w - 20 * s)
-        boxes["PlacementPanel"] = ((w - pw) / 2.0, h - 92 * s, (w + pw) / 2.0, h - 8 * s)
+# ---------------------------------------------------------------------------
+# Exact Production HUD Geometry (Battle.unity 740x400 Expand + SafeArea + DockBuildDrawer)
+# ---------------------------------------------------------------------------
+
+def get_production_hud(w: int, h: int, safe_insets=(0, 0, 0, 0)):
+    """
+    Exact production HUD rects in top-down screen pixels matching:
+      - CanvasScaler: ScaleWithScreenSize, Expand, referenceResolution = (740, 400)
+      - BattleHudSafeArea: safe_insets = (left, right, bottom, top) in screen px
+      - BattlePlayerUiBuilder.cs: Stats, Phase, StartWave, Pause, Boss, Ability
+      - BattlePlacementController.cs: UpdateBuildDrawerFit() & DockBuildDrawer() (bottom & top)
+    """
+    left, right, bottom, top = safe_insets
+    s = min(w / 740.0, h / 400.0)
+    sx0, sy0 = float(left), float(top)
+    sx1, sy1 = float(w - right), float(h - bottom)
+    safe_w_canvas = (sx1 - sx0) / s
+    safe_h_canvas = (sy1 - sy0) / s
+
+    # UpdateBuildDrawerFit(): drawerWidth=718, drawerHeight=84, horizontalMargin=16
+    drawer_w = 718.0
+    drawer_h = 84.0
+    horiz_margin = 16.0
+    if safe_w_canvas >= drawer_w + horiz_margin:
+        fit = 1.0
     else:
-        boxes["BossPanel"] = (10 * s, 60 * s, 256 * s, 112 * s)
-        boxes["RiftSeal"] = (w - 110 * s, h - 100 * s, w - 10 * s, h - 8 * s)
-    return boxes
+        fit = max(0.75, min(1.0, (safe_w_canvas - horiz_margin) / drawer_w))
+
+    pw_px = drawer_w * fit * s
+    ph_px = drawer_h * fit * s
+    safe_cx = (sx0 + sx1) * 0.5
+
+    # DockBuildDrawer(): edge=8, previewClearance=18, topOffset=-78
+    edge = 8.0
+    preview_clearance = 18.0
+    top_offset = 78.0
+    dock_top_threshold_y = sy1 - (edge + drawer_h * fit + preview_clearance) * s
+
+    boxes = {
+        "StatsPanel": (sx0 + 10.0 * s, sy0 + 10.0 * s, sx0 + 295.0 * s, sy0 + 56.0 * s),
+        "PhasePlate": (sx0 + 304.0 * s, sy0 + 12.0 * s, sx0 + 432.0 * s, sy0 + 52.0 * s),
+        "StartWave": (sx1 - 215.0 * s, sy0 + 8.0 * s, sx1 - 78.0 * s, sy0 + 68.0 * s),
+        "PauseButton": (sx1 - 70.0 * s, sy0 + 8.0 * s, sx1 - 10.0 * s, sy0 + 68.0 * s),
+        "BossPanel": (sx0 + 10.0 * s, sy0 + 60.0 * s, sx0 + 256.0 * s, sy0 + 112.0 * s),
+        # Ability Button 104x84 anchored BottomRight (-10, 8); Seal Caption Paper offset y=-2 -> bottom at 6*s
+        "RiftSeal": (sx1 - 114.0 * s, sy1 - 92.0 * s, sx1 - 10.0 * s, sy1 - 6.0 * s),
+        "PlacementPanelBottom": (safe_cx - pw_px * 0.5, sy1 - (edge + drawer_h * fit) * s,
+                                 safe_cx + pw_px * 0.5, sy1 - edge * s),
+        "PlacementPanelTop": (safe_cx - pw_px * 0.5, sy0 + top_offset * s,
+                              safe_cx + pw_px * 0.5, sy0 + (top_offset + drawer_h * fit) * s),
+    }
+    meta = {
+        "canvasScaler": "740x400 Expand",
+        "scaleFactor": round(s, 4),
+        "safeAreaInsetsPx": {"left": left, "right": right, "bottom": bottom, "top": top},
+        "safeRectPx": [round(sx0, 1), round(sy0, 1), round(sx1, 1), round(sy1, 1)],
+        "safeWidthCanvas": round(safe_w_canvas, 2),
+        "safeHeightCanvas": round(safe_h_canvas, 2),
+        "buildDrawerFitScale": round(fit, 4),
+        "dockTopThresholdYpx": round(dock_top_threshold_y, 1),
+        "boxesPx": {k: [round(v, 1) for v in r] for k, r in boxes.items()},
+    }
+    return boxes, meta
 
 
 def rect_intersect_area(a, b) -> float:
@@ -179,8 +239,176 @@ def rect_intersect_area(a, b) -> float:
     return (ix1 - ix0) * (iy1 - iy0)
 
 
+def rect_signed_gap(a, b) -> float:
+    """
+    Minimum Euclidean separation between two axis-aligned rects a and b.
+    Positive = clear gap in px; negative = minimum penetration depth in px (max overlap axis).
+    """
+    dx = max(b[0] - a[2], a[0] - b[2])
+    dy = max(b[1] - a[3], a[1] - b[3])
+    if dx > 0 or dy > 0:
+        return math.hypot(max(0.0, dx), max(0.0, dy))
+    # Overlapping: negative minimum separation depth
+    return max(dx, dy)  # both <= 0, so max is closest to 0 (penetration depth along separating axis)
+
+
+# ---------------------------------------------------------------------------
+# Reproducible Heart of the Seal Silhouette Masks (Master Coordinates 1376x768)
+# ---------------------------------------------------------------------------
+
+def build_heart_mask_a(size=(1376, 768)):
+    """Reproducible visible silhouette mask of Heart of the Seal in concept_a_environment_master.jpg."""
+    mask = Image.new("L", size, 0)
+    d = ImageDraw.Draw(mask)
+    # 1. Octagonal stepped dais starting at road abutment x=928
+    dais = [
+        (928, 224), (945, 200), (976, 184), (1058, 182),
+        (1098, 198), (1126, 232), (1120, 256), (1096, 277),
+        (1058, 286), (1008, 291), (956, 281), (941, 272), (931, 248),
+    ]
+    d.polygon(dais, fill=255)
+    # 2. Hovering faceted crystal spire (exact ink peak at (1024, 78))
+    crystal = [
+        (1024, 78), (1039, 102), (1047, 134), (1050, 152),
+        (1038, 186), (1026, 212), (1014, 186), (1000, 152),
+        (1002, 132), (1010, 102),
+    ]
+    d.polygon(crystal, fill=255)
+    # 3. Tilted glowing golden runic halo (outer rim rx=91, ry=38, angle -36 deg)
+    cx, cy, rx, ry, ang_deg = 1026.0, 168.0, 91.0, 38.0, -36.0
+    ang = math.radians(ang_deg)
+    ca, sa = math.cos(ang), math.sin(ang)
+    halo_pts = [
+        (cx + rx * math.cos(2 * math.pi * k / 64.0) * ca - ry * math.sin(2 * math.pi * k / 64.0) * sa,
+         cy + rx * math.cos(2 * math.pi * k / 64.0) * sa + ry * math.sin(2 * math.pi * k / 64.0) * ca)
+        for k in range(64)
+    ]
+    d.polygon(halo_pts, fill=255)
+    # 4. Four carved corner ward-pillars
+    pillars = [
+        [(904, 214), (907, 182), (919, 177), (933, 182), (936, 214), (924, 222), (911, 220)],
+        [(951, 298), (955, 266), (968, 260), (981, 265), (986, 299), (971, 307), (958, 304)],
+        [(1080, 192), (1083, 163), (1096, 158), (1108, 163), (1111, 194), (1098, 200)],
+        [(1114, 276), (1118, 241), (1131, 236), (1143, 241), (1147, 279), (1133, 285)],
+    ]
+    for p in pillars:
+        d.polygon(p, fill=255)
+    return mask
+
+
+def build_heart_mask_b(size=(1376, 768)):
+    """Reproducible visible silhouette mask of Heart of the Seal in concept_b_environment_master.jpg."""
+    mask = Image.new("L", size, 0)
+    d = ImageDraw.Draw(mask)
+    # 1. Circular dark-slate astrolabe seal altar outer rim
+    d.ellipse((894, 333, 1089, 483), fill=255)
+    # 2. Upper-left curved bronze astrolabe arc rising to y=324
+    arc_ul = [
+        (904, 408), (908, 376), (922, 349), (944, 332), (965, 324),
+        (973, 333), (956, 345), (934, 366), (921, 392), (916, 408),
+    ]
+    d.polygon(arc_ul, fill=255)
+    # 3. Lower-right curved bronze arc
+    arc_lr = [
+        (1002, 444), (1038, 434), (1060, 412), (1068, 387),
+        (1078, 387), (1072, 416), (1048, 446), (1024, 464), (1002, 460),
+    ]
+    d.polygon(arc_lr, fill=255)
+    return mask
+
+
+def transform_mask_similarity(master_mask: Image.Image, out_w: int, out_h: int, sf: float, x0: float, y0: float):
+    """Apply the EXACT same similarity transform (sf, x0, y0) used to place the master backdrop."""
+    mw, mh = master_mask.size
+    tw = int(round(mw * sf))
+    th = int(round(mh * sf))
+    ix0 = int(round(x0))
+    iy0 = int(round(y0))
+    scaled = master_mask.resize((tw, th), Image.Resampling.NEAREST)
+    out = Image.new("L", (out_w, out_h), 0)
+    sx0, sy0 = max(0, -ix0), max(0, -iy0)
+    sx1, sy1 = min(tw, out_w - ix0), min(th, out_h - iy0)
+    dx0, dy0 = max(0, ix0), max(0, iy0)
+    if sx1 > sx0 and sy1 > sy0:
+        out.paste(scaled.crop((sx0, sy0, sx1, sy1)), (dx0, dy0))
+    return out
+
+
+def measure_mask_vs_rect(mask: Image.Image, rect):
+    """Exact pixel overlap count & minimum Euclidean/signed gap between binary mask and rect."""
+    w, h = mask.size
+    rx0, ry0, rx1, ry1 = rect
+    ix0 = max(0, int(math.floor(rx0)))
+    iy0 = max(0, int(math.floor(ry0)))
+    ix1 = min(w, int(math.ceil(rx1)))
+    iy1 = min(h, int(math.ceil(ry1)))
+    overlap_px = 0
+    if ix1 > ix0 and iy1 > iy0:
+        sub = mask.crop((ix0, iy0, ix1, iy1))
+        overlap_px = sum(1 for v in sub.tobytes() if v > 0)
+
+    # Exact pixel-level min distance (or vertical penetration inside rect)
+    mb = mask.getbbox()
+    if mb is None:
+        return {"overlapPx": 0, "minGapPx": None, "signedVerticalGapPx": None}
+    mx0, my0, mx1, my1 = mb
+    pix = mask.load()
+    if overlap_px > 0:
+        # Compute vertical penetration of overlapping pixels into rect (negative = overlap depth)
+        min_ov_y = h
+        max_ov_y = 0
+        for y in range(max(my0, iy0), min(my1, iy1)):
+            for x in range(max(mx0, ix0), min(mx1, ix1)):
+                if pix[x, y] > 0:
+                    if y < min_ov_y:
+                        min_ov_y = y
+                    if y > max_ov_y:
+                        max_ov_y = y
+        # If rect is above (e.g. StartWave), penetration is ry1 - min_ov_y
+        pen = min(ry1 - min_ov_y, max_ov_y - ry0)
+        return {
+            "overlapPx": overlap_px,
+            "minGapPx": round(-pen, 1),
+            "signedVerticalGapToRectBottomPx": round(min_ov_y - ry1, 1),
+        }
+    # No overlap: compute exact minimum Euclidean pixel distance from mask boundary to rect
+    min_d2 = float("inf")
+    for y in range(my0, my1):
+        for x in range(mx0, mx1):
+            if pix[x, y] > 0:
+                dx = 0.0 if rx0 <= x <= rx1 else (rx0 - x if x < rx0 else x - rx1)
+                dy = 0.0 if ry0 <= y <= ry1 else (ry0 - y if y < ry0 else y - ry1)
+                d2 = dx * dx + dy * dy
+                if d2 < min_d2:
+                    min_d2 = d2
+    return {
+        "overlapPx": 0,
+        "minGapPx": round(math.sqrt(min_d2), 1),
+        "signedVerticalGapToRectBottomPx": round(my0 - ry1, 1),
+    }
+
+
+def measure_mask_vs_poly(mask: Image.Image, poly_pts):
+    """Exact fraction of polygon area covered by the binary Heart silhouette mask."""
+    pm = Image.new("L", mask.size, 0)
+    ImageDraw.Draw(pm).polygon(poly_pts, fill=255)
+    pb = pm.getbbox()
+    if pb is None:
+        return {"polyAreaPx": 0, "overlapPx": 0, "overlapPct": 0.0}
+    sub_p = pm.crop(pb)
+    sub_m = mask.crop(pb)
+    p_data = sub_p.tobytes()
+    m_data = sub_m.tobytes()
+    poly_area = sum(1 for v in p_data if v > 0)
+    ov = sum(1 for pv, mv in zip(p_data, m_data) if pv > 0 and mv > 0)
+    return {
+        "polyAreaPx": poly_area,
+        "overlapPx": ov,
+        "overlapPct": round(ov / max(1, poly_area) * 100.0, 1),
+    }
+
+
 def fit_similarity_to_camera(master_wps, cam_wps):
-    """Optimal uniform scale + translation (zero shear/rotation/aspect warp) mapping master -> camera."""
     mx = sum(p[0] for p in master_wps) / len(master_wps)
     my = sum(p[1] for p in master_wps) / len(master_wps)
     cx = sum(p[0] for p in cam_wps) / len(cam_wps)
@@ -194,7 +422,6 @@ def fit_similarity_to_camera(master_wps, cam_wps):
 
 
 def fit_affine_from_waypoints(pts_2d):
-    """Least-squares 2D affine mapping Domain (x, z) -> (u, v) from 4 path waypoints."""
     domain_pts = [(-5.0, -2.0), (0.0, -2.0), (0.0, 2.0), (5.0, 2.0)]
 
     def solve_3x3(A, b):
@@ -226,25 +453,262 @@ def fit_affine_from_waypoints(pts_2d):
 
 
 # ---------------------------------------------------------------------------
-# Camera Comparison & Full Visual BBox Overlap Audit
+# Camera Comparison, Production HUD Overlap Audit & Heart Silhouette Audit
 # ---------------------------------------------------------------------------
 
-def build_camera_and_overlap_audits():
+def audit_profile(model, w: int, h: int, safe_insets, heart_mask_master=None):
+    ortho = effective_ortho(model, w, h)
+    px_u = h / (2.0 * ortho)
+    eff_u = px_u * model["unitScale"]
+    heart_h, heart_w = model["heartH"], model["heartW"]
+    hud_boxes, hud_meta = get_production_hud(w, h, safe_insets)
+
+    p00 = project_world(model, w, h, (0.0, 0.0, 0.0))
+    p01 = project_world(model, w, h, (0.0, 0.0, 1.0))
+    dy_z = abs(p01[1] - p00[1])
+    l3_max_px = 1.85 * eff_u
+
+    # 1) All 81 buildable cells with L3 visual bbox (cx +- 0.77*eff_u, cy - 1.85*eff_u .. cy + 0.22*px_u)
+    l3_top_hud = []
+    l3_boss_hud = []
+    l3_bot_panel = []
+    l3_top_panel = []
+    l3_rift_seal = []
+    l3_oob = []
+    dock_top_trigger_cells = []
+    selected_cell_occluded_by_own_dock = []
+
+    min_clear = {
+        "topHud": float("inf"),
+        "bossPanel": float("inf"),
+        "placementBottom": float("inf"),
+        "placementTop": float("inf"),
+        "riftSeal": float("inf"),
+    }
+
+    for (gx, gz) in BUILDABLE_CELLS:
+        cx, cy = project_world(model, w, h, (gx, 0.0, gz))
+        box = (cx - 0.77 * eff_u, cy - 1.85 * eff_u, cx + 0.77 * eff_u, cy + 0.22 * px_u)
+        box_area = (box[2] - box[0]) * (box[3] - box[1])
+
+        if box[0] < 0 or box[1] < 0 or box[2] > w or box[3] > h:
+            l3_oob.append({"cell": [gx, gz], "topY": round(box[1], 1), "botY": round(box[3], 1)})
+
+        for hk in ("StatsPanel", "PhasePlate", "StartWave", "PauseButton"):
+            g = rect_signed_gap(box, hud_boxes[hk])
+            if g < min_clear["topHud"]:
+                min_clear["topHud"] = g
+            a = rect_intersect_area(box, hud_boxes[hk])
+            if a > 0:
+                l3_top_hud.append({"cell": [gx, gz], "hud": hk, "topY": round(box[1], 1),
+                                   "gapPx": round(g, 1), "overlapPct": round(a / box_area * 100, 1)})
+
+        g_boss = rect_signed_gap(box, hud_boxes["BossPanel"])
+        min_clear["bossPanel"] = min(min_clear["bossPanel"], g_boss)
+        a_boss = rect_intersect_area(box, hud_boxes["BossPanel"])
+        if a_boss > 0:
+            l3_boss_hud.append({"cell": [gx, gz], "gapPx": round(g_boss, 1),
+                                "overlapPct": round(a_boss / box_area * 100, 1)})
+
+        g_bot = rect_signed_gap(box, hud_boxes["PlacementPanelBottom"])
+        min_clear["placementBottom"] = min(min_clear["placementBottom"], g_bot)
+        a_bot = rect_intersect_area(box, hud_boxes["PlacementPanelBottom"])
+        if a_bot > 0:
+            l3_bot_panel.append({"cell": [gx, gz], "groundY": round(cy, 1), "plinthBotY": round(box[3], 1),
+                                 "panelTopY": round(hud_boxes["PlacementPanelBottom"][1], 1),
+                                 "gapPx": round(g_bot, 1)})
+
+        g_top = rect_signed_gap(box, hud_boxes["PlacementPanelTop"])
+        min_clear["placementTop"] = min(min_clear["placementTop"], g_top)
+        a_top = rect_intersect_area(box, hud_boxes["PlacementPanelTop"])
+        if a_top > 0:
+            l3_top_panel.append({"cell": [gx, gz], "topY": round(box[1], 1), "gapPx": round(g_top, 1),
+                                 "overlapPct": round(a_top / box_area * 100, 1)})
+
+        g_rs = rect_signed_gap(box, hud_boxes["RiftSeal"])
+        min_clear["riftSeal"] = min(min_clear["riftSeal"], g_rs)
+        if rect_intersect_area(box, hud_boxes["RiftSeal"]) > 0:
+            l3_rift_seal.append({"cell": [gx, gz], "gapPx": round(g_rs, 1)})
+
+        # Exact DockBuildDrawer() check for tapping this cell
+        docks_top = cy >= hud_meta["dockTopThresholdYpx"]
+        if docks_top:
+            dock_top_trigger_cells.append([gx, gz])
+            active_panel = hud_boxes["PlacementPanelTop"]
+        else:
+            active_panel = hud_boxes["PlacementPanelBottom"]
+        if active_panel[0] <= cx <= active_panel[2] and active_panel[1] <= cy <= active_panel[3]:
+            selected_cell_occluded_by_own_dock.append({"cell": [gx, gz], "docksTop": docks_top})
+
+    # 2) Analytical Heart bbox vs HUD (for explicit comparison with actual visible Heart silhouette)
+    hx, hy = project_world(model, w, h, (5.0, 0.0, 2.0))
+    heart_box = (hx - 0.5 * heart_w * px_u, hy - heart_h * px_u, hx + 0.5 * heart_w * px_u, hy + 0.30 * px_u)
+    heart_area = (heart_box[2] - heart_box[0]) * (heart_box[3] - heart_box[1])
+    analytical_heart_hud = []
+    for hk, hb in hud_boxes.items():
+        a = rect_intersect_area(heart_box, hb)
+        if a > 0:
+            analytical_heart_hud.append({"hud": hk, "overlapPct": round(a / heart_area * 100, 1),
+                                         "gapPx": round(rect_signed_gap(heart_box, hb), 1)})
+
+    # 3) Rift Warden (+HP bar + 2 badges = 2.42u) & Shade (+HP + 2 badges = 1.78u) along path
+    boss_hud_hits = []
+    shade_hud_hits = []
+    min_boss_hud_gap = float("inf")
+    for step in range(29):
+        d = step * 0.5
+        gx, gz = path_pos(d)
+        ex, ey = project_world(model, w, h, (gx, 0.0, gz))
+        bbox_w = (ex - 0.78 * eff_u, ey - 2.42 * eff_u, ex + 0.78 * eff_u, ey + 0.15 * px_u)
+        bbox_s = (ex - 0.52 * eff_u, ey - 1.78 * eff_u, ex + 0.52 * eff_u, ey + 0.12 * px_u)
+        for hk in ("StatsPanel", "PhasePlate", "PauseButton", "BossPanel", "RiftSeal"):
+            hb = hud_boxes[hk]
+            min_boss_hud_gap = min(min_boss_hud_gap, rect_signed_gap(bbox_w, hb))
+            if rect_intersect_area(bbox_w, hb) > 0:
+                boss_hud_hits.append({"dist": d, "hud": hk, "topY": round(bbox_w[1], 1),
+                                      "gapPx": round(rect_signed_gap(bbox_w, hb), 1)})
+            if rect_intersect_area(bbox_s, hb) > 0:
+                shade_hud_hits.append({"dist": d, "hud": hk, "topY": round(bbox_s[1], 1),
+                                       "gapPx": round(rect_signed_gap(bbox_s, hb), 1)})
+
+    # 4) Actual visible Heart silhouette mask audit (transformed identically to mockup composition!)
+    silhouette_audit = None
+    if heart_mask_master is not None and model["key"] in MASTER_WAYPOINTS:
+        cam_wps = [project_world(model, w, h, p) for p in WAYPOINTS_3D]
+        master_wps = MASTER_WAYPOINTS[model["key"]]
+        sf, x0, y0 = fit_similarity_to_camera(master_wps, cam_wps)
+        fitted_wps = [(x0 + sf * m[0], y0 + sf * m[1]) for m in master_wps]
+        cu, cv = fit_affine_from_waypoints(fitted_wps)
+
+        def grid_to_px_mockup(gx, gz):
+            return (cu[0] * gx + cu[1] * gz + cu[2], cv[0] * gx + cv[1] * gz + cv[2])
+
+        tmask = transform_mask_similarity(heart_mask_master, w, h, sf, x0, y0)
+        sb = tmask.getbbox()
+        s_area = sum(1 for v in tmask.tobytes() if v > 0)
+
+        hud_vs_sil = {}
+        for hk, hb in hud_boxes.items():
+            m = measure_mask_vs_rect(tmask, hb)
+            m["overlapPctOfHeart"] = round(m["overlapPx"] / max(1, s_area) * 100.0, 2)
+            hud_vs_sil[hk] = m
+
+        # Road overlap separated into:
+        #   (a) expected terminal abutment: cell (5, 2) (path d in [13.5, 14.0])
+        #   (b) pre-terminal path occlusion: cell (4, 2) and path centerline samples d in [0.0..13.5)
+        def cell_quad(gx, gz, use_mockup_grid=True):
+            fn = grid_to_px_mockup if use_mockup_grid else (lambda x, z: project_world(model, w, h, (x, 0.0, z)))
+            return [fn(gx + dx, gz + dz) for dx, dz in [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)]]
+
+        terminal_abutment_cell_5_2 = measure_mask_vs_poly(tmask, cell_quad(5, 2, True))
+        pre_terminal_cell_4_2 = measure_mask_vs_poly(tmask, cell_quad(4, 2, True))
+        pre_terminal_cell_3_2 = measure_mask_vs_poly(tmask, cell_quad(3, 2, True))
+
+        # Fine centerline scan d=0.0..14.0 step 0.1 on painted road to find exact first entry distance
+        pix = tmask.load()
+        first_covered_d = None
+        pre_terminal_covered_dists = []
+        for k in range(141):
+            d_val = round(k * 0.1, 1)
+            gx, gz = path_pos(d_val)
+            px, py = grid_to_px_mockup(gx, gz)
+            ix, iy = int(round(px)), int(round(py))
+            covered = (0 <= ix < w and 0 <= iy < h and pix[ix, iy] > 0)
+            if covered:
+                if first_covered_d is None:
+                    first_covered_d = d_val
+                if d_val < 13.5:
+                    pre_terminal_covered_dists.append(d_val)
+
+        # Neighboring buildable cells overlap (both center point and full cell quad %)
+        neighbor_cells = {}
+        for nc in [(4, 3), (5, 3), (4, 1), (5, 1), (3, 3), (3, 1)]:
+            nx, ny = grid_to_px_mockup(nc[0], nc[1])
+            inx, iny = int(round(nx)), int(round(ny))
+            center_cov = (0 <= inx < w and 0 <= iny < h and pix[inx, iny] > 0)
+            qm = measure_mask_vs_poly(tmask, cell_quad(nc[0], nc[1], True))
+            neighbor_cells[f"({nc[0]},{nc[1]})"] = {
+                "centerPx": [round(nx, 1), round(ny, 1)],
+                "centerCoveredBySilhouette": center_cov,
+                "quadOverlapPct": qm["overlapPct"],
+                "quadOverlapPx": qm["overlapPx"],
+            }
+
+        silhouette_audit = {
+            "similarityTransform": {"scale": round(sf, 4), "x0": round(x0, 1), "y0": round(y0, 1)},
+            "visibleSilhouetteBboxPx": list(sb) if sb else None,
+            "visibleSilhouetteAreaPx": s_area,
+            "analyticalHeartBboxTopYpx": round(heart_box[1], 1),
+            "topYDeltaSilhouetteMinusAnalyticalPx": round((sb[1] - heart_box[1]), 1) if sb else None,
+            "hudOverlapsAndGaps": hud_vs_sil,
+            "startWaveGapPx": hud_vs_sil["StartWave"]["minGapPx"],
+            "startWaveOverlapPx": hud_vs_sil["StartWave"]["overlapPx"],
+            "roadAbutmentVsOcclusion": {
+                "expectedTerminalAbutmentCell_5_2": terminal_abutment_cell_5_2,
+                "preTerminalPathCell_4_2_Occluded": pre_terminal_cell_4_2,
+                "preTerminalPathCell_3_2_Occluded": pre_terminal_cell_3_2,
+                "firstCoveredPathDistance": first_covered_d,
+                "preTerminalCoveredCenterlineDistances_lt_13_5": pre_terminal_covered_dists,
+                "note": "Cell (5,2) / d in [13.5, 14.0] is the expected terminal road abutment where the path physically ends at Heart of the Seal. Overlap on (4,2) / d < 13.5 measures pre-terminal road occlusion by outer pillars/steps/rim.",
+            },
+            "neighborBuildableCells": neighbor_cells,
+        }
+
+    return {
+        "hud": hud_meta,
+        "l3ModelNote": "Worst-case L3 visual bbox: width 1.54*eff_u, height 1.85*eff_u above cell center, plinth base +0.22*px_u below cell center (unchanged from Rev 2 for direct comparability).",
+        "l3TopHudHitCount": len(l3_top_hud),
+        "l3TopHudHits": l3_top_hud,
+        "l3BossHudHitCount": len(l3_boss_hud),
+        "l3BossHudHits": l3_boss_hud,
+        "l3PlacementBottomHitCount": len(l3_bot_panel),
+        "l3PlacementBottomHits": l3_bot_panel,
+        "l3PlacementTopHitCount": len(l3_top_panel),
+        "l3PlacementTopHits": l3_top_panel,
+        "l3RiftSealHitCount": len(l3_rift_seal),
+        "l3OobCount": len(l3_oob),
+        "l3MinClearancesPx": {k: round(v, 1) for k, v in min_clear.items()},
+        "dockBuildDrawer": {
+            "dockTopTriggerCellCount": len(dock_top_trigger_cells),
+            "dockTopTriggerCells": dock_top_trigger_cells,
+            "selectedCellOccludedByOwnDockCount": len(selected_cell_occluded_by_own_dock),
+        },
+        "analyticalHeartBboxPx": [round(v, 1) for v in heart_box],
+        "analyticalHeartHudOverlaps": analytical_heart_hud,
+        "bossAndBadgesHudHitCount": len(boss_hud_hits),
+        "bossAndBadgesHudHits": boss_hud_hits,
+        "bossMinHudGapPx": round(min_boss_hud_gap, 1),
+        "shadeAndBadgesHudHitCount": len(shade_hud_hits),
+        "frontRowL3Occlusion": {
+            "dyZpx": round(dy_z, 1),
+            "l3MaxHeightPx": round(l3_max_px, 1),
+            "overhangPastBackRowGroundPx": round(l3_max_px - dy_z, 1),
+            "deltaVsBackRowShadeHpBarPx": round(l3_max_px - (dy_z + 1.19 * eff_u), 1),
+            "deltaVsBackRowWardenHpBarPx": round(l3_max_px - (dy_z + 1.83 * eff_u), 1),
+        },
+        "heartActualSilhouetteAudit": silhouette_audit,
+    }
+
+
+def build_camera_and_overlap_audits(heart_masks):
     cam_comparison = {}
     overlap_audit = {}
+    safe_area_audit = {}
 
     for model_name, model in CAMERA_MODELS.items():
         cam_comparison[model_name] = {}
         overlap_audit[model_name] = {}
+        safe_area_audit[model_name] = {}
         _, _, _, pitch, yaw = camera_axes(model)
         u_scale = model["unitScale"]
         heart_h = model["heartH"]
-        heart_w = model["heartW"]
+        hmask = heart_masks.get(model["key"])
 
-        for vname, w, h in VIEWPORTS:
+        for vname, w, h, insets in VIEWPORTS:
             ortho = effective_ortho(model, w, h)
             px_u = h / (2.0 * ortho)
             eff_u = px_u * u_scale
+            hud_boxes, hud_meta = get_production_hud(w, h, insets)
 
             gc = [project_world(model, w, h, p) for p in GRID_CORNERS_3D]
             cc = [project_world(model, w, h, (x, 0.0, z)) for (x, z) in ALL_CELLS]
@@ -259,22 +723,11 @@ def build_camera_and_overlap_audits():
             step_z = math.hypot(p01[0] - p00[0], p01[1] - p00[1])
             dy_z = abs(p01[1] - p00[1])
 
-            hud_prep = get_hud_boxes(w, h, "prep")
-            hud_comb = get_hud_boxes(w, h, "combat")
-            top_hud_y = hud_prep["StartWave"][3]
-            bot_place_y = hud_prep["PlacementPanel"][1]
-
+            top_hud_y = hud_boxes["StartWave"][3]
+            bot_place_y = hud_boxes["PlacementPanelBottom"][1]
             cells_under_top = sum(1 for (_, y) in cc if y < top_hud_y)
             cells_under_bot = sum(1 for (_, y) in cc if y > bot_place_y)
             cells_oob = sum(1 for (x, y) in cc if x < 0 or x > w or y < 0 or y > h)
-
-            # Exact opaque visible sprite heights (0.938 opaque ratio * InkBattleArtBuilder world height)
-            flame1_px = 1.35 * eff_u
-            flame3_px = 1.74 * eff_u
-            l3_max_px = 1.85 * eff_u
-            shade_px = 1.12 * eff_u
-            warden_px = 1.72 * eff_u
-            heart_px = heart_h * px_u
 
             cam_comparison[model_name][vname] = {
                 "w": w, "h": h,
@@ -286,120 +739,38 @@ def build_camera_and_overlap_audits():
                 "effectiveSpritePxPerUnit": round(eff_u, 2),
                 "pitchDeg": round(pitch, 1),
                 "yawDeg": round(yaw, 1),
+                "hudScaleFactor": hud_meta["scaleFactor"],
                 "gridWpx": round(maxX - minX, 1),
                 "gridHpx": round(maxY - minY, 1),
                 "gridWPct": round((maxX - minX) / w * 100.0, 1),
                 "gridHPct": round((maxY - minY) / h * 100.0, 1),
                 "gridMinX": round(minX, 1), "gridMaxX": round(maxX, 1),
                 "gridMinY": round(minY, 1), "gridMaxY": round(maxY, 1),
-                "topHudPx": round(top_hud_y, 1),
-                "botPlacePx": round(bot_place_y, 1),
+                "topHudBottomPx": round(top_hud_y, 1),
+                "botPlaceTopPx": round(bot_place_y, 1),
+                "topPlaceRangePx": [round(hud_boxes["PlacementPanelTop"][1], 1),
+                                    round(hud_boxes["PlacementPanelTop"][3], 1)],
                 "groundCentersUnderTopHud": cells_under_top,
                 "groundCentersUnderBotPlace": cells_under_bot,
                 "groundCentersOob": cells_oob,
-                "flame1Px": round(flame1_px, 1),
-                "flame3Px": round(flame3_px, 1),
-                "l3MaxPx": round(l3_max_px, 1),
-                "shadePx": round(shade_px, 1),
-                "wardenPx": round(warden_px, 1),
-                "heartPx": round(heart_px, 1),
+                "flame1Px": round(1.35 * eff_u, 1),
+                "flame3Px": round(1.74 * eff_u, 1),
+                "l3MaxPx": round(1.85 * eff_u, 1),
+                "shadePx": round(1.12 * eff_u, 1),
+                "wardenPx": round(1.72 * eff_u, 1),
+                "heartAnalyticalPx": round(heart_h * px_u, 1),
                 "stepXpx": round(step_x, 1),
                 "stepZpx": round(step_z, 1),
                 "dyZpx": round(dy_z, 1),
                 "waypoints": [[round(x, 1), round(y, 1)] for (x, y) in wps],
                 "gridCorners": [[round(x, 1), round(y, 1)] for (x, y) in gc],
             }
+            overlap_audit[model_name][vname] = audit_profile(model, w, h, insets, hmask)
 
-            # Full visual bounding-box overlap checks
-            l3_top_hud = []
-            l3_boss_hud = []
-            l3_bot_panel = []
-            l3_rift_seal = []
-            l3_oob = []
-            for (gx, gz) in BUILDABLE_CELLS:
-                cx, cy = project_world(model, w, h, (gx, 0.0, gz))
-                box = (cx - 0.77 * eff_u, cy - 1.85 * eff_u, cx + 0.77 * eff_u, cy + 0.22 * px_u)
-                if box[0] < 0 or box[1] < 0 or box[2] > w or box[3] > h:
-                    l3_oob.append({"cell": [gx, gz], "topY": round(box[1], 1), "botY": round(box[3], 1)})
-                for hk in ("StatsPanel", "PhasePlate", "StartWave", "PauseButton"):
-                    a = rect_intersect_area(box, hud_prep[hk])
-                    if a > 0:
-                        l3_top_hud.append({"cell": [gx, gz], "hud": hk, "topY": round(box[1], 1),
-                                           "overlapPct": round(a / ((box[2] - box[0]) * (box[3] - box[1])) * 100, 1)})
-                a_boss = rect_intersect_area(box, hud_comb["BossPanel"])
-                if a_boss > 0:
-                    l3_boss_hud.append({"cell": [gx, gz], "overlapPct": round(a_boss / ((box[2] - box[0]) * (box[3] - box[1])) * 100, 1)})
-                a_bot = rect_intersect_area(box, hud_prep["PlacementPanel"])
-                if a_bot > 0:
-                    l3_bot_panel.append({"cell": [gx, gz], "botY": round(box[3], 1)})
-                a_rs = rect_intersect_area(box, hud_comb["RiftSeal"])
-                if a_rs > 0:
-                    l3_rift_seal.append({"cell": [gx, gz]})
+        for pname, w, h, insets in SAFE_AREA_PROFILES:
+            safe_area_audit[model_name][pname] = audit_profile(model, w, h, insets, hmask)
 
-            # Heart of the Seal bbox vs ALL HUD boxes + neighboring buildable cells
-            hx, hy = project_world(model, w, h, (5.0, 0.0, 2.0))
-            heart_box = (hx - 0.5 * heart_w * px_u, hy - heart_h * px_u, hx + 0.5 * heart_w * px_u, hy + 0.30 * px_u)
-            heart_area = (heart_box[2] - heart_box[0]) * (heart_box[3] - heart_box[1])
-            heart_hud_overlaps = []
-            for mode_name, hdict in (("prep", hud_prep), ("combat", hud_comb)):
-                for hk, hb in hdict.items():
-                    a = rect_intersect_area(heart_box, hb)
-                    if a > 0:
-                        heart_hud_overlaps.append({"mode": mode_name, "hud": hk, "overlapPct": round(a / heart_area * 100, 1)})
-
-            # Neighboring buildable cell centers vs Heart visual bbox (check if Heart blocks tapping neighbor cells)
-            heart_neighbor_tap_overlap = []
-            for ncell in [(4, 3), (5, 3), (4, 1), (5, 1)]:
-                nx, ny = project_world(model, w, h, (ncell[0], 0.0, ncell[1]))
-                inside = (heart_box[0] <= nx <= heart_box[2]) and (heart_box[1] <= ny <= heart_box[3])
-                heart_neighbor_tap_overlap.append({"cell": list(ncell), "center": [round(nx, 1), round(ny, 1)], "coveredByHeartSprite": inside})
-
-            # Rift Warden (+HP bar + 2 status icons = 2.42u) & Shade (+HP + 2 status = 1.78u) along path
-            boss_hud_overlaps = []
-            shade_hud_overlaps = []
-            for step in range(29):
-                d = step * 0.5
-                gx, gz = path_pos(d)
-                ex, ey = project_world(model, w, h, (gx, 0.0, gz))
-                bbox_w = (ex - 0.78 * eff_u, ey - 2.42 * eff_u, ex + 0.78 * eff_u, ey + 0.15 * px_u)
-                bbox_s = (ex - 0.52 * eff_u, ey - 1.78 * eff_u, ex + 0.52 * eff_u, ey + 0.12 * px_u)
-                for hk, hb in hud_comb.items():
-                    if rect_intersect_area(bbox_w, hb) > 0:
-                        boss_hud_overlaps.append({"dist": d, "hud": hk, "topY": round(bbox_w[1], 1)})
-                    if rect_intersect_area(bbox_s, hb) > 0:
-                        shade_hud_overlaps.append({"dist": d, "hud": hk, "topY": round(bbox_s[1], 1)})
-
-            # Front-row L3 tower (placed in row z-1 south of path row z) overhang analysis
-            # Shade HP bar sits at ~1.35*eff_u above row z ground; Warden HP bar at ~1.95*eff_u.
-            l3_overhang_past_path_ground = l3_max_px - dy_z
-            l3_vs_shade_hp = l3_max_px - (dy_z + 1.19 * eff_u)
-            l3_vs_warden_hp = l3_max_px - (dy_z + 1.83 * eff_u)
-
-            overlap_audit[model_name][vname] = {
-                "l3TopHudHitCount": len(l3_top_hud),
-                "l3TopHudHits": l3_top_hud,
-                "l3BossHudHitCount": len(l3_boss_hud),
-                "l3BossHudHits": l3_boss_hud,
-                "l3BotPlacementHitCount": len(l3_bot_panel),
-                "l3BotPlacementCells": [x["cell"] for x in l3_bot_panel],
-                "l3RiftSealHitCount": len(l3_rift_seal),
-                "l3OobCount": len(l3_oob),
-                "heartBbox": [round(v, 1) for v in heart_box],
-                "heartHudOverlaps": heart_hud_overlaps,
-                "heartNeighborCellCenters": heart_neighbor_tap_overlap,
-                "bossAndBadgesHudHitCount": len(boss_hud_overlaps),
-                "shadeAndBadgesHudHitCount": len(shade_hud_overlaps),
-                "frontRowL3Occlusion": {
-                    "dyZpx": round(dy_z, 1),
-                    "l3MaxHeightPx": round(l3_max_px, 1),
-                    "overhangPastBackRowGroundPx": round(l3_overhang_past_path_ground, 1),
-                    "deltaVsBackRowShadeHpBarPx": round(l3_vs_shade_hp, 1),
-                    "deltaVsBackRowWardenHpBarPx": round(l3_vs_warden_hp, 1),
-                    "note": "Positive deltaVsBackRowShadeHpBarPx means tall L3 spire tip reaches Shade HP bar height in row z+1; mitigated by SpiritOccluded stencil-64 and HP/status render ordering verified in AR2B-03.",
-                },
-            }
-
-    return cam_comparison, overlap_audit
+    return cam_comparison, overlap_audit, safe_area_audit
 
 
 # ---------------------------------------------------------------------------
@@ -439,11 +810,6 @@ def build_vertical_gradient(w: int, h: int, stops):
 
 def place_master_with_similarity_fit(master_img: Image.Image, out_w: int, out_h: int,
                                      sf: float, x0: float, y0: float, variant_key: str):
-    """
-    Place master_img using the exact least-squares similarity fit (sf, x0, y0) to the
-    orthographic camera model and blend outer margins seamlessly into a smooth atmospheric
-    gradient matching the variant palette.
-    """
     mw, mh = master_img.size
     tw = int(round(mw * sf))
     th = int(round(mh * sf))
@@ -469,8 +835,6 @@ def place_master_with_similarity_fit(master_img: Image.Image, out_w: int, out_h:
         ]
 
     canvas = build_vertical_gradient(out_w, out_h, stops)
-
-    # Feathered alpha mask on edges that fall inside the output frame
     mask = Image.new("L", (tw, th), 255)
     md = ImageDraw.Draw(mask)
     fx = 68 if ix0 > 0 or (ix0 + tw) < out_w else 0
@@ -495,7 +859,6 @@ def place_master_with_similarity_fit(master_img: Image.Image, out_w: int, out_h:
             for x in range(tw):
                 mask.putpixel((x, th - 1 - i), min(mask.getpixel((x, th - 1 - i)), a))
 
-    # Paste safely even if ix0/iy0 is slightly negative or extends past out_w/out_h
     src_x0 = max(0, -ix0)
     src_y0 = max(0, -iy0)
     src_x1 = min(tw, out_w - ix0)
@@ -509,7 +872,6 @@ def place_master_with_similarity_fit(master_img: Image.Image, out_w: int, out_h:
 
 
 def extract_hud_overlay(baseline_png_path: str, boxes):
-    """Extract real production Unity HUD panels by flood-filling solid #1B2E3B background."""
     src = Image.open(baseline_png_path).convert("RGBA")
     w, h = src.size
     overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
@@ -799,7 +1161,6 @@ def compose_variant(model_name: str, master_path: str, out_w: int, out_h: int,
     cam_px_u = out_h / (2.0 * ortho)
     eff_px_u = cam_px_u * model["unitScale"]
 
-    # Compute exact orthographic waypoints & similarity alignment of AI master
     cam_wps = [project_world(model, out_w, out_h, p) for p in WAYPOINTS_3D]
     master_wps = MASTER_WAYPOINTS[vkey]
     sf, x0, y0 = fit_similarity_to_camera(master_wps, cam_wps)
@@ -811,7 +1172,6 @@ def compose_variant(model_name: str, master_path: str, out_w: int, out_h: int,
     master = Image.open(master_path).convert("RGBA")
     canvas = place_master_with_similarity_fit(master, out_w, out_h, sf, x0, y0, vkey)
 
-    # Painted surface affine map so composited sprites sit squarely on the painted road/courtyard
     cu, cv = fit_affine_from_waypoints(fitted_wps)
 
     def grid_to_px(gx: float, gz: float):
@@ -821,7 +1181,9 @@ def compose_variant(model_name: str, master_path: str, out_w: int, out_h: int,
     painted_step_x = math.hypot(p10[0] - p00[0], p10[1] - p00[1])
     painted_step_z = math.hypot(p01[0] - p00[0], p01[1] - p00[1])
 
-    hud_boxes = get_hud_boxes(out_w, out_h, mode)
+    all_hud_boxes, _ = get_production_hud(out_w, out_h, (0, 0, 0, 0))
+    active_hud_keys = ("StatsPanel", "PhasePlate", "StartWave", "PauseButton", "PlacementPanelBottom") if mode == "prep" \
+        else ("StatsPanel", "PhasePlate", "PauseButton", "BossPanel", "RiftSeal")
     rendered_entities = []
 
     if mode == "prep":
@@ -842,7 +1204,7 @@ def compose_variant(model_name: str, master_path: str, out_w: int, out_h: int,
         draw_items.sort(key=lambda item: item[0])
         for _, fam, lvl, cell, cx, cy, a in draw_items:
             bbox = draw_tower(canvas, fam, lvl, cx, cy, cam_px_u, eff_px_u, alpha_mul=a)
-            hud_hits = [hk for hk, hb in hud_boxes.items() if rect_intersect_area(bbox, hb) > 0]
+            hud_hits = [hk for hk in active_hud_keys if rect_intersect_area(bbox, all_hud_boxes[hk]) > 0]
             rendered_entities.append({"kind": f"{fam}L{lvl}", "cell": list(cell),
                                       "bbox": [round(v, 1) for v in bbox], "hudHits": hud_hits})
     else:
@@ -882,13 +1244,13 @@ def compose_variant(model_name: str, master_path: str, out_w: int, out_h: int,
             if item[1] == "tower":
                 _, _, fam, lvl, cell, cx, cy = item
                 bbox = draw_tower(canvas, fam, lvl, cx, cy, cam_px_u, eff_px_u)
-                hud_hits = [hk for hk, hb in hud_boxes.items() if rect_intersect_area(bbox, hb) > 0]
+                hud_hits = [hk for hk in active_hud_keys if rect_intersect_area(bbox, all_hud_boxes[hk]) > 0]
                 rendered_entities.append({"kind": f"{fam}L{lvl}", "cell": list(cell),
                                           "bbox": [round(v, 1) for v in bbox], "hudHits": hud_hits})
             else:
                 _, _, kind, st, dist, cx, cy, hp, sts = item
                 bbox = draw_enemy(canvas, kind, st, cx, cy, cam_px_u, eff_px_u, hp, sts)
-                hud_hits = [hk for hk, hb in hud_boxes.items() if rect_intersect_area(bbox, hb) > 0]
+                hud_hits = [hk for hk in active_hud_keys if rect_intersect_area(bbox, all_hud_boxes[hk]) > 0]
                 rendered_entities.append({"kind": kind, "dist": dist,
                                           "bbox": [round(v, 1) for v in bbox], "hudHits": hud_hits})
 
@@ -931,6 +1293,116 @@ def compose_variant(model_name: str, master_path: str, out_w: int, out_h: int,
     }
     print(f"Wrote {out_path} ({out_w}x{out_h}, cam={cam_px_u:.1f} eff={eff_px_u:.1f} px/u, RMS={rms_err:.1f}px, hudHits={meta['renderedEntityHudHitCount']})")
     return canvas, grid_to_px, meta
+
+
+def build_heart_audit_annotated_frame(base_prep_900_path: str, heart_mask_a: Image.Image, audit_a_900: dict):
+    """
+    Annotated control frame for Concept A Preparation at 1600x900 showing:
+      - Actual visible Heart silhouette mask contour & top y (134 px)
+      - Analytical Heart bbox top y (163 px)
+      - Exact production StartWave rect (740x400 Expand, bottom y = 147 px) + red overlap highlight
+      - Terminal road abutment cell (5,2), pre-terminal path cell (4,2), and neighbor cells (4,3),(5,3),(4,1),(5,1)
+    """
+    img = Image.open(base_prep_900_path).convert("RGBA")
+    w, h = img.size
+    model = CAMERA_MODELS["Concept A (Wide 3/4 Diorama)"]
+    sil = audit_a_900["heartActualSilhouetteAudit"]
+    sf = sil["similarityTransform"]["scale"]
+    x0 = sil["similarityTransform"]["x0"]
+    y0 = sil["similarityTransform"]["y0"]
+    tmask = transform_mask_similarity(heart_mask_a, w, h, sf, x0, y0)
+    sb = sil["visibleSilhouetteBboxPx"]
+    ab = audit_a_900["analyticalHeartBboxPx"]
+    sw_box = audit_a_900["hud"]["boxesPx"]["StartWave"]
+
+    # Fitted painted grid for exact cell quads
+    cam_wps = [project_world(model, w, h, p) for p in WAYPOINTS_3D]
+    fitted_wps = [(x0 + sf * m[0], y0 + sf * m[1]) for m in MASTER_WAYPOINTS["A"]]
+    cu, cv = fit_affine_from_waypoints(fitted_wps)
+    def g2p(gx, gz): return (cu[0] * gx + cu[1] * gz + cu[2], cv[0] * gx + cv[1] * gz + cv[2])
+
+    ov = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+
+    # 1. Draw cell quads around Heart
+    for cell, col, lbl in [
+        ((5, 2), (80, 220, 140), "(5,2) abutment"),
+        ((4, 2), (255, 190, 60), "(4,2) path"),
+        ((5, 3), (120, 195, 255), "(5,3)"),
+        ((4, 3), (120, 195, 255), "(4,3)"),
+        ((5, 1), (120, 195, 255), "(5,1)"),
+        ((4, 1), (120, 195, 255), "(4,1)"),
+    ]:
+        quad = [g2p(cell[0] + dx, cell[1] + dz) for dx, dz in [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)]]
+        d.polygon(quad, fill=col + (34,), outline=col + (210,))
+        cx, cy = g2p(cell[0], cell[1])
+        d.ellipse((cx - 3, cy - 3, cx + 3, cy + 3), fill=col + (255,))
+        d.text((cx - 18, cy + 5), lbl, font=load_font(12, bold=True), fill=col + (255,))
+
+    # 2. Semi-transparent magenta tint of actual visible Heart silhouette + crisp 2px edge contour
+    edge = tmask.filter(ImageFilter.FIND_EDGES)
+    tint = Image.new("RGBA", (w, h), (255, 50, 210, 62))
+    ov = Image.composite(Image.alpha_composite(ov, tint), ov, tmask)
+    edge_col = Image.new("RGBA", (w, h), (255, 70, 225, 255))
+    ov = Image.composite(edge_col, ov, edge)
+
+    d = ImageDraw.Draw(ov)
+    # 3. Highlight exact overlapping pixels of Heart silhouette inside StartWave in bright red
+    sw_mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(sw_mask).rectangle(sw_box, fill=255)
+    ov_red = Image.new("RGBA", (w, h), (255, 30, 30, 210))
+    inter_mask = Image.composite(tmask, Image.new("L", (w, h), 0), sw_mask)
+    ov = Image.composite(ov_red, ov, inter_mask)
+    d = ImageDraw.Draw(ov)
+
+    # 4. Exact StartWave HUD rect (amber), Analytical Heart bbox (cyan), Actual Silhouette bbox (magenta)
+    d.rectangle(sw_box, outline=(255, 210, 60, 255), width=3)
+    d.rectangle(ab, outline=(60, 235, 255, 235), width=2)
+    d.rectangle(sb, outline=(255, 80, 220, 235), width=2)
+
+    # Horizontal guide lines at y=134 (actual crystal peak), y=147 (StartWave bottom), y=163 (analytical top)
+    d.line([(970, sb[1]), (1460, sb[1])], fill=(255, 80, 220, 240), width=2)
+    d.line([(970, sw_box[3]), (1460, sw_box[3])], fill=(255, 210, 60, 240), width=2)
+    d.line([(970, ab[1]), (1460, ab[1])], fill=(60, 235, 255, 230), width=2)
+
+    f_b = load_font(14, bold=True)
+    f_s = load_font(13, bold=False)
+
+    # Callout labels stacked cleanly below top watermark strip (y >= 150) with leader lines
+    def pill(x, y, txt, fg, target_y, bg=(14, 18, 30, 228)):
+        tb = d.textbbox((0, 0), txt, font=f_b)
+        tw, th = tb[2] - tb[0], tb[3] - tb[1]
+        x1 = x + tw + 14
+        ymid = y + (th + 8) // 2
+        d.line([(x1, ymid), (970, target_y)], fill=fg, width=2)
+        d.rounded_rectangle((x, y, x1, y + th + 8), radius=5, fill=bg, outline=fg, width=1)
+        d.text((x + 7, y + 3), txt, font=f_b, fill=fg)
+
+    pill(360, 152, f"Actual Heart peak: y = {sb[1]} px (mask)", (255, 110, 235, 255), sb[1])
+    pill(360, 182, f"StartWave bottom (740x400 Expand): y = {sw_box[3]} px  |  overlap = {sil['startWaveOverlapPx']} px (gap {sil['startWaveGapPx']} px)", (255, 220, 90, 255), sw_box[3])
+    pill(360, 212, f"Analytical 1.90u Heart bbox top: y = {ab[1]} px  (delta {sil['topYDeltaSilhouetteMinusAnalyticalPx']} px)", (90, 240, 255, 255), ab[1])
+
+    # Legend summary box at bottom-left above PlacementPanel
+    lx0, ly0, lx1, ly1 = 24, 520, 610, 695
+    d.rounded_rectangle((lx0, ly0, lx1, ly1), radius=8, fill=(14, 18, 30, 228), outline=(231, 194, 121, 220), width=2)
+    lines = [
+        ("HEART SILHOUETTE AUDIT — Concept A · 1600x900 Preparation", (245, 233, 209, 255), f_b),
+        (f"• Visible mask bbox: {sb} (area {sil['visibleSilhouetteAreaPx']} px)", (255, 130, 235, 255), f_s),
+        (f"• StartWave HUD (740x400 Expand, s={audit_a_900['hud']['scaleFactor']}): {[round(v,1) for v in sw_box]}", (255, 220, 90, 255), f_s),
+        (f"• StartWave intersection: {sil['startWaveOverlapPx']} px ({sil['hudOverlapsAndGaps']['StartWave']['overlapPctOfHeart']}% of Heart), gap = {sil['startWaveGapPx']} px", (255, 100, 100, 255), f_s),
+        (f"• Road terminal abutment (5,2): {sil['roadAbutmentVsOcclusion']['expectedTerminalAbutmentCell_5_2']['overlapPct']}%  |  Pre-terminal (4,2) occluded: {sil['roadAbutmentVsOcclusion']['preTerminalPathCell_4_2_Occluded']['overlapPct']}%", (255, 200, 100, 255), f_s),
+        (f"• Neighbor buildable quads: (5,3) {sil['neighborBuildableCells']['(5,3)']['quadOverlapPct']}%, (4,3) {sil['neighborBuildableCells']['(4,3)']['quadOverlapPct']}%, (5,1) {sil['neighborBuildableCells']['(5,1)']['quadOverlapPct']}%, (4,1) {sil['neighborBuildableCells']['(4,1)']['quadOverlapPct']}%", (150, 210, 255, 255), f_s),
+        ("• Action for ART.REWORK.2b: cap crystal peak <= 1.75u or shift target.y +0.25", (215, 235, 210, 255), f_s),
+    ]
+    cy = ly0 + 10
+    for txt, col, fn in lines:
+        d.text((lx0 + 12, cy), txt, font=fn, fill=col)
+        cy += 23
+
+    out = Image.alpha_composite(img, ov).convert("RGB")
+    out_path = os.path.join(CONCEPT_DIR, "concept-a-1600x900-prep-heart-audit.png")
+    out.save(out_path, optimize=True)
+    print(f"Wrote annotated audit frame {out_path}")
 
 
 def build_heart_sheet():
@@ -979,9 +1451,9 @@ def build_comparison_sheet(base_img_path, comp_a_path, comp_b_path):
     imgs = [
         ("BASELINE (Real Unity GameView, Mobile_RPAsset, 1600x720) — ortho=8.50, cam 42.4 px/u, grid 37.4% W, Heart 25px",
          Image.open(base_img_path)),
-        ("CONCEPT A (Mockup, Recommended) — Wide 3/4 Diorama, ortho=5.45, cam 66.1 px/u (x1.05=69.4), 0% Heart/Boss HUD overlap",
+        ("CONCEPT A (Mockup, Recommended) — Wide 3/4 Diorama, ortho=5.45, cam 66.1 px/u (x1.05=69.4), 740x400 Expand HUD",
          Image.open(comp_a_path)),
-        ("CONCEPT B (Mockup) — Tactical 2.5D Isometric Bastion, ortho=6.40, cam 56.2 px/u (x1.05=59.1), 0% Heart/Boss HUD overlap",
+        ("CONCEPT B (Mockup) — Tactical 2.5D Isometric Bastion, ortho=6.40, cam 56.2 px/u (x1.05=59.1), 740x400 Expand HUD",
          Image.open(comp_b_path)),
     ]
     tw, th = 1280, 576
@@ -1067,16 +1539,22 @@ def build_native_crops(base_boss_path, comp_a_combat_path, comp_b_combat_path, g
 
 
 def main():
-    cam_comparison, overlap_audit = build_camera_and_overlap_audits()
+    # Generate & save reproducible Heart silhouette masks in ArtSource/References/ART_REWORK_2/
+    mask_a = build_heart_mask_a((1376, 768))
+    mask_b = build_heart_mask_b((1376, 768))
+    mask_a.save(os.path.join(REF_DIR, "heart_silhouette_mask_a.png"), optimize=True)
+    mask_b.save(os.path.join(REF_DIR, "heart_silhouette_mask_b.png"), optimize=True)
+    heart_masks = {"A": mask_a, "B": mask_b}
 
-    # Extract real production Unity HUD overlays from captured baseline screenshots
+    cam_comparison, overlap_audit, safe_area_audit = build_camera_and_overlap_audits(heart_masks)
+
     hud_720_prep = extract_hud_overlay(
         os.path.join(BASE_DIR, "01-baseline-1600x720-prep-6families.png"),
-        [(0, 0, 815, 92), (1180, 0, 1600, 118), (130, 560, 1470, 720)],
+        [(0, 0, 815, 92), (1180, 0, 1600, 118), (130, 550, 1470, 720)],
     )
     hud_900_prep = extract_hud_overlay(
         os.path.join(BASE_DIR, "07-baseline-1600x900-prep-6families.png"),
-        [(0, 0, 960, 118), (1120, 0, 1600, 145), (20, 714, 1580, 895)],
+        [(0, 0, 960, 118), (1120, 0, 1600, 148), (20, 714, 1580, 895)],
     )
     hud_720_combat = extract_hud_overlay(
         os.path.join(BASE_DIR, "03-baseline-1600x720-boss-dense.png"),
@@ -1084,50 +1562,52 @@ def main():
     )
     hud_900_combat = extract_hud_overlay(
         os.path.join(BASE_DIR, "04-baseline-1600x900-boss-dense.png"),
-        [(0, 0, 960, 116), (0, 116, 595, 250), (1420, 0, 1600, 145), (1340, 690, 1600, 900)],
+        [(0, 0, 960, 116), (0, 116, 595, 250), (1420, 0, 1600, 148), (1340, 690, 1600, 900)],
     )
 
     master_a = os.path.join(REF_DIR, "concept_a_environment_master.jpg")
     master_b = os.path.join(REF_DIR, "concept_b_environment_master.jpg")
 
     mockup_reports = []
-    # Concept A: 1600x720 (Prep + Combat) & 1600x900 (Prep + Combat)
-    _, _, m = compose_variant("Concept A (Wide 3/4 Diorama)", master_a, 1600, 720, "prep", hud_720_prep,
-                              os.path.join(CONCEPT_DIR, "concept-a-1600x720-prep.png"))
-    mockup_reports.append(m)
-    _, grid_a_720, m = compose_variant("Concept A (Wide 3/4 Diorama)", master_a, 1600, 720, "combat", hud_720_combat,
-                                       os.path.join(CONCEPT_DIR, "concept-a-1600x720-combat.png"))
-    mockup_reports.append(m)
-    _, _, m = compose_variant("Concept A (Wide 3/4 Diorama)", master_a, 1600, 900, "prep", hud_900_prep,
-                              os.path.join(CONCEPT_DIR, "concept-a-1600x900-prep.png"))
-    mockup_reports.append(m)
-    _, _, m = compose_variant("Concept A (Wide 3/4 Diorama)", master_a, 1600, 900, "combat", hud_900_combat,
-                              os.path.join(CONCEPT_DIR, "concept-a-1600x900-combat.png"))
-    mockup_reports.append(m)
+    for model_name, master_path, vkey in [
+        ("Concept A (Wide 3/4 Diorama)", master_a, "A"),
+        ("Concept B (Tactical 2.5D Iso)", master_b, "B"),
+    ]:
+        _, _, m = compose_variant(model_name, master_path, 1600, 720, "prep", hud_720_prep,
+                                  os.path.join(CONCEPT_DIR, f"concept-{vkey.lower()}-1600x720-prep.png"))
+        mockup_reports.append(m)
+        _, g720, m = compose_variant(model_name, master_path, 1600, 720, "combat", hud_720_combat,
+                                     os.path.join(CONCEPT_DIR, f"concept-{vkey.lower()}-1600x720-combat.png"))
+        mockup_reports.append(m)
+        if vkey == "A":
+            grid_a_720 = g720
+        else:
+            grid_b_720 = g720
+        _, _, m = compose_variant(model_name, master_path, 1600, 900, "prep", hud_900_prep,
+                                  os.path.join(CONCEPT_DIR, f"concept-{vkey.lower()}-1600x900-prep.png"))
+        mockup_reports.append(m)
+        _, _, m = compose_variant(model_name, master_path, 1600, 900, "combat", hud_900_combat,
+                                  os.path.join(CONCEPT_DIR, f"concept-{vkey.lower()}-1600x900-combat.png"))
+        mockup_reports.append(m)
 
-    # Concept B: 1600x720 (Prep + Combat) & 1600x900 (Prep + Combat)
-    _, _, m = compose_variant("Concept B (Tactical 2.5D Iso)", master_b, 1600, 720, "prep", hud_720_prep,
-                              os.path.join(CONCEPT_DIR, "concept-b-1600x720-prep.png"))
-    mockup_reports.append(m)
-    _, grid_b_720, m = compose_variant("Concept B (Tactical 2.5D Iso)", master_b, 1600, 720, "combat", hud_720_combat,
-                                       os.path.join(CONCEPT_DIR, "concept-b-1600x720-combat.png"))
-    mockup_reports.append(m)
-    _, _, m = compose_variant("Concept B (Tactical 2.5D Iso)", master_b, 1600, 900, "prep", hud_900_prep,
-                              os.path.join(CONCEPT_DIR, "concept-b-1600x900-prep.png"))
-    mockup_reports.append(m)
-    _, _, m = compose_variant("Concept B (Tactical 2.5D Iso)", master_b, 1600, 900, "combat", hud_900_combat,
-                              os.path.join(CONCEPT_DIR, "concept-b-1600x900-combat.png"))
-    mockup_reports.append(m)
-
-    # Export authoritative camera-comparison.json and projection-and-overlap-audit.json
+    # Export authoritative JSON reports
     with open(os.path.join(BASE_DIR, "camera-comparison.json"), "w", encoding="utf-8") as f:
         json.dump(cam_comparison, f, indent=2)
     with open(os.path.join(BASE_DIR, "projection-and-overlap-audit.json"), "w", encoding="utf-8") as f:
         json.dump({
+            "hudModelSource": "Battle.unity + BattlePlayerUiBuilder.cs (CanvasScaler 740x400 Expand) + BattleHudSafeArea.cs + BattlePlacementController.cs (DockBuildDrawer & UpdateBuildDrawerFit)",
             "cameraModelOverlapAudit": overlap_audit,
+            "safeAreaDeviceProfileAudit": safe_area_audit,
             "mockupProjectionAndRenderAudit": mockup_reports,
         }, f, indent=2)
     print("Wrote camera-comparison.json and projection-and-overlap-audit.json")
+
+    # Annotated control example frame: Concept A Preparation 1600x900 Heart silhouette audit
+    build_heart_audit_annotated_frame(
+        os.path.join(CONCEPT_DIR, "concept-a-1600x900-prep.png"),
+        mask_a,
+        overlap_audit["Concept A (Wide 3/4 Diorama)"]["1600x900"],
+    )
 
     build_heart_sheet()
     build_comparison_sheet(

@@ -1,6 +1,6 @@
 # ART.REWORK.2a — Evidence, Baseline Audit & Concept Comparison (#129)
 
-- **Задача:** Refs `#129`, `#33`, `#45`, `#44`, `#46`, `#100`, `#127`, `#126` (concept-only PR #130, Revision 2 после технического ревью; до выбора владельцем и до `ART.REWORK.2b` / `BALANCE.1 #126`).
+- **Задача:** Refs `#129`, `#33`, `#45`, `#44`, `#46`, `#100`, `#127`, `#126` (concept-only PR #130, Revision 3 после повторного технического ревью по `5f767a4`; до выбора владельцем и до `ART.REWORK.2b` / `BALANCE.1 #126`).
 - **Спецификация, аудит проекции/перекрытий и план реализации:** [Docs/ART_REWORK_2A_BATTLEFIELD_CONCEPT.md](../../ART_REWORK_2A_BATTLEFIELD_CONCEPT.md)
 - **Редактируемые исходники, схемы, единый композитор и provenance:** [ArtSource/References/ART_REWORK_2/PROVENANCE.md](../../../ArtSource/References/ART_REWORK_2/PROVENANCE.md) · [compose_concepts.py](../../../ArtSource/References/ART_REWORK_2/compose_concepts.py)
 - **База:** `origin/main` `27ba734` (после merge PR #128 / `cfacd32`).
@@ -19,12 +19,15 @@
   - Конечная точка маршрута — Heart of the Seal (было «горшок» vs A vs B): [crops/crop-1to1-endpoints-heart.png](crops/crop-1to1-endpoints-heart.png)
 - **Heart of the Seal / Сердце Печати — нормальное состояние и сигнал при leak/потере HP:**
   - [concepts/heart-of-the-seal-states.png](concepts/heart-of-the-seal-states.png)
+- **Размеченный контрольный кадр аудита фактического силуэта Сердца Печати (Concept A · Preparation · `1600×900`):**
+  - [concepts/concept-a-1600x900-prep-heart-audit.png](concepts/concept-a-1600x900-prep-heart-audit.png) — пик видимого кристалла `y = 134 px` против расчётных `y = 162.9 px`, пересечение `122 px` (`-13.0 px`) с `StartWave` (`740×400 Expand`, `y_bot = 147.0 px`), штатное примыкание дороги `(5,2)` vs закрытие предтерминальной `(4,2)` и соседних клеток.
+  - Воспроизводимые маски исходников: [heart_silhouette_mask_a.png](../../../ArtSource/References/ART_REWORK_2/heart_silhouette_mask_a.png) · [heart_silhouette_mask_b.png](../../../ArtSource/References/ART_REWORK_2/heart_silhouette_mask_b.png)
 
 ---
 
 ## 2. Полноэкранные концепты A и B (реальная геометрия 12×8 и реальный HUD)
 
-Покрыты оба разрешения (`1600×720` 20:9 и `1600×900` 16:9) и оба режима (`Preparation` и `Dense Combat`) для обоих направлений (`hudHits = 0` во всех 8 кадрах):
+Покрыты оба разрешения (`1600×720` 20:9 и `1600×900` 16:9) и оба режима (`Preparation` и `Dense Combat`) для обоих направлений (`hudHits = 0` по отрендеренным юнитам в 7 из 8 кадров; в `concept-b-1600x900-combat.png` `flameL3 (-4,0)` задевает угол `BossPanel` по production HUD `740×400 Expand`):
 
 | Сценарий | Концепт A — Широкая 3/4 диорама (**Рекомендуемый**, `ortho=5.45`, `×1.05`) | Концепт B — Тактическая 2.5D-изометрия (`ortho=6.40`, `×1.05`) |
 | --- | --- | --- |
@@ -62,16 +65,16 @@
 ### VERIFIED
 
 - **Baseline geometry & pixel readback:** выполнены реальные измерения production `Battle.unity` и `EightWaveAbilityBossV2.asset` в Unity `6000.3.28f1` (`Mobile_RPAsset.asset`), подтверждены `96` клеток (`81` buildable / `15` blocked), `TotalLength = 14.0`, точные пиксельные размеры на 5 viewport-профилях и 7 реальных baseline GameView PNG.
-- **Single camera model & visual-bbox overlap audit:** единая модель `CAMERA_MODELS` в `compose_concepts.py` напрямую формирует `camera-comparison.json`, `projection-and-overlap-audit.json` и все 12 PNG-артефактов; подтверждено `0%` перекрытия `Heart of the Seal`, `Rift Warden` (+HP/статусы) и `Shade` (+HP/статусы) с HUD на всех 5 профилях, зафиксированы погрешности подгонки AI-мастера (`RMS 20.1–25.5 px`), угловые L3-касания и вынос переднего ряда L3 относительно HP-бара `Shade`.
+- **Production HUD geometry & actual Heart silhouette audit (Revision 3):** в `compose_concepts.py` расчёт `h / 450` заменён на точную геометрию production HUD (`Battle.unity` + `BattlePlayerUiBuilder.cs` `CanvasScaler 740×400 Expand` + `BattleHudSafeArea.cs` + `BattlePlacementController.cs` `DockBuildDrawer` bottom/top и `UpdateBuildDrawerFit`); пересчитаны все 5 стандартных профилей и 4 safe-area профиля (включая контрольный пример Concept A `1600×720` bottom panel: пересечения L3 на `(-6,-4)` `-11.1 px`, `(-5,-4)` `-6.0 px`, `(-4,-4)` `-1.0 px`); выделены воспроизводимые бинарные маски видимого силуэта Heart of the Seal для A и B с применением того же similarity-преобразования `(sf, x0, y0)` (контрольный пример Concept A `1600×900` Prep: пик кристалла `y = 134 px` vs расчётные `162.9 px`, пересечение `StartWave` `122 px`, зазор `-13.0 px`, приложен размеченный кадр `concept-a-1600x900-prep-heart-audit.png`).
 - **No runtime/scene/config changes:** ни один файл в `Assets/`, `ProjectSettings/`, `Packages/`, `Scripts/` не изменён.
-- **Quality Gates (фактически запущенные на финальном состоянии ветки Revision 2):**
+- **Quality Gates (фактически запущенные на финальном состоянии ветки Revision 3):**
 
 | Проверка | Команда | Результат | Статус |
 | --- | --- | --- | --- |
 | Static checks (self-tests + Unity version/packages/.meta/GUID/asmdef) | `./Scripts/run-static-checks.sh` | **38 / 38 OK** + **Static Unity checks: PASS** | **VERIFIED** |
 | Diff & whitespace cleanliness | `git diff --check` | **PASS** (exit 0; 0 изменений в `Assets/`, `ProjectSettings/`, `Packages/`, `Scripts/`) | **VERIFIED** |
-| Unified camera model, audit & compositor | `python3.12 ArtSource/References/ART_REWORK_2/compose_concepts.py` (`Pillow 12.3.0`) | **PASS** (exit 0; 12/12 PNG + `camera-comparison.json` + `projection-and-overlap-audit.json` воспроизведены; `hudHits = 0` во всех 8 макетах) | **VERIFIED** |
-| Unity Editor Console (baseline `1600×900` Prep capture) | `unity command console get --since 145 --level error` | **0 new errors** (`compilationFailed: false`) | **VERIFIED** |
+| Unified camera model, production HUD audit, Heart silhouette masks & compositor | `python3.12 ArtSource/References/ART_REWORK_2/compose_concepts.py` (`Pillow 12.3.0`) | **PASS** (exit 0, 0 warnings; 13/13 PNG в `Docs/review/ART.REWORK.2a/` + 2 бинарные маски в `ArtSource/References/ART_REWORK_2/` + `camera-comparison.json` + `projection-and-overlap-audit.json` воспроизведены) | **VERIFIED** |
+| Unity Editor Console (baseline `1600×900` Prep capture, Rev 2; Unity не затрагивался в Rev 3) | `unity command console get --since 145 --level error` | **0 new errors** (`compilationFailed: false`) | **VERIFIED** |
 | Unity EditMode / PlayMode suites | — | **Не запускались** (concept-only PR без изменений Unity code/scenes/configs/assets) | **NOT RUN (concept-only)** |
 
 ### NOT VERIFIED / BLOCKED
