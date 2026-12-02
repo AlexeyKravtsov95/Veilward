@@ -1,84 +1,94 @@
 {
   "masters": {
+    "AsymmetricTerracedCliff.jpg": "3302055d093173ba0e86ff205b8b1c6346b083a4a5e8a7e9066927a1546a3f41",
+    "BroadFlagstoneRoad.jpg": "30c0f00b4948cb3d417da21bac27352b41544361cd92420065e506ee5211a5f8",
     "IslandCliffSide.jpg": "194020735a4f3e3fa9b5763a265bf7af4ed19635b518a18041b8468fe701a502",
     "PeripheralRocksAndFoliageSheet.jpg": "953a5b1f5e4bd0257e855aee634b9b4488fc083d22d018bf71fc6e781971793a",
     "RoadFlagstone.jpg": "7bfe0f6665fc1a303b24645e536a5885085b2a577b75a3cf4fc44c23f35cd933",
     "SealHeartDamagedSheet.jpg": "53cffe3de58c02d89381040f8b0e1e80b8ecf2d2ed66d282a6324c3a77fd5492",
     "SealHeartNormalSheet.jpg": "e62a61e4025c3b24cb1c77c7e059db0d95e426d9d8e2649aa8f968965f9e18a8",
     "SealHeartV2NormalSheet.jpg": "476b71e66e92687bb48ae2add1ab3acd7f16a07ebd820cd4547aa83f6bc17b28",
-    "SpawnToriiAndDecorSheet.jpg": "0b4d4ccd0a6b94fe12ff1046293a9de35b2b6c1494e7e25c2e85649897796772"
+    "SealHeartV3Sheet.jpg": "3a48d544119d697f34bbacae9fb220723e248e8783dafe27b6666ee6ac511e25",
+    "SpawnToriiAndDecorSheet.jpg": "0b4d4ccd0a6b94fe12ff1046293a9de35b2b6c1494e7e25c2e85649897796772",
+    "ToriiThresholdApproach.jpg": "4db85cd4cbf2a4160774248442e753d94069983da4bf9dd52c09229f7e80d2d9"
   },
   "outputs": {
     "Assets/_Game/Art/Sprites/Battlefield/PropBonsaiShrub.png": {
       "height": 256,
       "mode": "RGBA",
-      "sha256": "1eff930908ec807ed9a59137f3bac4ccd84c9bccda637d534071621ea415adc6",
+      "sha256": "b2f4b11495c7ec0aeb0f37984634b682b15d5cb5927130df03ff3858f9d4a84a",
       "width": 256
     },
     "Assets/_Game/Art/Sprites/Battlefield/PropFernTuft.png": {
       "height": 256,
       "mode": "RGBA",
-      "sha256": "9de73b2193207f29287b76d7a8d3e79c9246b795317172208df946ec212636f1",
+      "sha256": "70b87b05620a51954661f033225b861a467a3cca5fced1c48574347f25dbb062",
       "width": 256
     },
     "Assets/_Game/Art/Sprites/Battlefield/PropMossRocksA.png": {
       "height": 256,
       "mode": "RGBA",
-      "sha256": "7999b83adf4ccdd51539118f25fa3c348f757b5c1675bf5162ef6387c8ea5946",
+      "sha256": "fc5eb1d84220d5fb2c21b21e3e7441deea94f90bcdd58c3bbca1a8a8aebbeb49",
       "width": 256
     },
     "Assets/_Game/Art/Sprites/Battlefield/PropRiverBoulders.png": {
       "height": 256,
       "mode": "RGBA",
-      "sha256": "d7c9f4c0eaab65edfd72cac03d50be7507f44be5516671a47d331bd49ba35054",
+      "sha256": "49754cb698e9139b369dc41249f5d58325c714ce64e6433936a1a35fc629338c",
       "width": 256
     },
     "Assets/_Game/Art/Sprites/Battlefield/PropSakuraBranch.png": {
       "height": 384,
       "mode": "RGBA",
-      "sha256": "22582ed7dfc351c1bf0b09d60bd0349e53abc2c85abeaf0c3f2d94f45d637d9a",
+      "sha256": "0f758b4359d7a76043c098b6bbb1c06d7bc87ee438ce3633e22a2430dfa252fb",
       "width": 512
     },
     "Assets/_Game/Art/Sprites/Battlefield/PropStoneLantern.png": {
       "height": 384,
       "mode": "RGBA",
-      "sha256": "f944e0bb616c179850e6d5b0c6bf8d9d51aecdd57518a79993484964ff725e13",
+      "sha256": "8dab0c83df70be8e5a9a26d7f464db3ae5f8d33c9bb5c2baf5e0579ea5031215",
       "width": 256
     },
     "Assets/_Game/Art/Sprites/Battlefield/SealHeartCrystal.png": {
       "height": 384,
       "mode": "RGBA",
-      "sha256": "386cdbc5ee2ff8005a435fd5aeaaa56e196d78be0241d8516c005752f2290326",
+      "sha256": "58cab8a3b0e565617310f83678df91fa92406b9498b47ca5921fec2458cd516f",
       "width": 256
     },
     "Assets/_Game/Art/Sprites/Battlefield/SealHeartCrystalDamaged.png": {
       "height": 384,
       "mode": "RGBA",
-      "sha256": "0273fece12d030380d5da5f542680e2319b69ce7929ddb8b4a69d139f7123cb7",
+      "sha256": "e1488fd2d121efc8e3eba75f2f54ab4d2e6659fec699a4f074483742a9a6e9d0",
       "width": 256
     },
     "Assets/_Game/Art/Sprites/Battlefield/SealHeartDais.png": {
       "height": 384,
       "mode": "RGBA",
-      "sha256": "9b9544eb5d3372a898ff85a9e465d3f0ed13cc4faf5a0f3aa96d3f1074fc6682",
+      "sha256": "be5894c2a032c15472f97f96597dc95b5afc9449a54c75585d34927a9f7f918e",
       "width": 512
     },
     "Assets/_Game/Art/Sprites/Battlefield/SealHeartGlow.png": {
       "height": 256,
       "mode": "RGBA",
-      "sha256": "a58f363e3aa0c517a693170ce56232ed76df1db0e9df340ec7b80466dedcf3ce",
+      "sha256": "bb8b35385a362587936611b23938a59a70f8348f3250e4abc24f398b8a9254c8",
       "width": 256
     },
     "Assets/_Game/Art/Sprites/Battlefield/SealHeartRing.png": {
       "height": 384,
       "mode": "RGBA",
-      "sha256": "a37e7bbd017753f7716691f604583c89dfc41aa2bc06de90678f22ba5d332aa7",
+      "sha256": "08d975934c747e8324d705ee62b29b8024cc84c6d34c2f28434a1c5e7fd4723a",
       "width": 384
     },
     "Assets/_Game/Art/Sprites/Battlefield/SealHeartRingDamaged.png": {
       "height": 384,
       "mode": "RGBA",
-      "sha256": "4495c2e7fd5e1c53295ad863d730c17054212aa11eae0d82ca0691721eb9e868",
+      "sha256": "f5e95e8706aa94949584896a50a9dfabf50d8d6f7d0703103dfe99deed6cd945",
+      "width": 384
+    },
+    "Assets/_Game/Art/Sprites/Battlefield/SealHeartRingFront.png": {
+      "height": 384,
+      "mode": "RGBA",
+      "sha256": "4123a216242dd78a53961fb3950da891825ad9ae0bb66546157b1e16c590cd0f",
       "width": 384
     },
     "Assets/_Game/Art/Sprites/Battlefield/SealHeartShock.png": {
@@ -96,49 +106,49 @@
     "Assets/_Game/Art/Sprites/Battlefield/SpawnToriiBack.png": {
       "height": 512,
       "mode": "RGBA",
-      "sha256": "726818587822c28734496cee59cf4904e27a187e772c81539763ad1c4f9917c5",
+      "sha256": "68e66f1948db1cd734a947506497ca1d261c050b9d6a01085ee294b3baa966aa",
       "width": 384
     },
     "Assets/_Game/Art/Sprites/Battlefield/SpawnToriiFront.png": {
       "height": 512,
       "mode": "RGBA",
-      "sha256": "34c0ac8ba7031b385664f32b33c7264f8f3e905819e51fb2093759a31ebce93a",
+      "sha256": "c42472cb2c7d9fc2ec04839c87a467478ed85fdd1bd9c40f0a54c35b60e2cda3",
       "width": 384
     },
     "Assets/_Game/Art/Sprites/Battlefield/SpawnToriiGate.png": {
       "height": 512,
       "mode": "RGBA",
-      "sha256": "36264a60ffeb7bcc6fef4e10e170bcb44207b0282da8816154a5e3296bf88852",
+      "sha256": "15b1c4508e403d981eeba3c1b0108c5c3e81552c0d6c0dea3427528032f16088",
       "width": 384
     },
     "Assets/_Game/Art/Sprites/Battlefield/WaterfallBasinLeft.png": {
       "height": 512,
       "mode": "RGBA",
-      "sha256": "b9ab176b9169a6cc95a48f11f2c25a744ffc8eef592711bd0fadc60d181d6b1a",
+      "sha256": "ac4b3ef48e02c1837f33aeedc5464948ca439cbabd6e03e2e93fcc3264cb736f",
       "width": 384
     },
     "Assets/_Game/Art/Sprites/Battlefield/WaterfallBasinRight.png": {
       "height": 512,
       "mode": "RGBA",
-      "sha256": "f63424f624c346af38a95ce644d41a315f8aeae4e83ca72775993e72d70da746",
+      "sha256": "e9352a2e1208c0b050639e6a64c87bca39d1705d2835ff749c82b4be74e6b4e0",
       "width": 384
     },
     "Assets/_Game/Art/Textures/Battlefield/BattleBackdropClouds.png": {
       "height": 512,
       "mode": "RGBA",
-      "sha256": "bb026e4615a553efeeb5e88b5606b42d5a882c1938bae6951000c4d5b4959e44",
+      "sha256": "2830eb5248e8eb39e2de503c541bc9aa21ee94a300d68f7b885d8b8a7fceb07a",
       "width": 1024
     },
     "Assets/_Game/Art/Textures/Battlefield/BattleBackdropMist.png": {
       "height": 512,
       "mode": "RGBA",
-      "sha256": "b32f6de058e029f1fffdf803f7a769c9f388f4ce3246c470f27be5383beda2f5",
+      "sha256": "fea1daba0520c445b0c9d26efe2f66dc6779baae3cd7e52dd90ddeb105e5d5d0",
       "width": 1024
     },
     "Assets/_Game/Art/Textures/Battlefield/BattleBackdropSky.png": {
       "height": 576,
       "mode": "RGB",
-      "sha256": "b800fdfe42fce23a896508e75aa8d69e4c2b6e5983e2eefff4b9d4ae08f84c2e",
+      "sha256": "a0810751ab0e489c158e8d9cacc167994cb1386c498a320c07cb875672e327e0",
       "width": 1024
     },
     "Assets/_Game/Art/Textures/Battlefield/BattleCloudSkirt.png": {
@@ -148,21 +158,33 @@
       "width": 1024
     },
     "Assets/_Game/Art/Textures/Battlefield/BattleIslandCliff.png": {
-      "height": 512,
-      "mode": "RGB",
-      "sha256": "c15cf26f47bec5f9c912d58000459eb20232acf95d150a24fa5b0048ae9640b3",
-      "width": 1024
-    },
-    "Assets/_Game/Art/Textures/Battlefield/BattleIslandTop.png": {
       "height": 1024,
       "mode": "RGB",
-      "sha256": "09e0ff26748e7aae4a377812bed9520e833a7d21466e77807b3950a5d62567e2",
-      "width": 1024
+      "sha256": "71bfab306da9aa1860a498e37cf7904f033743b5cedfe263152d492253a4d79f",
+      "width": 2048
+    },
+    "Assets/_Game/Art/Textures/Battlefield/BattleIslandTop.png": {
+      "height": 2048,
+      "mode": "RGB",
+      "sha256": "6d4a90c0ba7d3e974e3355f7c044dcdc359fd71e2fa2f4dee3154643a2fc7c1e",
+      "width": 2048
     },
     "Assets/_Game/Art/Textures/Battlefield/BattleRoadFlagstone.png": {
       "height": 512,
       "mode": "RGBA",
-      "sha256": "4432b868fbcf94fc78579dc7c86ec18e8757224c65d9afc4681efd18ff8ad0b4",
+      "sha256": "c07afde8caeea49bd28c6debab3d313b46f7533301a5c7771885d65d25516b63",
+      "width": 1024
+    },
+    "Assets/_Game/Art/Textures/Battlefield/BattleSanctuaryStairs.png": {
+      "height": 480,
+      "mode": "RGBA",
+      "sha256": "656eb2d99787621c0f39121f491baf8b7c9e59b080e7d36bcad66f664a7da08b",
+      "width": 512
+    },
+    "Assets/_Game/Art/Textures/Battlefield/BattleSpawnThreshold.png": {
+      "height": 512,
+      "mode": "RGBA",
+      "sha256": "e55ec02fef70fe08b0aef63ceeb3aed58ab1e5abbfecd39242e8507a505f18f7",
       "width": 1024
     },
     "Assets/_Game/Art/Textures/Battlefield/BattleWaterfall.png": {

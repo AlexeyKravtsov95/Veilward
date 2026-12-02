@@ -14,6 +14,7 @@ namespace Veilward.Presentation
         [SerializeField] private SpriteRenderer crystalDamaged;
         [SerializeField] private Transform runeRing;
         [SerializeField] private SpriteRenderer runeRingNormal;
+        [SerializeField] private SpriteRenderer runeRingNormalFront;
         [SerializeField] private SpriteRenderer runeRingDamaged;
         [SerializeField] private SpriteRenderer idleGlow;
         [SerializeField] private Transform shockRing;
@@ -130,10 +131,15 @@ namespace Veilward.Presentation
 
             if (runeRingNormal != null)
             {
-                var glowAlpha = 0.86f + 0.14f * (0.5f + 0.5f * breath);
-                runeRingNormal.color = pulsing
+                var glowAlpha = 0.88f + 0.12f * (0.5f + 0.5f * breath);
+                var ringColor = pulsing
                     ? new Color(1f, 0.68f, 0.54f, glowAlpha * (1f - 0.55f * envelope))
                     : new Color(1f, 1f, 1f, glowAlpha);
+                runeRingNormal.color = ringColor;
+                if (runeRingNormalFront != null)
+                {
+                    runeRingNormalFront.color = ringColor;
+                }
             }
 
             if (runeRingDamaged != null)
