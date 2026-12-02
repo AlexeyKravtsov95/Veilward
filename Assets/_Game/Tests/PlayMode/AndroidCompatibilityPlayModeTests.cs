@@ -242,12 +242,34 @@ namespace Veilward.Tests.PlayMode
             Assert.That(music.ActiveSource.pitch, Is.EqualTo(1f).Within(0.0001f));
             Assert.That(music.IsMixerSynchronized, Is.True);
 
-            // While paused, audio configuration change must NOT auto-resume playback.
+            // While paused, DSP reset + audio configuration change must NOT auto-resume playback,
+            // and subsequent Resume must recover active playback with preserved volume/mixer invariants.
             music.SetGameplayPaused(true);
             Assert.That(music.ActiveSource.isPlaying, Is.False);
+            music.ActiveSource.Stop();
             music.NotifyAudioConfigurationChangedForTests(deviceWasChanged: true);
             Assert.That(music.ActiveSource.isPlaying, Is.False, "Paused music must stay frozen on audio route change.");
+            Assert.That(music.IsEffectivelyPaused, Is.True);
+
             music.SetGameplayPaused(false);
+            Assert.That(music.IsEffectivelyPaused, Is.False);
+            Assert.That(music.ActiveSource.isPlaying, Is.True, "Resume after audio route change during Pause must recover playback.");
+            Assert.That(music.SourceCount, Is.EqualTo(VeilwardMusicPlayer.MaxMusicSources));
+            Assert.That(music.ActiveSource.pitch, Is.EqualTo(1f).Within(0.0001f));
+            Assert.That(music.IsMixerSynchronized, Is.True);
+            var mixer = music.Catalog.MusicGroup.audioMixer;
+            Assert.That(mixer.GetFloat(VeilwardMusicCatalog.MusicVolumeParameter, out var resumedMusicDb), Is.True);
+            Assert.That(resumedMusicDb, Is.EqualTo(AudioPreferences.ToDecibels(0.42f)).Within(0.05f),
+                "Mixer MusicVolume must stay synchronized after Pause -> audio route change -> Resume.");
+
+            var samplesAtResume = music.ActiveSource.timeSamples;
+            var deadline = Time.realtimeSinceStartup + 1.5f;
+            while (Time.realtimeSinceStartup < deadline && music.ActiveSource.timeSamples == samplesAtResume)
+            {
+                yield return null;
+            }
+            Assert.That(music.ActiveSource.timeSamples, Is.Not.EqualTo(samplesAtResume),
+                "Active AudioSource must advance playback after Pause -> audio route change -> Resume.");
         }
 
         [UnityTest]
