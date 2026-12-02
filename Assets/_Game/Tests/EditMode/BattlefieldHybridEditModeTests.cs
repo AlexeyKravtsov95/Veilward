@@ -111,8 +111,39 @@ namespace Veilward.Tests.EditMode
 
                 var verticalGapPx = minTopDownY - swBottomTopDownPx;
                 Assert.That(verticalGapPx, Is.GreaterThanOrEqualTo(15f),
-                    $"StartWave->Heart vertical gap too small on {width}x{height} (insets {left}/{right}/{bottom}/{top}): " +
+                    $"StartWave->Heart idle vertical gap too small on {width}x{height} (insets {left}/{right}/{bottom}/{top}): " +
                     $"heartTop={minTopDownY:F1}px swBot={swBottomTopDownPx:F1}px gap={verticalGapPx:F1}px heartX=[{minX:F0},{maxX:F0}] swX=[{swLeftPx:F0},{swRightPx:F0}]");
+
+                // Также проверяем зазор в активной фазе импульса прорыва (leak pulse).
+                var minLeakTopDownY = float.PositiveInfinity;
+                for (var k = 0; k < 6; k++)
+                {
+                    heart.ResetVisuals();
+                    heart.TriggerLeakPulse();
+                    heart.Advance(0.03f + k * 0.05f);
+                    var leakSprites = heart.GetComponentsInChildren<SpriteRenderer>(true)
+                        .Where(sr => sr.enabled && sr.gameObject.activeInHierarchy && sr.name != "Idle Glow")
+                        .ToArray();
+                    foreach (var sr in leakSprites)
+                    {
+                        var b = sr.sprite.bounds;
+                        var corners = new[]
+                        {
+                            new Vector3(b.min.x, b.min.y, 0f), new Vector3(b.min.x, b.max.y, 0f),
+                            new Vector3(b.max.x, b.min.y, 0f), new Vector3(b.max.x, b.max.y, 0f),
+                        };
+                        foreach (var c in corners)
+                        {
+                            var vp = camera.WorldToViewportPoint(sr.transform.TransformPoint(c));
+                            var pyTopDown = (1f - vp.y) * height;
+                            if (pyTopDown < minLeakTopDownY) minLeakTopDownY = pyTopDown;
+                        }
+                    }
+                }
+                var leakGapPx = minLeakTopDownY - swBottomTopDownPx;
+                Assert.That(leakGapPx, Is.GreaterThanOrEqualTo(15f),
+                    $"StartWave->Heart leak vertical gap too small on {width}x{height} (insets {left}/{right}/{bottom}/{top}): " +
+                    $"leakTop={minLeakTopDownY:F1}px swBot={swBottomTopDownPx:F1}px gap={leakGapPx:F1}px");
             }
             finally
             {
