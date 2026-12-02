@@ -399,5 +399,29 @@ namespace Veilward.Tests.EditMode
                 camera.orthographicSize = prevOrtho;
             }
         }
+
+        [Test]
+        public void Ar2b10_BrokenBridgeRuinsStayOutsideGridAndKeepCellMinus6Minus2Available()
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var env = GameObject.Find(BattleEnvironmentBuilder.RootName);
+            var route = env.transform.Find("Sanctuary Route");
+            var causeway = route.Find("Western Bridge Causeway");
+            Assert.That(causeway, Is.Not.Null, "Western Bridge Causeway must connect Torii threshold to western cliff edge.");
+            Assert.That(causeway.position.y, Is.LessThan(BuildCellOverlay.IslandSurfaceY + 0.05f), "Causeway across (-6,-2) must stay flat on ground.");
+
+            var garden = env.transform.Find("Peripheral Sanctuary Garden");
+            var abutment = garden.Find("Bridge Abutment West");
+            var ruins = garden.Find("Bridge Ruins Far");
+            Assert.That(abutment, Is.Not.Null, "Broken bridge abutment must exist at the western cliff edge.");
+            Assert.That(ruins, Is.Not.Null, "Volumetric broken bridge ruins must exist beyond the cliff.");
+            Assert.That(abutment.position.x, Is.LessThan(-6.5f), "Bridge abutment must stay strictly outside buildable grid.");
+            Assert.That(ruins.position.x, Is.LessThan(-7.5f), "Bridge ruins must stay strictly outside buildable grid.");
+
+            var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/EightWaveAbilityBossV2.asset");
+            var sim = config.CreateSimulation();
+            Assert.That(sim.Grid.GetState(new GridCoordinate(-6, -2)), Is.EqualTo(GridCellState.Available), "Cell (-6,-2) west of Torii must stay buildable.");
+            Assert.That(sim.Path.GetPosition(0f), Is.EqualTo(new PathPosition(-5f, -2f)));
+        }
     }
 }

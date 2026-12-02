@@ -67,7 +67,7 @@ namespace Veilward.Tests.PlayMode
                 DispatchPointerMethod.Invoke(placement, new object[] { screen, 901, TouchPhase.Ended });
             }
 
-            // 1. Все 4 соседние строительные клетки вокруг Сердца Печати (5,2) выбираются и держат панель снизу.
+            // 1. Все 4 соседние строительные клетки вокруг Сердца Печати (5,2) + клетка (-6,-2) за входными ториями выбираются.
             var heartNeighbors = new[]
             {
                 new GridCoordinate(4, 3), new GridCoordinate(5, 3),
@@ -85,6 +85,21 @@ namespace Veilward.Tests.PlayMode
                 Assert.That(placement.ShowsBuildDrawer, Is.True);
                 Assert.That(placement.BuildDrawerAtTop, Is.False, "Upper cell around Heart should dock drawer at bottom: " + cell);
             }
+
+            // Клетка (-6,-2) на каменном подходе старого моста за ториями полностью доступна для выбора и строительства.
+            var westApproachCell = new GridCoordinate(-6, -2);
+            placement.CancelSelection();
+            yield return null;
+            yield return null;
+            TapCell(westApproachCell);
+            yield return null;
+            Assert.That(placement.HasSelection, Is.True, "Cell (-6,-2) on western bridge approach must be selectable.");
+            Assert.That(placement.SelectedCell, Is.EqualTo(westApproachCell));
+            placement.SelectTowerType(new TowerDefinitionId("flame"));
+            placement.ConfirmSelection();
+            yield return null;
+            Assert.That(battle.Simulation.State.Towers.Any(t => t.Coordinate == westApproachCell), Is.True,
+                "Cell (-6,-2) must allow building a tower cleanly without obstruction by bridge ruins.");
 
             // 2. Предтерминальная клетка (4,2) и терминальная (5,2) отклоняются.
             foreach (var blocked in new[] { new GridCoordinate(4, 2), new GridCoordinate(5, 2) })

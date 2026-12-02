@@ -3,14 +3,14 @@
 - **Branch:** `art-rework2b-battlefield-hybrid` ([PR #131](https://github.com/AlexeyKravtsov95/Veilward/pull/131))
 - **Base:** `origin/main` (`9cde1e5`, PR #130)
 - **Specification:** [Docs/ART_REWORK_2B_BATTLEFIELD.md](../../ART_REWORK_2B_BATTLEFIELD.md) · [Docs/ART_REWORK_2A_BATTLEFIELD_CONCEPT.md](../../ART_REWORK_2A_BATTLEFIELD_CONCEPT.md)
-- **Regression contract:** `AR2B-01`…`AR2B-09` in [Docs/REGRESSION.md](../../REGRESSION.md)
+- **Regression contract:** `AR2B-01`…`AR2B-10` in [Docs/REGRESSION.md](../../REGRESSION.md)
 - **Unity:** `6000.3.28f1`, URP `17.3.0`, Quality `Mobile` (`Mobile_RPAsset.asset`), 0 новых packages, 0 новых Render Features.
 
 ---
 
-## 1. Видео из Unity, нативные кадры GameView и крупный план торий
+## 1. Видео из Unity, нативные кадры GameView и крупные планы
 
-- **Короткое видео из Unity (`1280×576`, `20 fps`, `7.0 с`, H.264, `170.6 КБ`):** [opening-wave1-portal.mp4](opening-wave1-portal.mp4) — показывает однократную реплику лиса в подготовке 1-й волны после `New Game` → запуск 1-й волны и скрытие реплики → вспышку дымчато-фиолетового портала Разлома и проявление силуэта Тени → проход первых Теней через каменный порог с перекрытием ближней стойкой торий прямо на середину дороги.
+- **Короткое видео из Unity (`1280×576`, `20 fps`, `7.0 с`, H.264, `175.5 КБ`):** [opening-wave1-portal.mp4](opening-wave1-portal.mp4) — показывает однократную реплику лиса в подготовке 1-й волны после `New Game` → запуск 1-й волны и скрытие реплики → вспышку дымчато-фиолетового портала Разлома (с разрушенной аркой в глубине завесы) и проявление силуэта Тени → проход первых Теней через каменный порог с перекрытием ближней стойкой торий прямо на середину каменной кладки дороги.
 
 Все кадры в `frames/` сняты после переключения окна Unity `GameView` на нативный `FixedResolution` целевого профиля (`Camera.main.pixelWidth × pixelHeight` и `Camera.main.aspect` проверены перед каждым захватом):
 - `1600×720` (20:9): `aspect = 2.2222`, `orthoSize = 5.450`, `heartX = 71.41%`, **запас нижнего края скалы острова `+27.3 px`** (остров целиком в кадре, 0 обрезки, 0 светлого среза под правым водопадом).
@@ -26,6 +26,10 @@
 | **Реплика лиса перед 1-й волной (`New Game`)** — компактный неблокирующий баннер в верхнем левом небе с точным текстом | — | [00a-after-1600x720-fox-opening.png](frames/00a-after-1600x720-fox-opening.png) |
 | **Выход первой Тени из портала торий (игровая камера `1600×720`)** — вспышка фиолетовой завесы, выход строго на середину дороги | — | [00b-after-1600x720-wave-start-torii.png](frames/00b-after-1600x720-wave-start-torii.png) |
 | **Крупный план торий и порога (`1200×900`)** — обе стойки по центру пьедесталов порога, фиолетовая завеса и силуэт Тени, перекрытие ближней стойкой без stencil-просвета | — | [00c-torii-threshold-closeup.png](frames/00c-torii-threshold-closeup.png) |
+| **Крупный план обоих поворотов кладки (`1200×900`)** — светлые плиты разной длины со швами вразбежку, аккуратный симметричный бордюр, короткие контактные тени без тёмного ореола и растянутых полос | — | [00d-road-bends-closeup.png](frames/00d-road-bends-closeup.png) |
+| **Крупный план остатков старого моста и портала (`1200×900`)** — каменный подход к обломанному устою у обрыва, объёмные обломки за сеткой и силуэт разрушенной арки в глубине завесы | — | [00e-west-bridge-torii-closeup.png](frames/00e-west-bridge-torii-closeup.png) |
+| **Постройка башни на клетке `(-6,-2)` (`1200×900`)** — клетка за воротами на подходе моста полностью доступна для выбора и застройки | — | [00f-west-bridge-cell-minus6-minus2-tower.png](frames/00f-west-bridge-cell-minus6-minus2-tower.png) |
+| **Стык каменной кладки со ступенями Сердца (`1200×900`)** — совпадение тона песчаника и ширины однорядного бордюра | — | [00g-heart-stairs-join-closeup.png](frames/00g-heart-stairs-join-closeup.png) |
 | **Строительство** (6 семейств L3, выбор `(4,3)` у Сердца Печати, панель строительства, спокойная читаемая площадка) | [02-current-1600x720-building.png](before-polish/02-current-1600x720-building.png) | [01-after-1600x720-prep-6families.png](frames/01-after-1600x720-prep-6families.png) |
 | **Плотный бой с боссом** (Волна 8: все 6 L3 + `Shade` + `Rift Warden`, выходящий из портала, Boss HUD, читаемая дорога) | [03-current-1600x720-boss-dense.png](before-polish/03-current-1600x720-boss-dense.png) | [03-after-1600x720-boss-dense.png](frames/03-after-1600x720-boss-dense.png) |
 
@@ -70,8 +74,8 @@
 
 - **Static checks:** `./Scripts/run-static-checks.sh` — **PASS** (`38/38` unittest + `Static Unity checks: PASS (version, packages, .meta, GUID, Assembly Definitions)`).
 - **Git whitespace/conflict check:** `git diff --check` — **PASS** (exit 0, 0 предупреждений).
-- **EditMode suite:** `./Scripts/run-edit-mode-tests.sh` — **1393 / 1393 PASS** (`Failed: 0`, `Skipped: 0`, `Inconclusive: 0`), включая `BattlefieldHybridEditModeTests` (`AR2B-01`…`AR2B-08`: зазор `≥ 15 px` в `idle` и `leak` на всех 10 профилях, выравнивание и глубина слоёв торий/портала `MAT_Battle_Torii` без stencil-просвета, полный необрезанный нижний силуэт скалы острова в `1600×720` и `1600×900` перед слоем облаков, touch floor `≥ 44 pt` для `Opening Fox Dismiss`).
-- **PlayMode suite:** `./Scripts/run-play-mode-tests.sh` — **139 / 139 PASS** (`Failed: 0`, `Skipped: 0`, `Inconclusive: 0`), включая `BattlefieldHybridPlayModeTests` (`AR2B-02`…`AR2B-09`: `SpawnPortalView` старт волны / импульсы появления врагов / пауза / `Continue` / `New Game`, `OpeningFoxBannerController` однократный показ после `New Game` и выбора стихии / беспрепятственное строительство / скрытие при старте 1-й волны / отсутствие показа на `Continue` и волнах 2+, `SealHeartView`, плотный бой 8-й волны с `Shade` + `Rift Warden` + 6 L3).
+- **EditMode suite:** `./Scripts/run-edit-mode-tests.sh` — **1394 / 1394 PASS** (`Failed: 0`, `Skipped: 0`, `Inconclusive: 0`), включая `BattlefieldHybridEditModeTests` (`AR2B-01`…`AR2B-10`: зазор `≥ 15 px` в `idle` и `leak` на всех 10 профилях, выравнивание и глубина слоёв торий/портала `MAT_Battle_Torii`, полный необрезанный нижний силуэт скалы острова в `1600×720` и `1600×900`, плоский подход `Western Bridge Causeway`, объёмные обломки моста строго за сеткой `x < -6.5` и доступность `(-6,-2)`).
+- **PlayMode suite:** `./Scripts/run-play-mode-tests.sh` — **139 / 139 PASS** (`Failed: 0`, `Skipped: 0`, `Inconclusive: 0`), включая `BattlefieldHybridPlayModeTests` (`AR2B-02`…`AR2B-10`: реальный тап и строительство башни на `(-6,-2)` поверх подхода моста, `SpawnPortalView` старт волны / импульсы появления врагов / пауза / `Continue` / `New Game`, `OpeningFoxBannerController`, `SealHeartView`, плотный бой 8-й волны с `Shade` + `Rift Warden` + 6 L3).
 
 ---
 
