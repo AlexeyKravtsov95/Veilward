@@ -544,48 +544,52 @@ def build_island_cliff() -> Image.Image:
 
 
 def build_spawn_threshold() -> Image.Image:
-    """Hand-painted Style B carved dark-slate Torii gateway threshold + short 3-slab weathered
-    sandstone approach (`ToriiThresholdApproach.jpg`), prepared as a top-down ground decal RGBA sprite.
+    """Hand-painted Style B carved dark-slate Torii gateway threshold sill + two square pillar plinths
+    (`ToriiThresholdApproach.jpg`), strictly stripped of all pale sandstone approach slabs on the left
+    and pale overlay slabs on the right so clean island turf sits behind the gate and the main staggered
+    masonry road begins directly at the dark-slate sill inside the portal doorway!
     """
     master = Image.open(MASTERS / "ToriiThresholdApproach.jpg")
     cutout = remove_white_matte(master, min_ch=232, max_spread=24, open_holes_min=80)
-    # Trim 1 of the 4 approach slabs by gently cropping the far-left & keeping a tight, inviting
-    # 3-slab weathered sandstone approach + tapering mossy stones + heavy slate plinth threshold + curved road wings!
-    # Original content x in [141..1238], slate bar center at x=834.5, y in [59..709], right road y in [212..553].
-    # Keep full authentic art (all 3-4 compact stones + tapering moss pebbles look super organic!),
-    # tighten top/bottom plinth overhang slightly (~0.84 vertical squash on outer plinths only? No - keep clean proportions!)
-    # and softly feather the far-right vertical cut edge over 24px so it merges invisibly into BattleRoadFlagstone!
     bbox = cutout.getchannel("A").point(lambda a: 255 if a >= 32 else 0).getbbox()
     cropped = cutout.crop((max(0, bbox[0] - 8), max(0, bbox[1] - 8), min(cutout.width, bbox[2] + 4), min(cutout.height, bbox[3] + 8)))
-    cw, ch = cropped.size
-    px = cropped.load()
-    fade_w = 34
-    for x in range(cw - fade_w, cw):
-        t = max(0.0, (cw - 1 - x) / float(fade_w))
-        smooth = t * t * (3.0 - 2.0 * t)
-        for y in range(ch):
-            r, g, b, a = px[x, y]
-            if a > 0:
-                px[x, y] = (r, g, b, int(a * smooth))
 
-    # Fit cleanly into 1024x512 RGBA preserving exact aspect ratio (centered vertically; slate threshold at ~61.7% X)
+    # Keep the exact 1024x512 coordinate frame (slate bar center at u=0.6167 -> x=631.5) so both Torii pillars
+    # remain 100% centered on the two dark-slate plinths without shifting pivot/prefab transforms!
     out = crop_and_fit(cropped, 1024, 512, margin=8, bottom_align=False)
-    # Apply a smooth ±55px horizontal shear across ONLY the vertical dark-slate threshold bar (u≈0.53..0.72)
-    # so the north plinth shifts to (-5.115, -1.42) and south plinth shifts to (-4.885, -2.58)
-    # while keeping the western mossy approach stones and eastern road join 100% aligned with the X-axis!
     ow, oh = out.size
-    src_px = out.load()
+
+    # Strictly isolate ONLY the carved dark-slate sill & two square plinths (removing ALL pale approach slabs
+    # on the left and ALL pale sandstone wings on the right that previously lay on top of the road!).
+    raw_px = out.load()
+    bar_only = Image.new("RGBA", (ow, oh), (0, 0, 0, 0))
+    bpx = bar_only.load()
+    for y in range(oh):
+        # Slightly wider at the carved top/bottom square plinths (y < 142 or y > 370), tight along the middle sill
+        is_plinth = (y < 142 or y > 370)
+        x_min = 582 if is_plinth else 592
+        x_max = 684 if is_plinth else 676
+        for x in range(x_min, x_max + 1):
+            r, g, b, a = raw_px[x, y]
+            if a < 32:
+                continue
+            # Reject warm beige/sandstone border pixels outside the cool dark-slate sill & plinths
+            if (r - b) > 26 and (x < x_min + 14 or x > x_max - 14):
+                continue
+            bpx[x, y] = (r, g, b, a)
+
+    # Add a subtle crisp dark-ink edge rim around the isolated dark-slate sill & plinths
+    bar_only = add_subtle_ink_rim(bar_only, rim_color=(24, 30, 38), radius=2, alpha_boost=0.90)
+
+    # Apply the exact ±55px shear matching the two perspective-aligned Torii pillar feet ((-5.115,-1.42) & (-4.885,-2.58))
+    src_px = bar_only.load()
     aligned = Image.new("RGBA", (ow, oh), (0, 0, 0, 0))
     dst_px = aligned.load()
     for y in range(oh):
         t_y = (y - oh * 0.5) / (oh * 0.5)  # -1 (north) .. +1 (south)
-        bar_shift = 55.0 * t_y  # north (-55px = -0.115u), south (+55px = +0.115u)
+        bar_shift = 55.0 * t_y
         for x in range(ow):
-            # Smooth bell-curve weight peaking across the dark-slate bar & tapering cleanly to 0 at far-left & far-right
-            dist_from_bar = abs((x - bar_shift) - ow * 0.6167)
-            w_bar = max(0.0, 1.0 - dist_from_bar / 280.0)
-            w_bar = w_bar * w_bar * (3.0 - 2.0 * w_bar)
-            sx_f = x - bar_shift * w_bar
+            sx_f = x - bar_shift
             x0 = int(math.floor(sx_f))
             frac = sx_f - x0
             if 0 <= x0 < ow - 1:
@@ -599,88 +603,8 @@ def build_spawn_threshold() -> Image.Image:
                 )
             elif 0 <= x0 < ow:
                 dst_px[x, y] = src_px[x0, y]
-    out = enhance_sprite_contrast(aligned, contrast=1.04, saturation=0.96, ink_radius=0)
-    # Gently feather far-left end of Torii threshold approach (x < 290) so it blends invisibly into BattleBridgeCauseway!
-    op = out.load()
-    for y in range(out.height):
-        for x in range(out.width):
-            r, g, b, a = op[x, y]
-            if a == 0:
-                continue
-            if x < 290:
-                t_l = max(0.0, (x - 110) / 180.0)
-                a = int(a * (t_l * t_l * (3.0 - 2.0 * t_l)))
-            # Gently lift warm sandstone slabs (leaving cool dark-slate plinths untouched)
-            if r > b + 16:
-                op[x, y] = (min(255, int(r * 1.09)), min(255, int(g * 1.08)), min(255, int(b * 1.06)), a)
-            else:
-                op[x, y] = (r, g, b, a)
-    return out
 
-
-def build_bridge_causeway() -> Image.Image:
-    """Flat weathered stone bridge causeway (`BattleBridgeCauseway.png`, 1024x512) extending westward from
-    the Torii stone threshold across buildable cell (-6,-2) all the way to the western cliff edge (-7.55).
-    100% flat ground decal matching the new staggered warm-sandstone masonry + crumbling dark-slate curbs
-    so (-6,-2) stays completely buildable & readable while visually connecting the Torii to the broken bridge abutment!
-    """
-    master = Image.open(MASTERS / "BroadFlagstoneRoad.jpg").convert("RGB")
-    mw, mh = master.size
-    grain = extract_clean_sandstone_grain(master)
-
-    w, h = 1024, 512
-    causeway = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    cd = ImageDraw.Draw(causeway)
-    # Mortar bed from broken cliff end (x≈58) cleanly to Torii join (x=1024)
-    cd.rectangle([72, 68, w - 1, h - 69], fill=(56, 54, 48, 255))
-
-    rng = random.Random(20261307)
-    # 3 staggered weathered courses transitioning from intact masonry near Torii (right)
-    # to cracked/weathered mossy bridge slabs across (-6,-2) (middle) and jagged broken slabs at cliff edge (left)!
-    c0_specs = [(88, 232, 182, 0.85), (232, 434, 179, 0.55), (434, 622, 184, 0.35), (622, 838, 180, 0.20), (838, 1024, 182, 0.10)]
-    c1_specs = [(48, 286, 180, 331, 0.90), (286, 512, 183, 329, 0.55), (512, 768, 179, 333, 0.30), (768, 1024, 182, 330, 0.12)]
-    c2_specs = [(104, 276, 330, 0.85), (276, 486, 333, 0.55), (486, 684, 328, 0.35), (684, 876, 332, 0.20), (876, 1024, 329, 0.10)]
-
-    for x0, x1, y1, wear in c0_specs:
-        draw_masonry_slab(causeway, grain, x0, 62, x1, y1, rng, wrap_w=0, wear=wear)
-    for x0, x1, y0, wear in c2_specs:
-        draw_masonry_slab(causeway, grain, x0, y0, x1, 450, rng, wrap_w=0, wear=wear)
-    for x0, x1, y0, y1, wear in c1_specs:
-        draw_masonry_slab(causeway, grain, x0, y0, x1, y1, rng, wrap_w=0, wear=wear)
-
-    # Symmetrical neat single-row carved dark-slate curbs matching BattleRoadFlagstone.png!
-    top_curb = ImageEnhance.Contrast(
-        make_horizontally_seamless(master.crop((0, int(mh * 0.054), mw, int(mh * 0.168))), 0.07, (w, 50))
-    ).enhance(1.06).convert("RGBA")
-    bot_curb = top_curb.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
-    causeway.paste(top_curb, (0, 14))
-    causeway.paste(bot_curb, (0, h - 64))
-
-    # Crisp dark-ink borders & organic jagged fracture along far-left cliff break (x < 120) and smooth right join
-    px = causeway.load()
-    for x in range(w):
-        for iy in (62, 63, h - 64, h - 63):
-            px[x, iy] = (34, 40, 46, 255)
-    for y in range(h):
-        t_y = abs((y - h * 0.5) / (h * 0.5))
-        break_x = 46.0 + 72.0 * (t_y ** 1.5) + 22.0 * math.sin(y * 0.045) + 12.0 * math.cos(y * 0.11)
-        for x in range(w):
-            r, g, b, a = px[x, y]
-            if a == 0:
-                continue
-            if x < break_x:
-                px[x, y] = (28, 34, 42, 0)
-            elif x < break_x + 4.5:
-                px[x, y] = (30, 36, 44, 255)
-            elif x > w - 72:
-                t_r = max(0.0, (w - 1 - x) / 72.0)
-                px[x, y] = (r, g, b, int(a * (t_r * t_r * (3.0 - 2.0 * t_r))))
-            else:
-                if y < 14 or y > h - 15:
-                    px[x, y] = (30, 36, 44, 0)
-                elif y < 17 or y > h - 18:
-                    px[x, y] = (30, 36, 44, min(a, 245))
-    return causeway
+    return enhance_sprite_contrast(aligned, contrast=1.06, saturation=1.00, ink_radius=0)
 
 
 def build_sanctuary_stairs() -> Image.Image:
@@ -830,12 +754,11 @@ def build_island_grass_top() -> Image.Image:
     img = Image.alpha_composite(img, forms)
 
     # 3. Short, crisp contact shadow strictly under the stone curb edges (ZERO wide muddy dark halo!)
-    #    Matches the exact smooth curve radius=0.74f in BattleEnvironmentBuilder.CreateRouteMesh()
-    #    plus the weathered western bridge causeway leading across (-6,-2) to the cliff abutment (-7.48,-2.0).
+    #    Starts directly at the Torii portal threshold (-5.00,-2.0) leaving clean meadow turf behind the gate across (-6,-2)!
     shoulder = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     sod = ImageDraw.Draw(shoulder)
     rad = 0.74
-    route_world = [(-7.42, -2.0), (-rad, -2.0)]
+    route_world = [(-5.00, -2.0), (-rad, -2.0)]
     for i in range(1, 17):
         a = -math.pi * 0.5 + (math.pi * 0.5) * (i / 16.0)
         route_world.append((-rad + math.cos(a) * rad, -2.0 + rad + math.sin(a) * rad))
@@ -850,12 +773,11 @@ def build_island_grass_top() -> Image.Image:
     shoulder = shoulder.filter(ImageFilter.GaussianBlur(radius=5.0))
     img = Image.alpha_composite(img, shoulder)
 
-    # 4. Short grounded contact shadows directly beneath Torii, Seal Heart, bridge abutment, sakura & lanterns
+    # 4. Short grounded contact shadows directly beneath Torii, Seal Heart, sakura & lanterns
     shadows = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     shd = ImageDraw.Draw(shadows)
     contact_shadows = [
-        (-5.02, -2.00, 0.58, 0.56, (22, 36, 36, 68)),    # Torii archway
-        (-7.38, -2.02, 0.56, 0.62, (22, 34, 38, 74)),    # Broken bridge abutment at cliff edge
+        (-5.00, -2.00, 0.54, 0.56, (22, 36, 36, 68)),    # Torii archway
         (4.96, 2.00, 0.88, 0.68, (22, 34, 38, 78)),      # Seal Heart dais
         (-7.42, 2.25, 0.72, 0.42, (26, 42, 38, 60)),     # Sakura left
         (6.48, -1.45, 0.70, 0.40, (26, 42, 38, 60)),     # Sakura right
@@ -871,9 +793,8 @@ def build_island_grass_top() -> Image.Image:
     shadows = shadows.filter(ImageFilter.GaussianBlur(radius=14.0))
     img = Image.alpha_composite(img, shadows)
 
-    # 5. Bold dark-inked mossy contour tracing the north/west/east rim polygon,
-    #    CLEANLY OPEN along the southern front cliff (wz < -4.2) AND at the western broken bridge deck (-2.55..-1.45)
-    #    so the bridge causeway meets the cliff-edge abutment with zero seam cutting across the stones!
+    # 5. Bold dark-inked mossy contour tracing the entire north/west/east rim polygon,
+    #    CLEANLY OPEN only along the southern front cliff (wz < -4.2) so the turf drapes into AsymmetricTerracedCliff!
     rim_world = island_rim_polygon(64)
     rim_px = [world_to_island_px(wx, wz, size) for wx, wz in rim_world]
     inner_px = [
@@ -888,11 +809,8 @@ def build_island_grass_top() -> Image.Image:
     n_rim = len(rim_world)
     for i in range(n_rim):
         j = (i + 1) % n_rim
-        x_mid = 0.5 * (rim_world[i][0] + rim_world[j][0])
         z_mid = 0.5 * (rim_world[i][1] + rim_world[j][1])
         if z_mid < -4.05:
-            continue
-        if x_mid < -6.6 and -2.55 <= z_mid <= -1.45:
             continue
         taper = min(1.0, max(0.0, (z_mid - (-4.05)) / 0.95))
         rsd.line([rim_px[i], rim_px[j]], fill=(40, 64, 52, int(148 * taper)), width=42)
@@ -1550,140 +1468,6 @@ def extract_peripheral_rock_foliage_props() -> tuple[Image.Image, Image.Image, I
     )
 
 
-def build_bridge_ruin_props() -> tuple[Image.Image, Image.Image]:
-    """Build two authentic hand-painted Style B stone bridge ruin sprites by composing GENUINE
-    hand-inked architectural stone elements from our approved masters (ZERO polygon collage!):
-    - Left stepped stone bastion of AsymmetricTerracedCliff.jpg (genuine hand-inked 3/4 dark-slate cliff masonry & flat stone terrace!)
-    - Carved dark-slate square gate/bridge plinths from ToriiThresholdApproach.jpg
-    - Carved weathered stone lantern pedestal from SpawnToriiAndDecorSheet.jpg (authentic temple bridge post!)
-    - Mossy stone boulders & cliff rocks from PeripheralRocksAndFoliageSheet.jpg
-    """
-    cliff_src = Image.open(MASTERS / "AsymmetricTerracedCliff.jpg").convert("RGBA")
-    thresh_src = remove_white_matte(Image.open(MASTERS / "ToriiThresholdApproach.jpg"), min_ch=232, max_spread=24, open_holes_min=80)
-    decor_src = Image.open(MASTERS / "SpawnToriiAndDecorSheet.jpg")
-    foliage_src = Image.open(MASTERS / "PeripheralRocksAndFoliageSheet.jpg")
-
-    cw, ch = cliff_src.size
-
-    # Extract genuine hand-painted carved dark-slate square bridge post from ToriiThresholdApproach.jpg top plinth!
-    tb = thresh_src.getchannel("A").point(lambda a: 255 if a > 32 else 0).getbbox()
-    thresh_crop = thresh_src.crop(tb)
-    tw, th = thresh_crop.size
-    # Top carved square slate plinth cap (genuine hand-inked architectural bridge bollard cap!)
-    slate_plinth = thresh_crop.crop((int(tw * 0.54), 0, int(tw * 0.72), int(th * 0.24)))
-
-    # Extract genuine hand-painted weathered stone pedestal base from SpawnToriiAndDecorSheet.jpg stone lantern
-    lantern_full = keep_largest_component(remove_white_matte(extract_panel(decor_src, 0.79, 1.00), open_holes_min=120))
-    lb = lantern_full.getchannel("A").point(lambda a: 255 if a > 32 else 0).getbbox()
-    lantern_crop = lantern_full.crop(lb)
-    # Lower carved stone shaft & stepped stone base, with a weathered jagged snapped stone top (NO flat crop line!)
-    post_raw = lantern_crop.crop((0, int(lantern_crop.height * 0.54), lantern_crop.width, lantern_crop.height))
-    pw_p, ph_p = post_raw.size
-    post_p = post_raw.load()
-    for x in range(pw_p):
-        t = x / max(1.0, float(pw_p - 1))
-        cut_y = 6.0 + 12.0 * abs(t - 0.35) + 4.0 * math.sin(t * 14.0)
-        for y in range(ph_p):
-            r, g, b, a = post_p[x, y]
-            if a == 0:
-                continue
-            if y < cut_y:
-                post_p[x, y] = (0, 0, 0, 0)
-            elif y < cut_y + 4.0:
-                post_p[x, y] = (34, 40, 48, 255)
-            elif y < cut_y + 10.0:
-                # Chipped lighter stone fracture rim
-                post_p[x, y] = (min(255, int(r * 1.18)), min(255, int(g * 1.16)), min(255, int(b * 1.14)), a)
-    bridge_post = post_raw
-
-    # Genuine hand-painted mossy rocks & river boulders from PeripheralRocksAndFoliageSheet.jpg
-    moss_rock = remove_white_matte(extract_panel(foliage_src, 0.00, 0.50, 0.00, 0.50), open_holes_min=60)
-    boulders = remove_white_matte(extract_panel(foliage_src, 0.50, 1.00, 0.50, 1.00), open_holes_min=60)
-
-    def extract_bastion(x0f: float, y0f: float, x1f: float, y1f: float, poly_norm: list[tuple[float, float]]) -> Image.Image:
-        """Cut along the genuine hand-inked rock silhouette of a stepped cliff bastion in AsymmetricTerracedCliff.jpg."""
-        sub = cliff_src.crop((int(cw * x0f), int(ch * y0f), int(cw * x1f), int(ch * y1f)))
-        sw, sh = sub.size
-        mask = Image.new("L", (sw, sh), 0)
-        pts = [(int(px * sw), int(py * sh)) for px, py in poly_norm]
-        ImageDraw.Draw(mask).polygon(pts, fill=255)
-        mask = mask.filter(ImageFilter.GaussianBlur(radius=1.5))
-        out = sub.copy()
-        out.putalpha(mask)
-        return add_subtle_ink_rim(out, rim_color=(24, 30, 38), radius=2, alpha_boost=0.95)
-
-    # Genuine hand-painted massive stepped stone bastion from AsymmetricTerracedCliff.jpg (x=8%..51%, y=32%..91%)
-    bastion_raw = extract_bastion(
-        0.085, 0.320, 0.508, 0.905,
-        [
-            (0.14, 0.07), (0.36, 0.02), (0.68, 0.02), (0.86, 0.06), (0.98, 0.24),
-            (0.96, 0.42), (0.84, 0.62), (0.76, 0.82), (0.58, 0.98), (0.34, 0.96),
-            (0.16, 0.78), (0.04, 0.54), (0.02, 0.28),
-        ],
-    )
-
-    # =========================================================================
-    # 1. PropBridgeAbutment.png (512x384) — Broken Temple Bridge Abutment at Western Cliff Edge
-    # =========================================================================
-    abut = Image.new("RGBA", (512, 384), (0, 0, 0, 0))
-    # Sculpted stepped stone abutment mass (genuine hand-painted multi-tiered rock bastion jutting from the cliff!)
-    shelf = bastion_raw.transpose(Image.Transpose.FLIP_LEFT_RIGHT).resize((356, 268), Image.Resampling.LANCZOS)
-    abut.alpha_composite(shelf, (68, 102))
-
-    # Two authentic carved shrine stone bridge parapet posts (snapped weathered tops!) flanking north & south deck edges
-    post_n = bridge_post.resize((72, 92), Image.Resampling.LANCZOS)
-    post_s = bridge_post.resize((86, 108), Image.Resampling.LANCZOS)
-    abut.alpha_composite(post_n, (226, 62))
-    abut.alpha_composite(post_s, (268, 122))
-
-    # Authentic mossy boulders gripping the fractured western abutment edge
-    rock_accent = boulders.resize((134, 100), Image.Resampling.LANCZOS)
-    abut.alpha_composite(rock_accent, (92, 114))
-    moss_accent = moss_rock.resize((96, 80), Image.Resampling.LANCZOS)
-    abut.alpha_composite(moss_accent, (318, 92))
-
-    # Softly fade the very bottom 58px gently into the misty cliffside!
-    ap = abut.load()
-    for y in range(320, 384):
-        fade = max(0.0, (384 - y) / 64.0)
-        for x in range(512):
-            r, g, b, a = ap[x, y]
-            if a > 0:
-                ap[x, y] = (r, g, b, int(a * fade))
-
-    # =========================================================================
-    # 2. PropBridgeRuins.png (512x384) — Shattered Volumetric Bridge Pier & Drifting Ruins in the Mist
-    # =========================================================================
-    ruins = Image.new("RGBA", (512, 384), (0, 0, 0, 0))
-    pier = bastion_raw.resize((272, 264), Image.Resampling.LANCZOS)
-    ruins.alpha_composite(pier, (186, 88))
-    # Snapped carved stone shrine bridge post standing atop the ruined pier (clean fractured top!)
-    pier_post = bridge_post.resize((68, 86), Image.Resampling.LANCZOS)
-    ruins.alpha_composite(pier_post, (290, 38))
-    pier_moss = moss_rock.resize((112, 92), Image.Resampling.LANCZOS)
-    ruins.alpha_composite(pier_moss, (206, 56))
-
-    # Secondary drifting fractured stone arch chunk to the left-lower mist
-    chunk_l = bastion_raw.transpose(Image.Transpose.FLIP_LEFT_RIGHT).resize((126, 118), Image.Resampling.LANCZOS)
-    ruins.alpha_composite(chunk_l, (44, 146))
-    chunk_b = boulders.resize((92, 72), Image.Resampling.LANCZOS)
-    ruins.alpha_composite(chunk_b, (108, 224))
-
-    # Softly dissolve the lower 92px of the floating broken pier into twilight mist (matching the cliff mist!)
-    rp = ruins.load()
-    for y in range(282, 384):
-        fade = max(0.0, (384 - y) / 102.0)
-        smooth = fade * fade * (3.0 - 2.0 * fade)
-        for x in range(512):
-            r, g, b, a = rp[x, y]
-            if a > 0:
-                rp[x, y] = (r, g, b, int(a * smooth))
-
-    abut = enhance_sprite_contrast(abut, contrast=1.04, saturation=1.02, ink_radius=0)
-    ruins = enhance_sprite_contrast(ruins, contrast=1.02, saturation=0.94, ink_radius=0)
-    return abut, ruins
-
-
 def main():
     TEX_OUT.mkdir(parents=True, exist_ok=True)
     SPR_OUT.mkdir(parents=True, exist_ok=True)
@@ -1711,7 +1495,6 @@ def main():
     save_png(build_road_flagstone(), TEX_OUT / "BattleRoadFlagstone.png")
     save_png(build_waterfall_ribbon(), TEX_OUT / "BattleWaterfall.png")
     save_png(build_spawn_threshold(), TEX_OUT / "BattleSpawnThreshold.png")
-    save_png(build_bridge_causeway(), TEX_OUT / "BattleBridgeCauseway.png")
     save_png(build_sanctuary_stairs(), TEX_OUT / "BattleSanctuaryStairs.png")
 
     # 2. Waterfall Stone Basins (left & right carved mossy spring bowls embedded into front rock shelves)
@@ -1760,10 +1543,6 @@ def main():
     save_png(bonsai, SPR_OUT / "PropBonsaiShrub.png")
     save_png(fern, SPR_OUT / "PropFernTuft.png")
     save_png(boulders, SPR_OUT / "PropRiverBoulders.png")
-
-    bridge_abut, bridge_ruins = build_bridge_ruin_props()
-    save_png(bridge_abut, SPR_OUT / "PropBridgeAbutment.png")
-    save_png(bridge_ruins, SPR_OUT / "PropBridgeRuins.png")
 
     manifest = {
         "masters": {

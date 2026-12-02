@@ -19,18 +19,6 @@
       "sha256": "b2f4b11495c7ec0aeb0f37984634b682b15d5cb5927130df03ff3858f9d4a84a",
       "width": 256
     },
-    "Assets/_Game/Art/Sprites/Battlefield/PropBridgeAbutment.png": {
-      "height": 384,
-      "mode": "RGBA",
-      "sha256": "4627eb6c2319558797239098c0aaba597a85ca3cb00196ba6b118e73a9f6b883",
-      "width": 512
-    },
-    "Assets/_Game/Art/Sprites/Battlefield/PropBridgeRuins.png": {
-      "height": 384,
-      "mode": "RGBA",
-      "sha256": "166af5e58773aa24523ac5f4aa33a8ceddcc6247d572cdcbc05fe5425aea133c",
-      "width": 512
-    },
     "Assets/_Game/Art/Sprites/Battlefield/PropFernTuft.png": {
       "height": 256,
       "mode": "RGBA",
@@ -181,12 +169,6 @@
       "sha256": "a0810751ab0e489c158e8d9cacc167994cb1386c498a320c07cb875672e327e0",
       "width": 1024
     },
-    "Assets/_Game/Art/Textures/Battlefield/BattleBridgeCauseway.png": {
-      "height": 512,
-      "mode": "RGBA",
-      "sha256": "2e6f8670cd63a57684d26de2298cfb92258c4490bbf6653c5be299bda6a2f20c",
-      "width": 1024
-    },
     "Assets/_Game/Art/Textures/Battlefield/BattleCloudSkirt.png": {
       "height": 256,
       "mode": "RGBA",
@@ -202,7 +184,7 @@
     "Assets/_Game/Art/Textures/Battlefield/BattleIslandTop.png": {
       "height": 2048,
       "mode": "RGB",
-      "sha256": "b1469d43c62ede7f27ca250d7fa147a24c58ee1c89b763fa9029004cb4f85261",
+      "sha256": "7ae52d9bb13483940bbd1ae995e6e323b4cd46958ac0bb1196014d86e09699f4",
       "width": 2048
     },
     "Assets/_Game/Art/Textures/Battlefield/BattleRoadFlagstone.png": {
@@ -220,7 +202,7 @@
     "Assets/_Game/Art/Textures/Battlefield/BattleSpawnThreshold.png": {
       "height": 512,
       "mode": "RGBA",
-      "sha256": "830d111e8e05c4b6187e9d9e5bcefe8e9b64dc5d8a4d4b264e2c2c64c9310d2b",
+      "sha256": "39cc46acab91188624469e8dec4bde65ddf102a78d45cc2a76d2dbf31c6f7472",
       "width": 1024
     },
     "Assets/_Game/Art/Textures/Battlefield/BattleWaterfall.png": {

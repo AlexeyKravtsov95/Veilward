@@ -92,7 +92,6 @@ namespace Veilward.Editor
             ConfigureBattlefieldTexture("BattleRoadFlagstone", TextureWrapMode.Repeat, 1024, true);
             ConfigureBattlefieldTexture("BattleWaterfall", TextureWrapMode.Clamp, 512, true);
             ConfigureBattlefieldTexture("BattleSpawnThreshold", TextureWrapMode.Clamp, 1024, true);
-            ConfigureBattlefieldTexture("BattleBridgeCauseway", TextureWrapMode.Clamp, 1024, true);
             ConfigureBattlefieldTexture("BattleSanctuaryStairs", TextureWrapMode.Clamp, 512, true);
 
             ConfigureBattlefieldSprite("SealHeartDais", new Vector2(0.5f, 0.08f), 512, true);
@@ -119,8 +118,6 @@ namespace Veilward.Editor
             ConfigureBattlefieldSprite("PropBonsaiShrub", new Vector2(0.5f, 0.08f), 256, true);
             ConfigureBattlefieldSprite("PropFernTuft", new Vector2(0.5f, 0.08f), 256, true);
             ConfigureBattlefieldSprite("PropRiverBoulders", new Vector2(0.5f, 0.08f), 256, true);
-            ConfigureBattlefieldSprite("PropBridgeAbutment", new Vector2(0.84f, 0.72f), 512, false);
-            ConfigureBattlefieldSprite("PropBridgeRuins", new Vector2(0.50f, 0.56f), 512, false);
 
             EnsureUnlitMaterial("MAT_Battle_BackdropSky", LoadTex("BattleBackdropSky"), transparent: false, renderQueue: (int)RenderQueue.Background + 100);
             EnsureUnlitMaterial("MAT_Battle_BackdropClouds", LoadTex("BattleBackdropClouds"), transparent: true, renderQueue: (int)RenderQueue.Background + 120);
@@ -129,12 +126,10 @@ namespace Veilward.Editor
             EnsureUnlitMaterial("MAT_Battle_IslandTop", LoadTex("BattleIslandTop"), transparent: false, renderQueue: (int)RenderQueue.Geometry);
             EnsureUnlitMaterial("MAT_Battle_IslandCliff", LoadTex("BattleIslandCliff"), transparent: false, renderQueue: (int)RenderQueue.Geometry + 1);
             EnsureUnlitMaterial("MAT_Battle_RoadFlagstone", LoadTex("BattleRoadFlagstone"), transparent: true, renderQueue: (int)RenderQueue.Transparent - 30);
-            EnsureUnlitMaterial("MAT_Battle_BridgeCauseway", LoadTex("BattleBridgeCauseway"), transparent: true, renderQueue: (int)RenderQueue.Transparent - 28);
             EnsureUnlitMaterial("MAT_Battle_SpawnThreshold", LoadTex("BattleSpawnThreshold"), transparent: true, renderQueue: (int)RenderQueue.Transparent - 26);
             EnsureUnlitMaterial("MAT_Battle_SanctuaryStairs", LoadTex("BattleSanctuaryStairs"), transparent: true, renderQueue: (int)RenderQueue.Transparent - 26);
             EnsureUnlitMaterial("MAT_Battle_Waterfall", LoadTex("BattleWaterfall"), transparent: true, renderQueue: (int)RenderQueue.Transparent - 20);
             EnsureWaterfallBasinMaterial();
-            EnsureBridgeRuinMaterial();
             EnsureToriiMaterial();
             EnsurePortalVeilMaterial();
             EnsureHeartGlowMaterial();
@@ -179,20 +174,10 @@ namespace Veilward.Editor
             CreateStaticMesh("Island Top Plateau", island, LoadMesh("SanctuaryIslandTop"), LoadMat("MAT_Battle_IslandTop"), receiveShadows: false);
             CreateStaticMesh("Island Cliff Skirt", island, LoadMesh("SanctuaryIslandCliff"), LoadMat("MAT_Battle_IslandCliff"), receiveShadows: false);
 
-            // 3. Continuous light staggered sandstone masonry S-path leading into Seal Heart stairs
-            //    + flat weathered western bridge causeway connecting Torii threshold across buildable (-6,-2) to the cliff edge!
+            // 3. Continuous light staggered sandstone masonry S-path starting directly inside the Torii portal doorway
+            //    and leading cleanly into the Seal Heart stairs (clean island turf behind the gate across (-6,-2)).
             var route = Child("Sanctuary Route", root.transform);
             CreateStaticMesh("Sanctuary Path Surface", route, LoadMesh("SanctuaryRoute"), LoadMat("MAT_Battle_RoadFlagstone"), receiveShadows: false);
-            var causeway = new GameObject("Western Bridge Causeway", typeof(MeshFilter), typeof(MeshRenderer));
-            causeway.transform.SetParent(route, false);
-            causeway.transform.localPosition = new Vector3(-6.44f, RoadSurfaceY + 0.004f, -2.00f);
-            causeway.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            causeway.transform.localScale = new Vector3(2.38f, 0.96f, 1f);
-            causeway.GetComponent<MeshFilter>().sharedMesh = quadMesh;
-            var causewayMr = causeway.GetComponent<MeshRenderer>();
-            causewayMr.sharedMaterial = LoadMat("MAT_Battle_BridgeCauseway");
-            causewayMr.shadowCastingMode = ShadowCastingMode.Off;
-            causewayMr.receiveShadows = false;
 
             // 4. Sculpted mossy stone waterfall basins embedded into the asymmetric front rock ledges.
             // Передний слой облаков перенесён ЗА скалу (+camForward * 4.8f), чтобы нижний силуэт утёса
@@ -282,14 +267,6 @@ namespace Veilward.Editor
             PlaceDecorSprite("Rim East Fern", garden, fern, shrineMat, new Vector3(6.22f, BuildCellOverlay.IslandSurfaceY, 0.35f), camRot, 0.64f, flipX: false);
             PlaceDecorSprite("Rim SouthCenter Rocks", garden, boulders, shrineMat, new Vector3(-0.85f, BuildCellOverlay.IslandSurfaceY, -4.92f), camRot, 0.58f, flipX: false);
             PlaceDecorSprite("Rim SouthCenter Fern", garden, fern, shrineMat, new Vector3(-0.22f, BuildCellOverlay.IslandSurfaceY, -4.96f), camRot, 0.50f, flipX: true);
-
-            // Остатки старого каменного моста между храмами: обломанный устой у западного обрыва
-            // и объёмные обломки разрушенной опоры за просветом тумана — строго за пределами сетки (x < -7.2 <= -6.5)!
-            var ruinMat = LoadMat("MAT_Battle_BridgeRuin");
-            PlaceDecorSprite("Bridge Abutment West", garden, LoadSprite("PropBridgeAbutment"), ruinMat,
-                new Vector3(-7.28f, BuildCellOverlay.IslandSurfaceY + 0.08f, -1.98f) - camFwd * 0.45f, camRot, 1.88f, flipX: false);
-            PlaceDecorSprite("Bridge Ruins Far", garden, LoadSprite("PropBridgeRuins"), ruinMat,
-                new Vector3(-9.52f, BuildCellOverlay.IslandSurfaceY - 0.16f, -2.10f) - camFwd * 0.25f, camRot, 1.82f, flipX: false);
         }
 
         private static void PlaceDecorSprite(string name, Transform parent, Sprite sprite, Material material,
@@ -474,30 +451,6 @@ namespace Veilward.Editor
             mat.SetFloat("_StencilPass", (float)StencilOp.Keep);
             mat.SetFloat("_StencilWriteMask", 0f);
             mat.renderQueue = (int)RenderQueue.Transparent - 15;
-            EditorUtility.SetDirty(mat);
-            return mat;
-        }
-
-        private static Material EnsureBridgeRuinMaterial()
-        {
-            var path = BattlefieldMaterialsFolder + "MAT_Battle_BridgeRuin.mat";
-            var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Game/Art/Shaders/InkBattleSprite.shader");
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat == null)
-            {
-                mat = new Material(shader);
-                AssetDatabase.CreateAsset(mat, path);
-            }
-            mat.SetColor("_Tint", Color.white);
-            mat.SetFloat("_Cutoff", 0.005f);
-            mat.SetFloat("_Ghost", 0f);
-            mat.SetFloat("_DepthTest", (float)CompareFunction.LessEqual);
-            mat.SetFloat("_DepthWrite", 0f);
-            mat.SetFloat("_StencilCompare", (float)CompareFunction.Always);
-            mat.SetFloat("_StencilPass", (float)StencilOp.Keep);
-            mat.SetFloat("_StencilWriteMask", 0f);
-            // Выше Backdrop Clouds/Mist (3000) и Under-Cliff Cloud Skirt (2990), чтобы устой и обломки чётко читались над облаками!
-            mat.renderQueue = (int)RenderQueue.Transparent + 5;
             EditorUtility.SetDirty(mat);
             return mat;
         }
@@ -741,7 +694,7 @@ namespace Veilward.Editor
             const float radius = 0.74f;
             const int arcSegs = 16;
 
-            centerPts.Add(new Vector2(-5.05f, -2f));
+            centerPts.Add(new Vector2(-5.00f, -2f));
             centerPts.Add(new Vector2(-radius, -2f));
 
             for (var i = 1; i <= arcSegs; i++)
@@ -791,8 +744,17 @@ namespace Veilward.Editor
                     var v = crossV[c];
                     var offset = Mathf.Lerp(-half, half, v);
                     var p = centerPts[i] + leftN * offset;
+                    var u = accDist * uvPerUnit;
+                    // На старте в проёме портала (-5,-2) срезаем кромку дороги строго по углу сланцевого порога,
+                    // чтобы кладка и бордюр начинались ровно под порогом без зазоров и без выхода за ворота.
+                    if (i == 0)
+                    {
+                        var slantDx = -(v - 0.5f) * 0.150f;
+                        p.x += slantDx;
+                        u += slantDx * uvPerUnit;
+                    }
                     verts.Add(new Vector3(p.x, yTop, p.y));
-                    uvs.Add(new Vector2(accDist * uvPerUnit, v));
+                    uvs.Add(new Vector2(u, v));
                 }
             }
 
@@ -906,7 +868,7 @@ namespace Veilward.Editor
                 var portalMat = LoadMat("MAT_Battle_PortalVeil");
                 var quadMesh = LoadMesh("SanctuaryBackdropQuad");
 
-                // Общий каменный порог с пьедесталами по краям плит дороги + короткий подход слева.
+                // Общий сланцевый порог с пьедесталами по краям проёма (без подхода слева и без накладных плит поверх дороги).
                 // Центр сланцевого порога (u=0.6167) совмещён строго с (0,0) = (-5.00, -2.00) на оси дороги!
                 var threshold = new GameObject("Spawn Threshold", typeof(MeshFilter), typeof(MeshRenderer));
                 threshold.transform.SetParent(root.transform, false);

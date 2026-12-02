@@ -401,22 +401,27 @@ namespace Veilward.Tests.EditMode
         }
 
         [Test]
-        public void Ar2b10_BrokenBridgeRuinsStayOutsideGridAndKeepCellMinus6Minus2Available()
+        public void Ar2b10_RoadStartsDirectlyInPortalThresholdWithCleanWestTurfAndCellMinus6Minus2Available()
         {
             EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
             var env = GameObject.Find(BattleEnvironmentBuilder.RootName);
             var route = env.transform.Find("Sanctuary Route");
-            var causeway = route.Find("Western Bridge Causeway");
-            Assert.That(causeway, Is.Not.Null, "Western Bridge Causeway must connect Torii threshold to western cliff edge.");
-            Assert.That(causeway.position.y, Is.LessThan(BuildCellOverlay.IslandSurfaceY + 0.05f), "Causeway across (-6,-2) must stay flat on ground.");
+            Assert.That(route.Find("Western Bridge Causeway"), Is.Null, "External western bridge causeway must be removed.");
+
+            var roadSurface = route.Find("Sanctuary Path Surface");
+            Assert.That(roadSurface, Is.Not.Null, "Main staggered stone masonry road surface must exist.");
+            var roadVerts = roadSurface.GetComponent<MeshFilter>().sharedMesh.vertices;
+            var minRoadX = roadVerts.Min(v => roadSurface.TransformPoint(v).x);
+            Assert.That(minRoadX, Is.GreaterThanOrEqualTo(-5.12f), "Road masonry must start cleanly inside the Torii threshold without extending behind the gate.");
+            Assert.That(minRoadX, Is.LessThanOrEqualTo(-4.95f), "Road masonry must reach all the way into the Torii threshold at (-5,-2).");
 
             var garden = env.transform.Find("Peripheral Sanctuary Garden");
-            var abutment = garden.Find("Bridge Abutment West");
-            var ruins = garden.Find("Bridge Ruins Far");
-            Assert.That(abutment, Is.Not.Null, "Broken bridge abutment must exist at the western cliff edge.");
-            Assert.That(ruins, Is.Not.Null, "Volumetric broken bridge ruins must exist beyond the cliff.");
-            Assert.That(abutment.position.x, Is.LessThan(-6.5f), "Bridge abutment must stay strictly outside buildable grid.");
-            Assert.That(ruins.position.x, Is.LessThan(-7.5f), "Bridge ruins must stay strictly outside buildable grid.");
+            Assert.That(garden.Find("Bridge Abutment West"), Is.Null, "Broken bridge abutment must be removed.");
+            Assert.That(garden.Find("Bridge Ruins Far"), Is.Null, "Broken bridge ruins must be removed.");
+
+            var portal = Object.FindFirstObjectByType<SpawnPortalView>();
+            Assert.That(portal, Is.Not.Null);
+            Assert.That(portal.transform.position, Is.EqualTo(new Vector3(-5f, 0f, -2f)));
 
             var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/EightWaveAbilityBossV2.asset");
             var sim = config.CreateSimulation();
