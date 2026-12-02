@@ -80,9 +80,9 @@
 - **Команда сборки:** `python3 Scripts/export-android.py --version 0.1.0 --version-code 3`
 - **Файл (gitignored, локальный артефакт):** `Builds/Android/0.1.0-3/veilward-0.1.0-vc3.apk`
 - **Параметры:** `com.veilward.spiritdefense` · `versionName = 0.1.0` · `versionCode = 3` · `arm64-v8a` · `minSdk 29` · `targetSdk 36` · `screenOrientation = 11` (sensorLandscape)
-- **Размер / состав:** `64 778 807` байт (`61.78 MiB`), `504` записей, `zipIntegrity = PASS`, `apksignerVerified = true` (`v2`)
-- **SHA-256:** `8fab64e3fe3e2e2b7e5f4684b7c66a0302a2f310e5cb477e52c0b39f66204d4e`
-- **Исходный коммит сборки (`sourceSHA`):** `21c2a4201b2c4de43b6c5f254b798ab284b57f69`
+- **Размер / состав:** `64 751 905` байт (`61.75 MiB`), `507` записей, `zipIntegrity = PASS`, `apksignerVerified = true` (`v2`)
+- **SHA-256:** `352dd47758fb092da59f3bac513ce7383e2e0153f24e81945679b7e2a70e4e45`
+- **Исходный коммит сборки (`sourceSHA`):** `566e728fd9d8b8b65d2d0781486808b5827893fb`
 - **Установка на устройство:** `adb install -r Builds/Android/0.1.0-3/veilward-0.1.0-vc3.apk`
 - **Drift после сборки:** 5 подтверждённых serialization-only файлов из `Builds/Android/0.1.0-3/tracked-drift.json` возвращены через `git checkout --`, рабочее дерево чистое.
 
