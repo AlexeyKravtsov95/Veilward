@@ -32,6 +32,10 @@ namespace Veilward.Editor
         private const string Primary = "CoralButton";
         private const string Secondary = "PaperButton";
         private const string Option = "DarkButton";
+        private const float FirstElementIconSlotWidth = 40f;
+        private const float FirstElementIconSlotHeight = 36f;
+        private const float FirstElementLabelWidth = 80f;
+        private const float FirstElementLabelHeight = 20f;
         // Единая геометрия левого слота иконки и центрированной текстовой области кнопок Continue / New Game (#134).
         private const float MainMenuIconSlotInset = 21f;
         private const float MainMenuIconSlotSize = 38f;
@@ -275,10 +279,13 @@ namespace Veilward.Editor
             var ids = new[] { "flame", "tide", "gale", "stone" };
             var glyphs = new[] { VeilwardGlyph.Flame, VeilwardGlyph.Tide, VeilwardGlyph.Gale, VeilwardGlyph.Stone };
             var options = new Button[ids.Length];
+            var firstOptions = new (Text firstLabel, Text milestoneLabel)[ids.Length];
             for (var i = 0; i < ids.Length; i++)
             {
                 options[i] = Action(ids[i], choiceRow, ids[i], Center, 0, 0, 96, Option, 76, 14);
                 ButtonIcon(options[i], glyphs[i], Gilt, 34, 4, top: true);
+                if (glyphs[i] == VeilwardGlyph.Flame || glyphs[i] == VeilwardGlyph.Gale)
+                    firstOptions[i] = AddFirstElementContent(options[i], glyphs[i]);
             }
             var choiceMenu = Action("Choice Menu Button", choice, "Main Menu", Vector2.zero, 15, 12, 124, Secondary);
             var cancelChoice = Action("Cancel Element Button", choice, "Clear", Bottom, 0, 12, 96, Secondary);
@@ -331,7 +338,7 @@ namespace Veilward.Editor
                 AbilityBegin = abilityBegin, AbilityConfirm = abilityConfirm, AbilityCancel = abilityCancel,
                 AbilityPanel = ability.gameObject, AbilityStatus = abilityStatus, AbilityFeedback = feedback,
                 ChoicePanel = choiceOverlay.gameObject, ChoiceSafeArea = choiceSafe, ChoiceTitle = choiceTitle,
-                ProgressionSummary = choiceHelp, ChoiceOptions = options, ConfirmChoice = confirmChoice,
+                ProgressionSummary = choiceHelp, ChoiceOptions = options, FirstElementOptions = firstOptions, ConfirmChoice = confirmChoice,
                 CancelChoice = cancelChoice, RetrySave = retrySave, MainMenuButton = menu,
                 InspectorPanel = inspector.gameObject, InspectorText = inspectorText, CloseInspectorButton = closeInspector,
                 ReactionSummaryText = reaction, StatsText = diagnosticStats, SaveStatusText = saveDiagnostics,
@@ -492,6 +499,27 @@ namespace Veilward.Editor
                 Icon("Symbol", button.transform, Left, inset, 0, size, glyph, color);
                 Stretch(label.rectTransform, new Vector2(size + inset + 4, 2), new Vector2(-8, -2));
             }
+        }
+
+        private static (Text firstLabel, Text milestoneLabel) AddFirstElementContent(Button button, VeilwardGlyph glyph)
+        {
+            var milestoneLabel = button.GetComponentInChildren<Text>(true);
+            var milestoneIcon = button.GetComponentInChildren<VeilwardUiGlyph>(true);
+            var milestoneContent = Rect("Milestone Content", button.transform, Center, 0, 0, 0, 0);
+            Stretch(milestoneContent);
+            milestoneLabel.transform.SetParent(milestoneContent, false);
+            milestoneIcon.transform.SetParent(milestoneContent, false);
+
+            var firstContent = Rect("First Element Content", button.transform, Center, 0, 0,
+                FirstElementLabelWidth, FirstElementIconSlotHeight + FirstElementLabelHeight);
+            var slot = Rect("Icon Slot", firstContent, Center, 0, FirstElementLabelHeight * .5f,
+                FirstElementIconSlotWidth, FirstElementIconSlotHeight);
+            // Tight UV обрезают прозрачные поля атласа: обе иконки в центре слота имеют видимую высоту около 30 единиц.
+            Icon("Symbol", slot, Center, 0, 0, 34, glyph, Gilt);
+            var firstLabel = Label("Label", firstContent, Center, 0, -FirstElementIconSlotHeight * .5f,
+                FirstElementLabelWidth, FirstElementLabelHeight, milestoneLabel.text, 14, Stone, TextAnchor.MiddleCenter, true);
+            milestoneContent.gameObject.SetActive(false);
+            return (firstLabel, milestoneLabel);
         }
 
         private static VeilwardUiGlyph Icon(string name, Transform parent, Vector2 anchor, float x, float y, float size,

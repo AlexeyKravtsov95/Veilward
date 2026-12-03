@@ -772,10 +772,26 @@ namespace Veilward.Editor
             for (var i = 0; i < options.arraySize; i++)
                 options.GetArrayElementAtIndex(i).objectReferenceValue = hud.ChoiceOptions[i];
             choiceData.ApplyModifiedPropertiesWithoutUndo();
+            BindFirstElementOptions(choice, hud.FirstElementOptions);
             Bind(pause, ("battle", battle), ("placement", placement), ("pauseOverlay", hud.PauseOverlay),
                 ("pauseButton", hud.PauseButton), ("resumeButton", hud.ResumeButton));
             Bind(hud.PlayerHud, ("battle", battle), ("placement", placement), ("pause", pause),
                 ("ability", ability), ("choice", choice), ("inspector", inspector), ("checkpoints", checkpoints));
+        }
+
+        private static void BindFirstElementOptions(ElementChoiceController choice,
+            (UnityEngine.UI.Text firstLabel, UnityEngine.UI.Text milestoneLabel)[] labels)
+        {
+            using var data = new SerializedObject(choice);
+            var options = data.FindProperty("firstElementOptions");
+            options.arraySize = labels.Length;
+            for (var i = 0; i < labels.Length; i++)
+            {
+                var option = options.GetArrayElementAtIndex(i);
+                option.FindPropertyRelative("firstLabel").objectReferenceValue = labels[i].firstLabel;
+                option.FindPropertyRelative("milestoneLabel").objectReferenceValue = labels[i].milestoneLabel;
+            }
+            data.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private sealed class HudReferences
@@ -794,6 +810,7 @@ namespace Veilward.Editor
             public RectTransform ChoiceSafeArea;
             public UnityEngine.UI.Text ChoiceTitle, ProgressionSummary;
             public UnityEngine.UI.Button[] ChoiceOptions;
+            public (UnityEngine.UI.Text firstLabel, UnityEngine.UI.Text milestoneLabel)[] FirstElementOptions;
             public UnityEngine.UI.Button ConfirmChoice, CancelChoice, RetrySave, MainMenuButton;
             public GameObject InspectorPanel;
             public UnityEngine.UI.Text InspectorText;

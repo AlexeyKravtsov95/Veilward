@@ -8,6 +8,20 @@ namespace Veilward.Presentation
 {
     public sealed class ElementChoiceController : MonoBehaviour
     {
+        [Serializable]
+        private struct FirstElementOption
+        {
+            public Text firstLabel;
+            public Text milestoneLabel;
+
+            public Text Show(bool first)
+            {
+                firstLabel.transform.parent.gameObject.SetActive(first);
+                milestoneLabel.transform.parent.gameObject.SetActive(!first);
+                return first ? firstLabel : milestoneLabel;
+            }
+        }
+
         [SerializeField] private BattleSceneController battle;
         [SerializeField] private BattlePlacementController placement;
         [SerializeField] private GameObject panel;
@@ -15,6 +29,7 @@ namespace Veilward.Presentation
         [SerializeField] private Text titleText;
         [SerializeField] private Text summaryText;
         [SerializeField] private Button[] optionButtons;
+        [SerializeField] private FirstElementOption[] firstElementOptions;
         [SerializeField] private Button confirmButton;
         [SerializeField] private Button cancelButton;
         private static readonly string[] Ids = { "flame", "tide", "gale", "stone" };
@@ -96,13 +111,14 @@ namespace Veilward.Presentation
             if (panel != null) panel.SetActive(pending && allowed);
             if (!changed && !_dirty && paused == _wasPaused && allowed == _wasAllowed) return;
             _observed = p; _wasPaused = paused; _wasAllowed = allowed; _dirty = false;
-            if (titleText != null) titleText.text = p.PendingChoiceId == "start-resonance"
+            var firstChoice = p.PendingChoiceId == "start-resonance";
+            if (titleText != null) titleText.text = firstChoice
                 ? "Choose your first element"
                 : "Unlock an element";
             if (summaryText != null)
             {
                 if (PreviewOptionId == null)
-                    summaryText.text = p.PendingChoiceId == "start-resonance"
+                    summaryText.text = firstChoice
                         ? "Choose Flame or Gale to begin."
                         : $"Wave {battle.Simulation.State.WaveIndex + 1} cleared. Choose one element.";
                 else
@@ -120,9 +136,11 @@ namespace Veilward.Presentation
                     var button = optionButtons[i]; if (button == null) continue;
                     button.gameObject.SetActive(IsOption(Ids[i]));
                     button.interactable = allowed && !_sending;
-                    var label = button.GetComponentInChildren<Text>(true);
+                    var label = firstElementOptions != null && i < firstElementOptions.Length && firstElementOptions[i].firstLabel != null
+                        ? firstElementOptions[i].Show(firstChoice)
+                        : button.GetComponentInChildren<Text>(true);
                     var selected = PreviewOptionId == Ids[i];
-                    label.text = TowerDisplay.Name(new TowerDefinitionId(Ids[i])) + (selected ? "\nSelected" : "");
+                    label.text = TowerDisplay.Name(new TowerDefinitionId(Ids[i])) + (selected && !firstChoice ? "\nSelected" : "");
                     label.color = selected ? new Color32(231, 194, 121, 255) : new Color32(245, 233, 209, 255);
                 }
             if (confirmButton != null) confirmButton.interactable = pending && allowed && PreviewOptionId != null && !_sending;
