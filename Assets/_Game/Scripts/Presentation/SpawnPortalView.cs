@@ -10,6 +10,7 @@ namespace Veilward.Presentation
         public const float IdleCycleSeconds = 2.8f;
         public const float WaveActivationDuration = 0.85f;
         public const float EnemySurgeDuration = 0.55f;
+        private static readonly int RiftFlowId = Shader.PropertyToID("_RiftFlow");
 
         [SerializeField] private Transform billboard;
         [SerializeField] private SpriteRenderer portalVeil;
@@ -17,8 +18,7 @@ namespace Veilward.Presentation
         [SerializeField] private Transform silhouetteTransform;
         [SerializeField] private SpriteRenderer shadeSilhouette;
 
-        private Vector3 _veilBaseScale = Vector3.one;
-        private Vector3 _flareBaseScale = Vector3.one;
+        private MaterialPropertyBlock _veilProperties;
         private Vector3 _silhouetteBasePos;
         private Vector3 _silhouetteBaseScale = Vector3.one;
         private bool _capturedDefaults;
@@ -111,8 +111,6 @@ namespace Veilward.Presentation
         {
             if (_capturedDefaults) return;
             _capturedDefaults = true;
-            if (portalVeil != null) _veilBaseScale = portalVeil.transform.localScale;
-            if (portalFlare != null) _flareBaseScale = portalFlare.transform.localScale;
             if (silhouetteTransform != null)
             {
                 _silhouetteBasePos = silhouetteTransform.localPosition;
@@ -147,10 +145,11 @@ namespace Veilward.Presentation
                     new Color(1f, 0.86f, 1f, veilAlpha),
                     combinedFlare);
                 portalVeil.color = tint;
-                portalVeil.transform.localScale = new Vector3(
-                    _veilBaseScale.x * (1f + 0.020f * breath),
-                    _veilBaseScale.y * (1f + 0.025f * -breath + 0.03f * combinedFlare),
-                    _veilBaseScale.z);
+                _veilProperties ??= new MaterialPropertyBlock();
+                portalVeil.GetPropertyBlock(_veilProperties);
+                _veilProperties.SetVector(RiftFlowId, new Vector4(
+                    _idleTime / IdleCycleSeconds, 0.38f + 0.34f * combinedFlare, 0f, 0f));
+                portalVeil.SetPropertyBlock(_veilProperties);
             }
 
             if (portalFlare != null)
@@ -161,7 +160,6 @@ namespace Veilward.Presentation
                     ? new Color(1f, 0.56f, 0.92f, Mathf.Clamp01(flareAlpha))
                     : new Color(0.92f, 0.72f, 1f, Mathf.Clamp01(flareAlpha));
                 portalFlare.color = flareColor;
-                portalFlare.transform.localScale = _flareBaseScale * (1f + 0.06f * combinedFlare + 0.02f * breath);
             }
 
             if (shadeSilhouette != null && silhouetteTransform != null)

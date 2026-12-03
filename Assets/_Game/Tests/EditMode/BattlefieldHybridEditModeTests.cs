@@ -305,6 +305,16 @@ namespace Veilward.Tests.EditMode
             Assert.That(front.sharedMaterial.renderQueue, Is.LessThanOrEqualTo(2500), "Torii Front must write depth (AlphaTest/Opaque).");
             Assert.That(front.sharedMaterial.GetFloat("_StencilWriteMask"), Is.EqualTo(0f), "Torii Front must not trigger enemy stencil ghosting.");
 
+            var veilScale = veil.transform.localScale;
+            var flareScale = flare.transform.localScale;
+            var properties = new MaterialPropertyBlock();
+            var flowId = Shader.PropertyToID("_RiftFlow");
+            Vector4 ReadFlow()
+            {
+                veil.GetPropertyBlock(properties);
+                return properties.GetVector(flowId);
+            }
+
             try
             {
                 portal.ResetVisuals();
@@ -313,6 +323,15 @@ namespace Veilward.Tests.EditMode
                 Assert.That(portal.SpawnPulseCount, Is.Zero);
                 Assert.That(veil.enabled, Is.True);
                 Assert.That(silhouette.enabled, Is.False);
+                Assert.That(veil.sharedMaterial.HasProperty(flowId), Is.True);
+                var idleFlow = ReadFlow();
+                Assert.That(idleFlow.x, Is.Zero);
+                Assert.That(idleFlow.y, Is.GreaterThan(0f), "Mist must flow before the first wave.");
+
+                portal.Advance(SpawnPortalView.IdleCycleSeconds * 0.25f);
+                Assert.That(ReadFlow().x, Is.EqualTo(0.25f).Within(0.001f));
+                portal.Advance(SpawnPortalView.IdleCycleSeconds * 0.875f);
+                Assert.That(ReadFlow().x, Is.EqualTo(0.125f).Within(0.001f));
 
                 portal.TriggerWaveActivation();
                 Assert.That(portal.IsWaveActive, Is.True);
@@ -327,10 +346,15 @@ namespace Veilward.Tests.EditMode
                 var frozenIdle = portal.IdleTime;
                 var frozenAct = portal.WaveActivationRemaining;
                 var frozenSurge = portal.EnemySurgeRemaining;
+                var frozenFlow = ReadFlow();
+                Assert.That(frozenFlow.y, Is.GreaterThan(idleFlow.y), "The pulse must brighten the moving wisps.");
+                Assert.That(veil.transform.localScale, Is.EqualTo(veilScale), "Flow must stay within the doorway mask.");
+                Assert.That(flare.transform.localScale, Is.EqualTo(flareScale), "The pulse must stay within the doorway mask.");
                 portal.Advance(0f);
                 Assert.That(portal.IdleTime, Is.EqualTo(frozenIdle));
                 Assert.That(portal.WaveActivationRemaining, Is.EqualTo(frozenAct));
                 Assert.That(portal.EnemySurgeRemaining, Is.EqualTo(frozenSurge));
+                Assert.That(ReadFlow(), Is.EqualTo(frozenFlow));
 
                 portal.Advance(2.0f);
                 Assert.That(portal.IsSurgeActive, Is.False);
@@ -339,6 +363,7 @@ namespace Veilward.Tests.EditMode
                 portal.ResetVisuals();
                 Assert.That(portal.IsWaveActive, Is.False);
                 Assert.That(portal.SpawnPulseCount, Is.Zero);
+                Assert.That(ReadFlow(), Is.EqualTo(idleFlow));
             }
             finally
             {
