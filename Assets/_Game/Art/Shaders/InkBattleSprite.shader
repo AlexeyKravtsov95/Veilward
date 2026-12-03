@@ -3,6 +3,7 @@ Shader "Veilward/InkBattleSprite"
     Properties
     {
         [PerRendererData] _MainTex("Sprite", 2D) = "white" {}
+        [PerRendererData] _RiftFlow("Rift flow", Vector) = (0,0,0,0)
         _Tint("Tint", Color) = (1,1,1,1)
         _Cutoff("Alpha cutoff", Range(0,1)) = .005
         _Ghost("Occlusion tint", Range(0,1)) = 0
@@ -39,6 +40,7 @@ Shader "Veilward/InkBattleSprite"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
             half4 _Tint;
+            float4 _RiftFlow;
             half _Cutoff;
             half _Ghost;
             CBUFFER_END
@@ -69,6 +71,17 @@ Shader "Veilward/InkBattleSprite"
             half4 Frag(Varyings input) : SV_Target
             {
                 half4 artwork = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
+                if (_RiftFlow.y > 0)
+                {
+                    // Две восходящие ленты движутся внутри исходной альфы завесы.
+                    float phase = _RiftFlow.x * TWO_PI;
+                    float u = (input.uv.x - .48) * 13.0;
+                    float v = input.uv.y * 30.0;
+                    half nearWisp = pow(saturate(.5 + .5 * sin(v - phase + 1.9 * sin(u + v * .32))), 5.0);
+                    half farWisp = pow(saturate(.5 + .5 * sin(v * .76 - phase + 1.4 * cos(u * 1.4 - v * .23))), 3.0);
+                    half amount = (nearWisp * .66h + farWisp * .34h) * _RiftFlow.y;
+                    artwork.rgb = lerp(artwork.rgb, max(artwork.rgb, half3(.58h, .19h, .92h)), amount);
+                }
                 half luminance = dot(artwork.rgb, half3(.3h, .59h, .11h));
                 artwork.rgb = lerp(artwork.rgb, _Tint.rgb * lerp(.48h, 1.h, luminance), _Ghost);
                 artwork *= input.color;

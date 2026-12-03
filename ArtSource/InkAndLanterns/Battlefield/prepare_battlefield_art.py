@@ -1133,6 +1133,28 @@ def build_seal_heart_v3() -> tuple[Image.Image, Image.Image, Image.Image, Image.
     return dais_fit, crys_fit, ring_back, ring_front
 
 
+def light_torii_lanterns(gate: Image.Image, back_foot: tuple[float, int], front_foot: tuple[float, int]) -> None:
+    """Paint warm bounce on existing wood and glass without changing depth coverage."""
+    back_x, back_y = back_foot
+    front_x, front_y = front_foot
+    # Glass centers in the aligned 384×512 master, relative to each pillar foot.
+    for light_x, light_y in ((back_x - 17, back_y - 159), (front_x + 12, front_y - 133)):
+        cx, cy = round(light_x), round(light_y)
+        for y in range(cy - 53, cy + 54):
+            for x in range(cx - 42, cx + 43):
+                red, green, blue, alpha = gate.getpixel((x, y))
+                if alpha == 0:
+                    continue
+                falloff = math.exp(-((x - cx) / 20) ** 2 - ((y - cy) / 32) ** 2)
+                # The amber paper catches more light than the wood and ink edges.
+                glass = max(0.0, min(1.0, (red - 155) / 85, (red - blue - 35) / 80))
+                weight = falloff * (0.25 + 0.30 * glass)
+                target = (255, 168 + 69 * glass, 63 + 80 * glass)
+                lit = tuple(round(channel + max(0, hot - channel) * weight)
+                            for channel, hot in zip((red, green, blue), target))
+                gate.putpixel((x, y), (*lit, alpha))
+
+
 def build_torii_and_portal_layers(decor_sheet: Image.Image) -> tuple[Image.Image, Image.Image, Image.Image, Image.Image, Image.Image, Image.Image, tuple[float, float]]:
     """Prepare perspective-aligned Torii (Back + Front) so BOTH pillars stand vertically on the common
     stone threshold plinths at the north/south edges of the flagstones ((-5.18, -1.48) and (-4.82, -2.52))
@@ -1183,6 +1205,8 @@ def build_torii_and_portal_layers(decor_sheet: Image.Image) -> tuple[Image.Image
     pivot_u = mid_x / w
     pivot_v = (h - 1 - mid_y) / h
     print(f"  Aligned Torii feet: back=({bx:.1f},{back_max_y}) front=({fx:.1f},{front_max_y}) dx={fx-bx:.1f} dy={front_max_y-back_max_y:.1f} ratio={(fx-bx)/max(1,front_max_y-back_max_y):.4f} pivot=({pivot_u:.4f},{pivot_v:.4f})")
+
+    light_torii_lanterns(full, (bx, back_max_y), (fx, front_max_y))
 
     # Split cleanly into Back (rear pillar + entire roof + shimenawa + shide) and Front (near pillar + lantern)
     back = full.copy()

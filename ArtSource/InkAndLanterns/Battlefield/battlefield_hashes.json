@@ -124,19 +124,19 @@
     "Assets/_Game/Art/Sprites/Battlefield/SpawnToriiBack.png": {
       "height": 512,
       "mode": "RGBA",
-      "sha256": "a6e0ed08b50fe9d62d69e99d95b66e2c2313ea25b466c6036587b79c074455eb",
+      "sha256": "de68753e3986b9fcf2cf8382eec23c38e2b616bb93093795c4862e242efc3d0f",
       "width": 384
     },
     "Assets/_Game/Art/Sprites/Battlefield/SpawnToriiFront.png": {
       "height": 512,
       "mode": "RGBA",
-      "sha256": "d94a5183c73de5924dc1fd1563226251c7f3504d0de1d3e910aae071b2040322",
+      "sha256": "9abdeda044f4405962263a08b04c669b9d1e14ee8ef0141edd10d24a511ace69",
       "width": 384
     },
     "Assets/_Game/Art/Sprites/Battlefield/SpawnToriiGate.png": {
       "height": 512,
       "mode": "RGBA",
-      "sha256": "448099e84af9b48e3c43a60dac8db7742ed4272f60df22dbc68318296b908099",
+      "sha256": "1eba39b388c0bb30e7dd61d3ed14f0eb6ad75d70b95b7d354dbdef8f0292dbf8",
       "width": 384
     },
     "Assets/_Game/Art/Sprites/Battlefield/WaterfallBasinLeft.png": {
