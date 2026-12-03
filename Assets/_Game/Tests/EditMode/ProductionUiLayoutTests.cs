@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
@@ -180,6 +181,207 @@ namespace Veilward.Tests.EditMode
                 if (!string.IsNullOrEmpty(previous))
                     EditorSceneManager.OpenScene(previous);
             }
+        }
+
+        [TestCase(1600, 720, 0, 0)]
+        [TestCase(1136, 640, 0, 0)]
+        [TestCase(2556, 1179, 132, 63)]
+        [TestCase(2048, 1536, 0, 40)]
+        public void Issue134_MainMenuButtonsShareIconSlotOpticalCenterAndTextArea(
+            int width, int height, int side, int bottom)
+        {
+            var previous = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;
+            Texture2D atlas = null;
+            try
+            {
+                var area = new Rect(side, bottom, width - 2 * side, height - bottom);
+                var screen = new Vector2(width, height);
+                EditorSceneManager.OpenScene("Assets/_Game/Scenes/MainMenu.unity");
+                var (root, scale) = SimulateScreen(area, screen);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(root);
+                Canvas.ForceUpdateCanvases();
+
+                var continueBtn = Find(root, "Continue Button");
+                var newGameBtn = Find(root, "New Game Button");
+                Assert.That(continueBtn.rect.width, Is.EqualTo(newGameBtn.rect.width).Within(0.01f));
+                Assert.That(continueBtn.rect.height, Is.EqualTo(newGameBtn.rect.height).Within(0.01f));
+
+                var continueInRoot = BoundsIn(root, continueBtn);
+                var newGameInRoot = BoundsIn(root, newGameBtn);
+                Assert.That(continueInRoot.center.x, Is.EqualTo(newGameInRoot.center.x).Within(0.05f),
+                    "Continue and New Game buttons must share the same horizontal center.");
+
+                var continueSlot = continueBtn.Find("Icon Slot") as RectTransform;
+                var newGameSlot = newGameBtn.Find("Icon Slot") as RectTransform;
+                Assert.That(continueSlot, Is.Not.Null, "Continue Button must have a dedicated left Icon Slot.");
+                Assert.That(newGameSlot, Is.Not.Null, "New Game Button must have a dedicated left Icon Slot.");
+
+                var continueSlotBounds = BoundsRelativeToButtonCenter(continueBtn, continueSlot);
+                var newGameSlotBounds = BoundsRelativeToButtonCenter(newGameBtn, newGameSlot);
+                AssertRectEqual(continueSlotBounds, newGameSlotBounds, 0.05f, "Icon Slot bounds must match.");
+                Assert.That(continueSlotBounds.center.y, Is.EqualTo(0f).Within(0.05f),
+                    "Icon Slot must be centered on the vertical midline of the button.");
+
+                var continueSymbol = continueSlot.Find("Symbol") as RectTransform;
+                var newGameSymbol = newGameSlot.Find("Symbol") as RectTransform;
+                Assert.That(continueSymbol, Is.Not.Null, "Continue Icon Slot must contain Symbol.");
+                Assert.That(newGameSymbol, Is.Not.Null, "New Game Icon Slot must contain Symbol.");
+                Assert.That(continueSymbol.GetComponent<Graphic>().raycastTarget, Is.False);
+                Assert.That(newGameSymbol.GetComponent<Graphic>().raycastTarget, Is.False);
+
+                var continueSymbolBounds = BoundsRelativeToButtonCenter(continueBtn, continueSymbol);
+                var newGameSymbolBounds = BoundsRelativeToButtonCenter(newGameBtn, newGameSymbol);
+                AssertContained(continueSymbolBounds, continueSlotBounds, 0.05f, "Continue Symbol must fit inside Icon Slot.");
+                AssertContained(newGameSymbolBounds, newGameSlotBounds, 0.05f, "New Game Symbol must fit inside Icon Slot.");
+
+                // Compute actual opaque ink centers of Flame and Gate from InkUi.png.
+                atlas = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                Assert.That(atlas.LoadImage(File.ReadAllBytes("Assets/_Game/Art/UI/InkAndLanterns/InkUi.png")), Is.True);
+                var flameGlyph = continueSymbol.GetComponent<VeilwardUiGlyph>();
+                Assert.That(flameGlyph, Is.Not.Null);
+                using var serializedFlame = new SerializedObject(flameGlyph);
+                var flameSprite = serializedFlame.FindProperty("artwork")
+                    .GetArrayElementAtIndex((int)flameGlyph.Glyph).objectReferenceValue as Sprite;
+                var gateSprite = newGameSymbol.GetComponent<Image>().sprite;
+                Assert.That(flameSprite, Is.Not.Null);
+                Assert.That(gateSprite, Is.Not.Null);
+
+                var flameOptical = OpticalCenterInButton(continueSymbolBounds, atlas, flameSprite);
+                var gateOptical = OpticalCenterInButton(newGameSymbolBounds, atlas, gateSprite);
+                Assert.That(flameOptical.x, Is.EqualTo(continueSlotBounds.center.x).Within(0.5f),
+                    "Flame icon must be optically centered horizontally in Icon Slot.");
+                Assert.That(flameOptical.y, Is.EqualTo(0f).Within(0.5f),
+                    "Flame icon must be optically centered vertically on button midline.");
+                Assert.That(gateOptical.x, Is.EqualTo(newGameSlotBounds.center.x).Within(0.5f),
+                    "Gate icon must be optically centered horizontally in Icon Slot.");
+                Assert.That(gateOptical.y, Is.EqualTo(0f).Within(0.5f),
+                    "Gate icon must be optically centered vertically on button midline.");
+                Assert.That(Mathf.Abs(flameOptical.x - gateOptical.x), Is.LessThanOrEqualTo(0.5f),
+                    "Flame and Gate optical X centers must align.");
+                Assert.That(Mathf.Abs(flameOptical.y - gateOptical.y), Is.LessThanOrEqualTo(0.5f),
+                    "Flame and Gate optical Y centers must align.");
+
+                var continueLabel = continueBtn.Find("Label")?.GetComponent<Text>();
+                var newGameLabel = newGameBtn.Find("Label")?.GetComponent<Text>();
+                Assert.That(continueLabel, Is.Not.Null);
+                Assert.That(newGameLabel, Is.Not.Null);
+                Assert.That(continueLabel.raycastTarget, Is.False);
+                Assert.That(newGameLabel.raycastTarget, Is.False);
+                Assert.That(continueLabel.alignment, Is.EqualTo(TextAnchor.MiddleCenter));
+                Assert.That(newGameLabel.alignment, Is.EqualTo(TextAnchor.MiddleCenter));
+                Assert.That(continueLabel.fontSize, Is.EqualTo(newGameLabel.fontSize));
+                Assert.That(continueLabel.rectTransform.offsetMin,
+                    Is.EqualTo(newGameLabel.rectTransform.offsetMin).Using(Vector2Comparer),
+                    "Continue and New Game labels must share identical bottom-left insets.");
+                Assert.That(continueLabel.rectTransform.offsetMax,
+                    Is.EqualTo(newGameLabel.rectTransform.offsetMax).Using(Vector2Comparer),
+                    "Continue and New Game labels must share identical top-right insets.");
+
+                var continueLabelBounds = BoundsRelativeToButtonCenter(continueBtn, continueLabel.rectTransform);
+                var newGameLabelBounds = BoundsRelativeToButtonCenter(newGameBtn, newGameLabel.rectTransform);
+                AssertRectEqual(continueLabelBounds, newGameLabelBounds, 0.05f, "Label areas must match.");
+                Assert.That(continueLabelBounds.center.x, Is.EqualTo(0f).Within(0.05f),
+                    "Label area must be horizontally centered in the button.");
+                Assert.That(continueLabelBounds.center.y, Is.EqualTo(0f).Within(0.05f),
+                    "Label area must be vertically centered in the button.");
+                Assert.That(continueLabelBounds.xMin, Is.GreaterThanOrEqualTo(continueSlotBounds.xMax),
+                    "Label area must not overlap Icon Slot.");
+
+                // Verify English and Russian labels fit cleanly on a single line inside the shared text area.
+                var pairs = new[]
+                {
+                    (continueLabel, "Continue"),
+                    (newGameLabel, "New Game"),
+                    (continueLabel, "Продолжить"),
+                    (newGameLabel, "Новая игра"),
+                };
+                var generator = new TextGenerator();
+                foreach (var (label, sample) in pairs)
+                {
+                    var settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+                    settings.scaleFactor = scale;
+                    var preferredWidth = generator.GetPreferredWidth(sample, settings) / scale;
+                    var preferredHeight = generator.GetPreferredHeight(sample, settings) / scale;
+                    Assert.That(preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width - 4f),
+                        $"'{sample}' overflows shared label width {label.rectTransform.rect.width:F1} at {width}x{height} (preferred {preferredWidth:F1}).");
+                    Assert.That(preferredHeight, Is.LessThanOrEqualTo(label.rectTransform.rect.height),
+                        $"'{sample}' overflows shared label height {label.rectTransform.rect.height:F1} at {width}x{height}.");
+                    Assert.That(generator.Populate(sample, settings), Is.True);
+                    Assert.That(generator.lineCount, Is.EqualTo(1), $"'{sample}' must stay on a single line.");
+                }
+            }
+            finally
+            {
+                if (atlas != null) Object.DestroyImmediate(atlas);
+                if (!string.IsNullOrEmpty(previous))
+                    EditorSceneManager.OpenScene(previous);
+            }
+        }
+
+        private static Rect BoundsIn(RectTransform root, RectTransform target)
+        {
+            var corners = new Vector3[4];
+            target.GetWorldCorners(corners);
+            var min = (Vector2)root.InverseTransformPoint(corners[0]);
+            var max = (Vector2)root.InverseTransformPoint(corners[2]);
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        private static Rect BoundsRelativeToButtonCenter(RectTransform button, RectTransform child)
+        {
+            var bounds = BoundsIn(button, child);
+            var center = button.rect.center;
+            return Rect.MinMaxRect(bounds.xMin - center.x, bounds.yMin - center.y,
+                bounds.xMax - center.x, bounds.yMax - center.y);
+        }
+
+        private static Vector2 OpticalCenterInButton(Rect symbolBoundsInButton, Texture2D atlas, Sprite sprite)
+        {
+            var sr = sprite.rect;
+            var x0 = Mathf.RoundToInt(sr.x);
+            var y0 = Mathf.RoundToInt(sr.y);
+            var w = Mathf.RoundToInt(sr.width);
+            var h = Mathf.RoundToInt(sr.height);
+            var pixels = atlas.GetPixels32();
+            var atlasWidth = atlas.width;
+            int minX = w, maxX = -1, minY = h, maxY = -1;
+            for (var py = 0; py < h; py++)
+            {
+                var row = (y0 + py) * atlasWidth + x0;
+                for (var px = 0; px < w; px++)
+                {
+                    if (pixels[row + px].a >= 10)
+                    {
+                        if (px < minX) minX = px;
+                        if (px > maxX) maxX = px;
+                        if (py < minY) minY = py;
+                        if (py > maxY) maxY = py;
+                    }
+                }
+            }
+
+            Assert.That(maxX, Is.GreaterThanOrEqualTo(minX), $"Sprite {sprite.name} has no opaque pixels.");
+            var normX = ((minX + maxX) * 0.5f + 0.5f) / w;
+            var normY = ((minY + maxY) * 0.5f + 0.5f) / h;
+            return new Vector2(
+                Mathf.Lerp(symbolBoundsInButton.xMin, symbolBoundsInButton.xMax, normX),
+                Mathf.Lerp(symbolBoundsInButton.yMin, symbolBoundsInButton.yMax, normY));
+        }
+
+        private static void AssertRectEqual(Rect a, Rect b, float tolerance, string message)
+        {
+            Assert.That(a.xMin, Is.EqualTo(b.xMin).Within(tolerance), message + " (xMin)");
+            Assert.That(a.yMin, Is.EqualTo(b.yMin).Within(tolerance), message + " (yMin)");
+            Assert.That(a.xMax, Is.EqualTo(b.xMax).Within(tolerance), message + " (xMax)");
+            Assert.That(a.yMax, Is.EqualTo(b.yMax).Within(tolerance), message + " (yMax)");
+        }
+
+        private static void AssertContained(Rect inner, Rect outer, float tolerance, string message)
+        {
+            Assert.That(inner.xMin, Is.GreaterThanOrEqualTo(outer.xMin - tolerance), message + " (xMin)");
+            Assert.That(inner.yMin, Is.GreaterThanOrEqualTo(outer.yMin - tolerance), message + " (yMin)");
+            Assert.That(inner.xMax, Is.LessThanOrEqualTo(outer.xMax + tolerance), message + " (xMax)");
+            Assert.That(inner.yMax, Is.LessThanOrEqualTo(outer.yMax + tolerance), message + " (yMax)");
         }
 
         private static void AssertGlyph(VeilwardUiGlyph glyph, Sprite sprite)

@@ -32,6 +32,15 @@ namespace Veilward.Editor
         private const string Primary = "CoralButton";
         private const string Secondary = "PaperButton";
         private const string Option = "DarkButton";
+        // Единая геометрия левого слота иконки и центрированной текстовой области кнопок Continue / New Game (#134).
+        private const float MainMenuIconSlotInset = 21f;
+        private const float MainMenuIconSlotSize = 38f;
+        private const float MainMenuLabelHorizontalInset = 62f;
+        private const float MainMenuLabelVerticalInset = 4f;
+        private const float MainMenuFlameIconSize = 33f;
+        private static readonly Vector2 MainMenuFlameOpticalOffset = new Vector2(0.41f, -0.62f);
+        private const float MainMenuGateIconSize = 34f;
+        private static readonly Vector2 MainMenuGateOpticalOffset = new Vector2(0f, 1.49f);
         private static Dictionary<string, Sprite> _inkSprites;
 
         [MenuItem("VEILWARD/Rebuild Player UI")]
@@ -92,10 +101,10 @@ namespace Veilward.Editor
             DisplayLabel("Title", actions, Top, 0, -62, 320, 65, "VEILWARD", 62, Stone);
             Label("Subtitle", actions, Top, 0, -125, 310, 22, "S P I R I T   D E F E N S E", 13, Gilt, TextAnchor.MiddleCenter, true);
             var continueButton = Action("Continue Button", actions, "Continue", Top, 0, -156, 270, Primary, fontSize: 22);
-            ButtonIcon(continueButton, VeilwardGlyph.Flame, Gilt, 35, 25);
+            MainMenuButtonIcon(continueButton, VeilwardGlyph.Flame, Gilt, MainMenuFlameIconSize, MainMenuFlameOpticalOffset);
             continueButton.interactable = false;
             var newGame = Action("New Game Button", actions, "New Game", Top, 0, -221, 270, Secondary, fontSize: 22);
-            ButtonDecoration(newGame, "Gate", 33, 25);
+            MainMenuButtonDecoration(newGame, "Gate", MainMenuGateIconSize, MainMenuGateOpticalOffset);
 
             Decoration("Checkpoint strip", actions, Top, 0, -286, 274, 56, "InkStrip");
             var status = Label("Status Text", actions, TopLeft, 41, -288, 145, 61, "", 13, Stone);
@@ -402,6 +411,31 @@ namespace Veilward.Editor
             Stretch(text.rectTransform, new Vector2(9, 4), new Vector2(-9, -4));
             Bind(button, ("face", text.rectTransform));
             return button;
+        }
+
+        private static void MainMenuButtonIcon(Button button, VeilwardGlyph glyph, Color color, float size, Vector2 opticalOffset)
+        {
+            var slot = CreateMainMenuIconSlot(button);
+            Icon("Symbol", slot, Center, opticalOffset.x, opticalOffset.y, size, glyph, color);
+            ApplyMainMenuLabelInsets(button);
+        }
+
+        private static void MainMenuButtonDecoration(Button button, string artwork, float size, Vector2 opticalOffset)
+        {
+            var slot = CreateMainMenuIconSlot(button);
+            Decoration("Symbol", slot, Center, opticalOffset.x, opticalOffset.y, size, size, artwork);
+            ApplyMainMenuLabelInsets(button);
+        }
+
+        private static RectTransform CreateMainMenuIconSlot(Button button) =>
+            Rect("Icon Slot", button.transform, Left, MainMenuIconSlotInset, 0, MainMenuIconSlotSize, MainMenuIconSlotSize);
+
+        private static void ApplyMainMenuLabelInsets(Button button)
+        {
+            var label = button.GetComponentInChildren<Text>();
+            Stretch(label.rectTransform,
+                new Vector2(MainMenuLabelHorizontalInset, MainMenuLabelVerticalInset),
+                new Vector2(-MainMenuLabelHorizontalInset, -MainMenuLabelVerticalInset));
         }
 
         private static void ButtonDecoration(Button button, string artwork, float size, float inset)
