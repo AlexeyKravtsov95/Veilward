@@ -458,5 +458,125 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             Assert.That(battle.OpeningFoxBanner.IsVisible, Is.True, "Fresh New Game must show opening Fox banner again.");
         }
+
+        [UnityTest]
+        public IEnumerator Issue133_TowerBaseCenteredInPreviewPlacedUpgradesStraightAndSecondFamily()
+        {
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            var placement = battle.GetComponent<BattlePlacementController>();
+            var cam = Camera.main;
+            Assert.That(battle.ChooseElement(new ChooseElementCommand("start-resonance", "flame")).Success, Is.True);
+            yield return null;
+
+            // Пополняем золото через публичный checkpoint API для проверки L1 -> L2 -> L3 и прямой плиты.
+            var cp = battle.Simulation.ExportCheckpoint();
+            cp.gold = 1000;
+            battle.Simulation.RestoreCheckpoint(cp);
+            battle.ResetPresentation();
+            yield return null;
+
+            var previewField = typeof(BattlePlacementController).GetField("towerPreview", BindingFlags.Instance | BindingFlags.NonPublic);
+            var previewTransform = (Transform)previewField.GetValue(placement);
+            var cornerCell = new GridCoordinate(1, 1);
+            var straightCell = new GridCoordinate(-3, -1);
+
+            // 1. Предпросмотр FLAME на (1, 1) — внутренний угол верхнего поворота.
+            Assert.That(placement.TrySelectCell(cornerCell), Is.True);
+            placement.SelectTowerType(new TowerDefinitionId("flame"));
+            yield return null;
+
+            var previewBinding = previewTransform.GetComponent<FlameModelBinding>();
+            Assert.That(previewBinding, Is.Not.Null);
+            Assert.That(previewBinding.Model, Is.Not.Null);
+            var previewForwardOffset = AssertSlabCenterAlignment(previewBinding.Model, cornerCell, cam, "FLAME preview (1,1)");
+
+            // 2. После установки FLAME L1 на (1, 1) — совпадение с предпросмотром.
+            placement.ConfirmSelection();
+            yield return null;
+            var placedCorner = GameObject.Find("Tower 1").GetComponent<FlameModelBinding>();
+            var placedL1Offset = AssertSlabCenterAlignment(placedCorner.Model, cornerCell, cam, "FLAME L1 (1,1)");
+            Assert.That(placedL1Offset, Is.EqualTo(previewForwardOffset).Within(0.0005f), "Placed FLAME L1 must match preview alignment.");
+
+            // 3. Улучшения FLAME до L2 и L3 на (1, 1).
+            var towerId = battle.Simulation.State.Towers[0].Id;
+            Assert.That(battle.UpgradeTower(towerId).Success, Is.True);
+            yield return null;
+            var placedL2Offset = AssertSlabCenterAlignment(placedCorner.Model, cornerCell, cam, "FLAME L2 (1,1)");
+            Assert.That(placedL2Offset, Is.EqualTo(placedL1Offset).Within(0.0005f), "FLAME L2 must preserve slab centering.");
+
+            Assert.That(battle.UpgradeTower(towerId).Success, Is.True);
+            yield return null;
+            var placedL3Offset = AssertSlabCenterAlignment(placedCorner.Model, cornerCell, cam, "FLAME L3 (1,1)");
+            Assert.That(placedL3Offset, Is.EqualTo(placedL1Offset).Within(0.0005f), "FLAME L3 must preserve slab centering.");
+
+            // 4. Плита прямого участка (-3, -1) — исключаем локальную подгонку.
+            Assert.That(placement.TrySelectCell(straightCell), Is.True);
+            placement.SelectTowerType(new TowerDefinitionId("flame"));
+            yield return null;
+            var straightPreviewOffset = AssertSlabCenterAlignment(previewBinding.Model, straightCell, cam, "FLAME preview (-3,-1)");
+            Assert.That(straightPreviewOffset, Is.EqualTo(previewForwardOffset).Within(0.0005f));
+            placement.ConfirmSelection();
+            yield return null;
+            var placedStraight = GameObject.Find("Tower 2").GetComponent<FlameModelBinding>();
+            var straightPlacedOffset = AssertSlabCenterAlignment(placedStraight.Model, straightCell, cam, "FLAME L1 (-3,-1)");
+            Assert.That(straightPlacedOffset, Is.EqualTo(placedL1Offset).Within(0.0005f));
+
+            // 5. Второе семейство (GALE) через реальный выбор стартовой стихии в свежей сцене Battle.
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+            battle = Object.FindFirstObjectByType<BattleSceneController>();
+            placement = battle.GetComponent<BattlePlacementController>();
+            cam = Camera.main;
+            Assert.That(battle.ChooseElement(new ChooseElementCommand("start-resonance", "gale")).Success, Is.True);
+            yield return null;
+
+            previewTransform = (Transform)previewField.GetValue(placement);
+            previewBinding = previewTransform.GetComponent<FlameModelBinding>();
+            Assert.That(placement.TrySelectCell(cornerCell), Is.True);
+            placement.SelectTowerType(new TowerDefinitionId("gale"));
+            yield return null;
+            var galePreviewOffset = AssertSlabCenterAlignment(previewBinding.Model, cornerCell, cam, "GALE preview (1,1)");
+            Assert.That(galePreviewOffset, Is.EqualTo(previewForwardOffset).Within(0.0005f));
+
+            placement.ConfirmSelection();
+            yield return null;
+            var placedGale = GameObject.Find("Tower 1").GetComponent<FlameModelBinding>();
+            var galePlacedOffset = AssertSlabCenterAlignment(placedGale.Model, cornerCell, cam, "GALE L1 (1,1)");
+            Assert.That(galePlacedOffset, Is.EqualTo(galePreviewOffset).Within(0.0005f));
+        }
+
+        private static float AssertSlabCenterAlignment(Transform model, GridCoordinate cell, Camera cam, string label)
+        {
+            Assert.That(model, Is.Not.Null, label);
+            var foundation = model.GetComponentInChildren<MeshFilter>();
+            Assert.That(foundation, Is.Not.Null, label + " foundation");
+            var billboard = model.Find("Billboard");
+            Assert.That(billboard, Is.Not.Null, label + " billboard");
+
+            var slabTopY = foundation.sharedMesh.bounds.max.y;
+            var topCenterWorld = new Vector3(cell.X, BuildCellOverlay.IslandSurfaceY + slabTopY, cell.Y);
+            Assert.That(billboard.position.y, Is.EqualTo(topCenterWorld.y).Within(0.0005f), label + " topY");
+
+            var horizontalForward = cam.transform.forward;
+            horizontalForward.y = 0f;
+            horizontalForward.Normalize();
+            var delta = billboard.position - topCenterWorld;
+            var forwardProjection = Vector3.Dot(delta, -horizontalForward);
+            var lateralProjection = Vector3.Dot(delta, cam.transform.right);
+            Assert.That(forwardProjection, Is.GreaterThanOrEqualTo(0.24f), label + " forward offset");
+            Assert.That(forwardProjection, Is.LessThan(0.413f - 0.05f), label + " inside slab top face");
+            Assert.That(Mathf.Abs(lateralProjection), Is.LessThan(0.001f), label + " lateral drift");
+
+            var sinPitch = Mathf.Max(0.01f, -cam.transform.forward.y);
+            var visualBaseCenter = billboard.position + cam.transform.up * (forwardProjection * sinPitch);
+            var topCenterScreen = cam.WorldToScreenPoint(topCenterWorld);
+            var visualBaseScreen = cam.WorldToScreenPoint(visualBaseCenter);
+            Assert.That(Mathf.Abs(visualBaseScreen.x - topCenterScreen.x), Is.LessThan(0.15f), label + " screen X");
+            Assert.That(Mathf.Abs(visualBaseScreen.y - topCenterScreen.y), Is.LessThan(0.15f), label + " screen Y");
+            return forwardProjection;
+        }
     }
 }
