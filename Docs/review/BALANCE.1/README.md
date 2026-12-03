@@ -11,7 +11,7 @@ Baseline — `1b1830b042a98db78f898d6bd14bacb25c7fd0e7` (merge #138), production
 | Flame · соседняя клетка | Victory / 6 / 14 / 195 | Victory / 0 / 20 / 135 |
 | Gale · соседняя клетка | Victory / 4 / 16 / 185 | Victory / 0 / 20 / 125 |
 
-[Покомандные таблицы всех волн](replays.md) · [входы](inputs/) · [raw JSON и trace.gz с SHA-256](evidence/).
+[Покомандные таблицы всех волн](replays.md) · [входы](inputs/) · [архив JSON и trace.gz с SHA-256](replay-evidence.tar.gz).
 
 ## Первая утечка в v2
 
@@ -43,7 +43,7 @@ Baseline — `1b1830b042a98db78f898d6bd14bacb25c7fd0e7` (merge #138), production
 
 Flame строит огонь на двух поворотах, после выбора Tide получает Steam, после выбора Stone покупает пробитие для Стража. Gale раньше сдвигает огонь к первой прямой и наращивает три Gale, а после выбора Stone покупает тяжёлые башни. В обоих маршрутах сдвиг первой башни с `(-1,-1)` на `(-2,-1)` даёт 68 убийств и 0 утечек. Настройка ожидания открытия для Печати даёт тот же исход у Flame на 45 и 60 тиках вместо 30, у Gale на 130, 145, 175 и 190 вместо 160. Разница переносится на последующие окна перезарядки. Страж у опытных маршрутов погибает на W8 t624 / t561, через 294 / 231 тик после появления.
 
-На v3 оба новичковых маршрута проигрывают на W5. Если скопить на улучшение башни у базы, дефицит огня до второй половины пути сохраняется. В coverage-контролях P2.4f адаптивное применение Печати на тех же покупках даёт Victory, positive ability kill и четыре положительных Steam/Storm pair/intrinsic в каждом забеге v3. Эти контрольные забеги теряют по одной Тени. Исходные inputs, traces и проверки REG214 для v2 сохранены.
+Копить на улучшение башни у базы рискованно даже с дополнительным временем под огнём. По обеим новичковым трассам Тени продолжают доходить до выхода, когда оборона сосредоточена на последней прямой.
 
 ## Сохранения и сборки
 
@@ -64,12 +64,24 @@ unity command 'test run' --caller plugin --skill unity-cli --project-path "$PWD"
 python3 Docs/review/BALANCE.1/summarize.py \
   TestResults/BALANCE.1/baseline TestResults/BALANCE.1/production > /tmp/veilward-balance126-waves.md
 diff -u Docs/review/BALANCE.1/replays.md /tmp/veilward-balance126-waves.md
+```
+
+Static и EditMode выполняются на чистом checkout при закрытом Editor.
+
+```sh
 ./Scripts/run-static-checks.sh
-./Scripts/run-edit-mode-tests.sh
-./Scripts/run-play-mode-tests.sh
+./Scripts/run-unity-tests.sh EditMode batch
 git diff --check
 ```
 
-[Таблицы по волнам](replays.md) и [архив JSON и gzip traces](replay-evidence.tar.gz) включают контрольные реплеи. В архиве также лежат шесть прогонов для окна Печати.
+PlayMode запускается в открытом Editor. Опрос продолжается до `completed` с непустым полным результатом. NUnit XML проверяется отдельно через `Scripts/verify_unity_test_results.py`.
+
+```sh
+unity command 'test run' --caller plugin --skill unity-cli --project-path "$PWD" \
+  --mode playmode --async-tests --timeout 600 --format json
+unity command 'test status' --caller plugin --skill unity-cli --project-path "$PWD" --format json
+```
+
+В архиве лежат контрольные реплеи и шесть прогонов для окна Печати.
 
 Результаты полных gates привязываются к SHA в описании PR. Дизайн-ревью на телефоне входит в финальную приёмку.
