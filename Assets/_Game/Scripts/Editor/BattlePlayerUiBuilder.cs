@@ -41,6 +41,9 @@ namespace Veilward.Editor
         private static readonly Vector2 MainMenuFlameOpticalOffset = new Vector2(0.41f, -0.62f);
         private const float MainMenuGateIconSize = 34f;
         private static readonly Vector2 MainMenuGateOpticalOffset = new Vector2(0f, 1.49f);
+        private const float CheckpointStripHeight = 64;
+        private const float CheckpointRetryWidth = 100;
+        private const int CheckpointStripInset = 14;
         private static Dictionary<string, Sprite> _inkSprites;
 
         [MenuItem("VEILWARD/Rebuild Player UI")]
@@ -106,10 +109,10 @@ namespace Veilward.Editor
             var newGame = Action("New Game Button", actions, "New Game", Top, 0, -221, 270, Secondary, fontSize: 22);
             MainMenuButtonDecoration(newGame, "Gate", MainMenuGateIconSize, MainMenuGateOpticalOffset);
 
-            Decoration("Checkpoint strip", actions, Top, 0, -286, 274, 56, "InkStrip");
-            var status = Label("Status Text", actions, TopLeft, 41, -288, 145, 61, "", 13, Stone);
-            var retry = Action("Retry Load Button", actions, "Retry", TopRight, -25, -288, 100, Option);
-            retry.gameObject.SetActive(false);
+            var checkpoint = Decoration("Checkpoint strip", actions, Top, 0, -286, 274, CheckpointStripHeight, "InkStrip").rectTransform;
+            var status = Label("Status Text", checkpoint, Center, 0, 0, 0, 0, "", 13, Stone, TextAnchor.MiddleCenter);
+            var retry = Action("Retry Load Button", checkpoint, "Retry", Right, -CheckpointStripInset, 0, CheckpointRetryWidth, Option);
+            ConfigureMainMenuCheckpointLayout(checkpoint, status, retry);
             var musicSafe = AddMainMenuMusicUi(canvas, safe, actions);
             ApplySafeRoots(canvas, safe, musicSafe);
             if (Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() == null) CreateEventSystem();
@@ -126,6 +129,37 @@ namespace Veilward.Editor
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+        }
+
+        private static void ConfigureMainMenuCheckpointLayout(RectTransform strip, Text status, Button retry)
+        {
+            strip.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, CheckpointStripHeight);
+            status.rectTransform.SetParent(strip, false);
+            retry.transform.SetParent(strip, false);
+            status.alignment = TextAnchor.MiddleCenter;
+            SetRect((RectTransform)retry.transform, Right, new Vector2(-CheckpointStripInset, 0), new Vector2(CheckpointRetryWidth, 60));
+            var retryLabel = retry.GetComponentInChildren<Text>(true);
+            Stretch(retryLabel.rectTransform, new Vector2(5, 4), new Vector2(-5, -4));
+            retry.gameObject.SetActive(false);
+
+            var layout = strip.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.padding = new RectOffset(CheckpointStripInset, CheckpointStripInset, 2, 2);
+            layout.spacing = 8;
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = true;
+
+            var statusSlot = status.gameObject.AddComponent<LayoutElement>();
+            statusSlot.minWidth = 0;
+            statusSlot.preferredWidth = 0;
+            statusSlot.flexibleWidth = 1;
+
+            var retrySlot = retry.gameObject.AddComponent<LayoutElement>();
+            retrySlot.minWidth = retrySlot.preferredWidth = CheckpointRetryWidth;
+            retrySlot.flexibleWidth = 0;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(strip);
         }
 
         private static HudReferences CreateHud()

@@ -318,6 +318,73 @@ namespace Veilward.Tests.EditMode
             }
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Pr137_CheckpointStripFitsEnglishAndRussianStatusAndRetry(bool showRetry)
+        {
+            var previous = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;
+            try
+            {
+                EditorSceneManager.OpenScene("Assets/_Game/Scenes/MainMenu.unity");
+                var (root, scale) = SimulateScreen(new Rect(0, 0, 1600, 720), new Vector2(1600, 720));
+                var strip = Find(root, "Checkpoint strip");
+                var status = Find(root, "Status Text").GetComponent<Text>();
+                var retry = Find(root, "Retry Load Button");
+                Assert.That(status.transform.parent, Is.EqualTo(strip));
+                Assert.That(retry.parent, Is.EqualTo(strip));
+                retry.gameObject.SetActive(showRetry);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(strip);
+
+                var statusBounds = BoundsIn(strip, status.rectTransform);
+                AssertContained(statusBounds, strip.rect, 0.05f, "Status must stay in the strip.");
+                Assert.That(statusBounds.center.y, Is.EqualTo(strip.rect.center.y).Within(0.05f));
+                if (showRetry)
+                {
+                    var retryBounds = BoundsIn(strip, retry);
+                    AssertContained(retryBounds, strip.rect, 0.05f, "Retry must stay in the strip.");
+                    Assert.That(retryBounds.center.y, Is.EqualTo(strip.rect.center.y).Within(0.05f));
+                    Assert.That(statusBounds.xMax, Is.LessThan(retryBounds.xMin));
+                    Assert.That(statusBounds.xMin - strip.rect.xMin,
+                        Is.EqualTo(strip.rect.xMax - retryBounds.xMax).Within(0.05f));
+                    AssertTextFits(retry.GetComponentInChildren<Text>(), scale, singleLine: true, "Retry", "Повторить");
+                    AssertTextFits(status, scale, singleLine: false,
+                        "The save is damaged.", "This save is from an incompatible version.",
+                        "The save could not be read. Check storage.",
+                        "Сохранение повреждено.", "Сохранение создано в несовместимой версии.",
+                        "Не удалось прочитать сохранение. Проверьте хранилище.");
+                }
+                else
+                {
+                    Assert.That(statusBounds.center.x, Is.EqualTo(strip.rect.center.x).Within(0.05f));
+                    Assert.That(status.alignment, Is.EqualTo(TextAnchor.MiddleCenter));
+                    AssertTextFits(status, scale, singleLine: false,
+                        "Saved at wave 1.", "Wave 99 is available from a backup.\nEarlier rules: all elements unlocked.",
+                        "Сохранено на волне 1.", "Волна 99 доступна из резервной копии.\nПрежние правила: все стихии открыты.");
+                }
+            }
+            finally
+            {
+                if (!string.IsNullOrEmpty(previous))
+                    EditorSceneManager.OpenScene(previous);
+            }
+        }
+
+        private static void AssertTextFits(Text label, float scale, bool singleLine, params string[] samples)
+        {
+            var rect = label.rectTransform.rect;
+            var settings = label.GetGenerationSettings(rect.size);
+            settings.scaleFactor = scale;
+            var generator = new TextGenerator();
+            foreach (var sample in samples)
+            {
+                var height = generator.GetPreferredHeight(sample, settings) / scale;
+                Assert.That(height, Is.LessThanOrEqualTo(rect.height), $"'{sample}' is clipped.");
+                Assert.That(generator.Populate(sample, settings), Is.True, sample);
+                if (singleLine)
+                    Assert.That(generator.lineCount, Is.EqualTo(1), $"'{sample}' must fit on one line.");
+            }
+        }
+
         private static Rect BoundsIn(RectTransform root, RectTransform target)
         {
             var corners = new Vector3[4];
