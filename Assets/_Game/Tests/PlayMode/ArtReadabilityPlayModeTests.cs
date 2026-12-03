@@ -130,7 +130,7 @@ namespace Veilward.Tests.PlayMode
             Object.FindFirstObjectByType<BattleCheckpointController>().RestoreCheckpoint(new WaveCheckpointEnvelope
             {
                 schemaVersion = WaveCheckpointStore.CurrentSchemaVersion,
-                scenarioContentId = "eight-wave-ability-boss-v2", state = initial
+                scenarioContentId = WaveCheckpointCompatibility.ProductionAbilityBossContentId, state = initial
             });
             yield return null;
             Assert.That(battle.GetComponentsInChildren<EnemyHealthBarView>().Length, Is.Zero);

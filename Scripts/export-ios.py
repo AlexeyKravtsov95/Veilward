@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 
-CONTENT = "eight-wave-ability-boss-v2"
+CONTENT = "eight-wave-ability-boss-v3"
 
 
 def validate_version(version, number):
@@ -34,7 +34,7 @@ def snapshot(root):
 def production_receipt_fields():
     return {"profile": "production", "purpose": "QA.1 production smoke",
             "scenes": ["Assets/_Game/Scenes/Bootstrap.unity", "Assets/_Game/Scenes/MainMenu.unity", "Assets/_Game/Scenes/Battle.unity"],
-            "scenarioPath": "Assets/_Game/Configs/EightWaveAbilityBossV2.asset",
+            "scenarioPath": "Assets/_Game/Configs/EightWaveAbilityBossV3.asset",
             "contentId": CONTENT}
 
 

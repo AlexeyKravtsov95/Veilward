@@ -15,7 +15,7 @@ namespace Veilward.Editor
         private const string MainMenuScenePath = "Assets/_Game/Scenes/MainMenu.unity";
         private const string LegacyConfigPath = "Assets/_Game/Configs/TestWave.asset";
         private const string HistoricalConfigPath = "Assets/_Game/Configs/EightWave.asset";
-        private const string ConfigPath = "Assets/_Game/Configs/EightWaveAbilityBossV2.asset";
+        private const string ConfigPath = "Assets/_Game/Configs/EightWaveAbilityBossV3.asset";
         private const string EnemyPrefabPath = "Assets/_Game/Prefabs/Shade.prefab";
         internal const string TowerPrefabPath = "Assets/_Game/Prefabs/TestTower.prefab";
         private const string MaterialsFolder = "Assets/_Game/Art/Materials";
@@ -65,7 +65,7 @@ namespace Veilward.Editor
 
             ConfigureNativeProgression(config);
             EnsureSharedCatalogReference(config, legacyConfig);
-            config = EnsureAbilityBossConfig(config);
+            config = EnsureAbilityBossConfig();
 
             SetScenarioContentId(legacyConfig, "legacy-single-wave-v1");
 
@@ -132,36 +132,24 @@ namespace Veilward.Editor
             BuildMainMenu();
         }
 
-        private static BattleScenarioConfig EnsureAbilityBossConfig(BattleScenarioConfig historical)
+        private static BattleScenarioConfig EnsureAbilityBossConfig()
         {
             var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath);
             if (config == null)
             {
-                config = Object.Instantiate(historical); config.name = "EightWaveAbilityBossV2";
+                var previous = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/EightWaveAbilityBossV2.asset");
+                if (previous == null || previous.ScenarioContentId != Infrastructure.WaveCheckpointCompatibility.BalancedAbilityBossContentId)
+                    throw new System.InvalidOperationException("Missing historical boss v2 source.");
+
+                config = Object.Instantiate(previous);
+                config.name = "EightWaveAbilityBossV3";
                 var data = new SerializedObject(config);
-                data.FindProperty("scenarioContentId").stringValue = "eight-wave-ability-boss-v2";
-                data.FindProperty("historicalScenario").objectReferenceValue = historical;
-                var previous = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/EightWaveAbilityBoss.asset");
-                if (previous == null) throw new System.InvalidOperationException("Missing historical boss v1 source.");
+                data.FindProperty("scenarioContentId").stringValue = Infrastructure.WaveCheckpointCompatibility.ProductionAbilityBossContentId;
                 data.FindProperty("historicalBossScenario").objectReferenceValue = previous;
-                data.FindProperty("abilityRulesId").stringValue = "rift-seal-v1";
-                var boss = data.FindProperty("boss");
-                boss.FindPropertyRelative("id").stringValue = "rift-warden";
-                boss.FindPropertyRelative("maxHealth").intValue = 600;
-                boss.FindPropertyRelative("speed").floatValue = 1;
-                boss.FindPropertyRelative("armor").intValue = 5;
-                boss.FindPropertyRelative("leakDamage").intValue = 20;
-                boss.FindPropertyRelative("reward").intValue = 50;
-                var groups = data.FindProperty("waves").GetArrayElementAtIndex(7).FindPropertyRelative("groups");
-                groups.arraySize = 2;
-                for (var i = 0; i < 2; i++)
-                {
-                    var g = groups.GetArrayElementAtIndex(i);
-                    g.FindPropertyRelative("enemyId").stringValue = i == 0 ? "shade" : "rift-warden";
-                    g.FindPropertyRelative("count").intValue = i == 0 ? 11 : 1;
-                    g.FindPropertyRelative("firstSpawnTick").intValue = i == 0 ? 0 : 330;
-                    g.FindPropertyRelative("spawnIntervalTicks").intValue = 30;
-                }
+                var waves = data.FindProperty("waves");
+                for (var i = 0; i < 4; i++)
+                    waves.GetArrayElementAtIndex(i).FindPropertyRelative("enemySpeedOverride").floatValue = i < 3 ? 0.9f : 1.2f;
+
                 data.ApplyModifiedPropertiesWithoutUndo();
                 config.CreateSimulation();
                 AssetDatabase.CreateAsset(config, ConfigPath);

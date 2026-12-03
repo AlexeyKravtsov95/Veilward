@@ -64,7 +64,7 @@ namespace Veilward.Infrastructure
                 envelope.scenarioContentId == WaveCheckpointCompatibility.NativeContentId ||
                 envelope.scenarioContentId == WaveCheckpointCompatibility.LegacyEightWaveContentId;
             var requestedId = simulationFactory != null && eightWave
-                ? WaveCheckpointCompatibility.BalancedAbilityBossContentId : envelope.scenarioContentId;
+                ? WaveCheckpointCompatibility.ProductionAbilityBossContentId : envelope.scenarioContentId;
             try
             {
                 Directory.CreateDirectory(RootDirectory);

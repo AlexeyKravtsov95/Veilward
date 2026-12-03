@@ -21,8 +21,8 @@ import zipfile
 
 UNITY_VERSION = "6000.3.28f1"
 APPLICATION_ID = "com.veilward.spiritdefense"
-CONTENT_ID = "eight-wave-ability-boss-v2"
-SCENARIO_PATH = "Assets/_Game/Configs/EightWaveAbilityBossV2.asset"
+CONTENT_ID = "eight-wave-ability-boss-v3"
+SCENARIO_PATH = "Assets/_Game/Configs/EightWaveAbilityBossV3.asset"
 SCENES = [
     "Assets/_Game/Scenes/Bootstrap.unity",
     "Assets/_Game/Scenes/MainMenu.unity",

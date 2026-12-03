@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using Veilward.Domain;
+using Veilward.Infrastructure;
 using Veilward.Presentation;
 using Veilward.Tests.Shared;
 using Object = UnityEngine.Object;
@@ -124,7 +125,8 @@ namespace Veilward.Tests.PlayMode
         {
             yield return SceneManager.LoadSceneAsync("Battle"); yield return null; Battle.enabled = false;
             Assert.That(Battle.ChooseElement(new ChooseElementCommand("start-resonance", "flame")).Success, Is.True);
-            var safe = AbilityBossTrace.Envelope(Battle.Simulation); var wire = AbilityBossTrace.Snapshot(Battle.Simulation);
+            var safe = AbilityBossTrace.Envelope(Battle.Simulation, WaveCheckpointCompatibility.ProductionAbilityBossContentId);
+            var wire = AbilityBossTrace.Snapshot(Battle.Simulation);
             Assert.That(Battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
             var ability = Battle.GetComponent<AbilityController>(); var target = Battle.Simulation.Path.GetPosition(Battle.Simulation.State.Enemies[0].DistanceAlongPath);
             Assert.That(ability.BeginPreview() && ability.SelectTarget(target) && ability.ConfirmPreview(), Is.True); Call(Battle, "LateUpdate");

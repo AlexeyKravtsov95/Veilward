@@ -5327,7 +5327,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9af8178be35f9436b93a8b723632f1a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Veilward::Veilward.Presentation.BattleSceneController
-  scenario: {fileID: 11400000, guid: 51112ffff0ed421f84c8f7820a54ceba, type: 2}
+  scenario: {fileID: 11400000, guid: 58d7668b809e4ae7916b39fc257cd087, type: 2}
   enemyPrefab: {fileID: 8610946186364702524, guid: 1b22335062b814d4ca031183c8751afe, type: 3}
   bossPrefab: {fileID: 9053073197084086546, guid: 8abc9f5138e5b4e0fb95769c09d95bd7, type: 3}
   inkShadePrefab: {fileID: 3915384011102682441, guid: a3d1ff2d809254464ae8811c45496e38, type: 3}

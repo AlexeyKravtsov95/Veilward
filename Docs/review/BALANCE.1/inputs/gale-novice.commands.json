@@ -1,0 +1,69 @@
+{
+  "start": "gale",
+  "after3": "tide",
+  "after6": "stone",
+  "threshold": 160,
+  "bossDelay": 100,
+  "holdWave7": false,
+  "commands": [
+    {
+      "wave": 1,
+      "op": "place",
+      "type": "gale",
+      "x": 3,
+      "y": 1
+    },
+    {
+      "wave": 2,
+      "op": "place",
+      "type": "gale",
+      "x": 4,
+      "y": 1
+    },
+    {
+      "wave": 5,
+      "op": "upgrade",
+      "type": "gale",
+      "id": 1
+    },
+    {
+      "wave": 6,
+      "op": "place",
+      "type": "tide",
+      "x": 2,
+      "y": 1
+    }
+  ],
+  "casts": [
+    {
+      "wave": 1,
+      "relativeTick": 30,
+      "x": -4.2,
+      "y": -2
+    },
+    {
+      "wave": 3,
+      "relativeTick": 30,
+      "x": -4.2,
+      "y": -2
+    },
+    {
+      "wave": 5,
+      "relativeTick": 30,
+      "x": -4.2,
+      "y": -2
+    },
+    {
+      "wave": 7,
+      "relativeTick": 30,
+      "x": -4.2,
+      "y": -2
+    },
+    {
+      "wave": 8,
+      "relativeTick": 345,
+      "x": -4.4,
+      "y": -2
+    }
+  ]
+}

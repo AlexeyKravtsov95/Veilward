@@ -12,7 +12,7 @@ namespace Veilward.Editor
     {
         private const string BattleScenePath = "Assets/_Game/Scenes/Battle.unity";
         private const string MainMenuScenePath = "Assets/_Game/Scenes/MainMenu.unity";
-        private const string ConfigPath = "Assets/_Game/Configs/EightWaveAbilityBossV2.asset";
+        private const string ConfigPath = "Assets/_Game/Configs/EightWaveAbilityBossV3.asset";
         private const string EnemyPrefabPath = "Assets/_Game/Prefabs/Shade.prefab";
         private const string TowerPrefabPath = "Assets/_Game/Prefabs/TestTower.prefab";
 
@@ -412,8 +412,8 @@ namespace Veilward.Editor
         private static void RequireProductionContent(UnityEngine.Object asset, List<string> errors)
         {
             if (asset is BattleScenarioConfig config &&
-                config.ScenarioContentId != Veilward.Infrastructure.WaveCheckpointCompatibility.BalancedAbilityBossContentId)
-                errors.Add("Production content must be eight-wave-ability-boss-v2.");
+                config.ScenarioContentId != Veilward.Infrastructure.WaveCheckpointCompatibility.ProductionAbilityBossContentId)
+                errors.Add("Production content must be eight-wave-ability-boss-v3.");
         }
 
         private static void RequireAssetPath(

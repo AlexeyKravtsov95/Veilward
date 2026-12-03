@@ -98,7 +98,7 @@ namespace Veilward.Tests.PlayMode
             WaveCheckpointEnvelope earned = null;
             run.stable = (r, stage) =>
             {
-                if (stage == "preparation" && r.sim.State.WaveIndex == 7) earned = AbilityBossTrace.Envelope(r.sim);
+                if (stage == "preparation" && r.sim.State.WaveIndex == 7) earned = AbilityBossTrace.Envelope(r.sim, config.ScenarioContentId);
             };
             run.Play();
             Assert.That(earned, Is.Not.Null);
@@ -648,7 +648,7 @@ namespace Veilward.Tests.PlayMode
             var checkpoint = WaveCheckpointJson.Serialize(new WaveCheckpointEnvelope
             {
                 schemaVersion = WaveCheckpointStore.CurrentSchemaVersion,
-                scenarioContentId = WaveCheckpointCompatibility.BalancedAbilityBossContentId,
+                scenarioContentId = WaveCheckpointCompatibility.ProductionAbilityBossContentId,
                 state = sim.ExportCheckpoint()
             });
             Directory.Delete(_store.TempPath);

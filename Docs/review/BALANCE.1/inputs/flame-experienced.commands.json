@@ -1,0 +1,59 @@
+{
+  "start": "flame",
+  "after3": "tide",
+  "after6": "stone",
+  "threshold": 160,
+  "bossDelay": 100,
+  "holdWave7": true,
+  "commands": [
+    {
+      "wave": 1,
+      "op": "place",
+      "type": "flame",
+      "x": -1,
+      "y": -1
+    },
+    {
+      "wave": 1,
+      "op": "place",
+      "type": "flame",
+      "x": 1,
+      "y": 1
+    },
+    {
+      "wave": 3,
+      "op": "place",
+      "type": "flame",
+      "x": 1,
+      "y": 0
+    },
+    {
+      "wave": 4,
+      "op": "place",
+      "type": "tide",
+      "x": -1,
+      "y": 0
+    },
+    {
+      "wave": 6,
+      "op": "place",
+      "type": "steam",
+      "x": 2,
+      "y": 0
+    },
+    {
+      "wave": 7,
+      "op": "place",
+      "type": "stone",
+      "x": 1,
+      "y": -1
+    },
+    {
+      "wave": 8,
+      "op": "place",
+      "type": "stone",
+      "x": 2,
+      "y": 1
+    }
+  ]
+}

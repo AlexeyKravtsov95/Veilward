@@ -52,6 +52,35 @@ namespace Veilward.Tests.PlayMode
             Assert.That(Battle.Simulation.AbilityState.RulesId,Is.EqualTo("rift-seal-v1"));Assert.That(Hud,Is.Not.Null);
             Assert.That(Battle.ActiveModalOwner,Is.EqualTo(BattleInputOwner.ElementChoice));
         }
+        internal static BattleSimulation StartHistoricalV2(MainMenuController menu, WaveCheckpointStore store)
+        {
+            var config = (BattleScenarioConfig)typeof(MainMenuController).GetField("scenario", Flags).GetValue(menu);
+            Assert.That(config.ScenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.ProductionAbilityBossContentId));
+            var simulation = config.CreateSessionSimulation(WaveCheckpointCompatibility.BalancedAbilityBossContentId);
+            Assert.That(store.TrySave(AbilityBossTrace.Envelope(simulation), simulation.TryValidateCheckpoint, out var error),
+                Is.True, error);
+            menu.RefreshCheckpointStatus();
+            Assert.That(menu.ContinueButton.interactable, Is.True);
+            menu.ContinueButton.onClick.Invoke();
+            return simulation;
+        }
+
+        [UnityTest]
+        public IEnumerator Balance1_NewGameUsesOpeningBalanceAndWritesV3()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+
+            Assert.That(Battle.Simulation.Waves[0].Enemy.Speed, Is.EqualTo(0.9f));
+            Assert.That(Battle.Simulation.Waves[3].Enemy.Speed, Is.EqualTo(1.2f));
+            Assert.That(Battle.Simulation.Waves[4].Enemy.Speed, Is.EqualTo(1.5f));
+            var save = new WaveCheckpointStore(root);
+            Assert.That(File.ReadAllText(save.PrimaryPath), Does.Contain(WaveCheckpointCompatibility.ProductionAbilityBossContentId));
+        }
+
         [UnityTest] public IEnumerator RegBattle213_VisualWideNaturalFlame(){yield return Natural("flame",false,1600,900);}
         [UnityTest] public IEnumerator RegBattle213_VisualNarrowNaturalGale(){yield return Natural("gale",false,1280,960);}
         [UnityTest] public IEnumerator RegBattle213_VisualWideLegalBossLeak(){yield return Natural("flame",true,1600,900);}
@@ -61,9 +90,10 @@ namespace Veilward.Tests.PlayMode
             output="TestResults/P2.4f/revision-3/stone-play/"+start+(leak?"-leak":"-victory")+"-"+w+"x"+h;
             if(capture)ConfigureGameView(w,h);
             yield return SceneManager.LoadSceneAsync("MainMenu");yield return null;
-            Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke();yield return null;yield return null;
+            StartHistoricalV2(Object.FindFirstObjectByType<MainMenuController>(), new WaveCheckpointStore(root));
+            yield return null;yield return null;
             Battle.enabled=false;Label();Assert.That(Battle.Simulation.State.Gold,Is.EqualTo(150));Assert.That(Battle.Simulation.State.BaseHealth,Is.EqualTo(20));
-            Assert.That((string)typeof(BattleScenarioConfig).GetProperty("ScenarioContentId").GetValue(typeof(BattleSceneController).GetField("scenario",Flags).GetValue(Battle)),Is.EqualTo(WaveCheckpointCompatibility.BalancedAbilityBossContentId));
+            Assert.That(Battle.Simulation.Waves[0].Enemy.Speed, Is.EqualTo(1.5f));
             var script=leak?AbilityBossTrace.Load(start+"-leak"):BossMissionScript.Load(start);
             Choose(start);var bossKills=0;var bossLeaks=0;long bossLoss=0;var captured=new HashSet<string>();
             while(Battle.Simulation.State.Phase==BattlePhase.Preparation)
@@ -176,7 +206,7 @@ namespace Veilward.Tests.PlayMode
         private void Label()
         {
             var go=new GameObject("Evidence Label",typeof(RectTransform),typeof(UnityEngine.UI.Text));go.transform.SetParent(Object.FindFirstObjectByType<Canvas>().transform,false);
-            var text=go.GetComponent<UnityEngine.UI.Text>();text.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");text.fontSize=21;text.alignment=TextAnchor.MiddleCenter;text.raycastTarget=false;text.text="PRODUCTION eight-wave-ability-boss-v2 • public-command test clock • Editor Play Mode";
+            var text=go.GetComponent<UnityEngine.UI.Text>();text.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");text.fontSize=21;text.alignment=TextAnchor.MiddleCenter;text.raycastTarget=false;text.text="HISTORICAL SAVE eight-wave-ability-boss-v2 • public-command test clock • Editor Play Mode";
             var r=text.rectTransform;r.anchorMin=r.anchorMax=new Vector2(.5f,0);r.pivot=new Vector2(.5f,0);r.anchoredPosition=new Vector2(0,8);r.sizeDelta=new Vector2(1450,32);
         }
         private IEnumerator Shot(string name)
