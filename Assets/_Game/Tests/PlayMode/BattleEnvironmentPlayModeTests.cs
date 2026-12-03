@@ -21,7 +21,7 @@ namespace Veilward.Tests.PlayMode
             BattleSessionContext.Clear();
             yield return SceneManager.LoadSceneAsync("Battle"); yield return null;
             var battle = Object.FindFirstObjectByType<BattleSceneController>();
-            Assert.That(GameObject.Find("Sanctuary Environment ART4"), Is.Not.Null);
+            Assert.That(GameObject.Find("Sanctuary Environment"), Is.Not.Null);
             Assert.That(battle.ChooseElement(new ChooseElementCommand("start-resonance", "flame")).Success, Is.True);
             var placement = battle.GetComponent<BattlePlacementController>();
             var route = typeof(BattlePlacementController).GetMethod("DispatchPointer", BindingFlags.Instance | BindingFlags.NonPublic);

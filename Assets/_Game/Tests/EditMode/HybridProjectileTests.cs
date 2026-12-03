@@ -26,7 +26,6 @@ namespace Veilward.Tests.EditMode
                 BasicProjectileTests.Call(battle, "SynchronizeViews");
                 var binding = battle.GetComponentsInChildren<FlameModelBinding>().Single();
                 Assert.That(binding.Level, Is.EqualTo(level));
-                var source = binding.ShotSource.position;
                 battle.StartWave();
                 s.Step();
                 var hit = s.AttackEvents.Single();
@@ -34,6 +33,7 @@ namespace Veilward.Tests.EditMode
                 Assert.That(s.State.Enemies.Single().Health, Is.LessThan(1000));
                 Consume(battle);
                 Consume(battle);
+                var source = binding.ShotSource.position;
                 var pool = battle.HybridProjectiles;
                 var shot = pool.GetView(0);
                 Assert.That(shot.Kind, Is.EqualTo(HybridProjectilePool.KindFor(id)));

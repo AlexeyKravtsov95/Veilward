@@ -31,12 +31,34 @@ namespace Veilward.Presentation
 
         public bool Select(EnemyId id)
         {
-            if (!battle.CanAcceptInput(BattleInputOwner.Inspector) || Find(id) == null) return false;
+            if (!battle.CanAcceptInput(BattleInputOwner.Inspector)) return false;
+            var enemy = Find(id);
+            if (enemy == null) return false;
             placement.ClearSelection();
             SelectedEnemyId = id;
             _displayedTick = -1;
+            DockPanelAwayFrom(enemy);
             Refresh();
             return true;
+        }
+
+        private void DockPanelAwayFrom(EnemyState enemy)
+        {
+            if (panel == null || worldCamera == null || battle?.Simulation == null) return;
+            var rect = panel.transform as RectTransform;
+            if (rect == null) return;
+            var pos = battle.Simulation.Path.GetPosition(enemy.DistanceAlongPath);
+            var onLeftHalf = worldCamera.WorldToViewportPoint(new Vector3(pos.X, .6f, pos.Y)).x < .5f;
+            if (onLeftHalf)
+            {
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0f);
+                rect.anchoredPosition = new Vector2(-122f, 10f);
+            }
+            else
+            {
+                rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
+                rect.anchoredPosition = new Vector2(10f, 10f);
+            }
         }
         public bool TrySelectAt(Vector2 screenPosition)
         {

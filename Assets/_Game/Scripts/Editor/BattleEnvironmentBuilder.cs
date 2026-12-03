@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -9,14 +10,33 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Editor
 {
-    // Статический kit первой карты. Не владеет Domain/input и не генерирует runtime levels.
+    // Статическое и презентационное окружение первой карты (Hybrid A + спокойный фон B + компактное Сердце Печати A).
+    // Не владеет Domain/input и сохраняет совместимость с историческим ART.4 FBX kit.
     public static class BattleEnvironmentBuilder
     {
-        public const string RootName = "Sanctuary Environment ART4";
+        public const string RootName = "Sanctuary Environment";
+        public const string LegacyArt4RootName = "Sanctuary Environment ART4";
         public const string ModelFolder = "Assets/_Game/Art/Models/ART4/";
         public const string PrefabFolder = "Assets/_Game/Prefabs/ART4/";
-        public static readonly string[] ModelNames = { "Environment_SanctuaryIsland", "Environment_SanctuaryPath",
-            "Environment_BuildSocket", "Environment_SpawnGate", "Environment_SealHeart", "Environment_RimPine" };
+        public const string BattlefieldTexturesFolder = "Assets/_Game/Art/Textures/Battlefield/";
+        public const string BattlefieldSpritesFolder = "Assets/_Game/Art/Sprites/Battlefield/";
+        public const string BattlefieldMaterialsFolder = "Assets/_Game/Art/Materials/Battlefield/";
+        public const string BattlefieldModelsFolder = "Assets/_Game/Art/Models/Battlefield/";
+        public const string BattlefieldPrefabsFolder = "Assets/_Game/Prefabs/Battlefield/";
+        public const string SealHeartPrefabPath = BattlefieldPrefabsFolder + "P_Environment_SealHeart_Ink.prefab";
+        public const string SpawnGatePrefabPath = BattlefieldPrefabsFolder + "P_Environment_SpawnGate_Ink.prefab";
+
+        public static readonly Vector3 CameraPosition = new Vector3(-2.2f, 10.6f, -13.6f);
+        public static readonly Vector3 CameraLookTarget = new Vector3(-0.5f, 0.18f, -0.15f);
+        public const float CameraBaseOrthoSize = BattleCameraFraming.DefaultOrthoSize;
+        public const float CameraReferenceMinAspect = BattleCameraFraming.DefaultReferenceMinAspect;
+        public const float RoadSurfaceY = BuildCellOverlay.IslandSurfaceY + 0.012f;
+
+        public static readonly string[] ModelNames =
+        {
+            "Environment_SanctuaryIsland", "Environment_SanctuaryPath",
+            "Environment_BuildSocket", "Environment_SpawnGate", "Environment_SealHeart", "Environment_RimPine"
+        };
 
         [MenuItem("VEILWARD/ART.4/Import environment kit")]
         public static void Import()
@@ -54,86 +74,1002 @@ namespace Veilward.Editor
 
         public static string PrefabPath(string name) => PrefabFolder + "P_" + name + ".prefab";
 
-        public static GameObject Create(BattleScenarioConfig config)
+        [MenuItem("VEILWARD/ART.REWORK.2b/Import battlefield art")]
+        public static void ImportBattlefieldArt()
         {
-            var simulation = config.CreateSimulation(); var map = simulation.Grid.Map;
+            if (UnityEngine.Application.isPlaying) throw new InvalidOperationException("Stop Play Mode first.");
+            Directory.CreateDirectory(BattlefieldMaterialsFolder);
+            Directory.CreateDirectory(BattlefieldModelsFolder);
+            Directory.CreateDirectory(BattlefieldPrefabsFolder);
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+
+            ConfigureBattlefieldTexture("BattleBackdropSky", TextureWrapMode.Clamp, 1024, false);
+            ConfigureBattlefieldTexture("BattleBackdropClouds", TextureWrapMode.Clamp, 1024, true);
+            ConfigureBattlefieldTexture("BattleBackdropMist", TextureWrapMode.Clamp, 1024, true);
+            ConfigureBattlefieldTexture("BattleCloudSkirt", TextureWrapMode.Clamp, 1024, true);
+            ConfigureBattlefieldTexture("BattleIslandTop", TextureWrapMode.Clamp, 2048, false);
+            ConfigureBattlefieldTexture("BattleIslandCliff", TextureWrapMode.Clamp, 2048, false);
+            ConfigureBattlefieldTexture("BattleRoadFlagstone", TextureWrapMode.Repeat, 1024, true);
+            ConfigureBattlefieldTexture("BattleWaterfall", TextureWrapMode.Clamp, 512, true);
+            ConfigureBattlefieldTexture("BattleSpawnThreshold", TextureWrapMode.Clamp, 1024, true);
+            ConfigureBattlefieldTexture("BattleSanctuaryStairs", TextureWrapMode.Clamp, 512, true);
+
+            ConfigureBattlefieldSprite("SealHeartDais", new Vector2(0.5f, 0.08f), 512, true);
+            ConfigureBattlefieldSprite("SealHeartCrystal", new Vector2(0.5f, 0.5f), 512, true);
+            ConfigureBattlefieldSprite("SealHeartCrystalDamaged", new Vector2(0.5f, 0.5f), 512, false);
+            ConfigureBattlefieldSprite("SealHeartRing", new Vector2(0.5f, 0.5f), 512, false);
+            ConfigureBattlefieldSprite("SealHeartRingFront", new Vector2(0.5f, 0.5f), 512, false);
+            ConfigureBattlefieldSprite("SealHeartRingDamaged", new Vector2(0.5f, 0.5f), 512, false);
+            ConfigureBattlefieldSprite("SealHeartGlow", new Vector2(0.5f, 0.5f), 256, false);
+            ConfigureBattlefieldSprite("SealHeartShock", new Vector2(0.5f, 0.5f), 256, false);
+            ConfigureBattlefieldSprite("SealHeartWisps", new Vector2(0.5f, 0.15f), 256, false);
+            var toriiPivot = new Vector2(0.4933f, 0.1533f);
+            ConfigureBattlefieldSprite("SpawnToriiGate", toriiPivot, 512, true);
+            ConfigureBattlefieldSprite("SpawnToriiBack", toriiPivot, 512, true);
+            ConfigureBattlefieldSprite("SpawnToriiFront", toriiPivot, 512, true);
+            ConfigureBattlefieldSprite("SpawnPortalVeil", toriiPivot, 512, false);
+            ConfigureBattlefieldSprite("SpawnPortalFlare", toriiPivot, 512, false);
+            ConfigureBattlefieldSprite("SpawnPortalSilhouette", toriiPivot, 512, false);
+            ConfigureBattlefieldSprite("WaterfallBasinLeft", new Vector2(0.5f, 0.72f), 512, false);
+            ConfigureBattlefieldSprite("WaterfallBasinRight", new Vector2(0.5f, 0.72f), 512, false);
+            ConfigureBattlefieldSprite("PropSakuraBranch", new Vector2(0.20f, 0.08f), 512, true);
+            ConfigureBattlefieldSprite("PropStoneLantern", new Vector2(0.5f, 0.04f), 512, true);
+            ConfigureBattlefieldSprite("PropMossRocksA", new Vector2(0.5f, 0.08f), 256, true);
+            ConfigureBattlefieldSprite("PropBonsaiShrub", new Vector2(0.5f, 0.08f), 256, true);
+            ConfigureBattlefieldSprite("PropFernTuft", new Vector2(0.5f, 0.08f), 256, true);
+            ConfigureBattlefieldSprite("PropRiverBoulders", new Vector2(0.5f, 0.08f), 256, true);
+
+            EnsureUnlitMaterial("MAT_Battle_BackdropSky", LoadTex("BattleBackdropSky"), transparent: false, renderQueue: (int)RenderQueue.Background + 100);
+            EnsureUnlitMaterial("MAT_Battle_BackdropClouds", LoadTex("BattleBackdropClouds"), transparent: true, renderQueue: (int)RenderQueue.Background + 120);
+            EnsureUnlitMaterial("MAT_Battle_BackdropMist", LoadTex("BattleBackdropMist"), transparent: true, renderQueue: (int)RenderQueue.Background + 140);
+            EnsureUnlitMaterial("MAT_Battle_CloudSkirt", LoadTex("BattleCloudSkirt"), transparent: true, renderQueue: (int)RenderQueue.Transparent - 10);
+            EnsureUnlitMaterial("MAT_Battle_IslandTop", LoadTex("BattleIslandTop"), transparent: false, renderQueue: (int)RenderQueue.Geometry);
+            EnsureUnlitMaterial("MAT_Battle_IslandCliff", LoadTex("BattleIslandCliff"), transparent: false, renderQueue: (int)RenderQueue.Geometry + 1);
+            EnsureUnlitMaterial("MAT_Battle_RoadFlagstone", LoadTex("BattleRoadFlagstone"), transparent: true, renderQueue: (int)RenderQueue.Transparent - 30);
+            EnsureUnlitMaterial("MAT_Battle_SpawnThreshold", LoadTex("BattleSpawnThreshold"), transparent: true, renderQueue: (int)RenderQueue.Transparent - 26);
+            EnsureUnlitMaterial("MAT_Battle_SanctuaryStairs", LoadTex("BattleSanctuaryStairs"), transparent: true, renderQueue: (int)RenderQueue.Transparent - 26);
+            EnsureUnlitMaterial("MAT_Battle_Waterfall", LoadTex("BattleWaterfall"), transparent: true, renderQueue: (int)RenderQueue.Transparent - 20);
+            EnsureWaterfallBasinMaterial();
+            EnsureToriiMaterial();
+            EnsurePortalVeilMaterial();
+            EnsureHeartGlowMaterial();
+
+            BuildIslandMeshes();
+            BuildSpawnGatePrefab();
+            BuildSealHeartPrefab();
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        }
+
+        public static GameObject Create(BattleScenarioConfig config, Camera worldCamera = null)
+        {
+            var simulation = config.CreateSimulation();
+            var map = simulation.Grid.Map;
             // Asset рассчитан на принятую первую карту; чужие map contracts не нормализуются молча.
             if (map.Width != 12 || map.Height != 8 || map.Origin != new GridCoordinate(-6, -4) || map.CellSize != 1)
-                throw new InvalidOperationException("ART4 kit requires the unchanged first mission geometry.");
-            foreach (var name in ModelNames)
-                if (AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(name)) == null)
-                    throw new InvalidOperationException("Import ART4 environment kit first: " + name);
+                throw new InvalidOperationException("Battlefield hybrid kit requires the unchanged first mission geometry.");
+
+            EnsureBattlefieldAssetsExist();
+            var camRot = worldCamera != null
+                ? worldCamera.transform.rotation
+                : Quaternion.LookRotation((CameraLookTarget - CameraPosition).normalized, Vector3.up);
+            var camForward = camRot * Vector3.forward;
+            var camUp = camRot * Vector3.up;
+
             var root = new GameObject(RootName);
-            Place("Environment_SanctuaryIsland", Vector3.zero, root.transform);
-            var path = simulation.Path; var route = Child("Sanctuary Route", root.transform);
-            for (var distance = 0f; distance <= path.TotalLength; distance += map.CellSize)
-            {
-                var p = path.GetPosition(distance);
-                var next = path.GetPosition(Mathf.Min(distance + .05f, path.TotalLength));
-                var previous = path.GetPosition(Mathf.Max(0, distance - .05f));
-                var tile = Place("Environment_SanctuaryPath", new Vector3(p.X, 0, p.Y), route);
-                tile.name = "Paver_" + distance;
-                var direction = distance < path.TotalLength
-                    ? new Vector3(next.X - p.X, 0, next.Y - p.Y)
-                    : new Vector3(p.X - previous.X, 0, p.Y - previous.Y);
-                tile.rotation = Quaternion.LookRotation(direction);
-            }
-            var start = path.GetPosition(0); var end = path.GetPosition(path.TotalLength);
-            var spawn = Place("Environment_SpawnGate", new Vector3(start.X, 0, start.Y), root.transform);
+
+            // 1. Calm layered Concept B backdrop calibrated to orthographic frustum (26.5 x 13.8u, zero moon/pagoda)
+            var backdrop = Child("Sanctuary Backdrop", root.transform);
+            var quadMesh = LoadMesh("SanctuaryBackdropQuad");
+            CreateBackdropPlane("Backdrop Sky", backdrop, quadMesh, LoadMat("MAT_Battle_BackdropSky"),
+                CameraLookTarget + camForward * 38f + camUp * 0.25f, camRot, new Vector3(26.5f, 14.2f, 1f));
+            CreateBackdropPlane("Backdrop Clouds Mid", backdrop, quadMesh, LoadMat("MAT_Battle_BackdropClouds"),
+                CameraLookTarget + camForward * 32f + camUp * 0.10f, camRot, new Vector3(26.5f, 13.8f, 1f));
+            CreateBackdropPlane("Backdrop Mist Near", backdrop, quadMesh, LoadMat("MAT_Battle_BackdropMist"),
+                CameraLookTarget + camForward * 26f - camUp * 0.95f, camRot, new Vector3(26.5f, 13.5f, 1f));
+
+            // 2. Sculpted floating terraced island (Concept A, exact Domain top surface at IslandSurfaceY)
+            var island = Child("Sanctuary Island", root.transform);
+            CreateStaticMesh("Island Top Plateau", island, LoadMesh("SanctuaryIslandTop"), LoadMat("MAT_Battle_IslandTop"), receiveShadows: false);
+            CreateStaticMesh("Island Cliff Skirt", island, LoadMesh("SanctuaryIslandCliff"), LoadMat("MAT_Battle_IslandCliff"), receiveShadows: false);
+
+            // 3. Continuous light staggered sandstone masonry S-path starting directly inside the Torii portal doorway
+            //    and leading cleanly into the Seal Heart stairs (clean island turf behind the gate across (-6,-2)).
+            var route = Child("Sanctuary Route", root.transform);
+            CreateStaticMesh("Sanctuary Path Surface", route, LoadMesh("SanctuaryRoute"), LoadMat("MAT_Battle_RoadFlagstone"), receiveShadows: false);
+
+            // 4. Sculpted mossy stone waterfall basins embedded into the asymmetric front rock ledges.
+            // Передний слой облаков перенесён ЗА скалу (+camForward * 4.8f), чтобы нижний силуэт утёса
+            // целиком читался в нативных 1600x720 и 1600x900 без светлого среза под правым водопадом.
+            var waterfalls = Child("Sanctuary Waterfalls", root.transform);
+            var waterfallMat = LoadMat("MAT_Battle_WaterfallBasin");
+            PlaceWaterfallBasin("Waterfall Left", waterfalls, LoadSprite("WaterfallBasinLeft"), waterfallMat,
+                new Vector3(-5.78f, BuildCellOverlay.IslandSurfaceY - 0.10f, -4.90f) - camForward * 1.18f, camRot, 3.52f);
+            PlaceWaterfallBasin("Waterfall Right", waterfalls, LoadSprite("WaterfallBasinRight"), waterfallMat,
+                new Vector3(4.30f, BuildCellOverlay.IslandSurfaceY - 0.18f, -5.06f) - camForward * 1.18f, camRot, 3.52f);
+            CreateBackdropPlane("Under-Cliff Cloud Skirt", waterfalls, quadMesh, LoadMat("MAT_Battle_CloudSkirt"),
+                CameraLookTarget + camForward * 4.8f - camUp * 4.35f, camRot, new Vector3(25.5f, 3.20f, 1f));
+
+            // 5. Walk-under Spawn Entrance Torii Gate with Rift Portal at (-5, 0, -2)
+            var start = simulation.Path.GetPosition(0f);
+            var spawnPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SpawnGatePrefabPath);
+            var spawn = Instance(spawnPrefab, new Vector3(start.X, 0f, start.Y), root.transform);
             spawn.name = "Spawn Entrance";
-            var forward = path.GetPosition(.1f);
-            spawn.rotation = Quaternion.LookRotation(new Vector3(forward.X - start.X, 0, forward.Y - start.Y));
-            Place("Environment_SealHeart", new Vector3(end.X, 0, end.Y), root.transform).name = "Seal Heart";
-            CreateEdgeClusters(root.transform);
+            var portalView = spawn.GetComponent<SpawnPortalView>();
+            if (portalView != null && portalView.BillboardTransform != null)
+            {
+                portalView.BillboardTransform.rotation = camRot;
+            }
+            else
+            {
+                var spawnBillboard = spawn.Find("Billboard");
+                if (spawnBillboard != null) spawnBillboard.rotation = camRot;
+            }
+
+            // 6. Compact Heart of the Seal (Concept A) at (5, 0, 2) with SealHeartView
+            var end = simulation.Path.GetPosition(simulation.Path.TotalLength);
+            var heartPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SealHeartPrefabPath);
+            var heart = Instance(heartPrefab, new Vector3(end.X, 0f, end.Y), root.transform);
+            heart.name = "Seal Heart";
+            var heartView = heart.GetComponent<SealHeartView>();
+            if (heartView != null && heartView.BillboardTransform != null)
+            {
+                heartView.BillboardTransform.rotation = camRot;
+            }
+
+            // 7. Outer non-playable sakura branches and warm stone lanterns (strictly outside [-6.5,5.5] x [-4.5,3.5])
+            CreateEdgeDecor(root.transform, camRot);
             return root;
         }
 
         public static void ApplyAtmosphere(Camera camera, Light sun)
         {
-            // Только перечисленные ART4 lighting deltas; projection/pose/quality/pipeline прежние.
-            camera.backgroundColor = new Color(.105f, .18f, .23f);
-            sun.color = new Color(1, .94f, .83f); sun.intensity = 1.2f;
-            RenderSettings.sun = sun; RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(.64f, .70f, .74f);
+            camera.backgroundColor = new Color(0.24f, 0.31f, 0.41f);
+            if (sun != null)
+            {
+                sun.color = new Color(1f, 0.95f, 0.86f);
+                sun.intensity = 1.15f;
+                RenderSettings.sun = sun;
+            }
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.68f, 0.74f, 0.78f);
             RenderSettings.fog = false;
         }
 
-        private static void CreateEdgeClusters(Transform parent)
+        private static void CreateEdgeDecor(Transform parent, Quaternion camRot)
         {
-            var root = Child("Peripheral Sanctuary Garden", parent);
-            foreach (var point in new[] { new Vector3(-7.05f, 0, -3.7f), new Vector3(-5.2f, 0, -5.12f),
-                new Vector3(-7.1f, 0, -.9f), new Vector3(2.0f, 0, -5.15f) })
+            var garden = Child("Peripheral Sanctuary Garden", parent);
+            var shrineMat = LoadShrineMaterial();
+            var sakuraSprite = LoadSprite("PropSakuraBranch");
+            var lanternSprite = LoadSprite("PropStoneLantern");
+            var mossRocks = LoadSprite("PropMossRocksA");
+            var bonsai = LoadSprite("PropBonsaiShrub");
+            var fern = LoadSprite("PropFernTuft");
+            var boulders = LoadSprite("PropRiverBoulders");
+
+            // Позиции строго за пределами игровой площадки [-6.5, 5.5] x [-4.5, 3.5] (81 строительная клетка остаётся полностью свободной).
+            PlaceDecorSprite("Sakura Left", garden, sakuraSprite, shrineMat, new Vector3(-7.62f, BuildCellOverlay.IslandSurfaceY, 2.25f), camRot, 1.78f, flipX: false);
+            PlaceDecorSprite("Sakura Right", garden, sakuraSprite, shrineMat, new Vector3(6.62f, BuildCellOverlay.IslandSurfaceY, -1.45f), camRot, 1.68f, flipX: true);
+            PlaceDecorSprite("Lantern West", garden, lanternSprite, shrineMat, new Vector3(-7.08f, BuildCellOverlay.IslandSurfaceY, 1.05f), camRot, 0.74f, flipX: false);
+            PlaceDecorSprite("Lantern SouthWest", garden, lanternSprite, shrineMat, new Vector3(-7.02f, BuildCellOverlay.IslandSurfaceY, -3.55f), camRot, 0.68f, flipX: false);
+            PlaceDecorSprite("Lantern East", garden, lanternSprite, shrineMat, new Vector3(6.12f, BuildCellOverlay.IslandSurfaceY, -2.55f), camRot, 0.72f, flipX: false);
+
+            // Группы камней и растений у чаш водопадов и по внешнему периметру острова (все строго снаружи [-6.5,5.5] x [-4.5,3.5])
+            var camFwd = camRot * Vector3.forward;
+            PlaceDecorSprite("BasinLeft Boulders West", garden, boulders, shrineMat, new Vector3(-6.86f, BuildCellOverlay.IslandSurfaceY, -4.18f) - camFwd * 0.35f, camRot, 0.58f, flipX: false);
+            PlaceDecorSprite("BasinLeft Rocks East", garden, mossRocks, shrineMat, new Vector3(-4.48f, BuildCellOverlay.IslandSurfaceY, -4.78f) - camFwd * 0.35f, camRot, 0.62f, flipX: false);
+            PlaceDecorSprite("BasinRight Rocks West", garden, mossRocks, shrineMat, new Vector3(2.75f, BuildCellOverlay.IslandSurfaceY, -4.82f) - camFwd * 0.35f, camRot, 0.62f, flipX: true);
+            PlaceDecorSprite("BasinRight Boulders East", garden, boulders, shrineMat, new Vector3(5.32f, BuildCellOverlay.IslandSurfaceY, -4.42f) - camFwd * 0.35f, camRot, 0.58f, flipX: true);
+
+            PlaceDecorSprite("Rim NorthWest Bonsai", garden, bonsai, shrineMat, new Vector3(-3.85f, BuildCellOverlay.IslandSurfaceY, 4.02f), camRot, 0.78f, flipX: false);
+            PlaceDecorSprite("Rim NorthEast Rocks", garden, mossRocks, shrineMat, new Vector3(1.65f, BuildCellOverlay.IslandSurfaceY, 4.08f), camRot, 0.62f, flipX: true);
+            PlaceDecorSprite("Rim East Fern", garden, fern, shrineMat, new Vector3(6.22f, BuildCellOverlay.IslandSurfaceY, 0.35f), camRot, 0.64f, flipX: false);
+            PlaceDecorSprite("Rim SouthCenter Rocks", garden, boulders, shrineMat, new Vector3(-0.85f, BuildCellOverlay.IslandSurfaceY, -4.92f), camRot, 0.58f, flipX: false);
+            PlaceDecorSprite("Rim SouthCenter Fern", garden, fern, shrineMat, new Vector3(-0.22f, BuildCellOverlay.IslandSurfaceY, -4.96f), camRot, 0.50f, flipX: true);
+        }
+
+        private static void PlaceDecorSprite(string name, Transform parent, Sprite sprite, Material material,
+            Vector3 worldPos, Quaternion camRot, float worldHeight, bool flipX)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = worldPos;
+            go.transform.rotation = camRot;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sharedMaterial = material;
+            sr.spriteSortPoint = SpriteSortPoint.Pivot;
+            sr.shadowCastingMode = ShadowCastingMode.Off;
+            sr.receiveShadows = false;
+            var scale = worldHeight / sprite.bounds.size.y;
+            go.transform.localScale = new Vector3(flipX ? -scale : scale, scale, scale);
+        }
+
+        private static void PlaceWaterfallBasin(string name, Transform parent, Sprite sprite, Material material,
+            Vector3 worldPos, Quaternion camRot, float worldHeight)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = worldPos;
+            go.transform.rotation = camRot;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sharedMaterial = material;
+            sr.spriteSortPoint = SpriteSortPoint.Pivot;
+            sr.shadowCastingMode = ShadowCastingMode.Off;
+            sr.receiveShadows = false;
+            sr.sortingOrder = -2;
+            var scale = worldHeight / sprite.bounds.size.y;
+            go.transform.localScale = Vector3.one * scale;
+        }
+
+        private static void EnsureBattlefieldAssetsExist()
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(SealHeartPrefabPath) == null ||
+                AssetDatabase.LoadAssetAtPath<GameObject>(SpawnGatePrefabPath) == null ||
+                AssetDatabase.LoadAssetAtPath<Mesh>(BattlefieldModelsFolder + "SanctuaryRoute.asset") == null ||
+                AssetDatabase.LoadAssetAtPath<Material>(BattlefieldMaterialsFolder + "MAT_Battle_CloudSkirt.mat") == null ||
+                AssetDatabase.LoadAssetAtPath<Material>(BattlefieldMaterialsFolder + "MAT_Battle_SpawnThreshold.mat") == null ||
+                AssetDatabase.LoadAssetAtPath<Material>(BattlefieldMaterialsFolder + "MAT_Battle_SanctuaryStairs.mat") == null ||
+                AssetDatabase.LoadAssetAtPath<Material>(BattlefieldMaterialsFolder + "MAT_Battle_PortalVeil.mat") == null)
             {
-                var tree = Place("Environment_RimPine", point, root);
-                ShadeOcclusionView.Create(tree, Shared("MAT_Art21_TowerMask"));
+                ImportBattlefieldArt();
             }
-            // Все footprints снаружи playable rectangle [-6.5,5.5]x[-4.5,3.5].
-            var points = new[] { new Vector3(-7.05f, 0, -2.7f), new Vector3(-7.05f, 0, .6f),
-                new Vector3(6.05f, 0, -2.6f), new Vector3(6.05f, 0, .5f),
-                new Vector3(-4.4f, 0, -5.12f), new Vector3(.9f, 0, -5.12f),
-                new Vector3(-3.9f, 0, 4.12f), new Vector3(2.4f, 0, 4.12f) };
-            for (var i = 0; i < points.Length; i++)
+        }
+
+        private static void ConfigureBattlefieldTexture(string name, TextureWrapMode wrap, int maxSize, bool alpha)
+        {
+            var path = BattlefieldTexturesFolder + name + ".png";
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) throw new InvalidOperationException("Missing battlefield texture: " + path);
+            importer.textureType = TextureImporterType.Default;
+            importer.isReadable = false;
+            importer.sRGBTexture = true;
+            importer.alphaSource = alpha ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
+            importer.alphaIsTransparency = alpha;
+            importer.mipmapEnabled = true;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            importer.wrapMode = wrap;
+            importer.filterMode = FilterMode.Trilinear;
+            importer.anisoLevel = 4;
+            importer.maxTextureSize = maxSize;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+
+            ApplyMobileTextureOverrides(importer, maxSize);
+            importer.SaveAndReimport();
+        }
+
+        private static void ConfigureBattlefieldSprite(string name, Vector2 pivot, int maxSize, bool preserveCoverage)
+        {
+            var path = BattlefieldSpritesFolder + name + ".png";
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) throw new InvalidOperationException("Missing battlefield sprite: " + path);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = 256f;
+            importer.isReadable = false;
+            importer.sRGBTexture = true;
+            importer.alphaSource = TextureImporterAlphaSource.FromInput;
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = true;
+            importer.mipMapsPreserveCoverage = preserveCoverage;
+            importer.alphaTestReferenceValue = 0.40f;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.filterMode = FilterMode.Trilinear;
+            importer.maxTextureSize = maxSize;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            settings.spriteAlignment = (int)SpriteAlignment.Custom;
+            settings.spritePivot = pivot;
+            settings.spriteMeshType = SpriteMeshType.FullRect;
+            importer.SetTextureSettings(settings);
+
+            ApplyMobileTextureOverrides(importer, maxSize);
+            importer.SaveAndReimport();
+        }
+
+        private static void ApplyMobileTextureOverrides(TextureImporter importer, int maxSize)
+        {
+            foreach (var platform in new[] { "iPhone", "Android" })
             {
-                var rock = PlaceArt1("Prop_MossRock", points[i], root); rock.localScale = Vector3.one * .55f;
-                var shrub = PlaceArt1("Prop_RitualShrub", points[i] + new Vector3(.08f, .02f, 0), root);
-                shrub.localScale = Vector3.one * .65f;
-                ShadeOcclusionView.Create(rock, Shared("MAT_Art21_TowerMask"));
-                ShadeOcclusionView.Create(shrub, Shared("MAT_Art21_TowerMask"));
+                var mobile = importer.GetPlatformTextureSettings(platform);
+                mobile.overridden = true;
+                mobile.maxTextureSize = maxSize;
+                mobile.format = TextureImporterFormat.ASTC_6x6;
+                importer.SetPlatformTextureSettings(mobile);
             }
+        }
+
+        private static Material EnsureUnlitMaterial(string name, Texture2D texture, bool transparent, int renderQueue)
+        {
+            var path = BattlefieldMaterialsFolder + name + ".mat";
+            var shader = Shader.Find("Universal Render Pipeline/Unlit");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else if (mat.shader != shader)
+            {
+                mat.shader = shader;
+            }
+
+            mat.SetTexture("_BaseMap", texture);
+            mat.SetColor("_BaseColor", Color.white);
+            if (transparent)
+            {
+                mat.SetFloat("_Surface", 1f);
+                mat.SetFloat("_Blend", 0f);
+                mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+                mat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                mat.SetFloat("_ZWrite", 0f);
+                mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                mat.SetOverrideTag("RenderType", "Transparent");
+            }
+            else
+            {
+                mat.SetFloat("_Surface", 0f);
+                mat.SetFloat("_SrcBlend", (float)BlendMode.One);
+                mat.SetFloat("_DstBlend", (float)BlendMode.Zero);
+                mat.SetFloat("_ZWrite", 1f);
+                mat.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                mat.SetOverrideTag("RenderType", "Opaque");
+            }
+            mat.SetFloat("_Cull", (float)CullMode.Back);
+            var baseQueue = transparent ? (int)RenderQueue.Transparent : (int)RenderQueue.Geometry;
+            var offset = renderQueue - baseQueue;
+            if (Mathf.Abs(offset) <= 50)
+            {
+                mat.SetFloat("_QueueOffset", offset);
+            }
+            mat.renderQueue = renderQueue;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material EnsureWaterfallBasinMaterial()
+        {
+            var path = BattlefieldMaterialsFolder + "MAT_Battle_WaterfallBasin.mat";
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Game/Art/Shaders/InkBattleSprite.shader");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetColor("_Tint", Color.white);
+            mat.SetFloat("_Cutoff", 0.005f);
+            mat.SetFloat("_Ghost", 0f);
+            mat.SetFloat("_DepthTest", (float)CompareFunction.LessEqual);
+            mat.SetFloat("_DepthWrite", 0f);
+            mat.SetFloat("_StencilCompare", (float)CompareFunction.Always);
+            mat.SetFloat("_StencilPass", (float)StencilOp.Keep);
+            mat.SetFloat("_StencilWriteMask", 0f);
+            mat.renderQueue = (int)RenderQueue.Transparent - 15;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material EnsureToriiMaterial()
+        {
+            var path = BattlefieldMaterialsFolder + "MAT_Battle_Torii.mat";
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Game/Art/Shaders/InkBattleSprite.shader");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetColor("_Tint", Color.white);
+            mat.SetFloat("_Cutoff", 0.5f);
+            mat.SetFloat("_Ghost", 0f);
+            mat.SetFloat("_DepthTest", (float)CompareFunction.LessEqual);
+            mat.SetFloat("_DepthWrite", 1f);
+            mat.SetFloat("_StencilCompare", (float)CompareFunction.Always);
+            mat.SetFloat("_StencilPass", (float)StencilOp.Keep);
+            mat.SetFloat("_StencilWriteMask", 0f);
+            mat.renderQueue = (int)RenderQueue.AlphaTest;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material EnsurePortalVeilMaterial()
+        {
+            var path = BattlefieldMaterialsFolder + "MAT_Battle_PortalVeil.mat";
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Game/Art/Shaders/InkBattleSprite.shader");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetColor("_Tint", Color.white);
+            mat.SetFloat("_Cutoff", 0.005f);
+            mat.SetFloat("_Ghost", 0f);
+            mat.SetFloat("_DepthTest", (float)CompareFunction.LessEqual);
+            mat.SetFloat("_DepthWrite", 0f);
+            mat.SetFloat("_StencilCompare", (float)CompareFunction.Always);
+            mat.SetFloat("_StencilPass", (float)StencilOp.Keep);
+            mat.SetFloat("_StencilWriteMask", 0f);
+            mat.renderQueue = (int)RenderQueue.Transparent - 4;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material EnsureHeartGlowMaterial()
+        {
+            var path = BattlefieldMaterialsFolder + "MAT_Battle_HeartGlow.mat";
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Game/Art/Shaders/InkBattleSprite.shader");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetColor("_Tint", Color.white);
+            mat.SetFloat("_Cutoff", 0.005f);
+            mat.SetFloat("_Ghost", 0f);
+            mat.SetFloat("_DepthTest", (float)CompareFunction.LessEqual);
+            mat.SetFloat("_DepthWrite", 0f);
+            mat.SetFloat("_StencilCompare", (float)CompareFunction.Always);
+            mat.SetFloat("_StencilPass", (float)StencilOp.Keep);
+            mat.SetFloat("_StencilWriteMask", 0f);
+            mat.renderQueue = (int)RenderQueue.Transparent + 2;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static void BuildIslandMeshes()
+        {
+            // Контур парящего террасного острова строго снаружи игровой площадки [-6.5, 5.5] x [-4.5, 3.5].
+            var rim = BuildIslandRimPolygon();
+            SaveMeshAsset("SanctuaryIslandTop", CreateIslandTopMesh(rim));
+            SaveMeshAsset("SanctuaryIslandCliff", CreateIslandCliffMesh(rim));
+            SaveMeshAsset("SanctuaryRoute", CreateRouteMesh());
+            SaveMeshAsset("SanctuaryWaterfall", CreateWaterfallMesh());
+            SaveMeshAsset("SanctuaryBackdropQuad", CreateUnitQuadMesh());
+        }
+
+        private static Vector2[] BuildIslandRimPolygon()
+        {
+            // 64-точечный асимметричный террасный периметр острова (1-к-1 с prepare_battlefield_art.py),
+            // строго снаружи игровой площадки [-6.5, 5.5] x [-4.5, 3.5] с крупными асимметричными скальными бастионами.
+            const int count = 64;
+            const float cx = -0.5f;
+            const float cz = -0.5f;
+            const float rx = 7.22f;
+            const float rz = 4.94f;
+            var pts = new Vector2[count];
+            for (var i = 0; i < count; i++)
+            {
+                var a = i * (2f * Mathf.PI / count);
+                var ca = Mathf.Cos(a);
+                var sa = Mathf.Sin(a);
+                var sx = Mathf.Sign(ca) * Mathf.Pow(Mathf.Abs(ca), 2f / 5.4f);
+                var sz = Mathf.Sign(sa) * Mathf.Pow(Mathf.Abs(sa), 2f / 5.4f);
+                var wx = cx + sx * rx;
+                var wz = cz + sz * rz;
+                var wobble = 0.08f * Mathf.Sin(a * 5f + 0.45f) + 0.05f * Mathf.Cos(a * 9f - 0.35f);
+                wx += sx * wobble;
+                wz += sz * wobble;
+                if (wz < -4.2f)
+                {
+                    var bastionLC = 0.62f * Mathf.Exp(-Mathf.Pow((wx - (-3.05f)) / 1.55f, 2f));
+                    var recessMid = -0.12f * Mathf.Exp(-Mathf.Pow((wx - 0.55f) / 1.35f, 2f));
+                    var ledgeR = 0.34f * Mathf.Exp(-Mathf.Pow((wx - 2.85f) / 1.25f, 2f));
+                    var alcoveL = -0.16f * Mathf.Exp(-Mathf.Pow((wx - (-5.75f)) / 0.80f, 2f));
+                    var alcoveR = -0.14f * Mathf.Exp(-Mathf.Pow((wx - 4.25f) / 0.80f, 2f));
+                    wz -= (bastionLC + recessMid + ledgeR + alcoveL + alcoveR);
+                }
+                pts[i] = new Vector2(wx, wz);
+            }
+            return pts;
+        }
+
+        private static Mesh CreateIslandTopMesh(Vector2[] rim)
+        {
+            var mesh = new Mesh { name = "SanctuaryIslandTop" };
+            var verts = new List<Vector3>(rim.Length + 1);
+            var uvs = new List<Vector2>(rim.Length + 1);
+            var tris = new List<int>(rim.Length * 3);
+
+            const float y = BuildCellOverlay.IslandSurfaceY;
+            const float minX = -8.4f, maxX = 7.4f, minZ = -6.3f, maxZ = 4.8f;
+            Vector2 MapUv(float x, float z) => new Vector2(Mathf.InverseLerp(minX, maxX, x), Mathf.InverseLerp(minZ, maxZ, z));
+
+            verts.Add(new Vector3(-0.5f, y, -0.5f));
+            uvs.Add(MapUv(-0.5f, -0.5f));
+            for (var i = 0; i < rim.Length; i++)
+            {
+                verts.Add(new Vector3(rim[i].x, y, rim[i].y));
+                uvs.Add(MapUv(rim[i].x, rim[i].y));
+            }
+            for (var i = 0; i < rim.Length; i++)
+            {
+                var curr = 1 + i;
+                var next = 1 + (i + 1) % rim.Length;
+                tris.Add(0);
+                tris.Add(next);
+                tris.Add(curr);
+            }
+
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Mesh CreateIslandCliffMesh(Vector2[] rim)
+        {
+            // Монолитный асимметричный террасный утёс (неповторяющаяся панорамная UV 0..1 от левого до правого края
+            // в точном соответствии с AsymmetricTerracedCliff.jpg + крупные асимметричные 3D-уступы).
+            var mesh = new Mesh { name = "SanctuaryIslandCliff" };
+            var rings = new (float y, float scale, float frontJut, float v)[]
+            {
+                (BuildCellOverlay.IslandSurfaceY, 1.000f, 0.00f, 0.968f),
+                (BuildCellOverlay.IslandSurfaceY - 0.24f, 0.996f, 0.05f, 0.850f),
+                (-0.74f, 0.986f, 0.60f, 0.640f),  // Крупный верхний асимметричный каменный бастион
+                (-1.26f, 0.966f, 0.52f, 0.420f),  // Вертикальный скальный фасад верхнего уступа
+                (-1.74f, 0.908f, 0.24f, 0.180f),  // Нижний ступенчатый каменный уступ
+                (-2.12f, 0.805f, 0.00f, 0.000f),  // Чёткий нижний силуэт скалы целиком внутри кадра 1600x720 и 1600x900
+            };
+            const float cx = -0.5f, cz = -0.5f;
+            var n = rim.Length;
+
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+
+            for (var r = 0; r < rings.Length; r++)
+            {
+                for (var i = 0; i <= n; i++)
+                {
+                    var p = rim[i % n];
+                    var wx = cx + (p.x - cx) * rings[r].scale;
+                    var wz = cz + (p.y - cz) * rings[r].scale;
+                    if (p.y < -4.2f && rings[r].frontJut > 0f)
+                    {
+                        var terraceMask = Mathf.Clamp01((-4.2f - p.y) / 1.1f);
+                        // Асимметричная волна выступов: мощный лево-центральный бастион, вогнутый центр, правый уступ
+                        var bLeftCenter = 1.05f * Mathf.Exp(-Mathf.Pow((p.x - (-3.05f)) / 1.85f, 2f));
+                        var bRight = 0.78f * Mathf.Exp(-Mathf.Pow((p.x - 2.85f) / 1.65f, 2f));
+                        var bCenter = 0.26f;
+                        var ledgeWave = Mathf.Clamp01(bCenter + bLeftCenter + bRight);
+                        wz -= rings[r].frontJut * terraceMask * ledgeWave;
+                    }
+                    verts.Add(new Vector3(wx, rings[r].y, wz));
+                    // Панорамная UV без тайлинга: ровно один раз слева (-7.45) направо (+6.45) вдоль фронтального фасада!
+                    var u = Mathf.Clamp01(Mathf.InverseLerp(-7.45f, 6.45f, p.x));
+                    uvs.Add(new Vector2(u, rings[r].v));
+                }
+            }
+
+            var stride = n + 1;
+            for (var r = 0; r < rings.Length - 1; r++)
+            {
+                for (var i = 0; i < n; i++)
+                {
+                    var a = r * stride + i;
+                    var b = a + 1;
+                    var c = (r + 1) * stride + i;
+                    var d = c + 1;
+                    tris.Add(a); tris.Add(b); tris.Add(d);
+                    tris.Add(a); tris.Add(d); tris.Add(c);
+                }
+            }
+
+            var bottomCenter = verts.Count;
+            verts.Add(new Vector3(cx, -2.22f, cz));
+            uvs.Add(new Vector2(0.5f, 0f));
+            var lastRingStart = (rings.Length - 1) * stride;
+            for (var i = 0; i < n; i++)
+            {
+                tris.Add(bottomCenter);
+                tris.Add(lastRingStart + i);
+                tris.Add(lastRingStart + i + 1);
+            }
+
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Mesh CreateRouteMesh()
+        {
+            // Непрерывная сглаженная каменная кладка со швами вразбежку по точному Domain-маршруту (-5,-2) -> (0,-2) -> (0,2) -> (5,2).
+            // Радиус 0.74u, 16 дуговых сегментов и 5-колоночное поперечное разбиение обеспечивают плавную кладку
+            // на обоих поворотах без растянутых полос и заломов UV.
+            var mesh = new Mesh { name = "SanctuaryRoute" };
+            var centerPts = new List<Vector2>();
+            const float radius = 0.74f;
+            const int arcSegs = 16;
+
+            centerPts.Add(new Vector2(-5.00f, -2f));
+            centerPts.Add(new Vector2(-radius, -2f));
+
+            for (var i = 1; i <= arcSegs; i++)
+            {
+                var a = -Mathf.PI * 0.5f + (Mathf.PI * 0.5f) * (i / (float)arcSegs);
+                centerPts.Add(new Vector2(-radius + Mathf.Cos(a) * radius, -2f + radius + Mathf.Sin(a) * radius));
+            }
+
+            centerPts.Add(new Vector2(0f, 2f - radius));
+
+            for (var i = 1; i <= arcSegs; i++)
+            {
+                var a = Mathf.PI - (Mathf.PI * 0.5f) * (i / (float)arcSegs);
+                centerPts.Add(new Vector2(radius + Mathf.Cos(a) * radius, 2f - radius + Mathf.Sin(a) * radius));
+            }
+
+            centerPts.Add(new Vector2(5.05f, 2f));
+
+            const float half = 0.48f;
+            const float yTop = RoadSurfaceY;
+            const float uvPerUnit = 0.48f;
+            // Сверху вниз (+half -> -half), чтобы обход (a, d, e) / (a, e, b) гарантированно давал нормаль +Y.
+            var crossV = new[] { 1f, 0.88f, 0.50f, 0.12f, 0f };
+            var cols = crossV.Length;
+
+            var verts = new List<Vector3>(centerPts.Count * cols);
+            var uvs = new List<Vector2>(centerPts.Count * cols);
+            var tris = new List<int>((centerPts.Count - 1) * (cols - 1) * 6);
+
+            var accDist = 0f;
+            for (var i = 0; i < centerPts.Count; i++)
+            {
+                if (i > 0) accDist += Vector2.Distance(centerPts[i - 1], centerPts[i]);
+                Vector2 tangent;
+                if (i == 0) tangent = (centerPts[1] - centerPts[0]).normalized;
+                else if (i == centerPts.Count - 1) tangent = (centerPts[i] - centerPts[i - 1]).normalized;
+                else
+                {
+                    var t0 = (centerPts[i] - centerPts[i - 1]).normalized;
+                    var t1 = (centerPts[i + 1] - centerPts[i]).normalized;
+                    tangent = (t0 + t1).normalized;
+                }
+                // Перпендикуляр влево (+Z для участка вдоль +X)
+                var leftN = new Vector2(-tangent.y, tangent.x);
+                for (var c = 0; c < cols; c++)
+                {
+                    var v = crossV[c];
+                    var offset = Mathf.Lerp(-half, half, v);
+                    var p = centerPts[i] + leftN * offset;
+                    var u = accDist * uvPerUnit;
+                    // На старте в проёме портала (-5,-2) срезаем кромку дороги строго по углу сланцевого порога,
+                    // чтобы кладка и бордюр начинались ровно под порогом без зазоров и без выхода за ворота.
+                    if (i == 0)
+                    {
+                        var slantDx = -(v - 0.5f) * 0.150f;
+                        p.x += slantDx;
+                        u += slantDx * uvPerUnit;
+                    }
+                    verts.Add(new Vector3(p.x, yTop, p.y));
+                    uvs.Add(new Vector2(u, v));
+                }
+            }
+
+            for (var i = 0; i < centerPts.Count - 1; i++)
+            {
+                var row0 = i * cols;
+                var row1 = (i + 1) * cols;
+                for (var c = 0; c < cols - 1; c++)
+                {
+                    var a = row0 + c;
+                    var b = row0 + c + 1;
+                    var d = row1 + c;
+                    var e = row1 + c + 1;
+                    // В Unity +Y up: обход по часовой стрелке сверху даёт нормаль +Y
+                    tris.Add(a); tris.Add(d); tris.Add(e);
+                    tris.Add(a); tris.Add(e); tris.Add(b);
+                }
+            }
+
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Mesh CreateWaterfallMesh()
+        {
+            var mesh = new Mesh { name = "SanctuaryWaterfall" };
+            const int rows = 12;
+            const float halfW = 0.46f;
+            const float dropH = 4.60f;
+            var verts = new List<Vector3>((rows + 1) * 2);
+            var uvs = new List<Vector2>((rows + 1) * 2);
+            var tris = new List<int>(rows * 6);
+
+            for (var r = 0; r <= rows; r++)
+            {
+                var t = r / (float)rows;
+                var y = -dropH * t;
+                var zOut = -0.30f * Mathf.Sin(Mathf.Min(1f, t * 2.5f) * Mathf.PI * 0.5f) - 0.12f * t;
+                var w = halfW * (1f + 0.14f * t);
+                verts.Add(new Vector3(-w, y, zOut)); uvs.Add(new Vector2(0f, 1f - t));
+                verts.Add(new Vector3(w, y, zOut)); uvs.Add(new Vector2(1f, 1f - t));
+            }
+            for (var r = 0; r < rows; r++)
+            {
+                var i = r * 2;
+                tris.Add(i); tris.Add(i + 1); tris.Add(i + 3);
+                tris.Add(i); tris.Add(i + 3); tris.Add(i + 2);
+            }
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Mesh CreateUnitQuadMesh()
+        {
+            var mesh = new Mesh { name = "SanctuaryBackdropQuad" };
+            mesh.SetVertices(new[]
+            {
+                new Vector3(-0.5f, -0.5f, 0f),
+                new Vector3(-0.5f, 0.5f, 0f),
+                new Vector3(0.5f, 0.5f, 0f),
+                new Vector3(0.5f, -0.5f, 0f),
+            });
+            mesh.SetUVs(0, new[]
+            {
+                new Vector2(0f, 0f),
+                new Vector2(0f, 1f),
+                new Vector2(1f, 1f),
+                new Vector2(1f, 0f),
+            });
+            mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static void SaveMeshAsset(string name, Mesh built)
+        {
+            var path = BattlefieldModelsFolder + name + ".asset";
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (existing == null)
+            {
+                AssetDatabase.CreateAsset(built, path);
+            }
+            else
+            {
+                existing.Clear();
+                existing.SetVertices(built.vertices);
+                existing.SetNormals(built.normals);
+                existing.SetUVs(0, built.uv);
+                existing.SetTriangles(built.triangles, 0);
+                existing.RecalculateBounds();
+                EditorUtility.SetDirty(existing);
+                Object.DestroyImmediate(built);
+            }
+        }
+
+        private static void BuildSpawnGatePrefab()
+        {
+            var root = new GameObject("P_Environment_SpawnGate_Ink");
+            try
+            {
+                var toriiMat = LoadMat("MAT_Battle_Torii");
+                var portalMat = LoadMat("MAT_Battle_PortalVeil");
+                var quadMesh = LoadMesh("SanctuaryBackdropQuad");
+
+                // Общий сланцевый порог с пьедесталами по краям проёма (без подхода слева и без накладных плит поверх дороги).
+                // Центр сланцевого порога (u=0.6167) совмещён строго с (0,0) = (-5.00, -2.00) на оси дороги!
+                var threshold = new GameObject("Spawn Threshold", typeof(MeshFilter), typeof(MeshRenderer));
+                threshold.transform.SetParent(root.transform, false);
+                threshold.transform.localPosition = new Vector3(-0.25f, RoadSurfaceY + 0.012f, 0f);
+                threshold.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                threshold.transform.localScale = new Vector3(2.14f, 1.48f, 1f);
+                threshold.GetComponent<MeshFilter>().sharedMesh = quadMesh;
+                var thresholdMr = threshold.GetComponent<MeshRenderer>();
+                thresholdMr.sharedMaterial = LoadMat("MAT_Battle_SpawnThreshold");
+                thresholdMr.shadowCastingMode = ShadowCastingMode.Off;
+                thresholdMr.receiveShadows = false;
+
+                var billboard = Child("Billboard", root.transform);
+                // Точный pivot (0.4933, 0.1533) = центр проёма на (-5.00, -2.00):
+                // лёгкая посадка (-0.025, -0.082) центрирует круглые башмаки обеих стоек ровно на верхних гранях
+                // обоих квадратных сланцевых пьедесталов порога по краям плит дороги.
+                billboard.localPosition = new Vector3(-0.025f, RoadSurfaceY - 0.082f, 0f);
+
+                // Истинное 2.5D-разделение по глубине вдоль оси ортографической камеры (+Z дальше, -Z ближе):
+                // Back (-0.02) -> Enemy (-0.366) -> Portal Veil/Flare/Silhouette (-0.43/-0.44/-0.45, мягкая завеса в проёме) -> Front (-0.82)!
+                // Все слои строго выше плоскости земли (0 подрезки землёй!), а ближняя стойка на -0.82 с ZWrite=On
+                // и StencilWriteMask=0 чисто перекрывает выходящую Тень без голубого stencil-просвета.
+                const float toriiHeight = 2.66f;
+                var back = CreateSpriteChild("Torii Back", billboard, LoadSprite("SpawnToriiBack"), toriiMat, new Vector3(0f, 0f, -0.02f), toriiHeight);
+                back.sortingOrder = 0;
+                var veil = CreateSpriteChild("Portal Veil", billboard, LoadSprite("SpawnPortalVeil"), portalMat, new Vector3(0f, 0f, -0.43f), toriiHeight);
+                veil.sortingOrder = 0;
+                var flare = CreateSpriteChild("Portal Flare", billboard, LoadSprite("SpawnPortalFlare"), portalMat, new Vector3(0f, 0f, -0.44f), toriiHeight);
+                flare.sortingOrder = 1;
+                var silPose = Child("Portal Silhouette Pose", billboard);
+                silPose.localPosition = new Vector3(0f, 0f, -0.45f);
+                var silhouette = CreateSpriteChild("Portal Silhouette", silPose, LoadSprite("SpawnPortalSilhouette"), portalMat, Vector3.zero, toriiHeight);
+                silhouette.sortingOrder = 2;
+                silhouette.enabled = false;
+                var front = CreateSpriteChild("Torii Front", billboard, LoadSprite("SpawnToriiFront"), toriiMat, new Vector3(0f, 0f, -0.82f), toriiHeight);
+                front.sortingOrder = 0;
+
+                var portalView = root.AddComponent<SpawnPortalView>();
+                var so = new SerializedObject(portalView);
+                so.FindProperty("billboard").objectReferenceValue = billboard;
+                so.FindProperty("portalVeil").objectReferenceValue = veil;
+                so.FindProperty("portalFlare").objectReferenceValue = flare;
+                so.FindProperty("silhouetteTransform").objectReferenceValue = silPose;
+                so.FindProperty("shadeSilhouette").objectReferenceValue = silhouette;
+                so.ApplyModifiedPropertiesWithoutUndo();
+
+                PrefabUtility.SaveAsPrefabAsset(root, SpawnGatePrefabPath);
+                EnemyModelBuilder.NormalizeSerializedWhitespace(SpawnGatePrefabPath);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        private static void BuildSealHeartPrefab()
+        {
+            var root = new GameObject("P_Environment_SealHeart_Ink");
+            try
+            {
+                var shrineMat = LoadShrineMaterial();
+                var glowMat = LoadMat("MAT_Battle_HeartGlow");
+                var quadMesh = LoadMesh("SanctuaryBackdropQuad");
+
+                // Горизонтальные 4-ступенчатые каменные ступени, прямо продолжающие дорогу от (4,2) в западный фасад подиума (5,2)
+                // (строго внутри заблокированных клеток (4,2) и (5,2), без касания соседних строительных клеток).
+                var stairs = new GameObject("Sanctuary Stairs", typeof(MeshFilter), typeof(MeshRenderer));
+                stairs.transform.SetParent(root.transform, false);
+                stairs.transform.localPosition = new Vector3(-0.68f, RoadSurfaceY + 0.012f, 0f);
+                stairs.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                stairs.transform.localScale = new Vector3(1.16f, 0.96f, 1f);
+                stairs.GetComponent<MeshFilter>().sharedMesh = quadMesh;
+                var stairsMr = stairs.GetComponent<MeshRenderer>();
+                stairsMr.sharedMaterial = LoadMat("MAT_Battle_SanctuaryStairs");
+                stairsMr.shadowCastingMode = ShadowCastingMode.Off;
+                stairsMr.receiveShadows = false;
+
+                var billboard = Child("Billboard", root.transform);
+                billboard.localPosition = new Vector3(0f, RoadSurfaceY, 0f);
+
+                // Монументальный 3-ярусный восьмигранный сланцево-бронзовый подиум (daisW <= 1.34u <= 1.35u):
+                // правый край Sanctuary Stairs заходит прямо под западный фасад основания.
+                var dais = CreateSpriteChild("Dais", billboard, LoadSprite("SealHeartDais"), shrineMat, new Vector3(0.10f, -0.32f, -0.34f), 1.12f);
+                var daisW = dais.sprite.bounds.size.x * dais.transform.localScale.x;
+                if (daisW > 1.34f)
+                {
+                    dais.transform.localScale *= 1.34f / daisW;
+                }
+
+                var idleGlow = CreateSpriteChild("Idle Glow", billboard, LoadSprite("SealHeartGlow"), glowMat, new Vector3(0.10f, 0.72f, -0.18f), 1.72f);
+
+                // Двухслойное наклонное золотое руническое кольцо (задняя дуга за кристаллом + передняя дуга перед его талией)
+                // скрепляет подиум, колодец печати и кристалл в единый выразительный силуэт Концепта A.
+                var ringPose = Child("Rune Ring Pose", billboard);
+                ringPose.localPosition = new Vector3(0.10f, 0.78f, -0.24f);
+                var ringNormal = CreateSpriteChild("Rune Ring", ringPose, LoadSprite("SealHeartRing"), glowMat, new Vector3(0f, 0f, 0.04f), 1.24f);
+                var ringNormalFront = CreateSpriteChild("Rune Ring Front", ringPose, LoadSprite("SealHeartRingFront"), glowMat, new Vector3(0f, 0f, -0.06f), 1.24f);
+                var ringDamaged = CreateSpriteChild("Rune Ring Damaged", ringPose, LoadSprite("SealHeartRingDamaged"), glowMat, new Vector3(0f, 0f, -0.07f), 1.24f);
+                ringDamaged.enabled = false;
+
+                // Высокий гранёный янтарно-нефритовый кристалл парит прямо над бирюзовым колодцем (пик ~1.61u -> зазор >> 15px до Start Wave).
+                var crystalPose = Child("Crystal Pose", billboard);
+                crystalPose.localPosition = new Vector3(0.10f, 0.87f, -0.24f);
+                var crystalNormal = CreateSpriteChild("Crystal", crystalPose, LoadSprite("SealHeartCrystal"), shrineMat, Vector3.zero, 1.36f);
+                var crystalDamaged = CreateSpriteChild("Crystal Damaged", crystalPose, LoadSprite("SealHeartCrystalDamaged"), glowMat, new Vector3(0f, 0f, -0.008f), 1.36f);
+                crystalDamaged.enabled = false;
+
+                var shockPose = Child("Shock Ring Pose", billboard);
+                shockPose.localPosition = new Vector3(0.10f, 0.78f, -0.32f);
+                var shockRenderer = CreateSpriteChild("Shock Ring", shockPose, LoadSprite("SealHeartShock"), glowMat, Vector3.zero, 1.06f);
+                shockRenderer.enabled = false;
+
+                var wispsPose = Child("Void Wisps Pose", billboard);
+                wispsPose.localPosition = new Vector3(0.10f, 0.06f, -0.42f);
+                var wispsRenderer = CreateSpriteChild("Void Wisps", wispsPose, LoadSprite("SealHeartWisps"), glowMat, Vector3.zero, 0.66f);
+                wispsRenderer.enabled = false;
+
+                var view = root.AddComponent<SealHeartView>();
+                var so = new SerializedObject(view);
+                so.FindProperty("billboard").objectReferenceValue = billboard;
+                so.FindProperty("crystal").objectReferenceValue = crystalPose;
+                so.FindProperty("crystalNormal").objectReferenceValue = crystalNormal;
+                so.FindProperty("crystalDamaged").objectReferenceValue = crystalDamaged;
+                so.FindProperty("runeRing").objectReferenceValue = ringPose;
+                so.FindProperty("runeRingNormal").objectReferenceValue = ringNormal;
+                so.FindProperty("runeRingNormalFront").objectReferenceValue = ringNormalFront;
+                so.FindProperty("runeRingDamaged").objectReferenceValue = ringDamaged;
+                so.FindProperty("idleGlow").objectReferenceValue = idleGlow;
+                so.FindProperty("shockRing").objectReferenceValue = shockPose;
+                so.FindProperty("shockRingRenderer").objectReferenceValue = shockRenderer;
+                so.FindProperty("voidWisps").objectReferenceValue = wispsPose;
+                so.FindProperty("voidWispsRenderer").objectReferenceValue = wispsRenderer;
+                so.ApplyModifiedPropertiesWithoutUndo();
+
+                PrefabUtility.SaveAsPrefabAsset(root, SealHeartPrefabPath);
+                EnemyModelBuilder.NormalizeSerializedWhitespace(SealHeartPrefabPath);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        private static SpriteRenderer CreateSpriteChild(string name, Transform parent, Sprite sprite, Material material,
+            Vector3 localPos, float targetHeight)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sharedMaterial = material;
+            sr.spriteSortPoint = SpriteSortPoint.Pivot;
+            sr.shadowCastingMode = ShadowCastingMode.Off;
+            sr.receiveShadows = false;
+            var scale = targetHeight / sprite.bounds.size.y;
+            go.transform.localScale = Vector3.one * scale;
+            return sr;
+        }
+
+        private static GameObject CreateBackdropPlane(string name, Transform parent, Mesh quad, Material material,
+            Vector3 position, Quaternion rotation, Vector3 scale)
+        {
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(parent, false);
+            go.transform.position = position;
+            go.transform.rotation = rotation;
+            go.transform.localScale = scale;
+            go.GetComponent<MeshFilter>().sharedMesh = quad;
+            var mr = go.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = material;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            return go;
+        }
+
+        private static GameObject CreateStaticMesh(string name, Transform parent, Mesh mesh, Material material, bool receiveShadows)
+        {
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(parent, false);
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = material;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            mr.receiveShadows = receiveShadows;
+            return go;
         }
 
         private static Material Shared(string name) => AssetDatabase.LoadAssetAtPath<Material>(
             ArtReferenceBuilder.MaterialFolder + name + ".mat") ?? throw new InvalidOperationException("Missing shared material " + name);
+        private static Material LoadShrineMaterial() => AssetDatabase.LoadAssetAtPath<Material>(
+            "Assets/_Game/Art/Materials/InkAndLanterns/Shrine.mat") ?? throw new InvalidOperationException("Missing Shrine.mat");
+        private static Texture2D LoadTex(string name) => AssetDatabase.LoadAssetAtPath<Texture2D>(
+            BattlefieldTexturesFolder + name + ".png") ?? throw new InvalidOperationException("Missing battlefield texture " + name);
+        private static Sprite LoadSprite(string name) => AssetDatabase.LoadAssetAtPath<Sprite>(
+            BattlefieldSpritesFolder + name + ".png") ?? throw new InvalidOperationException("Missing battlefield sprite " + name);
+        private static Material LoadMat(string name) => AssetDatabase.LoadAssetAtPath<Material>(
+            BattlefieldMaterialsFolder + name + ".mat") ?? throw new InvalidOperationException("Missing battlefield material " + name);
+        private static Mesh LoadMesh(string name) => AssetDatabase.LoadAssetAtPath<Mesh>(
+            BattlefieldModelsFolder + name + ".asset") ?? throw new InvalidOperationException("Missing battlefield mesh " + name);
         private static Transform Child(string name, Transform parent)
         { var child = new GameObject(name).transform; child.SetParent(parent, false); return child; }
-        private static Transform Place(string name, Vector3 position, Transform parent) =>
-            Instance(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(name)), position, parent);
-        private static Transform PlaceArt1(string name, Vector3 position, Transform parent) =>
-            Instance(ArtReferenceBuilder.Prefab(name), position, parent);
         private static Transform Instance(GameObject prefab, Vector3 position, Transform parent)
         {
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-            instance.transform.SetParent(parent, false); instance.transform.position = position;
+            instance.transform.SetParent(parent, false);
+            instance.transform.position = position;
             return instance.transform;
         }
     }

@@ -135,15 +135,14 @@ namespace Veilward.Tests.EditMode
         {
             var setup = EditorSceneManager.GetSceneManagerSetup();
             var art = EditorSceneManager.OpenScene(ArtReferenceBuilder.ScenePath, OpenSceneMode.Single);
-            var battle = EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity", OpenSceneMode.Additive);
             try
             {
+                // Историческая сцена ART.1 сохраняет исходную ортографическую камеру (8, 11, 8) / ortho 8.5.
                 var a = art.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Camera>()).Single();
-                var b = battle.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Camera>()).Single();
-                Assert.That(a.transform.position, Is.EqualTo(b.transform.position));
-                Assert.That(Quaternion.Angle(a.transform.rotation,b.transform.rotation), Is.LessThan(.001));
-                Assert.That(a.orthographic, Is.EqualTo(b.orthographic));
-                Assert.That(a.orthographicSize, Is.EqualTo(b.orthographicSize));
+                Assert.That(a.transform.position, Is.EqualTo(new Vector3(8f, 11f, 8f)));
+                Assert.That(Quaternion.Angle(a.transform.rotation, Quaternion.LookRotation(-new Vector3(8f, 11f, 8f).normalized, Vector3.up)), Is.LessThan(.001));
+                Assert.That(a.orthographic, Is.True);
+                Assert.That(a.orthographicSize, Is.EqualTo(8.5f));
                 var showcase = art.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<ArtReferenceShowcase>()).Single();
                 var so = new SerializedObject(showcase);
                 foreach (var field in new[] { "scenario","towerPrefab","enemyPrefab","strikeMaterial","strikeCoreMaterial","occlusionMaterial","towerOcclusionMask","worldCamera","environmentRoot" })

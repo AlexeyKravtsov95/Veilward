@@ -26,6 +26,12 @@ namespace Veilward.Presentation
         public float TailClock => _tailClock;
         public string Pose => _tail ? (_dead ? "Death" : "Leak") : _hitRemaining > 0 ? "Hit" : _moving ? "Move" : "Idle";
 
+        public void SetPortalEmergence(float normalized)
+        {
+            if (_tail || ink == null) return;
+            ink.SetPortalEmergence(normalized);
+        }
+
         public void Synchronize(Vector3 tangent, bool moving, Camera camera = null)
         {
             if (_tail) return;

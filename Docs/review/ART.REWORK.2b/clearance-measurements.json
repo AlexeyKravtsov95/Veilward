@@ -1,0 +1,12 @@
+[
+  {"profile": "1600x720_full", "width": 1600, "height": 720, "orthoSize": 5.450, "startWaveBottomPx": 122.4, "heartIdleTopPx": 153.4, "idleGapPx": 31.0, "heartLeakTopPx": 153.9, "leakGapPx": 31.5, "islandCliffBottomMarginPx": 27.3},
+  {"profile": "1600x900_full", "width": 1600, "height": 900, "orthoSize": 5.450, "startWaveBottomPx": 147.0, "heartIdleTopPx": 191.8, "idleGapPx": 44.7, "heartLeakTopPx": 192.4, "leakGapPx": 45.4, "islandCliffBottomMarginPx": 34.1},
+  {"profile": "1136x640_full", "width": 1136, "height": 640, "orthoSize": 5.450, "startWaveBottomPx": 104.4, "heartIdleTopPx": 136.4, "idleGapPx": 32.0, "heartLeakTopPx": 136.8, "leakGapPx": 32.4, "islandCliffBottomMarginPx": 24.2},
+  {"profile": "2560x1600_full", "width": 2560, "height": 1600, "orthoSize": 5.620, "startWaveBottomPx": 235.2, "heartIdleTopPx": 354.8, "idleGapPx": 119.6, "heartLeakTopPx": 355.9, "leakGapPx": 120.7, "islandCliffBottomMarginPx": 83.0},
+  {"profile": "2048x1536_full", "width": 2048, "height": 1536, "orthoSize": 6.744, "startWaveBottomPx": 188.2, "heartIdleTopPx": 411.9, "idleGapPx": 223.7, "heartLeakTopPx": 412.8, "leakGapPx": 224.6, "islandCliffBottomMarginPx": 194.4},
+  {"profile": "1600x720_cutout_left_gesture", "width": 1600, "height": 720, "orthoSize": 5.450, "startWaveBottomPx": 122.4, "heartIdleTopPx": 153.4, "idleGapPx": 31.0, "heartLeakTopPx": 153.9, "leakGapPx": 31.5, "islandCliffBottomMarginPx": 27.3},
+  {"profile": "1600x720_cutout_right_gesture", "width": 1600, "height": 720, "orthoSize": 5.450, "startWaveBottomPx": 122.4, "heartIdleTopPx": 153.4, "idleGapPx": 31.0, "heartLeakTopPx": 153.9, "leakGapPx": 31.5, "islandCliffBottomMarginPx": 27.3},
+  {"profile": "1600x900_cutout_3btn", "width": 1600, "height": 900, "orthoSize": 5.450, "startWaveBottomPx": 147.0, "heartIdleTopPx": 191.8, "idleGapPx": 44.7, "heartLeakTopPx": 192.4, "leakGapPx": 45.4, "islandCliffBottomMarginPx": 34.1},
+  {"profile": "2560x1600_tablet_topbar_48", "width": 2560, "height": 1600, "orthoSize": 5.620, "startWaveBottomPx": 283.2, "heartIdleTopPx": 354.8, "idleGapPx": 71.6, "heartLeakTopPx": 355.9, "leakGapPx": 72.7, "islandCliffBottomMarginPx": 83.0},
+  {"profile": "2048x1536_ipad_home_40", "width": 2048, "height": 1536, "orthoSize": 6.744, "startWaveBottomPx": 188.2, "heartIdleTopPx": 411.9, "idleGapPx": 223.7, "heartLeakTopPx": 412.8, "leakGapPx": 224.6, "islandCliffBottomMarginPx": 194.4}
+]

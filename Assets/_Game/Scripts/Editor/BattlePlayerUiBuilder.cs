@@ -144,6 +144,20 @@ namespace Veilward.Editor
             Stretch(bossFill.rectTransform);
             boss.gameObject.SetActive(false);
 
+            // Компактная неблокирующая реплика лиса перед 1-й волной после New Game (не мешает строительству).
+            var foxBanner = Card("Opening Fox Panel", safe, TopLeft, 10, -60, 356, 58, "InkStrip");
+            Decoration("Opening Fox Portrait", foxBanner, Left, 8, 0, 42, 40, "FoxCrest");
+            var foxMessage = Label("Opening Fox Text", foxBanner, TopLeft, 56, -7, 278, 44,
+                OpeningFoxBannerController.OpeningLine, 11, Stone, TextAnchor.MiddleLeft);
+            foxMessage.horizontalOverflow = HorizontalWrapMode.Wrap;
+            foxMessage.verticalOverflow = VerticalWrapMode.Overflow;
+            var foxCloseHint = Label("Opening Fox Close", foxBanner, TopRight, -8, -4, 18, 18, "×", 14, Gilt, TextAnchor.MiddleCenter, bold: true);
+            var foxHit = Image("Opening Fox Dismiss", foxBanner, Center, 0, 0, 356, 60, Color.clear, true);
+            var foxDismiss = foxHit.gameObject.AddComponent<Button>();
+            foxDismiss.targetGraphic = foxHit;
+            foxDismiss.transition = Selectable.Transition.None;
+            foxBanner.gameObject.SetActive(false);
+
             var build = Card("Placement Panel", safe, BottomRight, -10, 8, 718, 84, "InkStrip");
             var catalog = Rect("Tower Catalog", build, Left, 12, 0, 370, 62);
             var layout = catalog.gameObject.AddComponent<GridLayoutGroup>();
@@ -270,6 +284,7 @@ namespace Veilward.Editor
             {
                 PlayerHud = playerHud,
                 BossPanel = boss.gameObject, BossNotice = bossNotice, BossHealth = bossHealth, BossFill = bossFill,
+                OpeningFoxPanel = foxBanner.gameObject, OpeningFoxText = foxMessage, OpeningFoxDismiss = foxDismiss,
                 AbilityBegin = abilityBegin, AbilityConfirm = abilityConfirm, AbilityCancel = abilityCancel,
                 AbilityPanel = ability.gameObject, AbilityStatus = abilityStatus, AbilityFeedback = feedback,
                 ChoicePanel = choiceOverlay.gameObject, ChoiceSafeArea = choiceSafe, ChoiceTitle = choiceTitle,

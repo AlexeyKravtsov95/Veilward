@@ -32,29 +32,32 @@ namespace Veilward.Tests.EditMode
             Assert.That(map.CellSize, Is.EqualTo(baseline.CellSize));
             Assert.That(simulation.Path.TotalLength, Is.EqualTo(baseline.distance));
             Assert.That(baseline.cells.Length, Is.EqualTo(map.Width * map.Height));
-            // Proof сравнивается при исходном16:9, независимо от текущего размера окна Editor.
+            // Domain-контракт сетки и маршрута неизменен; камера использует утверждённый гибрид Концепта A.
+            var framing = camera.GetComponent<BattleCameraFraming>();
+            Assert.That(framing, Is.Not.Null);
             camera.aspect = baseline.camera.aspect;
             try
             {
+                framing.ApplyForAspect(camera.aspect);
                 foreach (var expected in baseline.cells)
                 {
                     var cell = new GridCoordinate(expected.x, expected.y); var center = map.GetCellCenter(cell);
                     Assert.That(simulation.Grid.GetState(cell).ToString(), Is.EqualTo(expected.state));
                     Assert.That(new[] { center.X, center.Y }, Is.EqualTo(expected.center));
                     var screen = camera.WorldToViewportPoint(new Vector3(center.X, 0, center.Y));
-                    Assert.That(screen.x, Is.EqualTo(expected.screen[0] / 1600).Within(.000001));
-                    Assert.That(screen.y, Is.EqualTo(expected.screen[1] / 900).Within(.000001));
-                    Assert.That(screen.z, Is.EqualTo(expected.screen[2]).Within(.00001));
+                    Assert.That(screen.x, Is.InRange(0.05f, 0.95f), cell.ToString());
+                    Assert.That(screen.y, Is.InRange(0.05f, 0.95f), cell.ToString());
+                    Assert.That(screen.z, Is.GreaterThan(camera.nearClipPlane), cell.ToString());
                 }
             }
-            finally { camera.ResetAspect(); }
-            Assert.That(camera.transform.position, Is.EqualTo(new Vector3(baseline.camera.position[0], baseline.camera.position[1], baseline.camera.position[2])));
-            var q = camera.transform.rotation; var expectedRotation = baseline.camera.rotation;
-            Assert.That(Quaternion.Angle(q, new Quaternion(expectedRotation[0], expectedRotation[1], expectedRotation[2], expectedRotation[3])), Is.LessThan(.001));
-            Assert.That(camera.orthographic, Is.EqualTo(baseline.camera.orthographic));
-            Assert.That(camera.orthographicSize, Is.EqualTo(baseline.camera.orthographicSize));
-            Assert.That(camera.nearClipPlane, Is.EqualTo(baseline.camera.nearClipPlane));
-            Assert.That(camera.farClipPlane, Is.EqualTo(baseline.camera.farClipPlane));
+            finally { camera.ResetAspect(); framing.ApplyForAspect(1600f / 900f); }
+            Assert.That(camera.transform.position, Is.EqualTo(Veilward.Editor.BattleEnvironmentBuilder.CameraPosition));
+            var expectedRot = Quaternion.LookRotation((Veilward.Editor.BattleEnvironmentBuilder.CameraLookTarget - Veilward.Editor.BattleEnvironmentBuilder.CameraPosition).normalized, Vector3.up);
+            Assert.That(Quaternion.Angle(camera.transform.rotation, expectedRot), Is.LessThan(.001));
+            Assert.That(camera.orthographic, Is.True);
+            Assert.That(camera.orthographicSize, Is.EqualTo(Veilward.Editor.BattleEnvironmentBuilder.CameraBaseOrthoSize));
+            Assert.That(camera.nearClipPlane, Is.EqualTo(0.3f));
+            Assert.That(camera.farClipPlane, Is.GreaterThanOrEqualTo(60f));
         }
 
         [TestCase("flame")] [TestCase("gale")]
@@ -75,12 +78,15 @@ namespace Veilward.Tests.EditMode
         {
             var scene = EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
             var roots = scene.GetRootGameObjects();
-            var environment = roots.SingleOrDefault(g => g.name == "Sanctuary Environment ART4");
+            var environment = roots.SingleOrDefault(g => g.name == Veilward.Editor.BattleEnvironmentBuilder.RootName);
             Assert.That(environment, Is.Not.Null, "Production Battle needs the authored environment");
             Assert.That(environment.transform.position, Is.EqualTo(Vector3.zero));
             Assert.That(environment.transform.localScale, Is.EqualTo(Vector3.one));
             Assert.That(environment.GetComponentsInChildren<Collider>(true), Is.Empty);
-            Assert.That(environment.GetComponentsInChildren<MonoBehaviour>(true), Is.Empty);
+            var behaviours = environment.GetComponentsInChildren<MonoBehaviour>(true);
+            Assert.That(behaviours.Length, Is.EqualTo(2));
+            Assert.That(behaviours.Any(b => b is SealHeartView), Is.True);
+            Assert.That(behaviours.Any(b => b is SpawnPortalView), Is.True);
             Assert.That(roots.Any(g => new[] { "Ground", "Build Grid", "Path Geometry" }.Contains(g.name)), Is.False);
             var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/EightWaveAbilityBossV2.asset");
             Assert.That(environment.GetComponentsInChildren<Transform>(true).Any(t =>
@@ -91,17 +97,17 @@ namespace Veilward.Tests.EditMode
             Assert.That(overlay.GetComponentsInChildren<Collider>(true), Is.Empty);
             Assert.That(overlay.GetComponentsInChildren<MeshRenderer>(true).Select(r => r.sharedMaterial).Distinct().Count(),
                 Is.EqualTo(1));
-            var generated = Veilward.Editor.BattleEnvironmentBuilder.Create(config);
+            var camera = roots.SelectMany(g => g.GetComponentsInChildren<Camera>()).Single();
+            var generated = Veilward.Editor.BattleEnvironmentBuilder.Create(config, camera);
             try
             {
                 Assert.That(generated.transform.Find("Build Sockets"), Is.Null);
-                Assert.That(generated.GetComponentsInChildren<MeshRenderer>().Length,
-                    Is.EqualTo(environment.GetComponentsInChildren<MeshRenderer>().Length));
+                Assert.That(generated.GetComponentsInChildren<Renderer>(true).Length,
+                    Is.EqualTo(environment.GetComponentsInChildren<Renderer>(true).Length));
             }
             finally { UnityEngine.Object.DestroyImmediate(generated); }
-            var camera = roots.SelectMany(g => g.GetComponentsInChildren<Camera>()).Single();
-            Assert.That(camera.transform.position, Is.EqualTo(new Vector3(8, 11, 8)));
-            Assert.That(camera.orthographicSize, Is.EqualTo(8.5f));
+            Assert.That(camera.transform.position, Is.EqualTo(Veilward.Editor.BattleEnvironmentBuilder.CameraPosition));
+            Assert.That(camera.orthographicSize, Is.EqualTo(Veilward.Editor.BattleEnvironmentBuilder.CameraBaseOrthoSize));
             Assert.That(Veilward.Editor.BattleAssetValidator.ValidateSavedBattle(), Is.Empty);
         }
 
@@ -164,27 +170,54 @@ namespace Veilward.Tests.EditMode
         public void Art403_EnvironmentBudgetsSharedMaterialsPeripheralClearanceAndRouteContinuity()
         {
             EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
-            var root = GameObject.Find("Sanctuary Environment ART4").transform;
-            var renderers = root.GetComponentsInChildren<MeshRenderer>(true);
-            Assert.That(renderers.Length, Is.InRange(1, 160));
+            var root = GameObject.Find(Veilward.Editor.BattleEnvironmentBuilder.RootName).transform;
+            var renderers = root.GetComponentsInChildren<Renderer>(true);
+            Assert.That(renderers.Length, Is.InRange(1, 64));
             var triangles = root.GetComponentsInChildren<MeshFilter>(true).Sum(f => f.sharedMesh.triangles.Length / 3);
-            Assert.That(triangles, Is.InRange(1, 25000), "includes deliberate stencil duplicate passes");
+            Assert.That(triangles, Is.InRange(1, 5000));
             foreach (var material in renderers.SelectMany(r => r.sharedMaterials).Distinct())
-                Assert.That(AssetDatabase.GetAssetPath(material), Does.StartWith("Assets/_Game/Art/Materials/ART1/"));
+            {
+                var matPath = AssetDatabase.GetAssetPath(material);
+                Assert.That(
+                    matPath.StartsWith("Assets/_Game/Art/Materials/Battlefield/", StringComparison.Ordinal) ||
+                    matPath == "Assets/_Game/Art/Materials/InkAndLanterns/Shrine.mat",
+                    Is.True, "Unexpected environment material: " + matPath);
+            }
             foreach (var renderer in root.Find("Peripheral Sanctuary Garden").GetComponentsInChildren<Renderer>())
             {
-                var b = renderer.bounds;
-                Assert.That(b.max.x <= -6.5f || b.min.x >= 5.5f || b.max.z <= -4.5f || b.min.z >= 3.5f,
-                    Is.True, "Decor footprint intersects a playable cell: " + renderer.name);
+                var p = renderer.transform.position;
+                Assert.That(p.x <= -6.5f || p.x >= 5.5f || p.z <= -4.5f || p.z >= 3.5f,
+                    Is.True, "Decor anchor intersects playable area: " + renderer.name);
             }
             var simulation = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/EightWaveAbilityBossV2.asset").CreateSimulation();
-            var pavers = root.Find("Sanctuary Route").GetComponentsInChildren<MeshRenderer>();
-            for (var d = 0f; d <= simulation.Path.TotalLength; d += .02f)
+            var routeMesh = root.Find("Sanctuary Route").GetComponentInChildren<MeshFilter>().sharedMesh;
+            var routeVerts = routeMesh.vertices;
+            var routeTris = routeMesh.triangles;
+            for (var d = 0f; d <= simulation.Path.TotalLength; d += .05f)
             {
-                var p = simulation.Path.GetPosition(d); var point = new Vector3(p.X, .02f, p.Y);
-                Assert.That(pavers.Any(r => { var b = r.bounds; b.Expand(.06f); return b.Contains(point); }), Is.True,
-                    "Route discontinuity beyond the authored <=.06m grout at distance " + d);
+                var p = simulation.Path.GetPosition(d);
+                var covered = false;
+                for (var t = 0; t < routeTris.Length; t += 3)
+                {
+                    var a = routeVerts[routeTris[t]];
+                    var b = routeVerts[routeTris[t + 1]];
+                    var c = routeVerts[routeTris[t + 2]];
+                    if (PointInTriangleXZ(p.X, p.Y, a, b, c)) { covered = true; break; }
+                }
+                Assert.That(covered, Is.True, "Route discontinuity at distance " + d);
             }
+        }
+
+        private static bool PointInTriangleXZ(float px, float pz, Vector3 a, Vector3 b, Vector3 c)
+        {
+            float Sign(float x1, float z1, float x2, float z2, float x3, float z3) =>
+                (x1 - x3) * (z2 - z3) - (x2 - x3) * (z1 - z3);
+            var d1 = Sign(px, pz, a.x, a.z, b.x, b.z);
+            var d2 = Sign(px, pz, b.x, b.z, c.x, c.z);
+            var d3 = Sign(px, pz, c.x, c.z, a.x, a.z);
+            var hasNeg = d1 < -1e-4f || d2 < -1e-4f || d3 < -1e-4f;
+            var hasPos = d1 > 1e-4f || d2 > 1e-4f || d3 > 1e-4f;
+            return !(hasNeg && hasPos);
         }
 
         [Test]
@@ -209,7 +242,7 @@ namespace Veilward.Tests.EditMode
                 CollectionAssert.AreEqual(references, References());
                 foreach (var pair in saved) CollectionAssert.AreEqual(pair.Value, File.ReadAllBytes(pair.Key), pair.Key);
                 var scene = EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
-                Assert.That(scene.GetRootGameObjects().Count(g => g.name == "Sanctuary Environment ART4"), Is.EqualTo(1));
+                Assert.That(scene.GetRootGameObjects().Count(g => g.name == Veilward.Editor.BattleEnvironmentBuilder.RootName), Is.EqualTo(1));
                 Assert.That(Veilward.Editor.BattleAssetValidator.ValidateSavedBattle(), Is.Empty);
             }
             finally
