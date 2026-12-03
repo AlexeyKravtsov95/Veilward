@@ -1,10 +1,12 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -36,6 +38,100 @@ namespace Veilward.Tests.PlayMode
         }
         [UnityTest] public IEnumerator RegBattle185_NewGameFlameBuildPauseAndContinue() { yield return NewGame("flame", 80); }
         [UnityTest] public IEnumerator RegBattle185_NewGameGaleBuildPauseAndContinue() { yield return NewGame("gale", 70); }
+        [UnityTest] public IEnumerator Issue135_FirstFlameChoiceKeepsContentCentered() { yield return FirstElementCard("flame"); }
+        [UnityTest] public IEnumerator Issue135_FirstGaleChoiceKeepsContentCentered() { yield return FirstElementCard("gale"); }
+
+        private IEnumerator FirstElementCard(string element)
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            Click(Object.FindFirstObjectByType<MainMenuController>().NewGameButton);
+            yield return null;
+            yield return null;
+
+            Assert.That(Choice.PreviewOptionId, Is.Null);
+            Assert.That(Battle.Simulation.State.ElementProgression.PendingChoiceId, Is.EqualTo("start-resonance"));
+            var cards = Choice.OptionButtons.Where(button => button.gameObject.activeInHierarchy).ToArray();
+            Assert.That(cards.Select(card => card.name), Is.EqualTo(new[] { "flame", "gale" }));
+            var contents = cards.Select(card => (RectTransform)card.transform.Find("First Element Content")).ToArray();
+            foreach (var content in contents)
+            {
+                Assert.That(content.gameObject.activeInHierarchy, Is.True);
+                Assert.That(content.anchorMin, Is.EqualTo(Vector2.one * .5f));
+                Assert.That(content.anchorMax, Is.EqualTo(content.anchorMin));
+                Assert.That(content.anchoredPosition, Is.EqualTo(Vector2.zero));
+                var card = (RectTransform)content.parent;
+                Assert.That(card.rect.Contains(content.rect.min), Is.True);
+                Assert.That(card.rect.Contains(content.rect.max), Is.True);
+            }
+            var slots = contents.Select(content => (RectTransform)content.Find("Icon Slot")).ToArray();
+            var glyphs = slots.Select(slot => slot.GetComponentInChildren<VeilwardUiGlyph>()).ToArray();
+            Assert.That(glyphs.Select(glyph => glyph.Glyph), Is.EqualTo(new[] { VeilwardGlyph.Flame, VeilwardGlyph.Gale }));
+            Assert.That(glyphs[0].rectTransform.rect.size, Is.EqualTo(glyphs[1].rectTransform.rect.size));
+            Assert.That(glyphs.Select(glyph => glyph.rectTransform.anchoredPosition), Is.All.EqualTo(Vector2.zero));
+            var labels = contents.Select(content => content.GetComponentInChildren<Text>()).ToArray();
+            Assert.That(slots[0].rect.size, Is.EqualTo(slots[1].rect.size));
+            Assert.That(slots[0].anchoredPosition, Is.EqualTo(slots[1].anchoredPosition));
+            Assert.That(labels[0].rectTransform.rect.size, Is.EqualTo(labels[1].rectTransform.rect.size));
+            Assert.That(labels[0].rectTransform.anchoredPosition, Is.EqualTo(labels[1].rectTransform.anchoredPosition));
+            Assert.That(labels[0].font, Is.SameAs(labels[1].font));
+            Assert.That(labels[0].fontSize, Is.EqualTo(labels[1].fontSize));
+            Assert.That(labels[0].alignment, Is.EqualTo(TextAnchor.MiddleCenter));
+            Assert.That(labels[1].alignment, Is.EqualTo(TextAnchor.MiddleCenter));
+            var controls = new[] { Button("Choice Menu Button"), Button("Cancel Element Button"), Button("Confirm Element Button") };
+            foreach (var control in controls)
+                Assert.That(control.transform.position.y, Is.EqualTo(controls[0].transform.position.y).Within(.01f));
+
+            var graphics = contents.SelectMany(content => content.GetComponentsInChildren<Graphic>()).ToArray();
+            var originalGeometry = graphics.SelectMany(graphic => Corners(graphic.rectTransform)).ToArray();
+            var originalNames = labels.Select(label => label.text).ToArray();
+            var selected = cards.Single(card => card.name == element);
+            var selectedLabel = selected.GetComponentInChildren<Text>();
+            var restingColor = selectedLabel.color;
+            Click(selected, () => Assert.That(graphics.SelectMany(graphic => Corners(graphic.rectTransform)), Is.EqualTo(originalGeometry)));
+            Assert.That(Choice.PreviewOptionId, Is.EqualTo(element));
+            Assert.That(selectedLabel.color, Is.Not.EqualTo(restingColor));
+            Assert.That(labels.Select(label => label.text), Is.EqualTo(originalNames));
+            Assert.That(graphics.SelectMany(graphic => Corners(graphic.rectTransform)), Is.EqualTo(originalGeometry));
+            Assert.That(controls[1].interactable && controls[2].interactable, Is.True);
+            Click(controls[1]);
+            Assert.That(Choice.PreviewOptionId, Is.Null);
+            Assert.That(selectedLabel.color, Is.EqualTo(restingColor));
+            Assert.That(graphics.SelectMany(graphic => Corners(graphic.rectTransform)), Is.EqualTo(originalGeometry));
+            Click(selected);
+            Click(controls[2]);
+            Assert.That(cards.All(card => !card.gameObject.activeInHierarchy), Is.True);
+            Assert.That(Battle.Simulation.State.ElementProgression.StartResonanceId, Is.EqualTo(element));
+            Assert.That(Battle.Simulation.State.ElementProgression.PendingChoiceId, Is.EqualTo("none"));
+        }
+
+        private static Vector3[] Corners(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return corners;
+        }
+
+        private static void Click(Button button, Action onPressed = null)
+        {
+            Canvas.ForceUpdateCanvases();
+            var rect = (RectTransform)button.transform;
+            var pointer = new PointerEventData(EventSystem.current)
+            {
+                position = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center)),
+                button = PointerEventData.InputButton.Left
+            };
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(pointer, hits);
+            Assert.That(hits, Is.Not.Empty);
+            Assert.That(hits[0].gameObject, Is.SameAs(button.gameObject));
+            pointer.pointerCurrentRaycast = hits[0];
+            ExecuteEvents.Execute(button.gameObject, pointer, ExecuteEvents.pointerDownHandler);
+            onPressed?.Invoke();
+            ExecuteEvents.Execute(button.gameObject, pointer, ExecuteEvents.pointerUpHandler);
+            ExecuteEvents.Execute(button.gameObject, pointer, ExecuteEvents.pointerClickHandler);
+        }
+
         private IEnumerator NewGame(string start, int remaining)
         {
             yield return SceneManager.LoadSceneAsync("MainMenu"); yield return null;
