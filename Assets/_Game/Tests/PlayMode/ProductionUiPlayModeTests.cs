@@ -196,16 +196,39 @@ namespace Veilward.Tests.PlayMode
             var retry = Find<Button>("Retry Load Button");
             Assert.That(menu.ContinueButton.interactable, Is.False);
             Assert.That(menu.StatusText.text, Is.EqualTo("No saved battle."));
+            Canvas.ForceUpdateCanvases();
+            var status = menu.StatusText;
+            var strip = (RectTransform)status.transform.parent;
+            Assert.That(strip.name, Is.EqualTo("Checkpoint strip"));
+            Assert.That(retry.transform.parent, Is.EqualTo(strip));
+            var normalBounds = LocalBoundsRelativeToCenter(strip, status.rectTransform);
+            Assert.That(status.alignment, Is.EqualTo(TextAnchor.MiddleCenter));
+            Assert.That(normalBounds.center.x, Is.EqualTo(0f).Within(0.05f));
+            Assert.That(normalBounds.center.y, Is.EqualTo(0f).Within(0.05f));
             File.WriteAllText(_store.PrimaryPath, "{fixture-corrupt");
             menu.RefreshCheckpointStatus();
             Assert.That(menu.StatusText.text, Is.EqualTo("The save is damaged."));
             Assert.That(retry.gameObject.activeInHierarchy, Is.True);
             Assert.That(menu.ContinueButton.interactable, Is.False);
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            var errorBounds = LocalBoundsRelativeToCenter(strip, status.rectTransform);
+            var retryBounds = LocalBoundsRelativeToCenter(strip, (RectTransform)retry.transform);
+            Assert.That(status.alignment, Is.EqualTo(TextAnchor.MiddleLeft));
+            Assert.That(errorBounds.center.y, Is.EqualTo(0f).Within(0.05f));
+            Assert.That(errorBounds.width, Is.LessThan(normalBounds.width));
+            Assert.That(errorBounds.xMax, Is.LessThan(retryBounds.xMin));
 
             File.Delete(_store.PrimaryPath);
-            retry.onClick.Invoke();
+            Click(retry);
             Assert.That(menu.StatusText.text, Is.EqualTo("No saved battle."));
             Assert.That(retry.gameObject.activeInHierarchy, Is.False);
+            Canvas.ForceUpdateCanvases();
+            Assert.That(status.alignment, Is.EqualTo(TextAnchor.MiddleCenter));
+            var recoveredBounds = LocalBoundsRelativeToCenter(strip, status.rectTransform);
+            Assert.That(recoveredBounds.width, Is.EqualTo(normalBounds.width).Within(0.05f));
+            Assert.That(recoveredBounds.center.x, Is.EqualTo(0f).Within(0.05f));
+            Assert.That(recoveredBounds.center.y, Is.EqualTo(0f).Within(0.05f));
             menu.enabled = false;
             menu.enabled = true;
             menu.NewGameButton.onClick.Invoke();
@@ -633,6 +656,115 @@ namespace Veilward.Tests.PlayMode
             var written = WaveCheckpointJson.Deserialize(File.ReadAllText(_store.PrimaryPath));
             Assert.That(WaveCheckpointJson.Serialize(written), Is.EqualTo(checkpoint));
             Assert.That(battle.GetComponent<BattleCheckpointController>().LastSaveSucceeded, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator Issue134_MainMenuContinueAndNewGameAlignIconsAndLabelsInEnglishAndRussian()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            // Create a valid Wave 1 Preparation save via the real New Game flow and return to MainMenu.
+            Click(Find<Button>("New Game Button"), 0.15f);
+            yield return null;
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            ConfirmStartingElement(battle);
+            yield return null;
+            Click(Find<Button>("Pause Button"));
+            yield return null;
+            Click(Find<Button>("Main Menu Button"));
+            yield return null;
+            yield return null;
+
+            Canvas.ForceUpdateCanvases();
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            Assert.That(menu.ContinueButton.interactable, Is.True, "Continue must be enabled when a valid save exists.");
+
+            var continueBtn = (RectTransform)menu.ContinueButton.transform;
+            var newGameBtn = (RectTransform)menu.NewGameButton.transform;
+            Assert.That(continueBtn.rect.width, Is.EqualTo(newGameBtn.rect.width).Within(0.01f));
+            Assert.That(continueBtn.rect.height, Is.EqualTo(newGameBtn.rect.height).Within(0.01f));
+
+            var continueSlot = continueBtn.Find("Icon Slot") as RectTransform;
+            var newGameSlot = newGameBtn.Find("Icon Slot") as RectTransform;
+            Assert.That(continueSlot, Is.Not.Null, "Continue Button requires Icon Slot.");
+            Assert.That(newGameSlot, Is.Not.Null, "New Game Button requires Icon Slot.");
+
+            var continueSlotRel = LocalBoundsRelativeToCenter(continueBtn, continueSlot);
+            var newGameSlotRel = LocalBoundsRelativeToCenter(newGameBtn, newGameSlot);
+            Assert.That(continueSlotRel.xMin, Is.EqualTo(newGameSlotRel.xMin).Within(0.05f));
+            Assert.That(continueSlotRel.xMax, Is.EqualTo(newGameSlotRel.xMax).Within(0.05f));
+            Assert.That(continueSlotRel.yMin, Is.EqualTo(newGameSlotRel.yMin).Within(0.05f));
+            Assert.That(continueSlotRel.yMax, Is.EqualTo(newGameSlotRel.yMax).Within(0.05f));
+            Assert.That(continueSlotRel.center.y, Is.EqualTo(0f).Within(0.05f));
+
+            var continueLabel = continueBtn.Find("Label")?.GetComponent<Text>();
+            var newGameLabel = newGameBtn.Find("Label")?.GetComponent<Text>();
+            Assert.That(continueLabel, Is.Not.Null);
+            Assert.That(newGameLabel, Is.Not.Null);
+            Assert.That(continueLabel.text, Is.EqualTo("Continue"));
+            Assert.That(newGameLabel.text, Is.EqualTo("New Game"));
+            var continueLabelRel = LocalBoundsRelativeToCenter(continueBtn, continueLabel.rectTransform);
+            var newGameLabelRel = LocalBoundsRelativeToCenter(newGameBtn, newGameLabel.rectTransform);
+            Assert.That(continueLabelRel.xMin, Is.EqualTo(newGameLabelRel.xMin).Within(0.05f));
+            Assert.That(continueLabelRel.xMax, Is.EqualTo(newGameLabelRel.xMax).Within(0.05f));
+            Assert.That(continueLabelRel.yMin, Is.EqualTo(newGameLabelRel.yMin).Within(0.05f));
+            Assert.That(continueLabelRel.yMax, Is.EqualTo(newGameLabelRel.yMax).Within(0.05f));
+            Assert.That(continueLabelRel.center.x, Is.EqualTo(0f).Within(0.05f));
+            Assert.That(continueLabelRel.center.y, Is.EqualTo(0f).Within(0.05f));
+            Assert.That(continueLabelRel.xMin, Is.GreaterThanOrEqualTo(continueSlotRel.xMax));
+            Assert.That(continueLabel.alignment, Is.EqualTo(TextAnchor.MiddleCenter));
+            Assert.That(newGameLabel.alignment, Is.EqualTo(TextAnchor.MiddleCenter));
+            Assert.That(continueLabel.fontSize, Is.EqualTo(newGameLabel.fontSize));
+
+            // Check both English and Russian labels fit cleanly on one line without overlapping Icon Slot.
+            var sampleLabels = new[]
+            {
+                ("Continue", "New Game"),
+                ("Продолжить", "Новая игра"),
+            };
+            var generator = new TextGenerator();
+            foreach (var (contText, newText) in sampleLabels)
+            {
+                continueLabel.text = contText;
+                newGameLabel.text = newText;
+                Canvas.ForceUpdateCanvases();
+                foreach (var label in new[] { continueLabel, newGameLabel })
+                {
+                    var settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+                    var scaleFactor = settings.scaleFactor > 0f ? settings.scaleFactor : 1f;
+                    var prefW = generator.GetPreferredWidth(label.text, settings) / scaleFactor;
+                    var prefH = generator.GetPreferredHeight(label.text, settings) / scaleFactor;
+                    Assert.That(prefW, Is.LessThanOrEqualTo(label.rectTransform.rect.width - 4f),
+                        $"'{label.text}' must fit within shared label width.");
+                    Assert.That(prefH, Is.LessThanOrEqualTo(label.rectTransform.rect.height));
+                    Assert.That(generator.Populate(label.text, settings), Is.True);
+                    Assert.That(generator.lineCount, Is.EqualTo(1), $"'{label.text}' must stay single-line.");
+                }
+            }
+
+            continueLabel.text = "Continue";
+            newGameLabel.text = "New Game";
+            Canvas.ForceUpdateCanvases();
+
+            // Verify clicking over the left icon slot still activates Continue Button cleanly.
+            Click(menu.ContinueButton, 0.15f);
+            yield return null;
+            yield return null;
+            var resumed = Object.FindFirstObjectByType<BattleSceneController>();
+            Assert.That(resumed, Is.Not.Null);
+            Assert.That(resumed.Simulation.State.ElementProgression.UnlockedElements.Count, Is.EqualTo(1));
+            Assert.That(resumed.Simulation.State.Gold, Is.EqualTo(150));
+        }
+
+        private static Rect LocalBoundsRelativeToCenter(RectTransform button, RectTransform child)
+        {
+            var corners = new Vector3[4];
+            child.GetWorldCorners(corners);
+            var min = (Vector2)button.InverseTransformPoint(corners[0]);
+            var max = (Vector2)button.InverseTransformPoint(corners[2]);
+            var center = button.rect.center;
+            return Rect.MinMaxRect(min.x - center.x, min.y - center.y, max.x - center.x, max.y - center.y);
         }
 
         private static void ConfirmStartingElement(BattleSceneController battle)

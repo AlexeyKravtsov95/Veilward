@@ -159,7 +159,9 @@ namespace Veilward.Presentation
 
         private void ShowRetry(bool visible)
         {
-            if (retryButton != null) retryButton.gameObject.SetActive(visible);
+            if (retryButton == null) return;
+            retryButton.gameObject.SetActive(visible);
+            statusText.alignment = visible ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter;
         }
 
         private void EnsureStore()
