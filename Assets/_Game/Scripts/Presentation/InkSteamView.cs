@@ -14,6 +14,7 @@ namespace Veilward.Presentation
         [SerializeField] private Transform spirit;
         [SerializeField] private Transform muzzle;
 
+        private Vector3 _billboardRest;
         private Vector3 _plumeRest;
         private Vector3 _plumeRestScale = Vector3.one;
         private Vector3 _spiritRest;
@@ -35,8 +36,7 @@ namespace Veilward.Presentation
         internal void Face(Camera camera)
         {
             CaptureRest();
-            if (billboard != null && camera != null)
-                billboard.rotation = camera.transform.rotation;
+            InkTowerAlignment.AlignBillboard(transform, billboard, _billboardRest, camera);
         }
 
         internal void Aim(Vector3 target)
@@ -99,6 +99,7 @@ namespace Veilward.Presentation
         private void CaptureRest()
         {
             if (_capturedRest) return;
+            if (billboard != null) _billboardRest = billboard.localPosition;
             if (plume != null)
             {
                 _plumeRest = plume.localPosition;

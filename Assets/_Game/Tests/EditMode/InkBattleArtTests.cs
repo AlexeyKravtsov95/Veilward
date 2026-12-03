@@ -952,5 +952,97 @@ namespace Veilward.Tests.EditMode
             }
             finally { Object.DestroyImmediate(instance); }
         }
+
+        [Test]
+        public void Issue133_AllSixInkFamiliesCenterBaseContactOnSlabTopFaceAcrossGrid()
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            var camera = Camera.main;
+            Assert.That(camera, Is.Not.Null);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/TestTower.prefab");
+            var sharedFoundation = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/_Game/Art/Models/InkFlameFoundation.asset");
+            var slabTopY = sharedFoundation.bounds.max.y;
+            const float slabTopRadius = 0.413f;
+
+            var horizontalForward = camera.transform.forward;
+            horizontalForward.y = 0f;
+            horizontalForward.Normalize();
+            var sinPitch = Mathf.Max(0.01f, -camera.transform.forward.y);
+
+            var families = new[] { "flame", "tide", "gale", "stone", "steam", "storm" };
+            var cells = new[]
+            {
+                new GridCoordinate(1, 1),    // внутренний угол верхнего поворота
+                new GridCoordinate(-3, -1),  // прямой участок
+                new GridCoordinate(-6, -4),  // ближний левый угол сетки
+                new GridCoordinate(5, 3),    // дальний правый угол сетки
+            };
+
+            var root = Object.Instantiate(prefab);
+            try
+            {
+                var binding = battle.ConfigureTowerVisual(root.transform);
+                foreach (var cell in cells)
+                {
+                    root.transform.localScale = Vector3.one;
+                    root.transform.position = new Vector3(cell.X, BattleSceneController.TowerRootY, cell.Y);
+                    var topCenterWorld = new Vector3(cell.X, BuildCellOverlay.IslandSurfaceY + slabTopY, cell.Y);
+                    var topCenterScreen = camera.WorldToScreenPoint(topCenterWorld);
+
+                    foreach (var family in families)
+                    {
+                        for (var level = 1; level <= 3; level++)
+                        {
+                            Assert.That(binding.Apply(new TowerDefinitionId(family), level), Is.True, $"{family} L{level}");
+                            var model = binding.Model;
+                            var billboard = model.Find("Billboard");
+                            Assert.That(billboard, Is.Not.Null, $"{family} L{level} Billboard");
+
+                            // 1. Billboard лежит строго на плоскости верхней грани плиты (без провала и Z-отсечения плитой).
+                            Assert.That(billboard.position.y, Is.EqualTo(topCenterWorld.y).Within(0.0005f), $"{family} L{level} at {cell} topY");
+
+                            // 2. Сдвиг строго вперёд вдоль -forwardXZ камеры, внутри верхней грани плиты.
+                            var delta = billboard.position - topCenterWorld;
+                            var forwardProjection = Vector3.Dot(delta, -horizontalForward);
+                            var lateralProjection = Vector3.Dot(delta, camera.transform.right);
+                            Assert.That(forwardProjection, Is.GreaterThanOrEqualTo(0.24f), $"{family} L{level} at {cell} must shift front contact forward onto slab center");
+                            Assert.That(forwardProjection, Is.LessThan(slabTopRadius - 0.05f), $"{family} L{level} at {cell} must stay inside front edge of slab top face");
+                            Assert.That(Mathf.Abs(lateralProjection), Is.LessThan(0.001f), $"{family} L{level} at {cell} lateral drift");
+
+                            // 3. Опорный центр 2.5D-основания на плоскости billboard проецируется точно в центр верхней грани.
+                            var visualBaseCenter = billboard.position + camera.transform.up * (forwardProjection * sinPitch);
+                            var visualBaseScreen = camera.WorldToScreenPoint(visualBaseCenter);
+                            Assert.That(Mathf.Abs(visualBaseScreen.x - topCenterScreen.x), Is.LessThan(0.15f), $"{family} L{level} at {cell} screen X");
+                            Assert.That(Mathf.Abs(visualBaseScreen.y - topCenterScreen.y), Is.LessThan(0.15f), $"{family} L{level} at {cell} screen Y");
+
+                            // 4. Advance не смещает Billboard, а Muzzle остаётся в допустимой дистанции.
+                            var posBeforeAdvance = billboard.localPosition;
+                            binding.AdvanceInk(0.35f);
+                            Assert.That(billboard.localPosition, Is.EqualTo(posBeforeAdvance), $"{family} L{level} Advance must not move Billboard");
+                            Assert.That((binding.ShotSource.position - root.transform.position).magnitude, Is.LessThan(2f), $"{family} L{level} muzzle within guard");
+                        }
+                    }
+                }
+
+                // Проверка масштабирования CellSize = 0.5 и идемпотентности Face(camera).
+                root.transform.localScale = Vector3.one * 0.5f;
+                root.transform.position = new Vector3(0.5f, BattleSceneController.TowerRootY, 0.5f);
+                Assert.That(binding.Apply(new TowerDefinitionId("flame"), 1), Is.True);
+                var scaledBillboard = binding.Model.Find("Billboard");
+                var scaledTopCenter = new Vector3(0.5f, BuildCellOverlay.IslandSurfaceY + slabTopY * 0.5f, 0.5f);
+                var scaledForward = Vector3.Dot(scaledBillboard.position - scaledTopCenter, -horizontalForward);
+                Assert.That(scaledForward, Is.GreaterThanOrEqualTo(0.12f));
+                Assert.That(scaledForward, Is.LessThan((slabTopRadius - 0.05f) * 0.5f));
+                var flameView = binding.Model.GetComponent<InkFlameView>();
+                var localBeforeReface = scaledBillboard.localPosition;
+                flameView.Face(camera);
+                Assert.That(scaledBillboard.localPosition, Is.EqualTo(localBeforeReface), "Repeated Face(camera) must be idempotent");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
     }
 }
