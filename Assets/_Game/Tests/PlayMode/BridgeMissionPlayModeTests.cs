@@ -490,7 +490,7 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator CampaignWriteFailure_KeepsSafeWaveAndNextMissionRetriesUnlock()
+        public IEnumerator CampaignWriteAndResetFailures_KeepSafeWaveAndNextMissionCanRetry()
         {
             yield return StartMission(bridge: false);
             Directory.CreateDirectory(CampaignPath);
@@ -505,6 +505,16 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             Assert.That(Battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Victory));
             Directory.Delete(CampaignPath);
+            Directory.CreateDirectory(_store.TempPath);
+            var safeWave = File.ReadAllBytes(_store.PrimaryPath);
+            NextMissionButton.onClick.Invoke();
+            yield return null;
+            Assert.That(Campaign.IsBridgeUnlocked, Is.True);
+            Assert.That(Battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Victory));
+            Assert.That(Find<Text>("Result Save Status").text, Does.Contain("Unable to reset the save"));
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(safeWave));
+
+            Directory.Delete(_store.TempPath);
             NextMissionButton.onClick.Invoke();
             yield return null;
             yield return null;

@@ -22,7 +22,7 @@ Continue доступен для всех трёх файлов при закр�
 ## VERIFIED
 
 - Static **38/38**, проверка конфигурации Unity, пакетов, .meta, GUID и git diff прошли.
-- EditMode **1428/1428**, включая REG214, независимость файлов и safe area в четырёх профилях. PlayMode **160/160**, включая победу, поражение, повторное прохождение, отказ записи и исторические файлы. Failed, skipped и inconclusive — 0.
+- EditMode **1428/1428**, включая REG214, независимость файлов и safe area в четырёх профилях. PlayMode **160/160**, включая победу, поражение, повторное прохождение, сбои записи и очистки слота, исторические файлы. Failed, skipped и inconclusive — 0.
 - Графический сценарий победы и отдельный запуск с тем же профилем прошли **1/1 + 1/1**. Выбор из открытой карточки после Bootstrap запустил Bridge v2.
 
 Команды из корня проекта. Полный EditMode включает тесты сборщика сцен. Их побочная пересериализация была снята перед итоговым графическим PlayMode, который проверял сцены из PR. Для проверки перезапуска первый процесс сохраняет открытие в изолированном профиле и завершает работу. Второй открывает тот же профиль, удаляет чекпойнт и проходит Bootstrap → Main Menu → Bridge.
@@ -34,10 +34,18 @@ export PYTHONDONTWRITEBYTECODE=1
 ./Scripts/run-static-checks.sh
 git diff --check origin/main
 
+# Сохраняем исходные файлы, которые Unity переписывала в ходе проверок.
+tar -cf "$results/editor-inputs.tar" \
+  Assets/Settings/Mobile_RPAsset.asset \
+  Assets/_Game/Scenes/{Battle,MainMenu}.unity \
+  Assets/_Game/Art/Materials/{AttackBeam,GrayboxShade,GrayboxTower,GrayboxTowerPreview,HealthBackground,HealthFill,RangePreview,ReactionEffect}.mat \
+  Assets/_Game/Prefabs/{Shade,TestTower}.prefab
 "$unity_editor" -batchmode -nographics -projectPath "$PWD" -runTests -testPlatform EditMode \
   -testResults "$results/EditMode.xml" -logFile "$results/EditMode.log"
+tar -xf "$results/editor-inputs.tar"
 "$unity_editor" -projectPath "$PWD" -runTests -testPlatform PlayMode \
   -testResults "$results/PlayMode-final.xml" -logFile "$results/PlayMode-final.log" -screen-width 1600 -screen-height 900
+tar -xf "$results/editor-inputs.tar"
 
 export VEILWARD_CAMP_RESTART_ROOT="$results/profile"
 export VEILWARD_CAMP_CAPTURE_DIR="$results/frames"
@@ -47,6 +55,7 @@ export VEILWARD_CAMP_CAPTURE_DIR="$results/frames"
 "$unity_editor" -projectPath "$PWD" -runTests -testPlatform PlayMode \
   -testFilter CampaignRestart_OpensBothMissionsAfterCheckpointDeletion \
   -testResults "$results/Restart.xml" -logFile "$results/Restart.log" -screen-width 1600 -screen-height 900
+tar -xf "$results/editor-inputs.tar"
 
 for suite in EditMode PlayMode-final Capture-final Restart; do
   python3 Scripts/verify_unity_test_results.py "$results/$suite.xml"

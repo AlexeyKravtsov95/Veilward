@@ -87,8 +87,7 @@ namespace Veilward.Presentation
         private bool _campaignUnlockAttempted;
 
         internal bool OffersNextMission => _sessionStore != null && bridgeScenario != null &&
-            scenario.ScenarioContentId == WaveCheckpointCompatibility.ProductionAbilityBossContentId &&
-            _simulation?.State.Phase == BattlePhase.Victory;
+            scenario != bridgeScenario && _simulation?.State.Phase == BattlePhase.Victory;
         internal bool CampaignSaveFailed { get; private set; }
         internal bool NextMissionResetFailed { get; private set; }
         private float _accumulator;
@@ -321,9 +320,10 @@ namespace Veilward.Presentation
         private void ObserveBattleProgress()
         {
             if (_leaving) return;
-            // Сохраняем возможность завершить ту же волну после перезапуска, если открытие ещё не записано.
+            // Сохраняем прежний чекпойнт при сбое записи открытия или очистки слота.
             if (!_campaignUnlockAttempted && OffersNextMission) SaveCampaignProgress();
-            if (!CampaignSaveFailed && checkpointController != null) checkpointController.ObservePhaseTransition();
+            if (!CampaignSaveFailed && !NextMissionResetFailed && checkpointController != null)
+                checkpointController.ObservePhaseTransition();
         }
 
         public void ReturnToMenu()
