@@ -471,7 +471,8 @@ namespace Veilward.Editor
             var propertyNames = new[]
             {
                 "scenario", "enemyPrefab", "inkShadePrefab", "inkWardenPrefab", "towerPrefab", "hudText", "worldCamera", "attackBeamMaterial",
-                "pauseController", "placementController", "checkpointController", "enemyInspector", "reactionSummaryText", "reactionEffectMaterial", "abilityController", "bossHud", "sealHeart", "spawnPortal", "openingFoxBanner"
+                "pauseController", "placementController", "checkpointController", "enemyInspector", "reactionSummaryText", "reactionEffectMaterial", "abilityController", "bossHud", "sealHeart", "spawnPortal", "openingFoxBanner",
+                "bridgeScenario", "sanctuaryEnvironment", "bridgeEnvironment"
             };
             foreach (var propertyName in propertyNames)
             {
@@ -713,6 +714,7 @@ namespace Veilward.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             BindPlayerUi(battle, hud);
+            BindBridgeEnvironment(battle);
         }
 
         private static void BindPlayerUi(BattleSceneController battle, HudReferences hud)

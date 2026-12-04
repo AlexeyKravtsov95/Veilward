@@ -708,7 +708,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(continueLabel, Is.Not.Null);
             Assert.That(newGameLabel, Is.Not.Null);
             Assert.That(continueLabel.text, Is.EqualTo("Continue"));
-            Assert.That(newGameLabel.text, Is.EqualTo("New Game"));
+            Assert.That(newGameLabel.text, Is.EqualTo("New Game\nSanctuary"));
             var continueLabelRel = LocalBoundsRelativeToCenter(continueBtn, continueLabel.rectTransform);
             var newGameLabelRel = LocalBoundsRelativeToCenter(newGameBtn, newGameLabel.rectTransform);
             Assert.That(continueLabelRel.xMin, Is.EqualTo(newGameLabelRel.xMin).Within(0.05f));
@@ -749,7 +749,7 @@ namespace Veilward.Tests.PlayMode
             }
 
             continueLabel.text = "Continue";
-            newGameLabel.text = "New Game";
+            newGameLabel.text = "New Game\nSanctuary";
             Canvas.ForceUpdateCanvases();
 
             // Verify clicking over the left icon slot still activates Continue Button cleanly.

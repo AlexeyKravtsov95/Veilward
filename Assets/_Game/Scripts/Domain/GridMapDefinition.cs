@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 
 namespace Veilward.Domain
 {
     public sealed class GridMapDefinition
     {
-        public GridMapDefinition(int width, int height, GridCoordinate origin, float cellSize)
+        public GridMapDefinition(int width, int height, GridCoordinate origin, float cellSize,
+            IReadOnlyList<GridCoordinate> buildCells = null)
         {
             if (width <= 0)
             {
@@ -25,12 +27,19 @@ namespace Veilward.Domain
             Height = height;
             Origin = origin;
             CellSize = cellSize;
+            if (buildCells == null) return;
+            var uniqueCells = new HashSet<GridCoordinate>();
+            foreach (var cell in buildCells)
+                if (!Contains(cell) || !uniqueCells.Add(cell))
+                    throw new ArgumentException("Build cells must be unique and inside the map.", nameof(buildCells));
+            BuildCells = uniqueCells;
         }
 
         public int Width { get; }
         public int Height { get; }
         public GridCoordinate Origin { get; }
         public float CellSize { get; }
+        internal IReadOnlyCollection<GridCoordinate> BuildCells { get; }
 
         public bool Contains(GridCoordinate coordinate)
         {

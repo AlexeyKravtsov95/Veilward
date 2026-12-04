@@ -15,10 +15,20 @@ namespace Veilward.Domain
             }
 
             _cells = new GridCellState[checked(map.Width * map.Height)];
+            if (map.BuildCells != null)
+            {
+                Array.Fill(_cells, GridCellState.Blocked);
+                foreach (var cell in map.BuildCells)
+                    _cells[GetIndex(cell)] = GridCellState.Available;
+            }
             for (var index = 0; index < path.Points.Count - 1; index++)
             {
                 BlockSegment(path.Points[index], path.Points[index + 1]);
             }
+            if (map.BuildCells != null)
+                foreach (var cell in map.BuildCells)
+                    if (GetState(cell) == GridCellState.Blocked)
+                        throw new ArgumentException("Build cells cannot overlap the route.", nameof(map));
         }
 
         public GridMapDefinition Map { get; }

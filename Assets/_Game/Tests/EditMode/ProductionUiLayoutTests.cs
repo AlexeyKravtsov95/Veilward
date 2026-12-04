@@ -133,7 +133,7 @@ namespace Veilward.Tests.EditMode
                 var screen = new Vector2(width, height);
                 EditorSceneManager.OpenScene("Assets/_Game/Scenes/MainMenu.unity");
                 var (menu, menuScale) = SimulateScreen(area, screen);
-                VerifyTargets(menu, menuScale / dpr, "Continue Button", "New Game Button", "Status Text", "Retry Load Button");
+                VerifyTargets(menu, menuScale / dpr, "Continue Button", "New Game Button", "Bridge Mission Button", "Status Text", "Retry Load Button");
 
                 EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
                 var (battle, battleScale) = SimulateScreen(area, screen);
@@ -157,7 +157,7 @@ namespace Veilward.Tests.EditMode
                     new[] { "Ability Status", "Confirm Ability Button", "Cancel Ability Button" },
                     new[] { "Sell Confirmation Label", "Confirm Sell Button", "Cancel Sell Button" },
                     new[] { "Choice Title", "Choice Help", "flame", "tide", "gale", "stone", "Choice Menu Button", "Cancel Element Button", "Confirm Element Button" },
-                    new[] { "Result Title", "Result Details", "Result Save Status", "Result Menu Button" },
+                    new[] { "Result Title", "Result Details", "Result Save Status", "Result Menu Button", "Retry Battle Button" },
                     new[] { "Paused Label", "Resume Button", "Main Menu Button", "Pause Save Status" },
                 };
                 foreach (var phase in phases) VerifyTargets(battle, logicalScale, phase);
