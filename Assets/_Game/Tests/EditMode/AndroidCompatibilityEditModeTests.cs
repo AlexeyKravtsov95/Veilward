@@ -116,8 +116,13 @@ namespace Veilward.Tests.EditMode
                         "Narrow cutout + 3-button nav profiles scale build drawer inside safe area.");
                 }
 
-                VerifyTargets(battleRoot, battleLogicalScale, "Stats Panel", "Phase Plate", "Start Wave Button", "Pause Button", "Save Warning");
-                VerifyTargets(battleRoot, battleLogicalScale, "Stats Panel", "Phase Plate", "Next Wave Button", "Pause Button", "Boss Panel", "Save Warning");
+                var warning = Find(battleRoot, "Save Warning");
+                BattlePlayerHud.PositionSaveWarning(warning, belowStrip: false, warnOnLeft: false, modal: false, openingFoxVisible: true);
+                VerifyTargets(battleRoot, battleLogicalScale, "Stats Panel", "Phase Plate", "Start Wave Button",
+                    "Battle Speed Button", "Pause Button", "Opening Fox Panel", "Save Warning", "Tower Panel");
+                BattlePlayerHud.PositionSaveWarning(warning, belowStrip: false, warnOnLeft: false, modal: false, openingFoxVisible: false);
+                VerifyTargets(battleRoot, battleLogicalScale, "Stats Panel", "Phase Plate", "Next Wave Button",
+                    "Battle Speed Button", "Pause Button", "Boss Panel", "Save Warning");
                 var phases = new[]
                 {
                     new[] { "Build Stats", "Confirm Button", "Cancel Button" }.Concat(slots).ToArray(),

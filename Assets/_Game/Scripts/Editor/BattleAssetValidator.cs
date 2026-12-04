@@ -187,7 +187,7 @@ namespace Veilward.Editor
                 var refs = RequireReferences(playerHuds[0], new[] { "battle", "placement", "pause", "ability", "choice",
                     "inspector", "checkpoints", "heart", "gold", "wave", "phase", "result", "resultTitle", "resultDetails",
                     "resultSave", "resultMenu", "choiceMenu", "startWave", "nextWave", "saveWarning", "saveStatus", "retrySave",
-                    "pauseSave", "diagnostics" }, errors);
+                    "pauseSave", "diagnostics", "speedButton", "speedLabel" }, errors);
                 if (refs["diagnostics"] is GameObject diagnostics && diagnostics.activeSelf)
                     errors.Add("Battle diagnostics must start hidden.");
                 if (refs["result"] is GameObject result &&

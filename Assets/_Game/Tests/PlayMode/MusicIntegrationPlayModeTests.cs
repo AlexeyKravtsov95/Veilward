@@ -349,9 +349,16 @@ namespace Veilward.Tests.PlayMode
             Assert.That(owner, Is.Not.Null);
             Assert.That(owner.ActiveSource.isPlaying, Is.True);
 
-            // 1. Verify 2x Time.timeScale does not speed up or pitch-shift music.
+            var choice = battle.GetComponent<ElementChoiceController>();
+            Assert.That(choice.SelectOption("flame"), Is.True);
+            Find<Button>("Confirm Element Button").onClick.Invoke();
+
+            // 1. Verify the production speed control leaves music tempo and pitch intact.
+            var cp = battle.Simulation.ExportCheckpoint();
             yield return new WaitForSecondsRealtime(0.15f);
-            Time.timeScale = 2f;
+            Find<Button>("Battle Speed Button").onClick.Invoke();
+            Assert.That(battle.BattleSpeed, Is.EqualTo(2));
+            Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
             var t0 = Time.realtimeSinceStartup;
             var audio0 = owner.ActiveSource.time;
             yield return new WaitForSecondsRealtime(0.45f);
@@ -359,8 +366,8 @@ namespace Veilward.Tests.PlayMode
             var audioElapsed = owner.ActiveSource.time - audio0;
             Assert.That(owner.ActiveSource.pitch, Is.EqualTo(1f).Within(0.0001f));
             Assert.That(audioElapsed / realElapsed, Is.InRange(0.75f, 1.25f),
-                $"Music must progress at ~1x real time under Time.timeScale=2 (audio={audioElapsed:F3}s, real={realElapsed:F3}s).");
-            Time.timeScale = 1f;
+                $"Music must progress at ~1x real time at battle speed ×2 (audio={audioElapsed:F3}s, real={realElapsed:F3}s).");
+            TestContext.WriteLine(FormattableString.Invariant($"Music at battle speed ×2: {audioElapsed / realElapsed:F3}×, pitch {owner.ActiveSource.pitch:F3}."));
 
             // 2. Manual Pause freezes music sample position; background return does not auto-resume.
             pause.Pause();
@@ -399,11 +406,7 @@ namespace Veilward.Tests.PlayMode
 
             // 3. Defeat terminal result smoothly ducks BattleMusic, and returning to MainMenu preserves
             //    outgoing effective gain without an instant jump while smoothly bringing MenuMusic up to 1.0.
-            var choice = battle.GetComponent<ElementChoiceController>();
-            Assert.That(choice.SelectOption("flame"), Is.True);
-            Find<Button>("Confirm Element Button").onClick.Invoke();
             var sim = battle.Simulation;
-            var cp = sim.ExportCheckpoint();
             cp.phase = BattlePhase.Defeat;
             cp.baseHealth = 0;
             sim.RestoreCheckpoint(cp);

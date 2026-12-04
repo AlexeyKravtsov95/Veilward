@@ -181,6 +181,7 @@ namespace Veilward.Editor
             next.gameObject.SetActive(false);
             var pause = Action("Pause Button", safe, "", TopRight, -10, -8, 60, Secondary);
             Icon("Pause Mark", pause.transform, Center, 0, 0, 44, VeilwardGlyph.Pause, PaperText);
+            var speed = CreateBattleSpeedButton(safe);
 
             var boss = Card("Boss Panel", safe, TopLeft, 10, -60, 246, 52, "InkStrip");
             Decoration("Warden Mask", boss, Left, 6, 0, 44, 44, "Warden");
@@ -301,7 +302,7 @@ namespace Veilward.Editor
             ButtonDecoration(resultMenu, "Gate", 28, 15);
 
             var warningSafe = SafeRoot(canvas, "Save Warning Safe Area");
-            var warning = Card("Save Warning", warningSafe, TopRight, -10, -78, 270, 72);
+            var warning = Card("Save Warning", warningSafe, TopRight, -82, -78, 270, 72);
             var saveStatus = Label("Save Warning Text", warning, Left, 14, 0, 147, 61, "", 13, Coral);
             var retrySave = Action("Retry Save Button", warning, "Retry Save", Right, -8, 0, 96, Secondary, fontSize: 14);
             warning.gameObject.SetActive(false);
@@ -328,7 +329,8 @@ namespace Veilward.Editor
                 ("result", resultOverlay.gameObject), ("resultTitle", resultTitle), ("resultDetails", resultDetails),
                 ("resultSave", resultSave), ("saveWarning", warning.gameObject), ("saveStatus", saveStatus),
                 ("pauseSave", pauseSave), ("diagnostics", diagnostics.gameObject), ("startWave", start), ("nextWave", next),
-                ("retrySave", retrySave), ("resultMenu", resultMenu), ("choiceMenu", choiceMenu));
+                ("retrySave", retrySave), ("resultMenu", resultMenu), ("choiceMenu", choiceMenu),
+                ("speedButton", speed), ("speedLabel", speed.GetComponentInChildren<Text>()));
 
             return new HudReferences
             {
@@ -348,6 +350,13 @@ namespace Veilward.Editor
                 TowerPanel = tower.gameObject, TowerStatsText = towerStats, UpgradeButton = upgrade, SellButton = sell, CloseTowerButton = closeTower,
                 SellConfirmationPanel = sellOverlay.gameObject, ConfirmSellButton = confirmSell, CancelSellButton = cancelSell
             };
+        }
+
+        private static Button CreateBattleSpeedButton(Transform safe)
+        {
+            var button = Action("Battle Speed Button", safe, "×1", TopRight, -10, -76, 64, Secondary);
+            button.GetComponentInChildren<Text>().fontSize = 26;
+            return button;
         }
 
         private static void AddBossBadges(BossHudController boss, EnemyInspectorController inspector, RectTransform panel)

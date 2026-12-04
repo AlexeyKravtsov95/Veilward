@@ -535,6 +535,11 @@ namespace Veilward.Tests.PlayMode
             Assert.That(checkpoint.LastSaveSucceeded, Is.False);
             Assert.That(battle.Simulation.State.ElementProgression.UnlockedElements.Count, Is.EqualTo(1));
             Assert.That(retry.gameObject.activeInHierarchy && retry.interactable, Is.True);
+            var warning = Find<RectTransform>("Save Warning");
+            var openingFox = Find<RectTransform>("Opening Fox Panel");
+            Assert.That(openingFox.gameObject.activeInHierarchy, Is.True);
+            Assert.That(LocalBoundsRelativeToCenter(warning, openingFox).yMin, Is.GreaterThan(warning.rect.height / 2f),
+                "The failed-save warning must sit below the opening instruction and its dismiss target.");
             Directory.Delete(_store.TempPath);
             var placement = battle.GetComponent<BattlePlacementController>();
             Assert.That(placement.TrySelectCell(new GridCoordinate(3, 1)), Is.True);
@@ -543,7 +548,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(drawer.anchorMin.x, Is.EqualTo(.5f));
             Assert.That(Find<RectTransform>("Tower Catalog").GetComponent<GridLayoutGroup>().constraintCount, Is.EqualTo(6));
             Assert.That(retry.gameObject.activeInHierarchy && !retry.interactable, Is.True);
-            Assert.That(Find<RectTransform>("Save Warning").anchorMin.y, Is.EqualTo(1 - drawer.anchorMin.y),
+            Assert.That(warning.anchorMin.y, Is.EqualTo(1 - drawer.anchorMin.y),
                 "The warning must stay on the opposite edge from the catalog.");
             foreach (var school in new[] { "flame", "tide", "gale" })
                 Click(Find<Button>("Catalog " + school));
