@@ -16,6 +16,7 @@ namespace Veilward.Presentation
         private MaterialPropertyBlock _leaderColor;
         private bool _ownerStyle;
         internal Vector3 LeaderHeadPosition => _leader.GetPosition(0);
+        internal Vector3 LeaderBarPosition => _leader.GetPosition(1);
         public float NormalizedHealth { get; private set; }
         public Vector3 AnchorPosition => transform.TransformPoint(_origin);
         public Vector3 BarPosition => barRoot.position;
@@ -79,7 +80,11 @@ namespace Veilward.Presentation
         {
             if (camera == null || !gameObject.activeInHierarchy) return;
             var rect = ScreenBounds(camera);
+            var originalCenter = rect.center;
             var padding = 3f * camera.pixelHeight / 900f;
+            var head = showOwner
+                ? (Vector2)camera.WorldToScreenPoint(AnchorPosition - camera.transform.up * .24f)
+                : default;
             var liftTotal = 0f;
             for (var pass = 0; pass < occupied.Count; pass++)
             {
@@ -93,14 +98,19 @@ namespace Veilward.Presentation
                 if (lift <= 0) break;
                 rect.y += lift; liftTotal += lift;
             }
+            if (showOwner && (liftTotal > .01f || CrossesBar(head, BarFoot(rect), occupied)))
+                rect = OwnerLane(camera.pixelRect, rect, originalCenter, head, occupied, padding);
+            var ownerLinkClear = showOwner && !CrossesBar(head, BarFoot(rect), occupied);
             occupied.Add(rect);
-            var displaced = liftTotal > .01f;
+
+            var offset = rect.center - originalCenter;
+            var displaced = offset.sqrMagnitude > .0001f;
             if (displaced)
             {
                 var point = camera.WorldToScreenPoint(barRoot.position);
-                barRoot.position = camera.ScreenToWorldPoint(point + Vector3.up * liftTotal);
+                barRoot.position = camera.ScreenToWorldPoint(point + (Vector3)offset);
             }
-            if (!showOwner && !displaced) return;
+            if (showOwner ? !ownerLinkClear : !displaced) return;
 
             var up = camera.transform.up;
             var forward = camera.transform.forward;
@@ -131,6 +141,58 @@ namespace Veilward.Presentation
             }
             _ownerStyle = showOwner;
             _leader.enabled = true;
+        }
+
+        // Если вертикальная цепочка перекрывает чужую полосу, ищем ближайший свободный боковой слот.
+        private static Rect OwnerLane(Rect viewport, Rect fallback, Vector2 originalCenter, Vector2 head,
+            List<Rect> occupied, float padding)
+        {
+            var best = fallback;
+            var distance = float.PositiveInfinity;
+            foreach (var other in occupied)
+            {
+                var candidate = fallback;
+                candidate.center = originalCenter;
+                candidate.x = other.xMin - padding - candidate.width - 1f;
+                TryOwnerLane(viewport, candidate, originalCenter.x, head, occupied, padding, ref best, ref distance);
+                candidate.x = other.xMax + padding + 1f;
+                TryOwnerLane(viewport, candidate, originalCenter.x, head, occupied, padding, ref best, ref distance);
+            }
+            return best;
+        }
+
+        private static void TryOwnerLane(Rect viewport, Rect candidate, float originX, Vector2 head,
+            List<Rect> occupied, float padding, ref Rect best, ref float bestDistance)
+        {
+            var distance = Mathf.Abs(candidate.center.x - originX);
+            if (distance >= bestDistance || candidate.xMin < viewport.xMin || candidate.xMax > viewport.xMax)
+                return;
+            foreach (var other in occupied)
+            {
+                var padded = Rect.MinMaxRect(other.xMin - padding, other.yMin - padding,
+                    other.xMax + padding, other.yMax + padding);
+                if (candidate.Overlaps(padded)) return;
+            }
+            if (CrossesBar(head, BarFoot(candidate), occupied)) return;
+            best = candidate;
+            bestDistance = distance;
+        }
+
+        private static Vector2 BarFoot(Rect bar) => new Vector2(bar.center.x, bar.yMin - bar.height * .15f);
+
+        private static bool CrossesBar(Vector2 head, Vector2 foot, List<Rect> occupied)
+        {
+            var height = foot.y - head.y;
+            if (height <= 0f) return false;
+            foreach (var bar in occupied)
+            {
+                if (bar.yMax <= head.y || bar.yMin >= foot.y) continue;
+                var entryX = Mathf.Lerp(head.x, foot.x, (bar.yMin - head.y) / height);
+                var exitX = Mathf.Lerp(head.x, foot.x, (bar.yMax - head.y) / height);
+                if (Mathf.Max(entryX, exitX) > bar.xMin && Mathf.Min(entryX, exitX) < bar.xMax)
+                    return true;
+            }
+            return false;
         }
 
         private static Vector3 InFrontOfBattle(Camera camera, Vector3 position)

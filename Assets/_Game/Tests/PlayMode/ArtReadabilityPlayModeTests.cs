@@ -100,8 +100,24 @@ namespace Veilward.Tests.PlayMode
                 Assert.That(Vector2.Distance(actual, expected), Is.LessThan(.01f));
             }
 
-            back.transform.position += Vector3.right * 4f;
+            // При совпадающем экранном X второй индикатор выходит вбок, а линия не проходит сквозь первый.
+            back.transform.position = front.transform.position + camera.transform.up * .04f;
+            front.Face(camera);
             back.Face(camera);
+            occupied.Clear();
+            front.Layout(camera, occupied, showOwner: true);
+            back.Layout(camera, occupied, showOwner: true);
+            Assert.That(back.LeaderVisible, Is.True);
+            Assert.That(Mathf.Abs(occupied[1].center.x - occupied[0].center.x), Is.GreaterThan(occupied[0].width * .5f));
+            var head = camera.WorldToScreenPoint(back.LeaderHeadPosition);
+            var foot = camera.WorldToScreenPoint(back.LeaderBarPosition);
+            for (var step = 0; step <= 20; step++)
+                Assert.That(occupied[0].Contains(Vector2.Lerp(head, foot, step / 20f)), Is.False);
+
+            back.transform.position += Vector3.right * 4f;
+            front.Face(camera);
+            back.Face(camera);
+            anchors[0] = front.ScreenBounds(camera);
             anchors[1] = back.ScreenBounds(camera);
             Assert.That(EnemyHealthBarView.HasNearbyAnchor(anchors, 1), Is.False);
             occupied.Clear();
