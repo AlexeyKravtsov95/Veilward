@@ -67,6 +67,7 @@ namespace Veilward.Presentation
 
         private readonly List<Rect> _healthRects = new List<Rect>(64);
         private readonly List<Rect> _healthAnchors = new List<Rect>(64);
+        private readonly List<EnemyHealthBarView.ScreenLink> _healthLinks = new List<EnemyHealthBarView.ScreenLink>(64);
         private const int MaxEnemyTails = 16;
         private readonly List<EnemyModelView> _enemyTails = new List<EnemyModelView>(MaxEnemyTails);
         private readonly Dictionary<EnemyId, EnemyView> _enemyViews = new Dictionary<EnemyId, EnemyView>();
@@ -822,6 +823,7 @@ namespace Veilward.Presentation
             _statusRects.Clear();
             _healthRects.Clear();
             _healthAnchors.Clear();
+            _healthLinks.Clear();
             for (var index = 0; index < state.Enemies.Count; index++)
             {
                 var enemy = state.Enemies[index];
@@ -878,7 +880,7 @@ namespace Veilward.Presentation
                 if (view.HealthBar == null) continue;
                 var showOwner = inkShadePrefab != null && !view.IsBoss &&
                     EnemyHealthBarView.HasNearbyAnchor(_healthAnchors, index);
-                view.HealthBar.Layout(worldCamera, _healthRects, showOwner);
+                view.HealthBar.Layout(worldCamera, _healthRects, showOwner, _healthLinks, _healthAnchors[index]);
             }
 
             for (var index = 0; index < state.Enemies.Count; index++)

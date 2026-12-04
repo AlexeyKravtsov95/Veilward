@@ -114,6 +114,20 @@ namespace Veilward.Tests.PlayMode
             for (var step = 0; step <= 20; step++)
                 Assert.That(occupied[0].Contains(Vector2.Lerp(head, foot, step / 20f)), Is.False);
 
+            // Поздняя нижняя полоса должна обойти линию, уже проведённую из верхней.
+            var links = new List<EnemyHealthBarView.ScreenLink>();
+            back.transform.position = front.transform.position + camera.transform.right * .10f - camera.transform.up * .16f;
+            front.Face(camera);
+            back.Face(camera);
+            occupied.Clear();
+            front.Layout(camera, occupied, showOwner: true, links: links);
+            back.Layout(camera, occupied, showOwner: true, links: links);
+            Assert.That(front.LeaderVisible && back.LeaderVisible, Is.True);
+            var earlierHead = camera.WorldToScreenPoint(front.LeaderHeadPosition);
+            var earlierFoot = camera.WorldToScreenPoint(front.LeaderBarPosition);
+            for (var step = 0; step <= 20; step++)
+                Assert.That(occupied[1].Contains(Vector2.Lerp(earlierHead, earlierFoot, step / 20f)), Is.False);
+
             back.transform.position += Vector3.right * 4f;
             front.Face(camera);
             back.Face(camera);
