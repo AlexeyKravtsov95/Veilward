@@ -1,0 +1,235 @@
+{
+  "before_build": {
+    "sourceSHA": "6f225062df66a73edd7829b28a1abe840029a8bd",
+    "version": "0.1.0",
+    "versionCode": 304,
+    "applicationId": "com.veilward.spiritdefense.and3",
+    "unityVersion": "6000.3.28f1",
+    "minSdk": 29,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "targetArchitectures": "ARM64",
+    "scriptingBackend": "IL2CPP",
+    "graphicsApis": [
+      "OpenGLES3"
+    ],
+    "scenes": [
+      "Assets/_Game/Scenes/Bootstrap.unity",
+      "Assets/_Game/Scenes/MainMenu.unity",
+      "Assets/_Game/Scenes/Battle.unity"
+    ],
+    "contentId": "eight-wave-ability-boss-v3",
+    "scenarioPath": "Assets/_Game/Configs/EightWaveAbilityBossV3.asset",
+    "signingMode": "debug-local",
+    "developmentBuild": false,
+    "apkFileName": "veilward-0.1.0-vc304.apk",
+    "apkSizeBytes": 64580541,
+    "apkSha256": "d768eb3c3751713bf5d82a7cf95e4b601819c317cc8dbf4583cb8586b51d1d30",
+    "warnings": 1,
+    "profile": "android3-instrumented-production-v3",
+    "purpose": "ANDROID.3 isolated device measurements"
+  },
+  "after_build": {
+    "sourceSHA": "581686272007848e1a2659d0c574505e274988c3",
+    "version": "0.1.0",
+    "versionCode": 305,
+    "applicationId": "com.veilward.spiritdefense.and3",
+    "unityVersion": "6000.3.28f1",
+    "minSdk": 29,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "targetArchitectures": "ARM64",
+    "scriptingBackend": "IL2CPP",
+    "graphicsApis": [
+      "OpenGLES3"
+    ],
+    "scenes": [
+      "Assets/_Game/Scenes/Bootstrap.unity",
+      "Assets/_Game/Scenes/MainMenu.unity",
+      "Assets/_Game/Scenes/Battle.unity"
+    ],
+    "contentId": "eight-wave-ability-boss-v3",
+    "scenarioPath": "Assets/_Game/Configs/EightWaveAbilityBossV3.asset",
+    "signingMode": "debug-local",
+    "developmentBuild": false,
+    "apkFileName": "veilward-0.1.0-vc305.apk",
+    "apkSizeBytes": 64584045,
+    "apkSha256": "316d4128d8114207d65d3ef69c7c0f5accdb420c099312780be28169e01fc24d",
+    "warnings": 1,
+    "profile": "android3-instrumented-production-v3",
+    "purpose": "ANDROID.3 isolated device measurements"
+  },
+  "traces": {
+    "w7-x1-r1": "ticks=180 bossTicks=0 peakEnemies=9 attacks=11 hash=ED89B82A760F8339 frames=361",
+    "w7-x2-r1": "ticks=180 bossTicks=0 peakEnemies=9 attacks=11 hash=ED89B82A760F8339 frames=181",
+    "w8-x1-r1": "ticks=180 bossTicks=180 peakEnemies=10 attacks=18 hash=A93C2F6A2B0D6D2B frames=361",
+    "w8-x2-r1": "ticks=180 bossTicks=180 peakEnemies=10 attacks=18 hash=A93C2F6A2B0D6D2B frames=180"
+  },
+  "frames": [
+    {
+      "wave": 7,
+      "speed": 1,
+      "target_tick": 195,
+      "comparison": [
+        {
+          "artifact": "before/w7-x1-turn.png",
+          "near_ticks": [
+            194,
+            206
+          ],
+          "sha256": "076e71cf770a87de9b001717df9bedd840f20a4760f18d3e3dbe02d21f95be31"
+        },
+        {
+          "artifact": "after/w7-x1-turn.png",
+          "near_ticks": [
+            194,
+            207
+          ],
+          "sha256": "a8d048a0b8a54fb3695ea0bf6471b2d669093197d531aeebd37bdfdc6f1082be"
+        }
+      ]
+    },
+    {
+      "wave": 7,
+      "speed": 2,
+      "target_tick": 195,
+      "comparison": [
+        {
+          "artifact": "before/w7-x2-turn.png",
+          "near_ticks": [
+            194,
+            217
+          ],
+          "sha256": "ed96eaf160bc016cdf8fa16c715c09762c0c28cc0f750e843748dc2fda3025c6"
+        },
+        {
+          "artifact": "after/w7-x2-turn.png",
+          "near_ticks": [
+            194,
+            219
+          ],
+          "sha256": "d3b69548f5c861745de7b8ff54fa1af61ea511d811ea2c7f21a4b228cc92eb17"
+        }
+      ]
+    },
+    {
+      "wave": 8,
+      "speed": 1,
+      "target_tick": 432,
+      "comparison": [
+        {
+          "artifact": "before/w8-x1-heart.png",
+          "near_ticks": [
+            431,
+            445
+          ],
+          "sha256": "96369a7f1a2e42baf4b5cfdf8ccdcc0e219f532223196cdd235c84b48aacc2ab"
+        },
+        {
+          "artifact": "after/w8-x1-heart.png",
+          "near_ticks": [
+            431,
+            445
+          ],
+          "sha256": "3b32906a5a6131bca31a2177e1e7d099524d601b0e8dcd97c76dce565b79eacb"
+        }
+      ]
+    },
+    {
+      "wave": 8,
+      "speed": 2,
+      "target_tick": 432,
+      "comparison": [
+        {
+          "artifact": "before/w8-x2-heart.png",
+          "near_ticks": [
+            431,
+            458
+          ],
+          "sha256": "66cf7a7e230869963b16b76aa406de6d8e9c30631d51dfdec012fca1da78ecfd"
+        },
+        {
+          "artifact": "after/w8-x2-heart.png",
+          "near_ticks": [
+            431,
+            459
+          ],
+          "sha256": "076337b7fda3252452da411c98b739a7d107f3937d1366405c3638542482092b"
+        }
+      ]
+    },
+    {
+      "wave": 8,
+      "speed": 2,
+      "target_tick": 385,
+      "comparison": [
+        {
+          "artifact": "before/w8-x2-exit.png",
+          "near_ticks": [
+            384,
+            410
+          ],
+          "sha256": "03a8bf069229d2ea1e8c49c5bf104f2803b8419ad319952acdd5c9bc81f79b5d"
+        },
+        {
+          "artifact": "after/w8-x2-exit.png",
+          "near_ticks": [
+            384,
+            413
+          ],
+          "sha256": "97008dfdea6d6e5b3afba54a63e89858a67ad463a67103b775a572ee5b602963"
+        }
+      ]
+    },
+    {
+      "wave": 8,
+      "speed": 2,
+      "target_tick": 486,
+      "comparison": [
+        {
+          "artifact": "before/w8-x2-heart-pulse.png",
+          "near_ticks": [
+            486,
+            510
+          ],
+          "sha256": "7eb69833f20ba1e6b9abd84d885eebd43231f188d664e5ec808d9268e69f4d8f"
+        },
+        {
+          "artifact": "after/w8-x2-heart-pulse.png",
+          "near_ticks": [
+            485,
+            510
+          ],
+          "sha256": "eb71da7f1baada62956deed904cf8cd4e0ad74fd83b137e5c02c0587cc5fe2f3"
+        }
+      ]
+    }
+  ],
+  "gates": {
+    "static": {
+      "passed": 38,
+      "total": 38
+    },
+    "edit_mode": {
+      "total": 1423,
+      "passed": 1423,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0
+    },
+    "play_mode_graphical": {
+      "total": 148,
+      "passed": 148,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0
+    },
+    "play_mode_batch": {
+      "total": 148,
+      "passed": 145,
+      "failed": 3,
+      "skipped": 0,
+      "inconclusive": 0
+    }
+  }
+}
