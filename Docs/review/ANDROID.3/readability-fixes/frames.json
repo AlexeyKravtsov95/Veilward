@@ -30,9 +30,9 @@
     "purpose": "ANDROID.3 isolated device measurements"
   },
   "after_build": {
-    "sourceSHA": "581686272007848e1a2659d0c574505e274988c3",
+    "sourceSHA": "3d16e1cfeefdcbe63375e97d2573c11a85f3a352",
     "version": "0.1.0",
-    "versionCode": 305,
+    "versionCode": 307,
     "applicationId": "com.veilward.spiritdefense.and3",
     "unityVersion": "6000.3.28f1",
     "minSdk": 29,
@@ -52,18 +52,26 @@
     "scenarioPath": "Assets/_Game/Configs/EightWaveAbilityBossV3.asset",
     "signingMode": "debug-local",
     "developmentBuild": false,
-    "apkFileName": "veilward-0.1.0-vc305.apk",
-    "apkSizeBytes": 64584045,
-    "apkSha256": "316d4128d8114207d65d3ef69c7c0f5accdb420c099312780be28169e01fc24d",
+    "apkFileName": "veilward-0.1.0-vc307.apk",
+    "apkSizeBytes": 64595413,
+    "apkSha256": "c104adef840dd1adcd1c7dc12887bd76bebb2edd96b569dedb7fb3ee6796c1fe",
     "warnings": 1,
     "profile": "android3-instrumented-production-v3",
     "purpose": "ANDROID.3 isolated device measurements"
   },
   "traces": {
-    "w7-x1-r1": "ticks=180 bossTicks=0 peakEnemies=9 attacks=11 hash=ED89B82A760F8339 frames=361",
-    "w7-x2-r1": "ticks=180 bossTicks=0 peakEnemies=9 attacks=11 hash=ED89B82A760F8339 frames=181",
-    "w8-x1-r1": "ticks=180 bossTicks=180 peakEnemies=10 attacks=18 hash=A93C2F6A2B0D6D2B frames=361",
-    "w8-x2-r1": "ticks=180 bossTicks=180 peakEnemies=10 attacks=18 hash=A93C2F6A2B0D6D2B frames=180"
+    "before": {
+      "w8-x1-r1": "ticks=180 bossTicks=180 peakEnemies=10 attacks=18 hash=A93C2F6A2B0D6D2B frames=361",
+      "w7-x2-r1": "ticks=180 bossTicks=0 peakEnemies=9 attacks=11 hash=ED89B82A760F8339 frames=181",
+      "w7-x1-r1": "ticks=180 bossTicks=0 peakEnemies=9 attacks=11 hash=ED89B82A760F8339 frames=361",
+      "w8-x2-r1": "ticks=180 bossTicks=180 peakEnemies=10 attacks=18 hash=A93C2F6A2B0D6D2B frames=180"
+    },
+    "after": {
+      "w8-x1-r1": "ticks=180 bossTicks=180 peakEnemies=10 attacks=18 hash=A93C2F6A2B0D6D2B frames=361",
+      "w7-x2-r1": "ticks=180 bossTicks=0 peakEnemies=9 attacks=11 hash=ED89B82A760F8339 frames=181",
+      "w7-x1-r1": "ticks=180 bossTicks=0 peakEnemies=9 attacks=11 hash=ED89B82A760F8339 frames=361",
+      "w8-x2-r1": "ticks=180 bossTicks=180 peakEnemies=10 attacks=18 hash=A93C2F6A2B0D6D2B frames=180"
+    }
   },
   "frames": [
     {
@@ -85,7 +93,7 @@
             194,
             207
           ],
-          "sha256": "a8d048a0b8a54fb3695ea0bf6471b2d669093197d531aeebd37bdfdc6f1082be"
+          "sha256": "9b9539c7552936af5018c94800a4767137101d293448298e4065592e694a6b62"
         }
       ]
     },
@@ -108,7 +116,7 @@
             194,
             219
           ],
-          "sha256": "d3b69548f5c861745de7b8ff54fa1af61ea511d811ea2c7f21a4b228cc92eb17"
+          "sha256": "600ad4c4e3935661b08f0e90f35861c27b3f1ebc1fac4085a676cb614d3d9c72"
         }
       ]
     },
@@ -131,7 +139,7 @@
             431,
             445
           ],
-          "sha256": "3b32906a5a6131bca31a2177e1e7d099524d601b0e8dcd97c76dce565b79eacb"
+          "sha256": "a76f68368625ea0273afff69a5c2f42bab74dc2dd675652a779c2d4b906ad7f0"
         }
       ]
     },
@@ -151,10 +159,10 @@
         {
           "artifact": "after/w8-x2-heart.png",
           "near_ticks": [
-            431,
+            432,
             459
           ],
-          "sha256": "076337b7fda3252452da411c98b739a7d107f3937d1366405c3638542482092b"
+          "sha256": "d3610320faa08765b86278c07c741d2af6238c01d9e21b9e360e4cb2c4d5f58a"
         }
       ]
     },
@@ -174,10 +182,10 @@
         {
           "artifact": "after/w8-x2-exit.png",
           "near_ticks": [
-            384,
+            385,
             413
           ],
-          "sha256": "97008dfdea6d6e5b3afba54a63e89858a67ad463a67103b775a572ee5b602963"
+          "sha256": "b85d8cf30af8e02506c84cda2382e23d0294229293c99142f4ba1a890767b3c5"
         }
       ]
     },
@@ -200,7 +208,7 @@
             485,
             510
           ],
-          "sha256": "eb71da7f1baada62956deed904cf8cd4e0ad74fd83b137e5c02c0587cc5fe2f3"
+          "sha256": "d4c1a43dab2ff9f2a1c57c0834ba083c1a983f39cefadc2aa0e1d5197be950cc"
         }
       ]
     }
@@ -221,13 +229,6 @@
       "total": 148,
       "passed": 148,
       "failed": 0,
-      "skipped": 0,
-      "inconclusive": 0
-    },
-    "play_mode_batch": {
-      "total": 148,
-      "passed": 145,
-      "failed": 3,
       "skipped": 0,
       "inconclusive": 0
     }
