@@ -32,6 +32,11 @@ namespace Veilward.Presentation
             ink.SetPortalEmergence(normalized);
         }
 
+        internal void SetHeartApproachVisible(bool visible)
+        {
+            if (!_tail && ink != null) ink.SetHeartApproachVisible(visible);
+        }
+
         public void Synchronize(Vector3 tangent, bool moving, Camera camera = null)
         {
             if (_tail) return;

@@ -163,6 +163,10 @@ namespace Veilward.Tests.PlayMode
             Assert.That(heart, Is.Not.Null);
             Assert.That(heart.IsLeakPulseActive, Is.False);
             Assert.That(heart.LeakPulseCount, Is.Zero);
+            var approach = heart.transform.Find("Heart approach signal").GetComponent<LineRenderer>();
+            Assert.That(approach.enabled, Is.True);
+            Assert.That(approach.positionCount, Is.EqualTo(3));
+            Assert.That(heart.IsApproachLeaking, Is.False);
 
             // Спокойное idle-свечение продвигается в Preparation.
             var idle0 = heart.IdleTime;
@@ -181,6 +185,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(battle.Simulation.State.BaseHealth, Is.LessThan(initialHp), "Real Shade leak must decrease BaseHealth.");
             Assert.That(heart.IsLeakPulseActive, Is.True, "BaseHealth loss must trigger SealHeart leak pulse.");
             Assert.That(heart.LeakPulseCount, Is.GreaterThanOrEqualTo(1));
+            Assert.That(heart.IsApproachLeaking, Is.True);
 
             // Pause замораживает импульс и idle без продвижения.
             var pause = battle.GetComponent<BattlePauseController>();
@@ -209,6 +214,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(battle.SealHeart, Is.Not.Null);
             Assert.That(battle.SealHeart.IsLeakPulseActive, Is.False, "Continue must reset SealHeart leak pulse.");
             Assert.That(battle.SealHeart.LeakPulseCount, Is.Zero);
+            Assert.That(battle.SealHeart.IsApproachLeaking, Is.False);
 
             // New Game через MainMenu также чисто стартует в спокойном состоянии.
             battle.ReturnToMenu();

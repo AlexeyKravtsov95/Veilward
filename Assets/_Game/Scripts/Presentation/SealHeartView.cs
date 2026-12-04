@@ -1,4 +1,5 @@
 using UnityEngine;
+using Veilward.Domain;
 
 namespace Veilward.Presentation
 {
@@ -30,6 +31,13 @@ namespace Veilward.Presentation
         private float _idleTime;
         private float _leakRemaining;
         private int _leakPulseCount;
+        private LineRenderer _approachOutline;
+        private LineRenderer _approachStroke;
+        private bool _approachLeaking;
+        private MaterialPropertyBlock _approachColor;
+        private static readonly Color ApproachIdle = new Color(.56f, .89f, .82f);
+        private static readonly Color ApproachLeak = new Color(1f, .44f, .32f);
+        internal bool IsApproachLeaking => _approachLeaking;
 
         public float IdleTime => _idleTime;
         public float LeakPulseRemaining => _leakRemaining;
@@ -42,6 +50,39 @@ namespace Veilward.Presentation
         {
             CaptureDefaults();
             ApplyVisualState();
+        }
+
+        internal void InitializeApproach(Camera camera, Material material, PathPosition from, PathPosition to)
+        {
+            var start = new Vector3(from.X, .04f, from.Y);
+            var tip = new Vector3(to.X, .04f, to.Y);
+            var side = HybridEffectGeometry.Side(tip - start) * .31f;
+            _approachOutline = HybridEffectGeometry.CreateLine(transform, material, "Heart approach outline");
+            _approachStroke = HybridEffectGeometry.CreateLine(transform, material, "Heart approach signal");
+            _approachColor = new MaterialPropertyBlock();
+            SetApproachGeometry(_approachOutline, camera, start, tip, side, 12, .110f,
+                new Color(.08f, .14f, .16f), _approachColor);
+            SetApproachGeometry(_approachStroke, camera, start, tip, side, 13, .060f, ApproachIdle, _approachColor);
+        }
+
+        private static void SetApproachGeometry(LineRenderer line, Camera camera, Vector3 start, Vector3 tip,
+            Vector3 side, int order, float width, Color tint, MaterialPropertyBlock color)
+        {
+            // Отмечаем последнее звено дороги поверх силуэтов, сохраняя его экранную проекцию.
+            var depth = camera.nearClipPlane + .07f - order * .002f;
+            line.sortingOrder = order;
+            HybridEffectGeometry.Style(line, 3, width, tint, color);
+            line.endWidth = width;
+            line.SetPosition(0, ProjectApproach(camera, start + side, depth));
+            line.SetPosition(1, ProjectApproach(camera, tip, depth));
+            line.SetPosition(2, ProjectApproach(camera, start - side, depth));
+        }
+
+        private static Vector3 ProjectApproach(Camera camera, Vector3 position, float depth)
+        {
+            var point = camera.WorldToViewportPoint(position);
+            point.z = depth;
+            return camera.ViewportToWorldPoint(point);
         }
 
         public void Face(Camera camera)
@@ -96,6 +137,13 @@ namespace Veilward.Presentation
         {
             var breath = Mathf.Sin(_idleTime * (2f * Mathf.PI / IdleCycleSeconds));
             var pulsing = _leakRemaining > 0f;
+            if (_approachStroke != null && _approachLeaking != pulsing)
+            {
+                _approachLeaking = pulsing;
+                HybridEffectGeometry.Style(_approachStroke, 3, .060f,
+                    pulsing ? ApproachLeak : ApproachIdle, _approachColor);
+                _approachStroke.endWidth = _approachStroke.startWidth;
+            }
             var t = pulsing ? Mathf.Clamp01(1f - _leakRemaining / LeakPulseDuration) : 0f;
             var envelope = pulsing ? (1f - t) * Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, t * 7f)) : 0f;
 

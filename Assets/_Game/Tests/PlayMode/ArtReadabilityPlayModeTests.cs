@@ -71,6 +71,45 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator And3Vis02_CloselySpacedShadesLinkToTheirOwnHeads()
+        {
+            yield return SceneManager.LoadSceneAsync("Battle", LoadSceneMode.Single);
+            yield return null;
+            var camera = Camera.main;
+            _probes = new GameObject("Shade ownership regression");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/InkAndLanterns/Shade.prefab");
+            var front = Object.Instantiate(prefab, new Vector3(0, .6f, -1.6f), Quaternion.identity, _probes.transform)
+                .GetComponent<EnemyHealthBarView>();
+            var back = Object.Instantiate(prefab, new Vector3(0, .6f, -.75f), Quaternion.identity, _probes.transform)
+                .GetComponent<EnemyHealthBarView>();
+            front.Face(camera);
+            back.Face(camera);
+            var anchors = new List<Rect> { front.ScreenBounds(camera), back.ScreenBounds(camera) };
+            var occupied = new List<Rect>();
+            Assert.That(EnemyHealthBarView.HasNearbyAnchor(anchors, 0), Is.True);
+            Assert.That(EnemyHealthBarView.HasNearbyAnchor(anchors, 1), Is.True);
+            front.Layout(camera, occupied, showOwner: true);
+            back.Layout(camera, occupied, showOwner: true);
+
+            Assert.That(occupied[0].Overlaps(occupied[1]), Is.False);
+            foreach (var bar in new[] { front, back })
+            {
+                Assert.That(bar.LeaderVisible, Is.True);
+                var expected = camera.WorldToScreenPoint(bar.AnchorPosition - camera.transform.up * .24f);
+                var actual = camera.WorldToScreenPoint(bar.LeaderHeadPosition);
+                Assert.That(Vector2.Distance(actual, expected), Is.LessThan(.01f));
+            }
+
+            back.transform.position += Vector3.right * 4f;
+            back.Face(camera);
+            anchors[1] = back.ScreenBounds(camera);
+            Assert.That(EnemyHealthBarView.HasNearbyAnchor(anchors, 1), Is.False);
+            occupied.Clear();
+            back.Layout(camera, occupied);
+            Assert.That(back.LeaderVisible, Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator FlameProjectile_MovingHeadArrivesBeforeImpactAndClearsWithoutNewObjects()
         {
             _probes = new GameObject("ART21 strike regression");
