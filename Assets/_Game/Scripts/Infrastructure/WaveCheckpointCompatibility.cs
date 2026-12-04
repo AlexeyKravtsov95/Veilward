@@ -5,13 +5,20 @@ namespace Veilward.Infrastructure
 {
     public static class WaveCheckpointCompatibility
     {
+        public const string ProductionAbilityBossContentId = "eight-wave-ability-boss-v3";
         public const string BalancedAbilityBossContentId = "eight-wave-ability-boss-v2";
-        public static bool IsAbilityBossContent(string id) => id == AbilityBossContentId || id == BalancedAbilityBossContentId;
+        public static bool IsAbilityBossContent(string id) =>
+            id == AbilityBossContentId || id == BalancedAbilityBossContentId || id == ProductionAbilityBossContentId;
         public const string AbilityBossContentId = "eight-wave-ability-boss-v1";
         public const string NativeContentId = "eight-wave-unlocks-v1";
         public const string LegacyEightWaveContentId = "eight-wave-v1";
         public const string LegacySingleWaveContentId = "legacy-single-wave-v1";
         internal const string SyntheticAbilityContentId = "synthetic-p24-ability-v1";
+
+        internal static bool IsEarlierBossContent(string savedId, string requestedId) =>
+            (savedId == AbilityBossContentId &&
+                (requestedId == BalancedAbilityBossContentId || requestedId == ProductionAbilityBossContentId)) ||
+            (savedId == BalancedAbilityBossContentId && requestedId == ProductionAbilityBossContentId);
 
         public static bool IsProductionContent(string id) => IsAbilityBossContent(id) || id == NativeContentId ||
             id == LegacyEightWaveContentId || id == LegacySingleWaveContentId;
@@ -33,7 +40,7 @@ namespace Veilward.Infrastructure
             if (!IsProductionContent(id) && !synthetic) return false;
             var eightWave = (id == NativeContentId || id == LegacyEightWaveContentId) &&
                 (IsAbilityBossContent(requestedScenarioContentId) || requestedScenarioContentId == NativeContentId || requestedScenarioContentId == LegacyEightWaveContentId);
-            var historicalBoss = id == AbilityBossContentId && requestedScenarioContentId == BalancedAbilityBossContentId;
+            var historicalBoss = IsEarlierBossContent(id, requestedScenarioContentId);
             if (id != requestedScenarioContentId && !eightWave && !historicalBoss) return false;
             var syntheticAbility = id == SyntheticAbilityContentId || IsAbilityBossContent(id);
             var native = id == NativeContentId || syntheticAbility;

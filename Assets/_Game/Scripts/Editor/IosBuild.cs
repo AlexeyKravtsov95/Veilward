@@ -35,9 +35,9 @@ namespace Veilward.Editor
                 throw new InvalidOperationException("Unity 6000.3.28f1 required.");
             if (!EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).SequenceEqual(Scenes))
                 throw new InvalidOperationException("Enabled scenes must be Bootstrap, MainMenu, Battle in that order.");
-            var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/EightWaveAbilityBossV2.asset");
-            if (config == null || config.ScenarioContentId != "eight-wave-ability-boss-v2")
-                throw new InvalidOperationException("Production content v2 required.");
+            var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/EightWaveAbilityBossV3.asset");
+            if (config == null || config.ScenarioContentId != "eight-wave-ability-boss-v3")
+                throw new InvalidOperationException("Production content v3 required.");
             config.CreateSimulation();
             var errors = BattleAssetValidator.ValidateSavedMainMenu().Concat(BattleAssetValidator.ValidateSavedBattle()).ToArray();
             if (errors.Length > 0) throw new InvalidOperationException(string.Join("\n", errors));
@@ -129,11 +129,11 @@ namespace Veilward.Editor
                 var receipt = JsonUtility.ToJson(new Receipt
                 {
                     sourceSHA = source, version = version, buildNumber = number,
-                    contentId = artReference ? ValidateArtReference().ScenarioContentId : "eight-wave-ability-boss-v2",
+                    contentId = artReference ? ValidateArtReference().ScenarioContentId : "eight-wave-ability-boss-v3",
                     profile = artReference ? "art-reference" : "production",
                     purpose = artReference ? "ART.2b device microbenchmark" : "QA.1 production smoke",
                     scenes = BuildScenes(artReference),
-                    scenarioPath = artReference ? "Assets/_Game/Configs/TestWave.asset" : "Assets/_Game/Configs/EightWaveAbilityBossV2.asset",
+                    scenarioPath = artReference ? "Assets/_Game/Configs/TestWave.asset" : "Assets/_Game/Configs/EightWaveAbilityBossV3.asset",
                     unityVersion = UnityEngine.Application.unityVersion,
                     warnings = report.summary.totalWarnings
                 }, true);

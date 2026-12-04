@@ -74,7 +74,7 @@ namespace Veilward.Tests.PlayMode
         [UnityTest] public IEnumerator Art3C04_EarnedGaleLevelsFileContinueCombatRollbackSellAndRestart()
         {
             yield return SceneManager.LoadSceneAsync("MainMenu"); yield return null;
-            Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke();
+            BossPlayModeTests.StartHistoricalV2(Object.FindFirstObjectByType<MainMenuController>(), _store);
             yield return null; yield return null; Battle.enabled = false; Label();
             Assert.That(Battle.Simulation.State.Gold, Is.EqualTo(150));
             Assert.That(Battle.ChooseElement(new ChooseElementCommand("start-resonance", "flame")).Success, Is.True);

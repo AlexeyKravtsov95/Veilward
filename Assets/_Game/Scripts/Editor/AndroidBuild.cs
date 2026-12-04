@@ -16,8 +16,8 @@ namespace Veilward.Editor
     {
         public const string ExpectedUnityVersion = "6000.3.28f1";
         public const string ExpectedApplicationId = "com.veilward.spiritdefense";
-        public const string ExpectedContentId = "eight-wave-ability-boss-v2";
-        public const string ExpectedScenarioPath = "Assets/_Game/Configs/EightWaveAbilityBossV2.asset";
+        public const string ExpectedContentId = "eight-wave-ability-boss-v3";
+        public const string ExpectedScenarioPath = "Assets/_Game/Configs/EightWaveAbilityBossV3.asset";
         public const AndroidSdkVersions ExpectedMinSdk = AndroidSdkVersions.AndroidApiLevel29;
         public const AndroidSdkVersions ExpectedTargetSdk = AndroidSdkVersions.AndroidApiLevel36;
         public const GraphicsDeviceType ExpectedGraphicsApi = GraphicsDeviceType.OpenGLES3;
@@ -53,7 +53,7 @@ namespace Veilward.Editor
 
             var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ExpectedScenarioPath);
             if (config == null || config.ScenarioContentId != ExpectedContentId)
-                throw new InvalidOperationException("Production content v2 required.");
+                throw new InvalidOperationException("Production content v3 required.");
             config.CreateSimulation();
 
             var errors = BattleAssetValidator.ValidateSavedMainMenu()

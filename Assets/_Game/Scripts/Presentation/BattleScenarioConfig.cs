@@ -110,6 +110,7 @@ namespace Veilward.Presentation
         {
             [Min(1)] public int enemyCount = 5;
             public SpawnGroupSettings[] groups;
+            [Min(0f)] public float enemySpeedOverride;
             [Min(0)] public int firstSpawnTick;
             [Min(1)] public int spawnIntervalTicks = 30;
         }
@@ -203,8 +204,8 @@ namespace Veilward.Presentation
             if (WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId))
             {
                 ValidateFinalMission();
-                if (scenarioContentId == WaveCheckpointCompatibility.BalancedAbilityBossContentId && contentId == WaveCheckpointCompatibility.AbilityBossContentId)
-                    return historicalBossScenario.CreateSimulation();
+                if (WaveCheckpointCompatibility.IsEarlierBossContent(contentId, scenarioContentId))
+                    return historicalBossScenario.CreateSessionSimulation(contentId);
                 if (contentId == WaveCheckpointCompatibility.NativeContentId) return historicalScenario.CreateSimulation();
                 if (contentId == WaveCheckpointCompatibility.LegacyEightWaveContentId) return historicalScenario.CreateSimulationCore(null, false);
             }
@@ -221,14 +222,10 @@ namespace Veilward.Presentation
             if (normalized.scenarioContentId != scenarioContentId &&
                 WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId))
             {
-                if (normalized.scenarioContentId == WaveCheckpointCompatibility.AbilityBossContentId)
-                {
-                    ValidateFinalMission();
-                    return historicalBossScenario.CreateSimulationForCheckpoint(normalized);
-                }
-                if (historicalScenario == null || historicalScenario.ScenarioContentId != WaveCheckpointCompatibility.NativeContentId)
-                    throw new ArgumentException("Missing historical source.");
-                return historicalScenario.CreateSimulationForCheckpoint(normalized);
+                ValidateFinalMission();
+                return WaveCheckpointCompatibility.IsAbilityBossContent(normalized.scenarioContentId)
+                    ? historicalBossScenario.CreateSimulationForCheckpoint(normalized)
+                    : historicalScenario.CreateSimulationForCheckpoint(normalized);
             }
             return normalized.scenarioContentId == WaveCheckpointCompatibility.NativeContentId ||
                    WaveCheckpointCompatibility.IsAbilityBossContent(normalized.scenarioContentId)
@@ -238,17 +235,21 @@ namespace Veilward.Presentation
 
         private void ValidateFinalMission()
         {
+            var originalBoss = scenarioContentId == WaveCheckpointCompatibility.AbilityBossContentId;
+            var openingBalance = scenarioContentId == WaveCheckpointCompatibility.ProductionAbilityBossContentId;
             if (historicalScenario == null || historicalScenario == this ||
                 historicalScenario.ScenarioContentId != WaveCheckpointCompatibility.NativeContentId ||
                 sharedScenario == null || sharedScenario.enemyId != "shade" || historicalScenario.sharedScenario != sharedScenario ||
                 abilityRulesId != "rift-seal-v1" || boss == null || boss.id != "rift-warden" ||
-                boss.maxHealth != (scenarioContentId == WaveCheckpointCompatibility.BalancedAbilityBossContentId ? 600 : 1000) || boss.speed != 1f || boss.armor != 5 || boss.leakDamage != 20 || boss.reward != 50 ||
+                boss.maxHealth != (originalBoss ? 1000 : 600) || boss.speed != 1f || boss.armor != 5 || boss.leakDamage != 20 || boss.reward != 50 ||
                 enemyReward != 5 || waveCompletionBonus != 20 || waves == null || waves.Length != 8)
                 throw new ArgumentException("Final mission requires versioned boss, enabled ability and historical source.");
-            if (scenarioContentId == WaveCheckpointCompatibility.BalancedAbilityBossContentId)
+            if (!originalBoss)
             {
+                var historicalId = openingBalance ? WaveCheckpointCompatibility.BalancedAbilityBossContentId
+                    : WaveCheckpointCompatibility.AbilityBossContentId;
                 if (historicalBossScenario == null || historicalBossScenario == this ||
-                    historicalBossScenario.scenarioContentId != WaveCheckpointCompatibility.AbilityBossContentId ||
+                    historicalBossScenario.scenarioContentId != historicalId ||
                     historicalBossScenario.historicalScenario != historicalScenario || historicalBossScenario.sharedScenario != sharedScenario)
                     throw new ArgumentException("Balanced mission requires exact historical boss source.");
                 historicalBossScenario.CreateSimulation();
@@ -261,6 +262,13 @@ namespace Veilward.Presentation
                 var wave = waves[i];
                 if (wave == null || wave.firstSpawnTick != 0 || wave.spawnIntervalTicks != 30 || wave.enemyCount != 5 + i)
                     throw new ArgumentException("Final mission must preserve approved wave schedule.");
+                var overrideSpeed = wave.enemySpeedOverride;
+                var validSpeed = openingBalance && i < 4
+                    ? overrideSpeed > 0 && overrideSpeed < sharedScenario.speed
+                    : overrideSpeed == 0;
+                if (!validSpeed)
+                    throw new ArgumentException("Speed override is required only for the four opening waves of v3.");
+
                 if (i < 7)
                 {
                     if (wave.groups != null && wave.groups.Length != 0) throw new ArgumentException("Groups only in final wave.");
@@ -404,8 +412,12 @@ namespace Veilward.Presentation
                     sequence[index] = new WaveDefinition(groups);
                     continue;
                 }
+                var waveEnemy = scenarioContentId == WaveCheckpointCompatibility.ProductionAbilityBossContentId &&
+                    settings.enemySpeedOverride > 0
+                    ? new EnemyDefinition(enemy.Id, enemy.MaxHealth, settings.enemySpeedOverride, enemy.LeakDamage, enemy.Reward, enemy.Armor)
+                    : enemy;
                 sequence[index] = new WaveDefinition(
-                    enemy,
+                    waveEnemy,
                     settings.enemyCount,
                     settings.firstSpawnTick,
                     settings.spawnIntervalTicks);
