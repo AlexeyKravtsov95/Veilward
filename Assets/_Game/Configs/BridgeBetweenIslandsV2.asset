@@ -1,0 +1,138 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf3ac9c767ec04a47a46fe8950941e7e, type: 3}
+  m_Name: BridgeBetweenIslandsV2
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.BattleScenarioConfig
+  scenarioContentId: bridge-between-islands-v2
+  baseHealth: 12
+  enemyId: shade
+  maxHealth: 100
+  enemyArmor: 0
+  speed: 1.5
+  leakDamage: 1
+  enemyCount: 5
+  firstSpawnTick: 0
+  spawnIntervalTicks: 30
+  waypoints:
+  - {x: -5, y: -2}
+  - {x: -3, y: -2}
+  - {x: -3, y: 0}
+  - {x: 3, y: 0}
+  - {x: 3, y: 2}
+  - {x: 5, y: 2}
+  gridWidth: 13
+  gridHeight: 8
+  gridOrigin: {x: -6, y: -4}
+  cellSize: 1
+  buildCells:
+  - {x: -5, y: -1}
+  - {x: -4, y: -1}
+  - {x: -4, y: 1}
+  - {x: -3, y: 1}
+  - {x: -2, y: -1}
+  - {x: -2, y: 1}
+  - {x: 2, y: -1}
+  - {x: 2, y: 1}
+  - {x: 3, y: -1}
+  - {x: 4, y: -1}
+  - {x: 4, y: 1}
+  - {x: 4, y: 3}
+  - {x: 5, y: 1}
+  - {x: 5, y: 3}
+  - {x: 6, y: 2}
+  startingGold: 170
+  towerId: test-tower
+  towerPrice: 60
+  towerRange: 2.5
+  towerFireRate: 1
+  towerDamage: 10
+  towerUpgrades:
+  - price: 50
+    range: 3
+    fireRate: 2
+    damage: 35
+  - price: 80
+    range: 3
+    fireRate: 2
+    damage: 50
+  towerArchetypes: []
+  reactions: []
+  sharedScenario: {fileID: 11400000, guid: 43af8410231b84d758a17683659e9e7a, type: 2}
+  enemyReward: 9
+  waveCompletionBonus: 52
+  waves:
+  - enemyCount: 4
+    enemySpeedOverride: 0.85
+    firstSpawnTick: 0
+    spawnIntervalTicks: 65
+  - enemyCount: 6
+    enemySpeedOverride: 0.95
+    firstSpawnTick: 0
+    spawnIntervalTicks: 50
+  - enemyCount: 8
+    enemySpeedOverride: 1.15
+    firstSpawnTick: 0
+    spawnIntervalTicks: 42
+  - enemyCount: 7
+    enemySpeedOverride: 1.25
+    groups:
+    - enemyId: armored-shade
+      count: 2
+      firstSpawnTick: 0
+      spawnIntervalTicks: 124
+    - enemyId: shade
+      count: 5
+      firstSpawnTick: 48
+      spawnIntervalTicks: 29
+  - enemyCount: 13
+    enemySpeedOverride: 1.65
+    groups:
+    - enemyId: armored-shade
+      count: 3
+      firstSpawnTick: 0
+      spawnIntervalTicks: 92
+    - enemyId: shade
+      count: 10
+      firstSpawnTick: 18
+      spawnIntervalTicks: 24
+  - enemyCount: 11
+    firstSpawnTick: 0
+    spawnIntervalTicks: 24
+    groups:
+    - enemyId: shade
+      count: 10
+      firstSpawnTick: 0
+      spawnIntervalTicks: 24
+    - enemyId: rift-warden
+      count: 1
+      firstSpawnTick: 330
+      spawnIntervalTicks: 30
+  historicalScenario: {fileID: 11400000, guid: 1fed1326866c43e2a1adeeae0d76deb0, type: 2}
+  abilityRulesId: rift-seal-v1
+  boss:
+    id: rift-warden
+    maxHealth: 440
+    speed: 1
+    armor: 5
+    leakDamage: 20
+    reward: 50
+  armoredShade:
+    id: armored-shade
+    maxHealth: 140
+    speed: 0.82
+    armor: 8
+    leakDamage: 2
+    reward: 9
+  progression:
+    rulesId: wave-unlocks-v1
+    startingOptions: 0000000002000000
+    choiceWaves: 03000000

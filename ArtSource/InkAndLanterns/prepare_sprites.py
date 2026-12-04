@@ -10,6 +10,7 @@ import zlib
 
 import PIL
 from PIL import Image, ImageChops, ImageDraw, features
+from render_armored_shade import draw_frame
 
 SOURCE = Path(__file__).resolve().parent
 OUTPUT = SOURCE.parents[1] / "Assets/_Game/Art/Sprites/InkAndLanterns"
@@ -256,6 +257,8 @@ def build(family="all"):
             yield name + "Stride0", pose
             yield name + "Stride1", stride(pose, control, 1)
             yield name + "Stride2", stride(pose, control, -1)
+        for frame in range(3):
+            yield f"ArmoredShadeStride{frame}", draw_frame(frame)
 
     if family in ("all", "tide"):
         for level in range(1, 4):
@@ -385,7 +388,7 @@ def check_delivery_hashes(family):
     prefix_filter = {
         "all": None,
         "flame": ("Flame",),
-        "enemies": ("Shade", "Warden"),
+        "enemies": ("Shade", "ArmoredShade", "Warden"),
         "tide": ("Tide",),
         "gale": ("Gale",),
         "stone": ("Stone",),
@@ -421,6 +424,13 @@ def write_delivery_hashes():
     }
     DELIVERY_HASHES.write_text(json.dumps(payload, indent=2) + "\n")
     print(f"WROTE | {DELIVERY_HASHES} ({len(sprites)} sprites) | env={payload['authoringEnv']}")
+
+
+def encode_png(name, image):
+    encoded = BytesIO()
+    # Сохраняем исходную упаковку процедурных кадров и прежних спрайтов.
+    image.save(encoded, format="PNG", optimize=not name.startswith("ArmoredShade"))
+    return encoded.getvalue()
 
 
 def main():
@@ -470,10 +480,8 @@ def main():
         checked = 0
         for name, regen in build(options.family):
             path = OUTPUT / (name + ".png")
-            encoded = BytesIO()
-            regen.save(encoded, format="PNG", optimize=True)
             disk_bytes = path.read_bytes()
-            regen_bytes = encoded.getvalue()
+            regen_bytes = encode_png(name, regen)
             checked += 1
             if disk_bytes != regen_bytes:
                 with Image.open(BytesIO(disk_bytes)) as disk_img:
@@ -520,9 +528,7 @@ def main():
     written = 0
     for name, image in build(options.family):
         path = OUTPUT / (name + ".png")
-        encoded = BytesIO()
-        image.save(encoded, format="PNG", optimize=True)
-        path.write_bytes(encoded.getvalue())
+        path.write_bytes(encode_png(name, image))
         written += 1
     print(f"GENERATED | family={options.family} | files={written} | env={env}")
 

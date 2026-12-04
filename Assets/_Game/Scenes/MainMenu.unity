@@ -1233,7 +1233,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Veilward::Veilward.Presentation.MainMenuController
   scenario: {fileID: 11400000, guid: 58d7668b809e4ae7916b39fc257cd087, type: 2}
-  bridgeScenario: {fileID: 11400000, guid: 1fed1326866c43e2a1adeeae0d76deb0, type: 2}
+  bridgeScenario: {fileID: 11400000, guid: 2432069e9a844aab8f172bf1d240eb92, type: 2}
   newGameButton: {fileID: 1721931908}
   bridgeButton: {fileID: 816715336}
   continueButton: {fileID: 1432388856}

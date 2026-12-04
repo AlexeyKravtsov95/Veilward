@@ -6,7 +6,9 @@ namespace Veilward.Infrastructure
     public static class WaveCheckpointCompatibility
     {
         public const string ProductionAbilityBossContentId = "eight-wave-ability-boss-v3";
-        public const string BridgeContentId = "bridge-between-islands-v1";
+        public const string LegacyBridgeContentId = "bridge-between-islands-v1";
+        public const string BridgeContentId = "bridge-between-islands-v2";
+        public static bool IsBridgeContent(string id) => id == LegacyBridgeContentId || id == BridgeContentId;
         public const string BalancedAbilityBossContentId = "eight-wave-ability-boss-v2";
         public static bool IsAbilityBossContent(string id) =>
             id == AbilityBossContentId || id == BalancedAbilityBossContentId || id == ProductionAbilityBossContentId;
@@ -21,7 +23,7 @@ namespace Veilward.Infrastructure
                 (requestedId == BalancedAbilityBossContentId || requestedId == ProductionAbilityBossContentId)) ||
             (savedId == BalancedAbilityBossContentId && requestedId == ProductionAbilityBossContentId);
 
-        public static bool IsProductionContent(string id) => IsAbilityBossContent(id) || id == BridgeContentId || id == NativeContentId ||
+        public static bool IsProductionContent(string id) => IsAbilityBossContent(id) || IsBridgeContent(id) || id == NativeContentId ||
             id == LegacyEightWaveContentId || id == LegacySingleWaveContentId;
 
         public static bool TryNormalize(WaveCheckpointEnvelope source, string requestedScenarioContentId,
@@ -42,8 +44,9 @@ namespace Veilward.Infrastructure
             var eightWave = (id == NativeContentId || id == LegacyEightWaveContentId) &&
                 (IsAbilityBossContent(requestedScenarioContentId) || requestedScenarioContentId == NativeContentId || requestedScenarioContentId == LegacyEightWaveContentId);
             var historicalBoss = IsEarlierBossContent(id, requestedScenarioContentId);
-            if (id != requestedScenarioContentId && !eightWave && !historicalBoss) return false;
-            var usesAbility = id == SyntheticAbilityContentId || IsAbilityBossContent(id) || id == BridgeContentId;
+            var historicalBridge = id == LegacyBridgeContentId && requestedScenarioContentId == BridgeContentId;
+            if (id != requestedScenarioContentId && !eightWave && !historicalBoss && !historicalBridge) return false;
+            var usesAbility = id == SyntheticAbilityContentId || IsAbilityBossContent(id) || IsBridgeContent(id);
             var native = id == NativeContentId || usesAbility;
             if (native && source.schemaVersion < (usesAbility ? 4 : 3)) return false;
             var progression = source.state.elementProgression;

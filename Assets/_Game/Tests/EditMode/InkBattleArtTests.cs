@@ -36,14 +36,16 @@ namespace Veilward.Tests.EditMode
         }
 
         [TestCase("Shade")]
+        [TestCase("ArmoredShade")]
         [TestCase("Warden")]
         public void Ar0a01_SpiritsShareDepthContractAndHaveThreeRegisteredStrideDrawings(string name)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(InkBattleArtBuilder.Prefabs + name + ".prefab");
-            Assert.That(prefab.GetComponents<EnemyStatusView>().Length, Is.EqualTo(name == "Shade" ? 1 : 0));
+            var isWarden = name == "Warden";
+            Assert.That(prefab.GetComponents<EnemyStatusView>().Length, Is.EqualTo(isWarden ? 0 : 1));
             Assert.That(prefab.GetComponent<EnemyHealthBarView>(), Is.Not.Null);
-            var legacy = AssetDatabase.LoadAssetAtPath<GameObject>(name == "Shade"
-                ? EnemyModelBuilder.ShadePath : EnemyModelBuilder.BossPath);
+            var legacy = AssetDatabase.LoadAssetAtPath<GameObject>(isWarden
+                ? EnemyModelBuilder.BossPath : EnemyModelBuilder.ShadePath);
             Assert.That(prefab.GetComponentsInChildren<Collider>().Length,
                 Is.EqualTo(legacy.GetComponentsInChildren<Collider>().Length));
             Assert.That(prefab.GetComponent<Renderer>().enabled, Is.False);
@@ -60,6 +62,7 @@ namespace Veilward.Tests.EditMode
             var sprites = Enumerable.Range(0, 3)
                 .Select(i => AssetDatabase.LoadAssetAtPath<Sprite>(InkBattleArtBuilder.Sprites + $"{name}Stride{i}.png")).ToArray();
             Assert.That(sprites.All(sprite => sprite != null), Is.True);
+            Assert.That(layers[0].sprite, Is.SameAs(sprites[0]));
             Assert.That(sprites.Select(sprite => sprite.rect.size).Distinct().Count(), Is.EqualTo(1));
             Assert.That(sprites.Select(sprite => sprite.pivot).Distinct().Count(), Is.EqualTo(1));
         }
@@ -69,7 +72,7 @@ namespace Veilward.Tests.EditMode
         {
             var paths = AssetDatabase.FindAssets("t:Sprite", new[] { InkBattleArtBuilder.Sprites.TrimEnd('/') })
                 .Select(AssetDatabase.GUIDToAssetPath).ToArray();
-            Assert.That(paths.Length, Is.EqualTo(57));
+            Assert.That(paths.Length, Is.EqualTo(60));
             foreach (var path in paths)
             {
                 var importer = (TextureImporter)AssetImporter.GetAtPath(path);

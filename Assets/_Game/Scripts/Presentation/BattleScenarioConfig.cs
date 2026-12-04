@@ -9,6 +9,7 @@ namespace Veilward.Presentation
     [CreateAssetMenu(fileName = "TestWave", menuName = "Veilward/Battle Scenario")]
     public sealed class BattleScenarioConfig : ScriptableObject
     {
+        internal const string ArmoredShadeId = "armored-shade";
         [SerializeField] private string scenarioContentId = "legacy-single-wave-v1";
         [SerializeField, Min(1)] private int baseHealth = 20;
         [SerializeField] private string enemyId = "shade";
@@ -70,6 +71,7 @@ namespace Veilward.Presentation
         [SerializeField] private BattleScenarioConfig historicalBossScenario;
         [SerializeField] private string abilityRulesId;
         [SerializeField] private EnemySettings boss;
+        [SerializeField] private EnemySettings armoredShade;
 
         [Serializable]
         public sealed class EnemySettings
@@ -96,7 +98,7 @@ namespace Veilward.Presentation
 
         private ElementUnlockRules CreateProgressionRules()
         {
-            var bridge = scenarioContentId == WaveCheckpointCompatibility.BridgeContentId;
+            var bridge = WaveCheckpointCompatibility.IsBridgeContent(scenarioContentId);
             if ((!bridge && scenarioContentId != WaveCheckpointCompatibility.NativeContentId &&
                  !WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId)) || progression == null ||
                 progression.rulesId != "wave-unlocks-v1" || waves == null || waves.Length != (bridge ? 6 : 8) ||
@@ -230,11 +232,23 @@ namespace Veilward.Presentation
                     ? historicalBossScenario.CreateSimulationForCheckpoint(normalized)
                     : historicalScenario.CreateSimulationForCheckpoint(normalized);
             }
+            if (normalized.scenarioContentId == WaveCheckpointCompatibility.LegacyBridgeContentId &&
+                scenarioContentId == WaveCheckpointCompatibility.BridgeContentId)
+                return GetHistoricalBridge().CreateSimulationForCheckpoint(normalized);
+
             return normalized.scenarioContentId == WaveCheckpointCompatibility.NativeContentId ||
-                   normalized.scenarioContentId == WaveCheckpointCompatibility.BridgeContentId ||
+                   WaveCheckpointCompatibility.IsBridgeContent(normalized.scenarioContentId) ||
                    WaveCheckpointCompatibility.IsAbilityBossContent(normalized.scenarioContentId)
                 ? CreateSimulationCore(null, historical: false, CreateProgressionRules())
                 : CreateSimulationCore(null, historical: false);
+        }
+
+        private BattleScenarioConfig GetHistoricalBridge()
+        {
+            if (historicalScenario == null ||
+                historicalScenario.ScenarioContentId != WaveCheckpointCompatibility.LegacyBridgeContentId)
+                throw new ArgumentException("Bridge v2 requires the Bridge v1 scenario.");
+            return historicalScenario;
         }
 
         private void ValidateFinalMission()
@@ -316,12 +330,22 @@ namespace Veilward.Presentation
             ElementUnlockRules rules = null)
         {
             var final = WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId);
-            var bridge = scenarioContentId == WaveCheckpointCompatibility.BridgeContentId;
+            var bridge = WaveCheckpointCompatibility.IsBridgeContent(scenarioContentId);
+            var armoredBridge = scenarioContentId == WaveCheckpointCompatibility.BridgeContentId;
             if (final) ValidateFinalMission();
             var shared = sharedScenario != null ? sharedScenario : this;
             if (bridge && (shared == this || buildCells == null || buildCells.Length == 0 ||
                            boss == null || boss.id != "rift-warden" || abilityRulesId != "rift-seal-v1"))
                 throw new ArgumentException("Bridge mission requires shared catalogs, build cells, Warden and Rift Seal.");
+            EnemyDefinition armoredEnemy = null;
+            if (armoredBridge)
+            {
+                GetHistoricalBridge();
+                if (armoredShade == null || armoredShade.id != ArmoredShadeId || armoredShade.armor <= 0 ||
+                    armoredShade.speed >= shared.speed)
+                    throw new ArgumentException("Bridge v2 requires a slower Shade with armor.");
+                armoredEnemy = armoredShade.Create();
+            }
             var terrain = bridge ? this : shared;
             // Даже historical override сначала проверяет production data, без fallback на Empty.
             var productionReactions = CreateReactionCatalog(shared);
@@ -412,6 +436,10 @@ namespace Veilward.Presentation
             for (var index = 0; index < waves.Length; index++)
             {
                 var settings = waves[index] ?? throw new ArgumentException("Missing wave settings.");
+                var waveEnemy = (bridge || scenarioContentId == WaveCheckpointCompatibility.ProductionAbilityBossContentId) &&
+                    settings.enemySpeedOverride > 0
+                    ? new EnemyDefinition(enemy.Id, enemy.MaxHealth, settings.enemySpeedOverride, enemy.LeakDamage, enemy.Reward, enemy.Armor)
+                    : enemy;
                 if (settings.groups != null && settings.groups.Length > 0)
                 {
                     if (!final && !bridge) throw new ArgumentException("Historical content cannot contain multi-group waves.");
@@ -419,17 +447,15 @@ namespace Veilward.Presentation
                     for (var g = 0; g < groups.Length; g++)
                     {
                         var data = settings.groups[g] ?? throw new ArgumentException("Missing group settings.");
-                        var definition = data.enemyId == enemy.Id.Value ? enemy :
-                            data.enemyId == boss.id ? boss.Create() : throw new ArgumentException("Unknown group enemy ID.");
+                        var definition = data.enemyId == enemy.Id.Value ? waveEnemy :
+                            data.enemyId == boss.id ? boss.Create() :
+                            armoredEnemy != null && data.enemyId == ArmoredShadeId ? armoredEnemy :
+                            throw new ArgumentException("Unknown group enemy ID.");
                         groups[g] = new WaveSpawnGroup(definition, data.count, data.firstSpawnTick, data.spawnIntervalTicks);
                     }
                     sequence[index] = new WaveDefinition(groups);
                     continue;
                 }
-                var waveEnemy = (bridge || scenarioContentId == WaveCheckpointCompatibility.ProductionAbilityBossContentId) &&
-                    settings.enemySpeedOverride > 0
-                    ? new EnemyDefinition(enemy.Id, enemy.MaxHealth, settings.enemySpeedOverride, enemy.LeakDamage, enemy.Reward, enemy.Armor)
-                    : enemy;
                 sequence[index] = new WaveDefinition(
                     waveEnemy,
                     settings.enemyCount,

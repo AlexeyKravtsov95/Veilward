@@ -85,7 +85,7 @@ namespace Veilward.Presentation
                     statusText.text = result.Status == WaveCheckpointLoadStatus.LoadedBackup
                         ? $"Wave {wave} is available from a backup."
                         : $"Saved at wave {wave}.";
-                    if (result.Envelope.scenarioContentId == WaveCheckpointCompatibility.BridgeContentId)
+                    if (WaveCheckpointCompatibility.IsBridgeContent(result.Envelope.scenarioContentId))
                         statusText.text = $"Bridge Between Islands\n{statusText.text}";
                     if (result.Envelope.state.elementProgression.rulesId == "legacy-all-open-v1")
                         statusText.text += "\nEarlier rules: all elements unlocked.";
@@ -119,7 +119,7 @@ namespace Veilward.Presentation
         public bool PrepareNewGameSession() => PrepareNewGameSession(scenario);
 
         private BattleScenarioConfig ScenarioFor(string contentId) =>
-            bridgeScenario != null && bridgeScenario.ScenarioContentId == contentId ? bridgeScenario : scenario;
+            WaveCheckpointCompatibility.IsBridgeContent(contentId) && bridgeScenario != null ? bridgeScenario : scenario;
 
         private bool PrepareNewGameSession(BattleScenarioConfig selectedScenario)
         {

@@ -10,6 +10,9 @@
     "libjpeg_turbo": "3.1.4.1"
   },
   "sprites": {
+    "ArmoredShadeStride0.png": "7b35ad9b489d060a37147ac8a46d30abc22e494f6d317092d62984b8d7df3ad2",
+    "ArmoredShadeStride1.png": "dfb0f38933cef0a9ab930e28e75dd79f5f251f6ba0e588865708a5d4d4176e29",
+    "ArmoredShadeStride2.png": "5fb86f6f8ab44aa93180ff22b0b01d6140bb9531b407becd7ffb15cf1680ccf4",
     "Flame1Fox.png": "cd2539d3e106b949056517a80e24bb967cba2fc110c7baa9103f154338a598ad",
     "Flame1Shrine.png": "77bb2b7a9d1a6a34d1e5a95266a9491a8eaa79b3ab81cdee56c6a57719df2085",
     "Flame2Fox.png": "7923298a101dfdeca33db9cfee16159677822a2f251a9e979817c57d7e78f388",

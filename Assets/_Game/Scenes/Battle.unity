@@ -5530,12 +5530,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Veilward::Veilward.Presentation.BattleSceneController
   scenario: {fileID: 11400000, guid: 58d7668b809e4ae7916b39fc257cd087, type: 2}
-  bridgeScenario: {fileID: 11400000, guid: 1fed1326866c43e2a1adeeae0d76deb0, type: 2}
+  bridgeScenario: {fileID: 11400000, guid: 2432069e9a844aab8f172bf1d240eb92, type: 2}
   sanctuaryEnvironment: {fileID: 985130788}
   bridgeEnvironment: {fileID: 3082885852259297665, guid: 3e6f6deba9cf647dbbdcf4511fe9192c, type: 3}
   enemyPrefab: {fileID: 8610946186364702524, guid: 1b22335062b814d4ca031183c8751afe, type: 3}
   bossPrefab: {fileID: 9053073197084086546, guid: 8abc9f5138e5b4e0fb95769c09d95bd7, type: 3}
   inkShadePrefab: {fileID: 3915384011102682441, guid: a3d1ff2d809254464ae8811c45496e38, type: 3}
+  inkArmoredShadePrefab: {fileID: 3915384011102682441, guid: 516d757277eb48b798c3d21e99060adc, type: 3}
   inkWardenPrefab: {fileID: 7801235363827230634, guid: 9416bb3b132824fac8af3400006ca3f7, type: 3}
   inkFlameLevels:
   - {fileID: 2933182745748752052, guid: 3ebfe6ed499c0457a9a42d6453d98c31, type: 3}
