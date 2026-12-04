@@ -1387,7 +1387,7 @@ MonoBehaviour:
     m_PressedTrigger: Pressed
     m_SelectedTrigger: Selected
     m_DisabledTrigger: Disabled
-  m_Interactable: 1
+  m_Interactable: 0
   m_TargetGraphic: {fileID: 816715337}
   m_OnClick:
     m_PersistentCalls:
@@ -1581,9 +1581,9 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: 'New Game
+  m_Text: 'Bridge Between Islands
 
-    Bridge Between Islands'
+    <size=16>Win Sanctuary to unlock</size>'
 --- !u!222 &1007334614
 CanvasRenderer:
   m_ObjectHideFlags: 0

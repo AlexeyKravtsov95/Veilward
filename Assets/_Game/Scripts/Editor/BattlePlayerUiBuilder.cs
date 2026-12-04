@@ -65,7 +65,7 @@ namespace Veilward.Editor
             using (var serialized = new SerializedObject(hud))
             {
                 var menuButton = (Button)serialized.FindProperty("resultMenu").objectReferenceValue;
-                Bind(hud, ("resultRetry", AddResultRetry(menuButton)));
+                Bind(hud, ("resultRetry", AddResultRetry(menuButton)), ("resultNextMission", AddResultNextMission(menuButton)));
             }
             EditorSceneManager.SaveScene(scene);
 
@@ -194,13 +194,15 @@ namespace Veilward.Editor
             ((RectTransform)status.transform.parent).anchoredPosition = new Vector2(0, -307);
             var existing = actions.Find("Bridge Mission Button");
             var bridge = existing != null ? existing.GetComponent<Button>() :
-                Action("Bridge Mission Button", actions, "New Game\nBridge Between Islands", Top, 0, -245, 270, Secondary, fontSize: 22);
+                Action("Bridge Mission Button", actions, MainMenuController.LockedBridgeLabel, Top, 0, -245, 270, Secondary, fontSize: 22);
             ((RectTransform)bridge.transform).anchoredPosition = new Vector2(0, -245);
             var bridgeLabel = bridge.GetComponentInChildren<Text>();
             bridgeLabel.font = sanctuaryLabel.font;
             bridgeLabel.fontSize = sanctuaryLabel.fontSize;
             bridgeLabel.fontStyle = sanctuaryLabel.fontStyle;
             bridgeLabel.verticalOverflow = sanctuaryLabel.verticalOverflow;
+            bridgeLabel.text = MainMenuController.LockedBridgeLabel;
+            bridge.interactable = false;
             return bridge;
         }
 
@@ -211,6 +213,16 @@ namespace Veilward.Editor
             var existing = result.Find("Retry Battle Button");
             return existing != null ? existing.GetComponent<Button>() :
                 Action("Retry Battle Button", result, "Retry", new Vector2(0, 0), 14, 11, 156, Primary, fontSize: 20);
+        }
+
+        private static Button AddResultNextMission(Button menuButton)
+        {
+            var result = menuButton.transform.parent;
+            var existing = result.Find("Next Mission Button");
+            var button = existing != null ? existing.GetComponent<Button>() :
+                Action("Next Mission Button", result, "Следующая миссия", Bottom, 0, 77, 332, Primary, fontSize: 19);
+            button.gameObject.SetActive(false);
+            return button;
         }
 
         private static void ConfigureMainMenuCheckpointLayout(RectTransform strip, Text status, Button retry)
@@ -379,6 +391,7 @@ namespace Veilward.Editor
             var resultMenu = Action("Result Menu Button", result, "Main Menu", Bottom, 0, 11, 181, Primary);
             ButtonDecoration(resultMenu, "Gate", 28, 15);
             var resultRetry = AddResultRetry(resultMenu);
+            var resultNextMission = AddResultNextMission(resultMenu);
 
             var warningSafe = SafeRoot(canvas, "Save Warning Safe Area");
             var warning = Card("Save Warning", warningSafe, TopRight, -82, -78, 270, 72);
@@ -408,7 +421,8 @@ namespace Veilward.Editor
                 ("result", resultOverlay.gameObject), ("resultTitle", resultTitle), ("resultDetails", resultDetails),
                 ("resultSave", resultSave), ("saveWarning", warning.gameObject), ("saveStatus", saveStatus),
                 ("pauseSave", pauseSave), ("diagnostics", diagnostics.gameObject), ("startWave", start), ("nextWave", next),
-                ("retrySave", retrySave), ("resultMenu", resultMenu), ("resultRetry", resultRetry), ("choiceMenu", choiceMenu),
+                ("retrySave", retrySave), ("resultMenu", resultMenu), ("resultRetry", resultRetry),
+                ("resultNextMission", resultNextMission), ("choiceMenu", choiceMenu),
                 ("speedButton", speed), ("speedLabel", speed.GetComponentInChildren<Text>()));
 
             return new HudReferences

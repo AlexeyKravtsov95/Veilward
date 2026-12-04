@@ -17,6 +17,7 @@ namespace Veilward.Presentation
         [SerializeField] private Text heart, gold, wave, phase, resultTitle, resultDetails, resultSave, saveStatus, pauseSave;
         [SerializeField] private Button startWave, nextWave, retrySave, resultMenu, choiceMenu;
         [SerializeField] private Button resultRetry;
+        [SerializeField] private Button resultNextMission;
         [SerializeField] private Button speedButton;
         [SerializeField] private Text speedLabel;
         [SerializeField] private GameObject result, saveWarning, diagnostics;
@@ -28,6 +29,7 @@ namespace Veilward.Presentation
         {
             resultMenu.onClick.AddListener(battle.ReturnToMenu);
             if (resultRetry != null) resultRetry.onClick.AddListener(battle.RetryBattle);
+            if (resultNextMission != null) resultNextMission.onClick.AddListener(battle.StartNextMission);
             choiceMenu.onClick.AddListener(battle.ReturnToMenu);
             speedButton.onClick.AddListener(ToggleSpeed);
         }
@@ -36,6 +38,7 @@ namespace Veilward.Presentation
         {
             resultMenu.onClick.RemoveListener(battle.ReturnToMenu);
             if (resultRetry != null) resultRetry.onClick.RemoveListener(battle.RetryBattle);
+            if (resultNextMission != null) resultNextMission.onClick.RemoveListener(battle.StartNextMission);
             choiceMenu.onClick.RemoveListener(battle.ReturnToMenu);
             speedButton.onClick.RemoveListener(ToggleSpeed);
         }
@@ -112,6 +115,7 @@ namespace Veilward.Presentation
             startWave.gameObject.SetActive(state.Phase == BattlePhase.Preparation);
             nextWave.gameObject.SetActive(state.Phase == BattlePhase.WaveComplete);
             result.SetActive(terminal && !battle.IsPaused);
+            SetNextMissionVisible(battle.OffersNextMission);
             saveWarning.SetActive(failedSave && !battle.IsPaused);
             if (failedSave)
             {
@@ -125,7 +129,9 @@ namespace Veilward.Presentation
             SetText(saveStatus, canRetry ? "Save failed. Progress may roll back." :
                 pendingChoice ? "Save failed. Choose an element to continue." : "Save failed. Close the card to retry.");
             SetText(pauseSave, failedSave ? "Unsaved progress may be lost." : "Continue resumes from the last saved wave.");
-            SetText(resultSave, failedSave ? "The result could not be saved." : string.Empty);
+            SetText(resultSave, battle.CampaignSaveFailed ? "Unable to save the unlock. Try again." :
+                battle.NextMissionResetFailed ? "Unable to reset the save. Try again." :
+                failedSave ? "The result could not be saved." : string.Empty);
 
             if (_heart != state.BaseHealth)
             {
@@ -169,6 +175,16 @@ namespace Veilward.Presentation
                 var reason = state.Phase == BattlePhase.Victory ? "The Heart of the Seal holds." : "The Heart of the Seal fell.";
                 resultDetails.text = $"{reason}\nWave {_wave + 1} of {_waveCount}   ·   {_kills} defeated\nHeart {_heart}   ·   {_gold} gold";
             }
+        }
+
+        internal void SetNextMissionVisible(bool visible)
+        {
+            if (resultNextMission == null || resultNextMission.gameObject.activeSelf == visible) return;
+            var panel = (RectTransform)resultNextMission.transform.parent;
+            var rowHeight = ((RectTransform)resultNextMission.transform).rect.height + 6f;
+            panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
+                panel.rect.height + (visible ? rowHeight : -rowHeight));
+            resultNextMission.gameObject.SetActive(visible);
         }
 
         private void ToggleSpeed()

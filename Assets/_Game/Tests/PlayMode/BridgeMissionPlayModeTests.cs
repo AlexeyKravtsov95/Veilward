@@ -20,8 +20,12 @@ namespace Veilward.Tests.PlayMode
     {
         private const float StepSeconds = 1f / SimulationTiming.TicksPerSecond;
         private const string Evidence = "Docs/review/BRIDGE";
+        private const string CampaignEvidence = "Docs/review/CAMP-01";
         private WaveCheckpointStore _store;
         private float _previousTimeScale;
+        private bool _preserveProfile;
+        private string CampaignPath => Path.Combine(_store.RootDirectory, "campaign-progress-v1");
+        private CampaignProgressStore Campaign => new CampaignProgressStore(_store.RootDirectory);
 
         [SetUp]
         public void SetUp()
@@ -30,6 +34,7 @@ namespace Veilward.Tests.PlayMode
             _previousTimeScale = Time.timeScale;
             // Тики подаёт тест. LateUpdate и рендер продолжают работать, включая виды башен.
             Time.timeScale = 0f;
+            _preserveProfile = false;
             _store = new WaveCheckpointStore(Path.Combine(Path.GetTempPath(), "veilward-bridge-" + Guid.NewGuid()));
             MainMenuController.CheckpointStoreFactory = () => _store;
         }
@@ -40,7 +45,7 @@ namespace Veilward.Tests.PlayMode
             BattleSessionContext.Clear();
             Time.timeScale = _previousTimeScale;
             MainMenuController.CheckpointStoreFactory = null;
-            if (Directory.Exists(_store.RootDirectory)) Directory.Delete(_store.RootDirectory, true);
+            if (!_preserveProfile && Directory.Exists(_store.RootDirectory)) Directory.Delete(_store.RootDirectory, true);
         }
 
         [UnityTest]
@@ -235,6 +240,7 @@ namespace Veilward.Tests.PlayMode
             File.WriteAllBytes(_store.PrimaryPath, original);
             var menu = Object.FindFirstObjectByType<MainMenuController>();
             menu.RefreshCheckpointStatus();
+            AssertLockedBridge(menu);
             Assert.That(menu.StatusText.text, Does.Contain("Bridge Between Islands").And.Contain("wave 6"));
             Assert.That(menu.ContinueButton.interactable, Is.True);
             menu.ContinueButton.onClick.Invoke();
@@ -256,9 +262,12 @@ namespace Veilward.Tests.PlayMode
             FinishCombat(battle);
             yield return null;
             AssertResult("Victory");
+            Assert.That(NextMissionButton.gameObject.activeInHierarchy, Is.False);
+            Assert.That(Campaign.IsBridgeUnlocked, Is.False);
             Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.LegacyBridgeContentId));
             yield return RetryAndCheck(bridge: true);
 
+            Assert.That(Campaign.TryUnlockBridge(), Is.True);
             File.WriteAllBytes(_store.PrimaryPath, original);
             menu = Object.FindFirstObjectByType<MainMenuController>();
             menu.RefreshCheckpointStatus();
@@ -315,6 +324,7 @@ namespace Veilward.Tests.PlayMode
             Choose(Battle, "flame");
             Place(Battle, "flame", (-2, 1));
             var bridgeBytes = File.ReadAllBytes(_store.PrimaryPath);
+            File.Delete(CampaignPath);
             var sanctuaryBytes = File.ReadAllBytes(Path.Combine(Evidence, "sanctuary-v3-baseline.json"));
             File.WriteAllBytes(_store.PrimaryPath, sanctuaryBytes);
             File.WriteAllBytes(_store.BackupPath, bridgeBytes);
@@ -323,6 +333,7 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             yield return null;
             var menu = Object.FindFirstObjectByType<MainMenuController>();
+            AssertLockedBridge(menu);
             Assert.That(menu.StatusText.text, Is.EqualTo("Saved at wave 2."));
             menu.ContinueButton.onClick.Invoke();
             yield return null;
@@ -366,6 +377,199 @@ namespace Veilward.Tests.PlayMode
         public IEnumerator SanctuaryVictory_RetryRetainsSanctuary()
         {
             yield return StartMission(bridge: false);
+            PlaySanctuaryToVictory();
+            yield return null;
+            AssertResult("Victory");
+            Assert.That(Campaign.IsBridgeUnlocked, Is.True);
+            var original = File.ReadAllBytes(CampaignPath);
+            yield return RetryAndCheck(bridge: false);
+            Assert.That(File.ReadAllBytes(CampaignPath), Is.EqualTo(original));
+        }
+
+        [UnityTest]
+        public IEnumerator CampaignDefeat_LeavesBridgeLockedAndCannotReplaceCheckpoint()
+        {
+            yield return StartMission(bridge: false);
+            Choose(Battle, "flame");
+            PlayToDefeatWithoutTowers(Battle);
+            yield return null;
+            AssertResult("Defeat");
+            Assert.That(NextMissionButton.gameObject.activeInHierarchy, Is.False);
+            Assert.That(File.Exists(CampaignPath), Is.False);
+            Battle.StartNextMission();
+            yield return null;
+            Assert.That(Battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Defeat));
+
+            var defeated = File.ReadAllBytes(_store.PrimaryPath);
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            AssertLockedBridge(menu);
+            menu.BridgeButton.onClick.Invoke();
+            yield return null;
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("MainMenu"));
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(defeated));
+        }
+
+        [UnityTest]
+        public IEnumerator CampaignVictory_OpensBridgeAndNextMission_AndCanReplay()
+        {
+            UseRestartProfile();
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            AssertLockedBridge(menu);
+            yield return CaptureCampaign("bridge-locked");
+
+            menu.NewGameButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            PlaySanctuaryToVictory();
+            yield return null;
+            AssertResult("Victory");
+            Assert.That(Campaign.IsBridgeUnlocked, Is.True);
+            Assert.That(NextMissionButton.gameObject.activeInHierarchy, Is.True);
+            Assert.That(NextMissionButton.GetComponentInChildren<Text>().text, Is.EqualTo("Следующая миссия"));
+            yield return CaptureCampaign("sanctuary-next-mission");
+
+            var next = NextMissionButton;
+            next.onClick.Invoke();
+            next.onClick.Invoke();
+            yield return null;
+            yield return null;
+            AssertFreshBridge();
+            Assert.That(File.Exists(_store.BackupPath), Is.False);
+            var choice = Battle.GetComponent<ElementChoiceController>();
+            Assert.That(choice.SelectOption("gale"), Is.True);
+            Find<Button>("Confirm Element Button").onClick.Invoke();
+            Assert.That(Battle.Simulation.State.ElementProgression.PendingChoiceId, Is.EqualTo("none"));
+            Battle.OpeningFoxBanner.Dismiss();
+            yield return null;
+            yield return CaptureCampaign("bridge-after-victory");
+
+            Battle.ReturnToMenu();
+            yield return null;
+            yield return null;
+            menu = Object.FindFirstObjectByType<MainMenuController>();
+            Assert.That(menu.NewGameButton.interactable && menu.BridgeButton.interactable, Is.True);
+            menu.BridgeButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            AssertFreshBridge();
+
+            var progress = File.ReadAllBytes(CampaignPath);
+            File.SetLastWriteTimeUtc(CampaignPath, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            var writeTime = File.GetLastWriteTimeUtc(CampaignPath);
+            yield return StartMission(bridge: false);
+            PlaySanctuaryToVictory();
+            yield return null;
+            Assert.That(NextMissionButton.gameObject.activeInHierarchy, Is.True);
+            Assert.That(File.ReadAllBytes(CampaignPath), Is.EqualTo(progress));
+            Assert.That(File.GetLastWriteTimeUtc(CampaignPath), Is.EqualTo(writeTime));
+        }
+
+        [UnityTest]
+        public IEnumerator CampaignRestart_OpensBothMissionsAfterCheckpointDeletion()
+        {
+            UseRestartProfile();
+            // При отдельном запуске профиль приходит из CampaignVictory; обычный suite изолирует тесты.
+            if (!_preserveProfile) Assert.That(Campaign.TryUnlockBridge(), Is.True);
+            Assert.That(Campaign.IsBridgeUnlocked, Is.True);
+            Assert.That(_store.Delete(out var error), Is.True, error);
+            yield return SceneManager.LoadSceneAsync("Bootstrap");
+            yield return null;
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            Assert.That(menu.NewGameButton.interactable && menu.BridgeButton.interactable, Is.True);
+            Assert.That(menu.ContinueButton.interactable, Is.False);
+            yield return CaptureCampaign("bridge-unlocked");
+            menu.BridgeButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            AssertFreshBridge();
+        }
+
+        [UnityTest]
+        public IEnumerator CampaignWriteFailure_KeepsSafeWaveAndNextMissionRetriesUnlock()
+        {
+            yield return StartMission(bridge: false);
+            Directory.CreateDirectory(CampaignPath);
+            PlaySanctuaryToVictory();
+            yield return null;
+            Assert.That(Envelope.state.phase, Is.EqualTo(BattlePhase.Preparation));
+            Assert.That(Envelope.state.waveIndex, Is.EqualTo(7));
+            Assert.That(Find<Text>("Result Save Status").text, Does.Contain("Unable to save the unlock"));
+            Assert.That(Campaign.IsBridgeUnlocked, Is.False);
+
+            NextMissionButton.onClick.Invoke();
+            yield return null;
+            Assert.That(Battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Victory));
+            Directory.Delete(CampaignPath);
+            NextMissionButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.That(Campaign.IsBridgeUnlocked, Is.True);
+            AssertFreshBridge();
+        }
+
+        [UnityTest]
+        public IEnumerator BridgeV2Continue_From145WithoutCampaignProgress()
+        {
+            var original = File.ReadAllBytes(Path.Combine(CampaignEvidence, "bridge-v2-wave-5.json"));
+            Directory.CreateDirectory(_store.RootDirectory);
+            File.WriteAllBytes(_store.PrimaryPath, original);
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            AssertLockedBridge(menu);
+            Assert.That(menu.ContinueButton.interactable, Is.True);
+            menu.ContinueButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+
+            var simulation = Battle.Simulation;
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(original));
+            Assert.That(simulation.Path.Points[1], Is.EqualTo(new GridCoordinate(-3, -2)));
+            Assert.That(simulation.State.WaveIndex, Is.EqualTo(4));
+            Assert.That(simulation.State.BaseHealth, Is.EqualTo(10));
+            Assert.That(simulation.State.Gold, Is.EqualTo(184));
+            Assert.That(simulation.State.Towers.Count, Is.EqualTo(5));
+            Assert.That(simulation.Waves[4].Schedule.Count(s => s.Enemy.Id.Value == "armored-shade"), Is.EqualTo(3));
+            foreach (var tower in simulation.State.Towers.ToArray())
+                Assert.That(Battle.SellTower(tower.Id).Success, Is.True);
+            PlayToDefeatWithoutTowers(Battle);
+            yield return null;
+            AssertResult("Defeat");
+            yield return RetryAndCheck(bridge: true);
+            Assert.That(Campaign.IsBridgeUnlocked, Is.False);
+        }
+
+        private void UseRestartProfile()
+        {
+            var root = Environment.GetEnvironmentVariable("VEILWARD_CAMP_RESTART_ROOT");
+            if (string.IsNullOrEmpty(root)) return;
+            _store = new WaveCheckpointStore(root);
+            _preserveProfile = true;
+        }
+
+        private void AssertFreshBridge()
+        {
+            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.BridgeContentId));
+            Assert.That(Battle.Simulation.Path.TotalLength, Is.EqualTo(14));
+            Assert.That(Battle.Simulation.State.WaveIndex, Is.Zero);
+            Assert.That(Battle.Simulation.State.Gold, Is.EqualTo(170));
+            Assert.That(Battle.Simulation.State.Towers, Is.Empty);
+            Assert.That(Battle.Simulation.State.ElementProgression.PendingChoiceId, Is.EqualTo("start-resonance"));
+        }
+
+        private static void AssertLockedBridge(MainMenuController menu)
+        {
+            Assert.That(menu.BridgeButton.interactable, Is.False);
+            Assert.That(menu.BridgeButton.GetComponentInChildren<Text>().text, Does.Contain("Win Sanctuary to unlock"));
+        }
+
+        private static void PlaySanctuaryToVictory()
+        {
             var battle = Battle;
             var simulation = battle.Simulation;
             var script = JsonUtility.FromJson<BossMissionScript>(
@@ -390,9 +594,6 @@ namespace Veilward.Tests.PlayMode
             }
 
             Assert.That(simulation.State.Phase, Is.EqualTo(BattlePhase.Victory));
-            yield return null;
-            AssertResult("Victory");
-            yield return RetryAndCheck(bridge: false);
         }
 
         private IEnumerator RetryAndCheck(bool bridge)
@@ -461,8 +662,9 @@ namespace Veilward.Tests.PlayMode
         private WaveCheckpointEnvelope Envelope =>
             WaveCheckpointJson.Deserialize(File.ReadAllText(_store.PrimaryPath));
 
-        private static IEnumerator StartMission(bool bridge)
+        private IEnumerator StartMission(bool bridge)
         {
+            if (bridge) Assert.That(Campaign.TryUnlockBridge(), Is.True);
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
             var menu = Object.FindFirstObjectByType<MainMenuController>();
@@ -539,7 +741,21 @@ namespace Veilward.Tests.PlayMode
             Object.Destroy(image);
         }
 
+        private static IEnumerator CaptureCampaign(string name)
+        {
+            var output = Environment.GetEnvironmentVariable("VEILWARD_CAMP_CAPTURE_DIR");
+            if (string.IsNullOrEmpty(output)) yield break;
+            yield return new WaitForEndOfFrame();
+            var image = ScreenCapture.CaptureScreenshotAsTexture();
+            Assert.That(image, Is.Not.Null);
+            Directory.CreateDirectory(output);
+            File.WriteAllBytes(Path.Combine(output, name + ".png"), image.EncodeToPNG());
+            Object.Destroy(image);
+        }
+
         private static BattleSceneController Battle => Object.FindFirstObjectByType<BattleSceneController>();
+        private static Button NextMissionButton => Object.FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .Single(button => button.name == "Next Mission Button");
         private static T Find<T>(string name) where T : Component =>
             Object.FindObjectsByType<T>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
                 .Single(component => component.name == name);
