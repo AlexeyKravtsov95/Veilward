@@ -1,0 +1,236 @@
+{
+  "before_build": {
+    "sourceSHA": "6f225062df66a73edd7829b28a1abe840029a8bd",
+    "version": "0.1.0",
+    "versionCode": 304,
+    "applicationId": "com.veilward.spiritdefense.and3",
+    "unityVersion": "6000.3.28f1",
+    "minSdk": 29,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "targetArchitectures": "ARM64",
+    "scriptingBackend": "IL2CPP",
+    "graphicsApis": [
+      "OpenGLES3"
+    ],
+    "scenes": [
+      "Assets/_Game/Scenes/Bootstrap.unity",
+      "Assets/_Game/Scenes/MainMenu.unity",
+      "Assets/_Game/Scenes/Battle.unity"
+    ],
+    "contentId": "eight-wave-ability-boss-v3",
+    "scenarioPath": "Assets/_Game/Configs/EightWaveAbilityBossV3.asset",
+    "signingMode": "debug-local",
+    "developmentBuild": false,
+    "apkFileName": "veilward-0.1.0-vc304.apk",
+    "apkSizeBytes": 64580541,
+    "apkSha256": "d768eb3c3751713bf5d82a7cf95e4b601819c317cc8dbf4583cb8586b51d1d30",
+    "warnings": 1,
+    "profile": "android3-instrumented-production-v3",
+    "purpose": "ANDROID.3 isolated device measurements"
+  },
+  "after_build": {
+    "sourceSHA": "3d16e1cfeefdcbe63375e97d2573c11a85f3a352",
+    "version": "0.1.0",
+    "versionCode": 307,
+    "applicationId": "com.veilward.spiritdefense.and3",
+    "unityVersion": "6000.3.28f1",
+    "minSdk": 29,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "targetArchitectures": "ARM64",
+    "scriptingBackend": "IL2CPP",
+    "graphicsApis": [
+      "OpenGLES3"
+    ],
+    "scenes": [
+      "Assets/_Game/Scenes/Bootstrap.unity",
+      "Assets/_Game/Scenes/MainMenu.unity",
+      "Assets/_Game/Scenes/Battle.unity"
+    ],
+    "contentId": "eight-wave-ability-boss-v3",
+    "scenarioPath": "Assets/_Game/Configs/EightWaveAbilityBossV3.asset",
+    "signingMode": "debug-local",
+    "developmentBuild": false,
+    "apkFileName": "veilward-0.1.0-vc307.apk",
+    "apkSizeBytes": 64595413,
+    "apkSha256": "c104adef840dd1adcd1c7dc12887bd76bebb2edd96b569dedb7fb3ee6796c1fe",
+    "warnings": 1,
+    "profile": "android3-instrumented-production-v3",
+    "purpose": "ANDROID.3 isolated device measurements"
+  },
+  "traces": {
+    "before": {
+      "w8-x1-r1": "ticks=180 bossTicks=180 peakEnemies=10 attacks=18 hash=A93C2F6A2B0D6D2B frames=361",
+      "w7-x2-r1": "ticks=180 bossTicks=0 peakEnemies=9 attacks=11 hash=ED89B82A760F8339 frames=181",
+      "w7-x1-r1": "ticks=180 bossTicks=0 peakEnemies=9 attacks=11 hash=ED89B82A760F8339 frames=361",
+      "w8-x2-r1": "ticks=180 bossTicks=180 peakEnemies=10 attacks=18 hash=A93C2F6A2B0D6D2B frames=180"
+    },
+    "after": {
+      "w8-x1-r1": "ticks=180 bossTicks=180 peakEnemies=10 attacks=18 hash=A93C2F6A2B0D6D2B frames=361",
+      "w7-x2-r1": "ticks=180 bossTicks=0 peakEnemies=9 attacks=11 hash=ED89B82A760F8339 frames=181",
+      "w7-x1-r1": "ticks=180 bossTicks=0 peakEnemies=9 attacks=11 hash=ED89B82A760F8339 frames=361",
+      "w8-x2-r1": "ticks=180 bossTicks=180 peakEnemies=10 attacks=18 hash=A93C2F6A2B0D6D2B frames=180"
+    }
+  },
+  "frames": [
+    {
+      "wave": 7,
+      "speed": 1,
+      "target_tick": 195,
+      "comparison": [
+        {
+          "artifact": "before/w7-x1-turn.png",
+          "near_ticks": [
+            194,
+            206
+          ],
+          "sha256": "076e71cf770a87de9b001717df9bedd840f20a4760f18d3e3dbe02d21f95be31"
+        },
+        {
+          "artifact": "after/w7-x1-turn.png",
+          "near_ticks": [
+            194,
+            207
+          ],
+          "sha256": "9b9539c7552936af5018c94800a4767137101d293448298e4065592e694a6b62"
+        }
+      ]
+    },
+    {
+      "wave": 7,
+      "speed": 2,
+      "target_tick": 195,
+      "comparison": [
+        {
+          "artifact": "before/w7-x2-turn.png",
+          "near_ticks": [
+            194,
+            217
+          ],
+          "sha256": "ed96eaf160bc016cdf8fa16c715c09762c0c28cc0f750e843748dc2fda3025c6"
+        },
+        {
+          "artifact": "after/w7-x2-turn.png",
+          "near_ticks": [
+            194,
+            219
+          ],
+          "sha256": "600ad4c4e3935661b08f0e90f35861c27b3f1ebc1fac4085a676cb614d3d9c72"
+        }
+      ]
+    },
+    {
+      "wave": 8,
+      "speed": 1,
+      "target_tick": 432,
+      "comparison": [
+        {
+          "artifact": "before/w8-x1-heart.png",
+          "near_ticks": [
+            431,
+            445
+          ],
+          "sha256": "96369a7f1a2e42baf4b5cfdf8ccdcc0e219f532223196cdd235c84b48aacc2ab"
+        },
+        {
+          "artifact": "after/w8-x1-heart.png",
+          "near_ticks": [
+            431,
+            445
+          ],
+          "sha256": "a76f68368625ea0273afff69a5c2f42bab74dc2dd675652a779c2d4b906ad7f0"
+        }
+      ]
+    },
+    {
+      "wave": 8,
+      "speed": 2,
+      "target_tick": 432,
+      "comparison": [
+        {
+          "artifact": "before/w8-x2-heart.png",
+          "near_ticks": [
+            431,
+            458
+          ],
+          "sha256": "66cf7a7e230869963b16b76aa406de6d8e9c30631d51dfdec012fca1da78ecfd"
+        },
+        {
+          "artifact": "after/w8-x2-heart.png",
+          "near_ticks": [
+            432,
+            459
+          ],
+          "sha256": "d3610320faa08765b86278c07c741d2af6238c01d9e21b9e360e4cb2c4d5f58a"
+        }
+      ]
+    },
+    {
+      "wave": 8,
+      "speed": 2,
+      "target_tick": 385,
+      "comparison": [
+        {
+          "artifact": "before/w8-x2-exit.png",
+          "near_ticks": [
+            384,
+            410
+          ],
+          "sha256": "03a8bf069229d2ea1e8c49c5bf104f2803b8419ad319952acdd5c9bc81f79b5d"
+        },
+        {
+          "artifact": "after/w8-x2-exit.png",
+          "near_ticks": [
+            385,
+            413
+          ],
+          "sha256": "b85d8cf30af8e02506c84cda2382e23d0294229293c99142f4ba1a890767b3c5"
+        }
+      ]
+    },
+    {
+      "wave": 8,
+      "speed": 2,
+      "target_tick": 486,
+      "comparison": [
+        {
+          "artifact": "before/w8-x2-heart-pulse.png",
+          "near_ticks": [
+            486,
+            510
+          ],
+          "sha256": "7eb69833f20ba1e6b9abd84d885eebd43231f188d664e5ec808d9268e69f4d8f"
+        },
+        {
+          "artifact": "after/w8-x2-heart-pulse.png",
+          "near_ticks": [
+            485,
+            510
+          ],
+          "sha256": "d4c1a43dab2ff9f2a1c57c0834ba083c1a983f39cefadc2aa0e1d5197be950cc"
+        }
+      ]
+    }
+  ],
+  "gates": {
+    "static": {
+      "passed": 38,
+      "total": 38
+    },
+    "edit_mode": {
+      "total": 1423,
+      "passed": 1423,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0
+    },
+    "play_mode_graphical": {
+      "total": 148,
+      "passed": 148,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0
+    }
+  }
+}

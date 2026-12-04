@@ -8,8 +8,29 @@ namespace Veilward.Presentation
         [SerializeField] private SpriteRenderer occluded;
         [SerializeField] private Sprite[] stride;
         [SerializeField] private bool warden;
+        private static readonly int Tint = Shader.PropertyToID("_Tint");
+        private MaterialPropertyBlock _approachProperties;
+        internal bool HeartApproachVisible { get; private set; }
         private float _facing = 1f;
         private float _portalEmergence = 1f;
+
+        internal void SetHeartApproachVisible(bool visible)
+        {
+            if (occluded == null || visible == HeartApproachVisible) return;
+            HeartApproachVisible = visible;
+            // Меняем только существующий stencil-проход, обычный силуэт сохраняет палитру.
+            if (visible)
+            {
+                _approachProperties ??= new MaterialPropertyBlock();
+                _approachProperties.SetColor(Tint, new Color(.78f, .98f, .90f, .87f));
+            }
+            occluded.SetPropertyBlock(visible ? _approachProperties : null);
+        }
+
+        private void OnDisable()
+        {
+            SetHeartApproachVisible(false);
+        }
 
         internal void SetPortalEmergence(float normalized)
         {

@@ -15,6 +15,7 @@ namespace Veilward.Presentation
     {
         private const float StepSeconds = 1f / SimulationTiming.TicksPerSecond;
         private const float MaxFrameSeconds = 0.25f;
+        private const float HeartApproachDistance = 1.65f;
         public const float TowerRootY = .04f;
 
         [SerializeField] private BattleScenarioConfig scenario;
@@ -65,6 +66,8 @@ namespace Veilward.Presentation
         public ReactionPresentationState Presentation { get; } = new ReactionPresentationState();
 
         private readonly List<Rect> _healthRects = new List<Rect>(64);
+        private readonly List<Rect> _healthAnchors = new List<Rect>(64);
+        private readonly List<EnemyHealthBarView.ScreenLink> _healthLinks = new List<EnemyHealthBarView.ScreenLink>(64);
         private const int MaxEnemyTails = 16;
         private readonly List<EnemyModelView> _enemyTails = new List<EnemyModelView>(MaxEnemyTails);
         private readonly Dictionary<EnemyId, EnemyView> _enemyViews = new Dictionary<EnemyId, EnemyView>();
@@ -236,6 +239,10 @@ namespace Veilward.Presentation
             _observedBaseHealth = _simulation.State.BaseHealth;
             if (sealHeart != null)
             {
+                var path = _simulation.Path;
+                sealHeart.InitializeApproach(worldCamera, sealMaterial,
+                    path.GetPosition(Mathf.Max(0, path.TotalLength - 1.10f)),
+                    path.GetPosition(Mathf.Max(0, path.TotalLength - .36f)));
                 sealHeart.Face(worldCamera);
                 sealHeart.ResetVisuals();
             }
@@ -815,6 +822,8 @@ namespace Veilward.Presentation
             var state = _simulation.State;
             _statusRects.Clear();
             _healthRects.Clear();
+            _healthAnchors.Clear();
+            _healthLinks.Clear();
             for (var index = 0; index < state.Enemies.Count; index++)
             {
                 var enemy = state.Enemies[index];
@@ -842,6 +851,8 @@ namespace Veilward.Presentation
                     if (view.Model != null)
                     {
                         view.Model.SetPortalEmergence(Mathf.Clamp01(enemy.DistanceAlongPath / 0.48f));
+                        view.Model.SetHeartApproachVisible(sealHeart != null && !view.IsBoss &&
+                            _simulation.Path.TotalLength - enemy.DistanceAlongPath <= HeartApproachDistance);
                         view.Model.Synchronize(forward, state.Phase == BattlePhase.Combat, worldCamera);
                     }
                     if (view.IsBoss)
@@ -858,8 +869,18 @@ namespace Veilward.Presentation
                 {
                     view.HealthBar.SetNormalizedHealth((float)enemy.Health / enemy.Definition.MaxHealth);
                     view.HealthBar.Face(worldCamera);
-                    view.HealthBar.Layout(worldCamera, _healthRects);
                 }
+                _healthAnchors.Add(view.HealthBar != null ? view.HealthBar.ScreenBounds(worldCamera) : default);
+            }
+
+            // Сначала собираем все исходные позиции, затем привязываем полосы плотной группы.
+            for (var index = 0; index < state.Enemies.Count; index++)
+            {
+                var view = _enemyViews[state.Enemies[index].Id];
+                if (view.HealthBar == null) continue;
+                var showOwner = inkShadePrefab != null && !view.IsBoss &&
+                    EnemyHealthBarView.HasNearbyAnchor(_healthAnchors, index);
+                view.HealthBar.Layout(worldCamera, _healthRects, showOwner, _healthLinks, _healthAnchors[index]);
             }
 
             for (var index = 0; index < state.Enemies.Count; index++)
