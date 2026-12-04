@@ -6,6 +6,7 @@ namespace Veilward.Infrastructure
     public static class WaveCheckpointCompatibility
     {
         public const string ProductionAbilityBossContentId = "eight-wave-ability-boss-v3";
+        public const string BridgeContentId = "bridge-between-islands-v1";
         public const string BalancedAbilityBossContentId = "eight-wave-ability-boss-v2";
         public static bool IsAbilityBossContent(string id) =>
             id == AbilityBossContentId || id == BalancedAbilityBossContentId || id == ProductionAbilityBossContentId;
@@ -20,7 +21,7 @@ namespace Veilward.Infrastructure
                 (requestedId == BalancedAbilityBossContentId || requestedId == ProductionAbilityBossContentId)) ||
             (savedId == BalancedAbilityBossContentId && requestedId == ProductionAbilityBossContentId);
 
-        public static bool IsProductionContent(string id) => IsAbilityBossContent(id) || id == NativeContentId ||
+        public static bool IsProductionContent(string id) => IsAbilityBossContent(id) || id == BridgeContentId || id == NativeContentId ||
             id == LegacyEightWaveContentId || id == LegacySingleWaveContentId;
 
         public static bool TryNormalize(WaveCheckpointEnvelope source, string requestedScenarioContentId,
@@ -42,9 +43,9 @@ namespace Veilward.Infrastructure
                 (IsAbilityBossContent(requestedScenarioContentId) || requestedScenarioContentId == NativeContentId || requestedScenarioContentId == LegacyEightWaveContentId);
             var historicalBoss = IsEarlierBossContent(id, requestedScenarioContentId);
             if (id != requestedScenarioContentId && !eightWave && !historicalBoss) return false;
-            var syntheticAbility = id == SyntheticAbilityContentId || IsAbilityBossContent(id);
-            var native = id == NativeContentId || syntheticAbility;
-            if (native && source.schemaVersion < (syntheticAbility ? 4 : 3)) return false;
+            var usesAbility = id == SyntheticAbilityContentId || IsAbilityBossContent(id) || id == BridgeContentId;
+            var native = id == NativeContentId || usesAbility;
+            if (native && source.schemaVersion < (usesAbility ? 4 : 3)) return false;
             var progression = source.state.elementProgression;
             if (source.schemaVersion >= 3 && (progression == null ||
                 progression.rulesId != (native ? "wave-unlocks-v1" : "legacy-all-open-v1"))) return false;
@@ -56,9 +57,9 @@ namespace Veilward.Infrastructure
             var ability = source.state.ability;
             if (source.schemaVersion >= 4)
             {
-                if (ability == null || ability.RulesId != (syntheticAbility ? "rift-seal-v1" : "ability-disabled-v1") ||
-                    ability.AbilityId != (syntheticAbility ? "rift-seal" : "none")) return false;
-                if (!syntheticAbility && (ability.CooldownRemainingTicks != 0 || ability.NextCastSequence != 1)) return false;
+                if (ability == null || ability.RulesId != (usesAbility ? "rift-seal-v1" : "ability-disabled-v1") ||
+                    ability.AbilityId != (usesAbility ? "rift-seal" : "none")) return false;
+                if (!usesAbility && (ability.CooldownRemainingTicks != 0 || ability.NextCastSequence != 1)) return false;
             }
             else if (ability != null && (ability.RulesId != "ability-disabled-v1" || ability.AbilityId != "none" ||
                 ability.CooldownRemainingTicks != 0 || ability.NextCastSequence != 1)) return false;

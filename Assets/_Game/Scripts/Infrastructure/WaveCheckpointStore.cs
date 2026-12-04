@@ -123,16 +123,21 @@ namespace Veilward.Infrastructure
             return TryLoadCore(requestedScenarioContentId, null, simulationFactory, out result);
         }
 
+        internal bool TryLoadForMenu(Func<string, string> resolveContentId,
+            Func<WaveCheckpointEnvelope, BattleSimulation> simulationFactory, out WaveCheckpointLoadResult result) =>
+            TryLoadCore(null, null, simulationFactory, out result, resolveContentId);
+
         private bool TryLoadCore(string requestedId, WaveCheckpointValidator validator,
-            Func<WaveCheckpointEnvelope, BattleSimulation> factory, out WaveCheckpointLoadResult result)
+            Func<WaveCheckpointEnvelope, BattleSimulation> factory, out WaveCheckpointLoadResult result,
+            Func<string, string> resolveContentId = null)
         {
-            var primaryStatus = ReadEnvelope(PrimaryPath, requestedId, validator, factory, out var primary, out var primaryError);
+            var primaryStatus = ReadEnvelope(PrimaryPath, requestedId, validator, factory, out var primary, out var primaryError, resolveContentId);
             if (primaryStatus == FileReadStatus.Valid)
             {
                 result = new WaveCheckpointLoadResult(WaveCheckpointLoadStatus.LoadedPrimary, primary, null);
                 return true;
             }
-            var backupStatus = ReadEnvelope(BackupPath, requestedId, validator, factory, out var backup, out var backupError);
+            var backupStatus = ReadEnvelope(BackupPath, requestedId, validator, factory, out var backup, out var backupError, resolveContentId);
             if (backupStatus == FileReadStatus.Valid)
             {
                 result = new WaveCheckpointLoadResult(WaveCheckpointLoadStatus.LoadedBackup, backup, primaryError);
@@ -188,7 +193,7 @@ namespace Veilward.Infrastructure
 
         private static FileReadStatus ReadEnvelope(string path, string requestedId,
             WaveCheckpointValidator validator, Func<WaveCheckpointEnvelope, BattleSimulation> factory,
-            out WaveCheckpointEnvelope envelope, out string error)
+            out WaveCheckpointEnvelope envelope, out string error, Func<string, string> resolveContentId = null)
         {
             envelope = null;
             error = null;
@@ -200,6 +205,7 @@ namespace Veilward.Infrastructure
                 WaveCheckpointEnvelope candidate;
                 try { candidate = WaveCheckpointJson.Deserialize(json); }
                 catch (ArgumentException e) { error = e.Message; return FileReadStatus.Corrupt; }
+                if (resolveContentId != null) requestedId = resolveContentId(candidate?.scenarioContentId);
                 if (factory == null && candidate.scenarioContentId != requestedId)
                 { error = "Checkpoint scenario content is incompatible."; return FileReadStatus.Incompatible; }
                 if (!WaveCheckpointCompatibility.TryNormalize(candidate, requestedId, factory == null,

@@ -16,6 +16,7 @@ namespace Veilward.Presentation
         [SerializeField] private BattleCheckpointController checkpoints;
         [SerializeField] private Text heart, gold, wave, phase, resultTitle, resultDetails, resultSave, saveStatus, pauseSave;
         [SerializeField] private Button startWave, nextWave, retrySave, resultMenu, choiceMenu;
+        [SerializeField] private Button resultRetry;
         [SerializeField] private Button speedButton;
         [SerializeField] private Text speedLabel;
         [SerializeField] private GameObject result, saveWarning, diagnostics;
@@ -26,6 +27,7 @@ namespace Veilward.Presentation
         private void OnEnable()
         {
             resultMenu.onClick.AddListener(battle.ReturnToMenu);
+            if (resultRetry != null) resultRetry.onClick.AddListener(battle.RetryBattle);
             choiceMenu.onClick.AddListener(battle.ReturnToMenu);
             speedButton.onClick.AddListener(ToggleSpeed);
         }
@@ -33,6 +35,7 @@ namespace Veilward.Presentation
         private void OnDisable()
         {
             resultMenu.onClick.RemoveListener(battle.ReturnToMenu);
+            if (resultRetry != null) resultRetry.onClick.RemoveListener(battle.RetryBattle);
             choiceMenu.onClick.RemoveListener(battle.ReturnToMenu);
             speedButton.onClick.RemoveListener(ToggleSpeed);
         }

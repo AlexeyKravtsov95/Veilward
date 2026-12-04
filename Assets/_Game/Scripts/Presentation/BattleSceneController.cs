@@ -19,6 +19,9 @@ namespace Veilward.Presentation
         public const float TowerRootY = .04f;
 
         [SerializeField] private BattleScenarioConfig scenario;
+        [SerializeField] private BattleScenarioConfig bridgeScenario;
+        [SerializeField] private GameObject sanctuaryEnvironment;
+        [SerializeField] private GameObject bridgeEnvironment;
         [SerializeField] private Transform enemyPrefab;
         [SerializeField] private Transform bossPrefab;
         [SerializeField] private Transform inkShadePrefab;
@@ -79,6 +82,7 @@ namespace Veilward.Presentation
         private readonly List<TowerId> _staleTowerIds = new List<TowerId>();
         private readonly List<AttackBeamView> _attackBeams = new List<AttackBeamView>();
         private BattleSimulation _simulation;
+        private WaveCheckpointStore _sessionStore;
         private float _accumulator;
         private bool _skipNextDelta;
         private int _observedBaseHealth;
@@ -157,6 +161,17 @@ namespace Veilward.Presentation
             }
 
             var session = BattleSessionContext.Consume();
+            _sessionStore = session?.Store;
+            if (session?.ScenarioContentId == WaveCheckpointCompatibility.BridgeContentId)
+            {
+                if (bridgeScenario == null || bridgeEnvironment == null || sanctuaryEnvironment == null)
+                    throw new InvalidOperationException("Bridge mission requires its scenario and both environment references.");
+                scenario = bridgeScenario;
+                sanctuaryEnvironment.SetActive(false);
+                var environment = Instantiate(bridgeEnvironment);
+                sealHeart = environment.GetComponentInChildren<SealHeartView>();
+                spawnPortal = environment.GetComponentInChildren<SpawnPortalView>();
+            }
             WaveCheckpointEnvelope checkpoint = null;
             if (session?.Checkpoint != null &&
                 !WaveCheckpointCompatibility.TryNormalize(session.Checkpoint, scenario.ScenarioContentId, out checkpoint, out var error))
@@ -264,6 +279,16 @@ namespace Veilward.Presentation
         }
 
         private bool _leaving;
+        public void RetryBattle()
+        {
+            if (_leaving || IsPaused || _simulation?.State.Phase is not (BattlePhase.Victory or BattlePhase.Defeat))
+                return;
+            _leaving = true;
+            if (_sessionStore != null) BattleSessionContext.SetNewGame(_sessionStore, scenario.ScenarioContentId);
+            var scene = gameObject.scene;
+            UnityEngine.SceneManagement.SceneManager.LoadScene(scene.buildIndex);
+        }
+
         public void ReturnToMenu()
         {
             if (_leaving) return;

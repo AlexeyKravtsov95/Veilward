@@ -12,7 +12,9 @@ namespace Veilward.Presentation
         private const string BattleSceneName = "Battle";
 
         [SerializeField] private BattleScenarioConfig scenario;
+        [SerializeField] private BattleScenarioConfig bridgeScenario;
         [SerializeField] private UnityEngine.UI.Button newGameButton;
+        [SerializeField] private UnityEngine.UI.Button bridgeButton;
         [SerializeField] private UnityEngine.UI.Button continueButton;
         [SerializeField] private UnityEngine.UI.Text statusText;
 
@@ -24,6 +26,7 @@ namespace Veilward.Presentation
 
         public static Func<WaveCheckpointStore> CheckpointStoreFactory { get; set; }
         public UnityEngine.UI.Button NewGameButton => newGameButton;
+        public UnityEngine.UI.Button BridgeButton => bridgeButton;
         public UnityEngine.UI.Button ContinueButton => continueButton;
         public UnityEngine.UI.Text StatusText => statusText;
 
@@ -31,6 +34,7 @@ namespace Veilward.Presentation
         {
             ValidateReferences();
             newGameButton.onClick.AddListener(StartNewGame);
+            if (bridgeButton != null) bridgeButton.onClick.AddListener(StartBridge);
             continueButton.onClick.AddListener(Continue);
             if (retryButton != null) retryButton.onClick.AddListener(RefreshCheckpointStatus);
             RefreshCheckpointStatus();
@@ -48,6 +52,7 @@ namespace Veilward.Presentation
                 continueButton.onClick.RemoveListener(Continue);
             }
             if (retryButton != null) retryButton.onClick.RemoveListener(RefreshCheckpointStatus);
+            if (bridgeButton != null) bridgeButton.onClick.RemoveListener(StartBridge);
         }
 
         public void ConfigureStore(WaveCheckpointStore store)
@@ -65,9 +70,9 @@ namespace Veilward.Presentation
             EnsureStore();
             _availableCheckpoint = null;
             ShowRetry(false);
-            var loaded = _store.TryLoad(
-                scenario.ScenarioContentId,
-                scenario.CreateSimulationForCheckpoint,
+            var loaded = _store.TryLoadForMenu(
+                id => ScenarioFor(id).ScenarioContentId,
+                envelope => ScenarioFor(envelope.scenarioContentId).CreateSimulationForCheckpoint(envelope),
                 out var result);
             if (loaded)
             {
@@ -80,6 +85,8 @@ namespace Veilward.Presentation
                     statusText.text = result.Status == WaveCheckpointLoadStatus.LoadedBackup
                         ? $"Wave {wave} is available from a backup."
                         : $"Saved at wave {wave}.";
+                    if (result.Envelope.scenarioContentId == WaveCheckpointCompatibility.BridgeContentId)
+                        statusText.text = $"Bridge Between Islands\n{statusText.text}";
                     if (result.Envelope.state.elementProgression.rulesId == "legacy-all-open-v1")
                         statusText.text += "\nEarlier rules: all elements unlocked.";
                     return;
@@ -109,7 +116,12 @@ namespace Veilward.Presentation
             }
         }
 
-        public bool PrepareNewGameSession()
+        public bool PrepareNewGameSession() => PrepareNewGameSession(scenario);
+
+        private BattleScenarioConfig ScenarioFor(string contentId) =>
+            bridgeScenario != null && bridgeScenario.ScenarioContentId == contentId ? bridgeScenario : scenario;
+
+        private bool PrepareNewGameSession(BattleScenarioConfig selectedScenario)
         {
             ValidateReferences();
             EnsureStore();
@@ -123,7 +135,7 @@ namespace Veilward.Presentation
             _availableCheckpoint = null;
             continueButton.interactable = false;
             ShowRetry(false);
-            BattleSessionContext.SetNewGame(_store, scenario.ScenarioContentId);
+            BattleSessionContext.SetNewGame(_store, selectedScenario.ScenarioContentId);
             return true;
         }
 
@@ -139,9 +151,13 @@ namespace Veilward.Presentation
             return true;
         }
 
-        public void StartNewGame()
+        public void StartNewGame() => StartNewGame(scenario);
+
+        private void StartBridge() => StartNewGame(bridgeScenario);
+
+        private void StartNewGame(BattleScenarioConfig selectedScenario)
         {
-            if (!_leaving && PrepareNewGameSession())
+            if (!_leaving && selectedScenario != null && PrepareNewGameSession(selectedScenario))
             {
                 _leaving = true;
                 SceneManager.LoadScene(BattleSceneName, LoadSceneMode.Single);

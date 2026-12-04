@@ -29,6 +29,8 @@ namespace Veilward.Editor
         private static readonly Vector2 BottomRight = Vector2.right;
 
         private const string UiArtPath = "Assets/_Game/Art/UI/InkAndLanterns/";
+        private const string BridgeConfigPath = "Assets/_Game/Configs/BridgeBetweenIslands.asset";
+        private const string SanctuaryActionTitle = "New Game\nSanctuary";
         private const string Primary = "CoralButton";
         private const string Secondary = "PaperButton";
         private const string Option = "DarkButton";
@@ -49,6 +51,47 @@ namespace Veilward.Editor
         private const float CheckpointRetryWidth = 100;
         private const int CheckpointStripInset = 14;
         private static Dictionary<string, Sprite> _inkSprites;
+
+        [MenuItem("VEILWARD/Rebuild Bridge Mission")]
+        public static void RebuildBridgeMission()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+            var scene = EditorSceneManager.OpenScene(BattleScenePath);
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            BattleEnvironmentBuilder.SaveBridgeEnvironment(LoadBridgeConfig(), Camera.main);
+            BindBridgeEnvironment(battle);
+            var hud = Object.FindFirstObjectByType<BattlePlayerHud>();
+            using (var serialized = new SerializedObject(hud))
+            {
+                var menuButton = (Button)serialized.FindProperty("resultMenu").objectReferenceValue;
+                Bind(hud, ("resultRetry", AddResultRetry(menuButton)));
+            }
+            EditorSceneManager.SaveScene(scene);
+
+            scene = EditorSceneManager.OpenScene(MainMenuScenePath);
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            using (var serialized = new SerializedObject(menu))
+            {
+                var newGame = (Button)serialized.FindProperty("newGameButton").objectReferenceValue;
+                var status = (Text)serialized.FindProperty("statusText").objectReferenceValue;
+                Bind(menu, ("bridgeScenario", LoadBridgeConfig()), ("bridgeButton", AddBridgeAction(newGame, status)));
+            }
+            EditorSceneManager.SaveScene(scene);
+        }
+
+        private static BattleScenarioConfig LoadBridgeConfig() =>
+            AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(BridgeConfigPath)
+            ?? throw new InvalidOperationException("Missing bridge scenario.");
+
+        private static void BindBridgeEnvironment(BattleSceneController battle)
+        {
+            var sanctuary = battle.gameObject.scene.GetRootGameObjects()
+                .Single(root => root.name == BattleEnvironmentBuilder.RootName);
+            var bridge = AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.BridgePrefabPath)
+                ?? throw new InvalidOperationException("Rebuild Bridge Mission to create the bridge environment.");
+            Bind(battle, ("bridgeScenario", LoadBridgeConfig()), ("sanctuaryEnvironment", sanctuary), ("bridgeEnvironment", bridge));
+        }
 
         [MenuItem("VEILWARD/Rebuild Player UI")]
         public static void RebuildPlayerUi()
@@ -117,13 +160,15 @@ namespace Veilward.Editor
             var status = Label("Status Text", checkpoint, Center, 0, 0, 0, 0, "", 13, Stone, TextAnchor.MiddleCenter);
             var retry = Action("Retry Load Button", checkpoint, "Retry", Right, -CheckpointStripInset, 0, CheckpointRetryWidth, Option);
             ConfigureMainMenuCheckpointLayout(checkpoint, status, retry);
+            var bridge = AddBridgeAction(newGame, status);
             var musicSafe = AddMainMenuMusicUi(canvas, safe, actions);
             ApplySafeRoots(canvas, safe, musicSafe);
             if (Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() == null) CreateEventSystem();
             var menu = roots.Select(root => root.GetComponent<MainMenuController>()).FirstOrDefault(component => component != null);
             if (menu == null) menu = new GameObject("Main Menu Controller").AddComponent<MainMenuController>();
             Bind(menu, ("scenario", AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath)),
-                ("newGameButton", newGame), ("continueButton", continueButton), ("statusText", status), ("retryButton", retry));
+                ("newGameButton", newGame), ("continueButton", continueButton), ("statusText", status), ("retryButton", retry),
+                ("bridgeScenario", LoadBridgeConfig()), ("bridgeButton", bridge));
             foreach (var root in roots)
             {
                 if (root.GetComponent<Canvas>() != null || root.GetComponent<VeilwardMusicPlayer>() != null)
@@ -133,6 +178,39 @@ namespace Veilward.Editor
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+        }
+
+        private static Button AddBridgeAction(Button newGame, Text status)
+        {
+            var actions = (RectTransform)newGame.transform.parent;
+            actions.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 372);
+            ((RectTransform)actions.Find("Fox Crest")).sizeDelta = new Vector2(69, 60);
+            ((RectTransform)actions.Find("Title")).anchoredPosition = new Vector2(0, -42);
+            ((RectTransform)actions.Find("Subtitle")).anchoredPosition = new Vector2(0, -96);
+            ((RectTransform)actions.Find("Continue Button")).anchoredPosition = new Vector2(0, -121);
+            ((RectTransform)newGame.transform).anchoredPosition = new Vector2(0, -183);
+            var sanctuaryLabel = newGame.GetComponentInChildren<Text>();
+            sanctuaryLabel.text = SanctuaryActionTitle;
+            ((RectTransform)status.transform.parent).anchoredPosition = new Vector2(0, -307);
+            var existing = actions.Find("Bridge Mission Button");
+            var bridge = existing != null ? existing.GetComponent<Button>() :
+                Action("Bridge Mission Button", actions, "New Game\nBridge Between Islands", Top, 0, -245, 270, Secondary, fontSize: 22);
+            ((RectTransform)bridge.transform).anchoredPosition = new Vector2(0, -245);
+            var bridgeLabel = bridge.GetComponentInChildren<Text>();
+            bridgeLabel.font = sanctuaryLabel.font;
+            bridgeLabel.fontSize = sanctuaryLabel.fontSize;
+            bridgeLabel.fontStyle = sanctuaryLabel.fontStyle;
+            bridgeLabel.verticalOverflow = sanctuaryLabel.verticalOverflow;
+            return bridge;
+        }
+
+        private static Button AddResultRetry(Button menuButton)
+        {
+            var result = menuButton.transform.parent;
+            SetRect((RectTransform)menuButton.transform, BottomRight, new Vector2(-14, 11), new Vector2(156, 60));
+            var existing = result.Find("Retry Battle Button");
+            return existing != null ? existing.GetComponent<Button>() :
+                Action("Retry Battle Button", result, "Retry", new Vector2(0, 0), 14, 11, 156, Primary, fontSize: 20);
         }
 
         private static void ConfigureMainMenuCheckpointLayout(RectTransform strip, Text status, Button retry)
@@ -300,6 +378,7 @@ namespace Veilward.Editor
             var resultSave = Label("Result Save Status", result, Top, 0, -160, 326, 21, "", 14, PaperMuted, TextAnchor.MiddleCenter);
             var resultMenu = Action("Result Menu Button", result, "Main Menu", Bottom, 0, 11, 181, Primary);
             ButtonDecoration(resultMenu, "Gate", 28, 15);
+            var resultRetry = AddResultRetry(resultMenu);
 
             var warningSafe = SafeRoot(canvas, "Save Warning Safe Area");
             var warning = Card("Save Warning", warningSafe, TopRight, -82, -78, 270, 72);
@@ -329,7 +408,7 @@ namespace Veilward.Editor
                 ("result", resultOverlay.gameObject), ("resultTitle", resultTitle), ("resultDetails", resultDetails),
                 ("resultSave", resultSave), ("saveWarning", warning.gameObject), ("saveStatus", saveStatus),
                 ("pauseSave", pauseSave), ("diagnostics", diagnostics.gameObject), ("startWave", start), ("nextWave", next),
-                ("retrySave", retrySave), ("resultMenu", resultMenu), ("choiceMenu", choiceMenu),
+                ("retrySave", retrySave), ("resultMenu", resultMenu), ("resultRetry", resultRetry), ("choiceMenu", choiceMenu),
                 ("speedButton", speed), ("speedLabel", speed.GetComponentInChildren<Text>()));
 
             return new HudReferences

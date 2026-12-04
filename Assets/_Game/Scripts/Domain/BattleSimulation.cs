@@ -511,7 +511,7 @@ namespace Veilward.Domain
             }
 
             if (checkpoint.elementProgression == null ||
-                !checkpoint.elementProgression.TryRestore(checkpoint, _elementUnlockRules != null,
+                !checkpoint.elementProgression.TryRestore(checkpoint, _elementUnlockRules,
                     _initialBaseHealth, _initialGold, out var progression))
             {
                 error = "Checkpoint element progression is invalid.";
