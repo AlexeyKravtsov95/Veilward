@@ -99,7 +99,12 @@ namespace Veilward.Presentation
             if (_displayedTick == state.Tick) return;
             _displayedTick = state.Tick;
             _text.Clear();
-            _text.Append(enemy.Definition.Id.Value == BossHudController.BossId ? "RIFT WARDEN" : "SHADE");
+            _text.Append(enemy.Definition.Id.Value switch
+            {
+                BossHudController.BossId => "RIFT WARDEN",
+                BattleScenarioConfig.ArmoredShadeId => "ARMORED SHADE",
+                _ => "SHADE"
+            });
             _text.Append("   HP ").Append(enemy.Health).Append('/').Append(enemy.Definition.MaxHealth)
                 .Append("   Armor ").Append(enemy.Definition.Armor).Append('\n');
 

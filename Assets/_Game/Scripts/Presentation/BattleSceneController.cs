@@ -25,6 +25,7 @@ namespace Veilward.Presentation
         [SerializeField] private Transform enemyPrefab;
         [SerializeField] private Transform bossPrefab;
         [SerializeField] private Transform inkShadePrefab;
+        [SerializeField] private Transform inkArmoredShadePrefab;
         [SerializeField] private Transform inkWardenPrefab;
         [SerializeField] private InkFlameView[] inkFlameLevels;
         [SerializeField] private InkTideView[] inkTideLevels;
@@ -162,7 +163,7 @@ namespace Veilward.Presentation
 
             var session = BattleSessionContext.Consume();
             _sessionStore = session?.Store;
-            if (session?.ScenarioContentId == WaveCheckpointCompatibility.BridgeContentId)
+            if (WaveCheckpointCompatibility.IsBridgeContent(session?.ScenarioContentId))
             {
                 if (bridgeScenario == null || bridgeEnvironment == null || sanctuaryEnvironment == null)
                     throw new InvalidOperationException("Bridge mission requires its scenario and both environment references.");
@@ -978,6 +979,9 @@ namespace Veilward.Presentation
 
         public Transform SelectEnemyPrefab(EnemyDefinitionId id)
         {
+            if (id.Value == BattleScenarioConfig.ArmoredShadeId)
+                return inkArmoredShadePrefab != null ? inkArmoredShadePrefab :
+                    throw new InvalidOperationException("Armored Shade prefab reference is required.");
             if (id.Value == BossHudController.BossId)
                 return inkWardenPrefab != null ? inkWardenPrefab : bossPrefab != null ? bossPrefab : enemyPrefab;
             return id.Value == "shade" && inkShadePrefab != null ? inkShadePrefab : enemyPrefab;

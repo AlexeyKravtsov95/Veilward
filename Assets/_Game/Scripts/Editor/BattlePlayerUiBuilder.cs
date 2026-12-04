@@ -29,7 +29,7 @@ namespace Veilward.Editor
         private static readonly Vector2 BottomRight = Vector2.right;
 
         private const string UiArtPath = "Assets/_Game/Art/UI/InkAndLanterns/";
-        private const string BridgeConfigPath = "Assets/_Game/Configs/BridgeBetweenIslands.asset";
+        private const string BridgeConfigPath = "Assets/_Game/Configs/BridgeBetweenIslandsV2.asset";
         private const string SanctuaryActionTitle = "New Game\nSanctuary";
         private const string Primary = "CoralButton";
         private const string Secondary = "PaperButton";

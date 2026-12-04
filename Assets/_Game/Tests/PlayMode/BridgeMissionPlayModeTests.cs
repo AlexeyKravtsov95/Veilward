@@ -44,111 +44,145 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator CrossingDefense_WinsThroughBattleScene() =>
-            WinBridge("crossing", new[]
+        public IEnumerator FlameStart_WinsWithSteamAndASecondLineOfFlame() =>
+            WinBridge("flame", "tide", new[]
             {
-                (1, "flame", -4, -1), (1, "flame", -2, -1), (2, "flame", -3, 1),
-                (4, "tide", -2, 1), (5, "steam", -4, 1)
-            }, new[] { (3, 1), (6, 0), (6, 2) }, 2f, 447);
+                (1, "flame", 2, 1), (1, "flame", 4, 1), (2, "flame", 3, -1), (3, "flame", 5, 1),
+                (4, "steam", -2, -1), (4, "tide", 5, 3), (5, "flame", -4, -1)
+            }, new[] { 12, 11, 9, 9, 5, 5 }, new[] { 3, 1 });
 
         [UnityTest]
-        public IEnumerator HeartDefense_WinsThroughBattleScene() =>
-            WinBridge("heart", new[]
+        public IEnumerator GaleStart_WinsWithStoneOnBothIslands() =>
+            WinBridge("gale", "stone", new[]
             {
-                (1, "flame", 2, 1), (1, "flame", 4, 1), (2, "flame", 3, -1),
-                (3, "flame", 5, 1), (4, "tide", 2, -1), (4, "steam", 4, 3)
-            }, new[] { (5, 0), (6, 1) }, 10.4f, 660);
+                (1, "gale", 2, 1), (1, "gale", 4, 1), (2, "gale", 3, -1), (3, "gale", 5, 1),
+                (4, "stone", -2, -1), (5, "stone", 4, 3)
+            }, new[] { 12, 12, 12, 10, 7, 7 }, new[] { 7, 3 });
 
-        private IEnumerator WinBridge(string name, (int Wave, string Type, int X, int Y)[] placements,
-            (int Wave, int Tower)[] upgrades, float castDistance, int finalFrame)
+        private IEnumerator WinBridge(string start, string after3, (int Wave, string Type, int X, int Y)[] placements,
+            int[] expectedHeart, int[] controlHeart)
         {
-            if (name == "crossing")
-            {
-                yield return SceneManager.LoadSceneAsync("MainMenu");
-                yield return Capture("mission-menu");
-            }
-
             yield return StartMission(bridge: true);
+            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.BridgeContentId));
             var battle = Battle;
             var simulation = battle.Simulation;
-            Assert.That(simulation.State.WaveCount, Is.EqualTo(6));
             Assert.That(simulation.Path.TotalLength, Is.EqualTo(14));
             AssertBridgeFitsLandscapeProfiles();
             Assert.That(battle.SpawnPortal.transform.position.x, Is.EqualTo(-5));
             Assert.That(battle.SealHeart.transform.position.x, Is.EqualTo(5));
 
-            Choose(battle, "flame");
+            Choose(battle, start);
             var waveOneGold = simulation.State.Gold;
             foreach (var cell in new[] { new GridCoordinate(0, 0), new GridCoordinate(0, 1) })
-                Assert.That(battle.PlaceTower(new TowerDefinitionId("flame"), cell).FailureReason,
+                Assert.That(battle.PlaceTower(new TowerDefinitionId(start), cell).FailureReason,
                     Is.EqualTo(PlaceTowerFailureReason.Blocked));
             Assert.That(simulation.State.Gold, Is.EqualTo(waveOneGold));
-            var towers = new TowerId[placements.Length];
             battle.OpeningFoxBanner.Dismiss();
-            if (name == "crossing") yield return Capture("bridge-board");
 
             for (var wave = 1; wave <= 6; wave++)
             {
-                for (var index = 0; index < placements.Length; index++)
-                    if (placements[index].Wave == wave)
-                    {
-                        var placement = placements[index];
-                        towers[index] = Place(battle, placement.Type, (placement.X, placement.Y));
-                    }
-                foreach (var upgrade in upgrades)
-                    if (upgrade.Wave == wave) Upgrade(battle, towers[upgrade.Tower]);
+                var goldBeforePurchases = simulation.State.Gold;
+                if (wave == 4 || wave == 5) CheckControl(Envelope, start, wave, controlHeart[wave - 4]);
+
+                foreach (var placement in placements.Where(p => p.Wave == wave))
+                    Place(battle, placement.Type, (placement.X, placement.Y));
 
                 var startTick = simulation.State.Tick;
                 var startGold = simulation.State.Gold;
                 var startKills = simulation.State.Kills;
                 var startHeart = simulation.State.BaseHealth;
-                if (wave == 6 && Capturing)
-                    File.Copy(_store.PrimaryPath, Path.Combine(Evidence, name + "-wave-6-preparation.json"), true);
                 var cast = false;
-                var lastWardenHp = 0;
-                long firstKillTick = 0;
+                var castTick = 0L;
                 StartCombat(battle);
+                if (wave == 4)
+                {
+                    Assert.That(simulation.State.Enemies.Single().Definition.Id.Value, Is.EqualTo("armored-shade"));
+                    AssertArmoredShadeView(battle);
+                }
                 for (var frame = 0; frame < 1300 && simulation.State.Phase == BattlePhase.Combat; frame++)
                 {
                     var elapsed = simulation.State.Tick - startTick;
-                    if (wave == 6)
+                    if (wave == 6 && !cast)
                     {
                         var warden = simulation.State.Enemies.FirstOrDefault(e => e.Definition.Id.Value == "rift-warden");
-                        if (warden != null) lastWardenHp = warden.Health;
-                        if (!cast && warden != null && warden.DistanceAlongPath >= castDistance)
+                        if (warden != null && warden.DistanceAlongPath >= 10.4f)
                         {
                             Cast(battle, simulation.Path.GetPosition(warden.DistanceAlongPath));
                             cast = true;
+                            castTick = elapsed;
                         }
                     }
-                    if ((wave == 5 && elapsed == 240) || (wave == 6 && elapsed == finalFrame))
-                        yield return Capture($"{name}-wave-{wave}");
+                    if (wave == 5 && start == "gale" && elapsed == 146)
+                    {
+                        Assert.That(simulation.State.Enemies.Select(e => e.Definition.Id.Value).Distinct(),
+                            Is.EquivalentTo(new[] { "shade", "armored-shade" }));
+                        yield return CaptureMixedWave();
+                    }
                     battle.AdvanceFrame(StepSeconds);
-                    if (firstKillTick == 0 && simulation.State.Kills > startKills)
-                        firstKillTick = simulation.State.Tick - startTick;
                 }
-                var kills = simulation.State.Kills - startKills;
-                Debug.Log($"BRIDGE {name} wave={wave} ticks={simulation.State.Tick - startTick} kills={kills} " +
-                          $"heart={startHeart}->{simulation.State.BaseHealth} gold={startGold}->{simulation.State.Gold} " +
-                          $"firstKill={firstKillTick} lastWardenHp={lastWardenHp}");
+
                 var phase = simulation.State.Phase;
                 Assert.That(phase, Is.EqualTo(wave == 6 ? BattlePhase.Victory : BattlePhase.WaveComplete));
+                Assert.That(simulation.State.BaseHealth, Is.EqualTo(expectedHeart[wave - 1]), $"Wave {wave}");
+                var kills = simulation.State.Kills - startKills;
                 var wardenReward = wave == 6 ? 50 : 0;
                 Assert.That(simulation.State.Gold - startGold, Is.EqualTo(52 + (kills - (wave == 6 ? 1 : 0)) * 9 + wardenReward));
+                TestContext.WriteLine($"BRIDGE {start} wave={wave} ticks={simulation.State.Tick - startTick} " +
+                    $"spent={goldBeforePurchases - startGold} {WaveResult(simulation, startKills, startHeart, startGold)} sealTick={castTick}");
                 if (wave == 6)
                 {
                     Assert.That(cast, Is.True);
                     break;
                 }
-                if (wave == 3) Choose(battle, "tide");
+                if (wave == 3) Choose(battle, after3);
                 Assert.That(battle.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
             }
 
             yield return null;
             yield return null;
             AssertResult("Victory");
-            yield return Capture(name + "-victory");
             yield return RetryAndCheck(bridge: true);
+        }
+
+        private static void AssertArmoredShadeView(BattleSceneController battle)
+        {
+            var enemy = battle.Simulation.State.Enemies.Single();
+            var armoredPrefab = battle.SelectEnemyPrefab(enemy.Definition.Id);
+            Assert.That(armoredPrefab, Is.Not.SameAs(battle.SelectEnemyPrefab(new EnemyDefinitionId("shade"))));
+            Assert.That(armoredPrefab, Is.Not.SameAs(battle.SelectEnemyPrefab(new EnemyDefinitionId("rift-warden"))));
+            Assert.That(armoredPrefab.GetComponentInChildren<InkEnemyView>(), Is.Not.Null);
+            var inspector = battle.GetComponent<EnemyInspectorController>();
+            Assert.That(inspector.Select(enemy.Id), Is.True);
+            Assert.That(inspector.Details, Does.StartWith("ARMORED SHADE").And.Contain("Armor 8"));
+            inspector.Close();
+        }
+
+        private static void CheckControl(WaveCheckpointEnvelope checkpoint, string start, int wave, int expectedHeart)
+        {
+            var config = Resources.FindObjectsOfTypeAll<BattleScenarioConfig>()
+                .Single(c => c.ScenarioContentId == WaveCheckpointCompatibility.BridgeContentId);
+            var control = config.CreateSimulationForCheckpoint(checkpoint);
+            control.RestoreCheckpoint(checkpoint.state);
+            Assert.That(control.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            for (var frame = 0; frame < 1300 && control.State.Phase == BattlePhase.Combat; frame++) control.Step();
+            Assert.That(control.State.Phase, Is.EqualTo(BattlePhase.WaveComplete));
+            Assert.That(control.State.BaseHealth, Is.EqualTo(expectedHeart), $"Control wave {wave}");
+            TestContext.WriteLine($"BRIDGE {start} control={wave} ticks={control.State.Tick - checkpoint.state.tick} " +
+                WaveResult(control, checkpoint.state.kills, checkpoint.state.baseHealth, checkpoint.state.gold));
+        }
+
+        private static string WaveResult(BattleSimulation simulation, int startKills, int startHeart, int startGold)
+        {
+            var wave = simulation.Waves[simulation.State.WaveIndex];
+            var kills = simulation.State.Kills - startKills;
+            var leaks = wave.Count - kills;
+            // После зачистки волны каждое очко сверх числа утечек приходится на броню (2 HP).
+            // Страж стоит 20 HP, поэтому в Victory он всегда убит.
+            var armoredLeaks = startHeart - simulation.State.BaseHealth - leaks;
+            Assert.That(armoredLeaks, Is.InRange(0, wave.Schedule.Count(s => s.Enemy.Id.Value == "armored-shade")));
+            Assert.That(armoredLeaks, Is.LessThanOrEqualTo(leaks));
+            return $"kills={kills} shadeLeaks={leaks - armoredLeaks} armoredLeaks={armoredLeaks} " +
+                   $"heart={startHeart}->{simulation.State.BaseHealth} gold={startGold}->{simulation.State.Gold}";
         }
 
         [UnityTest]
@@ -187,9 +221,60 @@ namespace Veilward.Tests.PlayMode
                 PlayToDefeatWithoutTowers(battle);
                 yield return null;
                 AssertResult("Defeat");
-                if (bridge) yield return Capture("bridge-defeat");
                 yield return RetryAndCheck(bridge);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator BridgeV1Continue_PreservesRules_AndNewGameStartsV2()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var original = File.ReadAllBytes(Path.Combine(Evidence, "heart-wave-6-preparation.json"));
+            Directory.CreateDirectory(_store.RootDirectory);
+            File.WriteAllBytes(_store.PrimaryPath, original);
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            menu.RefreshCheckpointStatus();
+            Assert.That(menu.StatusText.text, Does.Contain("Bridge Between Islands").And.Contain("wave 6"));
+            Assert.That(menu.ContinueButton.interactable, Is.True);
+            menu.ContinueButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+
+            var battle = Battle;
+            var simulation = battle.Simulation;
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(original));
+            Assert.That(simulation.State.WaveIndex, Is.EqualTo(5));
+            Assert.That(simulation.State.BaseHealth, Is.EqualTo(7));
+            Assert.That(simulation.State.Gold, Is.EqualTo(85));
+            Assert.That(simulation.State.Towers.Count, Is.EqualTo(6));
+            Assert.That(simulation.Path.Points[1], Is.EqualTo(new GridCoordinate(-3, -2)));
+            Assert.That(simulation.Waves[3].Schedule.Select(s => s.Enemy.Id.Value), Is.EqualTo(Enumerable.Repeat("shade", 10)));
+            Assert.That(simulation.Waves[4].Schedule.Select(s => s.Enemy.Id.Value), Is.EqualTo(Enumerable.Repeat("shade", 12)));
+
+            StartCombat(battle);
+            FinishCombat(battle);
+            yield return null;
+            AssertResult("Victory");
+            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.LegacyBridgeContentId));
+            yield return RetryAndCheck(bridge: true);
+
+            File.WriteAllBytes(_store.PrimaryPath, original);
+            menu = Object.FindFirstObjectByType<MainMenuController>();
+            menu.RefreshCheckpointStatus();
+            Assert.That(menu.ContinueButton.interactable, Is.True);
+            menu.BridgeButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+
+            simulation = Battle.Simulation;
+            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.BridgeContentId));
+            Assert.That(simulation.State.WaveIndex, Is.Zero);
+            Assert.That(simulation.State.BaseHealth, Is.EqualTo(12));
+            Assert.That(simulation.State.Gold, Is.EqualTo(170));
+            Assert.That(simulation.State.Towers, Is.Empty);
+            Assert.That(simulation.Waves[3].Schedule.Count(s => s.Enemy.Id.Value == "armored-shade"), Is.EqualTo(2));
+            Assert.That(simulation.Waves[4].Schedule.Count(s => s.Enemy.Id.Value == "armored-shade"), Is.EqualTo(3));
         }
 
         [UnityTest]
@@ -435,28 +520,25 @@ namespace Veilward.Tests.PlayMode
             return result.Tower.Id;
         }
 
-        private static void Upgrade(BattleSceneController battle, TowerId tower) =>
-            Assert.That(battle.UpgradeTower(tower).Success, Is.True);
-
         private static void AssertResult(string title)
         {
             Assert.That(Find<Text>("Result Title").text, Is.EqualTo(title));
             Assert.That(Find<Button>("Retry Battle Button").interactable, Is.True);
         }
 
-        private static IEnumerator Capture(string label)
+        private static IEnumerator CaptureMixedWave()
         {
-            if (!Capturing) yield break;
+            if (Environment.GetEnvironmentVariable("VEILWARD_ARMORED_SHADE_CAPTURE") != "1") yield break;
             yield return null;
             yield return new WaitForEndOfFrame();
             var image = ScreenCapture.CaptureScreenshotAsTexture();
             Assert.That(image, Is.Not.Null);
-            Directory.CreateDirectory(Evidence);
-            File.WriteAllBytes(Path.Combine(Evidence, label + ".png"), image.EncodeToPNG());
+            const string evidence = "Docs/review/BRIDGE.V2";
+            Directory.CreateDirectory(evidence);
+            File.WriteAllBytes(Path.Combine(evidence, "wave-5-shades.png"), image.EncodeToPNG());
             Object.Destroy(image);
         }
 
-        private static bool Capturing => Environment.GetEnvironmentVariable("VEILWARD_BRIDGE_CAPTURE") == "1";
         private static BattleSceneController Battle => Object.FindFirstObjectByType<BattleSceneController>();
         private static T Find<T>(string name) where T : Component =>
             Object.FindObjectsByType<T>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)

@@ -56,6 +56,7 @@ namespace Veilward.Editor
             RebuildSteamPrefabs();
             RebuildStormPrefabs();
             BuildEnemy("Shade", EnemyModelBuilder.ShadePath, body, ghost, 1.19f, .08f, false);
+            BuildEnemy("ArmoredShade", EnemyModelBuilder.ShadePath, body, ghost, 1.24f, .08f, false);
             BuildEnemy("Warden", EnemyModelBuilder.BossPath, body, ghost, 1.83f, .07f, true);
             AssetDatabase.SaveAssets();
             foreach (var material in new[] { tower, body, ghost })
@@ -188,6 +189,7 @@ namespace Veilward.Editor
         internal static void BindController(SerializedObject binding)
         {
             binding.FindProperty("inkShadePrefab").objectReferenceValue = Prefab("Shade").transform;
+            binding.FindProperty("inkArmoredShadePrefab").objectReferenceValue = Prefab("ArmoredShade").transform;
             binding.FindProperty("inkWardenPrefab").objectReferenceValue = Prefab("Warden").transform;
             var levels = binding.FindProperty("inkFlameLevels");
             levels.arraySize = 3;
