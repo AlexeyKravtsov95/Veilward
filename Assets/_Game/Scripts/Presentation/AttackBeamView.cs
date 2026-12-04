@@ -7,11 +7,8 @@ namespace Veilward.Presentation
     {
         private const float LifetimeSeconds = 0.12f;
         private float _remainingSeconds = LifetimeSeconds;
-        private BattleSceneController _battle;
-
-        public void Initialize(Material material, Vector3 start, Vector3 end, BattleSceneController battle)
+        internal void Initialize(Material material, Vector3 start, Vector3 end)
         {
-            _battle = battle;
             var line = gameObject.AddComponent<LineRenderer>();
             line.useWorldSpace = true;
             line.positionCount = 2;
@@ -24,18 +21,13 @@ namespace Veilward.Presentation
             line.receiveShadows = false;
         }
 
-        private void Update()
+        internal bool Advance(float deltaSeconds)
         {
-            if (_battle != null && _battle.IsPaused)
-            {
-                return;
-            }
-
-            _remainingSeconds -= Time.deltaTime;
-            if (_remainingSeconds <= 0f)
-            {
-                Destroy(gameObject);
-            }
+            _remainingSeconds -= deltaSeconds;
+            if (_remainingSeconds > 0f) return false;
+            gameObject.SetActive(false);
+            if (UnityEngine.Application.isPlaying) Destroy(gameObject); else DestroyImmediate(gameObject);
+            return true;
         }
     }
 }

@@ -16,6 +16,8 @@ namespace Veilward.Presentation
         [SerializeField] private BattleCheckpointController checkpoints;
         [SerializeField] private Text heart, gold, wave, phase, resultTitle, resultDetails, resultSave, saveStatus, pauseSave;
         [SerializeField] private Button startWave, nextWave, retrySave, resultMenu, choiceMenu;
+        [SerializeField] private Button speedButton;
+        [SerializeField] private Text speedLabel;
         [SerializeField] private GameObject result, saveWarning, diagnostics;
 
         private BattlePhase _shownPhase = (BattlePhase)(-1);
@@ -25,12 +27,14 @@ namespace Veilward.Presentation
         {
             resultMenu.onClick.AddListener(battle.ReturnToMenu);
             choiceMenu.onClick.AddListener(battle.ReturnToMenu);
+            speedButton.onClick.AddListener(ToggleSpeed);
         }
 
         private void OnDisable()
         {
             resultMenu.onClick.RemoveListener(battle.ReturnToMenu);
             choiceMenu.onClick.RemoveListener(battle.ReturnToMenu);
+            speedButton.onClick.RemoveListener(ToggleSpeed);
         }
 
         private void Update()
@@ -91,6 +95,7 @@ namespace Veilward.Presentation
             var state = battle.Simulation?.State;
             if (state == null) return;
             var terminal = state.Phase == BattlePhase.Victory || state.Phase == BattlePhase.Defeat;
+            RefreshSpeed();
             var changedPhase = _shownPhase != state.Phase;
             if (terminal && changedPhase)
             {
@@ -111,7 +116,9 @@ namespace Veilward.Presentation
                 var belowStrip = !terminal && !pendingChoice && placement.ShowsBuildDrawer && placement.BuildDrawerAtTop;
                 var warnOnLeft = belowStrip && placement.SelectedCellOnRight;
                 var anchor = belowStrip ? (warnOnLeft ? Vector2.zero : Vector2.right) : Vector2.one;
-                var offset = new Vector2(warnOnLeft ? 10 : -10, belowStrip ? 8 : pendingChoice || terminal ? -6 : -78);
+                var warningBesideSpeed = !belowStrip && !pendingChoice && !terminal && battle.IsBattleSpeedAvailable;
+                var offset = new Vector2(warnOnLeft ? 10 : warningBesideSpeed ? -82 : -10,
+                    belowStrip ? 8 : pendingChoice || terminal ? -6 : -78);
                 rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
                 rect.anchoredPosition = offset;
             }
@@ -163,6 +170,21 @@ namespace Veilward.Presentation
                 var reason = state.Phase == BattlePhase.Victory ? "The Heart of the Seal holds." : "The Heart of the Seal fell.";
                 resultDetails.text = $"{reason}\nWave {_wave + 1} of {_waveCount}   ·   {_kills} defeated\nHeart {_heart}   ·   {_gold} gold";
             }
+        }
+
+        private void ToggleSpeed()
+        {
+            battle.TryToggleBattleSpeed();
+            RefreshSpeed();
+        }
+
+        private void RefreshSpeed()
+        {
+            speedButton.gameObject.SetActive(battle.IsBattleSpeedAvailable);
+            speedButton.interactable = battle.CanToggleBattleSpeed;
+            var fast = battle.BattleSpeed == 2;
+            speedLabel.text = fast ? "×2" : "×1";
+            speedLabel.color = fast ? new Color32(127, 48, 55, 255) : new Color32(57, 37, 43, 255);
         }
 
         private BattleState _resultState;

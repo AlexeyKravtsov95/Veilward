@@ -14,7 +14,7 @@ namespace Veilward.Presentation
     public sealed class BattleSceneController : MonoBehaviour
     {
         private const float StepSeconds = 1f / SimulationTiming.TicksPerSecond;
-        private const int MaxStepsPerFrame = 8;
+        private const float MaxFrameSeconds = 0.25f;
         public const float TowerRootY = .04f;
 
         [SerializeField] private BattleScenarioConfig scenario;
@@ -74,6 +74,7 @@ namespace Veilward.Presentation
         private readonly List<Rect> _statusRects = new List<Rect>();
         private readonly List<EnemyId> _staleEnemyIds = new List<EnemyId>();
         private readonly List<TowerId> _staleTowerIds = new List<TowerId>();
+        private readonly List<AttackBeamView> _attackBeams = new List<AttackBeamView>();
         private BattleSimulation _simulation;
         private float _accumulator;
         private bool _skipNextDelta;
@@ -81,6 +82,17 @@ namespace Veilward.Presentation
 
         public BattleSimulation Simulation => _simulation;
         public bool IsPaused => pauseController != null && pauseController.IsPaused;
+        public int BattleSpeed { get; private set; } = 1;
+        public bool IsBattleSpeedAvailable => _simulation?.State.Phase is
+            BattlePhase.Preparation or BattlePhase.Combat or BattlePhase.WaveComplete;
+        public bool CanToggleBattleSpeed => !_leaving && IsBattleSpeedAvailable && CanAcceptInput();
+
+        public bool TryToggleBattleSpeed()
+        {
+            if (!CanToggleBattleSpeed) return false;
+            BattleSpeed = BattleSpeed == 1 ? 2 : 1;
+            return true;
+        }
         public SealHeartView SealHeart => sealHeart;
         public SpawnPortalView SpawnPortal => spawnPortal;
         public OpeningFoxBannerController OpeningFoxBanner => openingFoxBanner;
@@ -416,7 +428,9 @@ namespace Veilward.Presentation
             return result;
         }
 
-        private void Update()
+        private void Update() => AdvanceFrame(Time.deltaTime);
+
+        internal void AdvanceFrame(float frameSeconds)
         {
             if (_simulation == null)
             {
@@ -437,11 +451,33 @@ namespace Veilward.Presentation
                 return;
             }
 
-            var activeDelta = Mathf.Min(Time.deltaTime, 0.25f);
+            var remaining = Mathf.Min(frameSeconds, MaxFrameSeconds) * BattleSpeed;
+            // Эффекты, созданные на тике, получают только оставшееся после него время кадра.
+            while (_accumulator + remaining >= StepSeconds)
+            {
+                var untilTick = Mathf.Max(0f, StepSeconds - _accumulator);
+                if (untilTick > 0f) AdvancePresentation(untilTick);
+                remaining = Mathf.Max(0f, remaining - untilTick);
+                _accumulator = Mathf.Max(0f, _accumulator - StepSeconds);
+
+                if (bossHud != null) bossHud.Refresh();
+                _simulation.Step();
+                ProcessAttackEvents();
+                if (checkpointController != null) checkpointController.ObservePhaseTransition();
+            }
+
+            if (remaining > 0f) AdvancePresentation(remaining);
+            _accumulator += remaining;
+        }
+
+        private void AdvancePresentation(float activeDelta)
+        {
             Presentation.Advance(activeDelta);
             _flameProjectiles?.Advance(activeDelta);
             _basicProjectiles?.Advance(activeDelta);
             _hybridProjectiles?.Advance(activeDelta);
+            for (var i = _attackBeams.Count - 1; i >= 0; i--)
+                if (_attackBeams[i] == null || _attackBeams[i].Advance(activeDelta)) _attackBeams.RemoveAt(i);
             foreach (var binding in _inkFlameBindings.Values) binding.AdvanceInk(activeDelta);
             foreach (var view in _enemyViews.Values) if (view.Model != null) view.Model.Advance(activeDelta);
             for (var i = _enemyTails.Count - 1; i >= 0; i--)
@@ -453,21 +489,6 @@ namespace Veilward.Presentation
             foreach (var cue in _bossCues) if (cue != null) cue.Advance(activeDelta);
             if (sealHeart != null) sealHeart.Advance(activeDelta);
             if (spawnPortal != null) spawnPortal.Advance(activeDelta);
-            _accumulator += activeDelta;
-            var steps = 0;
-            while (_accumulator >= StepSeconds && steps < MaxStepsPerFrame)
-            {
-                if (bossHud != null) bossHud.Refresh();
-                _simulation.Step();
-                ProcessAttackEvents();
-                if (checkpointController != null)
-                {
-                    checkpointController.ObservePhaseTransition();
-                }
-
-                _accumulator -= StepSeconds;
-                steps++;
-            }
         }
 
         private void LateUpdate()
@@ -566,11 +587,9 @@ namespace Veilward.Presentation
                     var beam = new GameObject(
                         $"Attack Beam Tower {attack.AttackerTowerId.Value} Enemy {attack.TargetEnemyId.Value}");
                     beam.transform.SetParent(transform, false);
-                    beam.AddComponent<AttackBeamView>().Initialize(
-                        attackBeamMaterial,
-                        start + new Vector3(0f, 0.85f, 0f),
-                        end,
-                        this);
+                    var view = beam.AddComponent<AttackBeamView>();
+                    view.Initialize(attackBeamMaterial, start + new Vector3(0f, 0.85f, 0f), end);
+                    _attackBeams.Add(view);
                 }
 
                 ObserveBaseHealthLoss();
@@ -649,6 +668,7 @@ namespace Veilward.Presentation
 
         public void ResetPresentation()
         {
+            BattleSpeed = 1;
             _flameProjectiles?.Clear();
             _basicProjectiles?.Clear();
             _hybridProjectiles?.Clear();
@@ -662,6 +682,7 @@ namespace Veilward.Presentation
             for (var i = 0; i < _reactionPool.Length; i++) if (_reactionPool[i] != null) _reactionPool[i].Clear();
             foreach (var beam in GetComponentsInChildren<AttackBeamView>())
                 if (UnityEngine.Application.isPlaying) Destroy(beam.gameObject); else DestroyImmediate(beam.gameObject);
+            _attackBeams.Clear();
             foreach (var tail in _enemyTails) if (tail != null) RemoveEnemyVisual(tail.gameObject);
             _enemyTails.Clear();
             foreach (var view in _enemyViews.Values) RemoveEnemyVisual(view.Transform.gameObject);

@@ -224,16 +224,47 @@ namespace Veilward.Tests.EditMode
         }
 
         [Test]
+        public void SpeedSwitch_PreservesPartialTickAndAdvancesEffectsWithFixedSteps()
+        {
+            const float step = 1f / SimulationTiming.TicksPerSecond;
+            Assert.That(_battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            _battle.AdvanceFrame(0f);
+            _battle.AdvanceFrame(step / 2);
+            Assert.That(_battle.Simulation.State.Tick, Is.Zero);
+
+            var beam = new GameObject("Beam").AddComponent<AttackBeamView>();
+            beam.transform.SetParent(_battle.transform, false);
+            beam.Initialize(_beamMaterial, Vector3.zero, Vector3.one);
+            GetField<System.Collections.Generic.List<AttackBeamView>>(_battle, "_attackBeams").Add(beam);
+            Assert.That(_battle.TryToggleBattleSpeed(), Is.True);
+            _battle.AdvanceFrame(step / 4);
+            Assert.That(_battle.Simulation.State.Tick, Is.EqualTo(1));
+            Assert.That(GetField<float>(beam, "_remainingSeconds"), Is.EqualTo(.12f - step / 2).Within(.00001f));
+
+            _pause.Pause();
+            Assert.That(_battle.TryToggleBattleSpeed(), Is.False);
+            _battle.AdvanceFrame(5f);
+            Assert.That(_pause.Resume(), Is.True);
+            _battle.AdvanceFrame(5f);
+            Assert.That(_battle.Simulation.State.Tick, Is.EqualTo(1));
+            Assert.That(GetField<float>(beam, "_remainingSeconds"), Is.EqualTo(.12f - step / 2).Within(.00001f));
+            _battle.AdvanceFrame(step);
+            Assert.That(_battle.Simulation.State.Tick, Is.EqualTo(3));
+            Assert.That(GetField<float>(beam, "_remainingSeconds"), Is.EqualTo(.12f - step * 2.5f).Within(.00001f));
+        }
+
+        [Test]
         public void Beams_FreezeAndResumeWithoutGlobalTimeScale()
         {
             var timeScale = Time.timeScale;
             var beamObject = new GameObject("Beam");
             beamObject.transform.SetParent(_root.transform, false);
             var beam = beamObject.AddComponent<AttackBeamView>();
-            beam.Initialize(_beamMaterial, Vector3.zero, Vector3.one, _battle);
+            beam.Initialize(_beamMaterial, Vector3.zero, Vector3.one);
+            GetField<System.Collections.Generic.List<AttackBeamView>>(_battle, "_attackBeams").Add(beam);
             _pause.Pause();
 
-            Invoke(beam, "Update");
+            _battle.AdvanceFrame(1f);
 
             Assert.That(GetField<float>(beam, "_remainingSeconds"), Is.EqualTo(0.12f).Within(0.0001f));
             Assert.That(Time.timeScale, Is.EqualTo(timeScale));
