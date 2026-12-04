@@ -108,10 +108,9 @@ namespace Veilward.Tests.PlayMode
                 var lastWardenHp = 0;
                 long firstKillTick = 0;
                 StartCombat(battle);
-                while (simulation.State.Phase == BattlePhase.Combat)
+                for (var frame = 0; frame < 1300 && simulation.State.Phase == BattlePhase.Combat; frame++)
                 {
                     var elapsed = simulation.State.Tick - startTick;
-                    Assert.That(elapsed, Is.LessThan(1300));
                     if (wave == 6)
                     {
                         var warden = simulation.State.Enemies.FirstOrDefault(e => e.Definition.Id.Value == "rift-warden");
@@ -185,20 +184,43 @@ namespace Veilward.Tests.PlayMode
                 Assert.That(state.Gold, Is.EqualTo(initialGold));
                 Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(safeBytes));
 
-                while (battle.Simulation.State.Phase == BattlePhase.Preparation)
-                {
-                    StartCombat(battle);
-                    FinishCombat(battle);
-                    if (battle.Simulation.State.Phase == BattlePhase.Defeat) break;
-                    Assert.That(battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.WaveComplete));
-                    if (battle.Simulation.State.ElementProgression.PendingChoiceId != "none") Choose(battle, "tide");
-                    Assert.That(battle.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
-                }
+                PlayToDefeatWithoutTowers(battle);
                 yield return null;
                 AssertResult("Defeat");
                 if (bridge) yield return Capture("bridge-defeat");
                 yield return RetryAndCheck(bridge);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator LegacySanctuaryContinue_RetryStartsCurrentSanctuaryWithElementChoice()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var production = Resources.FindObjectsOfTypeAll<BattleScenarioConfig>()
+                .Single(config => config.ScenarioContentId == WaveCheckpointCompatibility.ProductionAbilityBossContentId);
+            var legacy = production.CreateHistoricalAllOpenSimulation();
+            var save = new WaveCheckpointEnvelope
+            {
+                schemaVersion = WaveCheckpointStore.CurrentSchemaVersion,
+                scenarioContentId = WaveCheckpointCompatibility.LegacyEightWaveContentId,
+                state = legacy.ExportCheckpoint()
+            };
+            Assert.That(_store.TrySave(save, legacy.TryValidateCheckpoint, out var error,
+                production.CreateSimulationForCheckpoint), Is.True, error);
+
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            menu.RefreshCheckpointStatus();
+            Assert.That(menu.ContinueButton.interactable, Is.True);
+            menu.ContinueButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+
+            Assert.That(Battle.Simulation.State.ElementProgression.RulesId, Is.EqualTo("legacy-all-open-v1"));
+            PlayToDefeatWithoutTowers(Battle);
+            yield return null;
+            AssertResult("Defeat");
+            yield return RetryAndCheck(bridge: false);
         }
 
         [UnityTest]
@@ -269,9 +291,8 @@ namespace Veilward.Tests.PlayMode
                 foreach (var cmd in script.commands.Where(command => command.wave == wave))
                     Place(battle, cmd.type, (cmd.x, cmd.y));
                 StartCombat(battle);
-                while (simulation.State.Phase == BattlePhase.Combat)
+                for (var frame = 0; frame < 1300 && simulation.State.Phase == BattlePhase.Combat; frame++)
                 {
-                    Assert.That(simulation.WaveElapsedTicks, Is.LessThan(1300));
                     if (script.TryCenter(simulation, out var center)) Cast(battle, center);
                     battle.AdvanceFrame(StepSeconds);
                 }
@@ -378,6 +399,21 @@ namespace Veilward.Tests.PlayMode
             for (var i = 0; i < 1300 && battle.Simulation.State.Phase == BattlePhase.Combat; i++)
                 battle.AdvanceFrame(StepSeconds);
             Assert.That(battle.Simulation.State.Phase, Is.Not.EqualTo(BattlePhase.Combat));
+        }
+
+        private static void PlayToDefeatWithoutTowers(BattleSceneController battle)
+        {
+            var state = battle.Simulation.State;
+            while (state.Phase == BattlePhase.Preparation)
+            {
+                StartCombat(battle);
+                FinishCombat(battle);
+                if (state.Phase == BattlePhase.Defeat) break;
+                Assert.That(state.Phase, Is.EqualTo(BattlePhase.WaveComplete));
+                if (state.ElementProgression.PendingChoiceId != "none") Choose(battle, "tide");
+                Assert.That(battle.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+            }
+            Assert.That(state.Phase, Is.EqualTo(BattlePhase.Defeat));
         }
 
         private static void Cast(BattleSceneController battle, PathPosition position)

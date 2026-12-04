@@ -82,7 +82,7 @@ namespace Veilward.Presentation
         private readonly List<TowerId> _staleTowerIds = new List<TowerId>();
         private readonly List<AttackBeamView> _attackBeams = new List<AttackBeamView>();
         private BattleSimulation _simulation;
-        private BattleSessionContext _session;
+        private WaveCheckpointStore _sessionStore;
         private float _accumulator;
         private bool _skipNextDelta;
         private int _observedBaseHealth;
@@ -160,7 +160,8 @@ namespace Veilward.Presentation
                 throw new InvalidOperationException("Attack beam material reference is required.");
             }
 
-            var session = _session = BattleSessionContext.Consume();
+            var session = BattleSessionContext.Consume();
+            _sessionStore = session?.Store;
             if (session?.ScenarioContentId == WaveCheckpointCompatibility.BridgeContentId)
             {
                 if (bridgeScenario == null || bridgeEnvironment == null || sanctuaryEnvironment == null)
@@ -283,7 +284,7 @@ namespace Veilward.Presentation
             if (_leaving || IsPaused || _simulation?.State.Phase is not (BattlePhase.Victory or BattlePhase.Defeat))
                 return;
             _leaving = true;
-            if (_session != null) BattleSessionContext.SetNewGame(_session.Store, _session.ScenarioContentId);
+            if (_sessionStore != null) BattleSessionContext.SetNewGame(_sessionStore, scenario.ScenarioContentId);
             var scene = gameObject.scene;
             UnityEngine.SceneManagement.SceneManager.LoadScene(scene.buildIndex);
         }
