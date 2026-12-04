@@ -196,6 +196,7 @@ namespace Veilward.Tests.PlayMode
                 var result = new ReplayResult();
                 var ability = battle.GetComponent<AbilityController>();
                 var pause = battle.GetComponent<BattlePauseController>();
+                var reactionEffects = battle.GetComponentsInChildren<ReactionEffectView>(true);
                 while (simulation.State.Phase == BattlePhase.Preparation)
                 {
                     var wave = simulation.State.WaveIndex + 1;
@@ -246,6 +247,8 @@ namespace Veilward.Tests.PlayMode
                             result.ActiveFrames++;
                         }
                         result.Trace.Add(AbilityBossTrace.Snapshot(simulation));
+                        if (simulation.State.Tick != tick)
+                            RecordReactions(result, reactionEffects, simulation.State.Tick);
                     }
 
                     var checkpoint = File.ReadAllBytes(_store.PrimaryPath);
@@ -261,10 +264,13 @@ namespace Veilward.Tests.PlayMode
                 Assert.That(simulation.State.Phase, Is.EqualTo(BattlePhase.Victory));
                 Assert.That(result.Waves, Has.Count.EqualTo(8));
                 Assert.That(result.Trace.Count(line => line.StartsWith("Cast ")), Is.GreaterThan(0));
+                Assert.That(result.StatusPairSteam, Is.GreaterThan(0));
+                Assert.That(result.IntrinsicSteam, Is.GreaterThan(0));
                 if (expected == null) expected = result;
                 else
                 {
                     Assert.That(result.Trace, Is.EqualTo(expected.Trace));
+                    Assert.That(result.Reactions, Is.EqualTo(expected.Reactions));
                     Assert.That(result.Checkpoints, Is.EqualTo(expected.Checkpoints));
                     if (mode == "x2") Assert.That(result.ActiveFrames * 2, Is.EqualTo(expected.ActiveFrames));
                 }
@@ -273,16 +279,45 @@ namespace Veilward.Tests.PlayMode
                 File.WriteAllLines(Path.Combine(Output, mode + ".txt"),
                     new[] { $"Active frames of 1/60 s: {result.ActiveFrames}",
                         $"State and command SHA-256: {AbilityBossTrace.Hash(Encoding.UTF8.GetBytes(string.Join("\n", result.Trace)))}",
+                        $"Reaction event and hit SHA-256: {AbilityBossTrace.Hash(Encoding.UTF8.GetBytes(string.Join("\n", result.Reactions)))}",
+                        $"Steam events with damage: {result.StatusPairSteam} status pair, {result.IntrinsicSteam} intrinsic",
                         "Wave|Tick|HP|Gold|Kills|Checkpoint SHA-256" }.Concat(result.Waves));
+            }
+        }
+
+        private static void RecordReactions(ReplayResult result, ReactionEffectView[] effects, long tick)
+        {
+            // Сравниваем события и попадания, которые реально получил production VFX consumer.
+            foreach (var effect in effects.Where(effect => effect.RemainingSeconds > 0f && effect.Event.Tick == tick)
+                         .OrderBy(effect => effect.Event.SequenceInTick))
+            {
+                var reaction = effect.Event;
+                result.Reactions.Add(
+                    $"{tick}|{reaction.SequenceInTick}|{reaction.Kind}|{reaction.TriggerKind}|{reaction.SourceTowerId.Value}|{reaction.PrimaryEnemyId.Value}");
+                var dealtDamage = false;
+                for (var index = 0; index < effect.HitCount; index++)
+                {
+                    var hit = effect.GetHit(index);
+                    result.Reactions.Add(
+                        $"{hit.HitIndex}|{hit.TargetEnemyId.Value}|{hit.ResolvedDamage}|{hit.AppliedHpLoss}|{hit.HealthAfter}");
+                    dealtDamage |= hit.AppliedHpLoss > 0;
+                }
+
+                if (!dealtDamage || reaction.Kind != ReactionKind.Steam) continue;
+                if (reaction.TriggerKind == ReactionTriggerKind.Intrinsic) result.IntrinsicSteam++;
+                else result.StatusPairSteam++;
             }
         }
 
         private sealed class ReplayResult
         {
             public readonly List<string> Trace = new List<string>();
+            public readonly List<string> Reactions = new List<string>();
             public readonly List<byte[]> Checkpoints = new List<byte[]>();
             public readonly List<string> Waves = new List<string>();
             public int ActiveFrames;
+            public int StatusPairSteam;
+            public int IntrinsicSteam;
         }
 
         private static IEnumerator NewGame()

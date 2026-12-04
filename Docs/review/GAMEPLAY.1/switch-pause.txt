@@ -1,5 +1,7 @@
 Active frames of 1/60 s: 7255
 State and command SHA-256: ab66a8b3c75ef2ffd206813ddf32cf2110cbfe20487efdd03e35b24bbf3a6cb1
+Reaction event and hit SHA-256: a557bd5506d12464b0cecc7a61c38346f35e4e700fec258a4db3d06572b04a36
+Steam events with damage: 28 status pair, 11 intrinsic
 Wave|Tick|HP|Gold|Kills|Checkpoint SHA-256
 1|472|20|55|5|47fa2b98fbe31babc0d6fff97d6d77530e9dd06037035f0d87c22c3bf32d4110
 2|812|20|105|11|501e2798d22146f64e2d8b77a4a08648f460e5ea7320df8f262c086918ad8d2a

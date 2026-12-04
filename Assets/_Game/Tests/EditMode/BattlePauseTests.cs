@@ -251,6 +251,11 @@ namespace Veilward.Tests.EditMode
             _battle.AdvanceFrame(step);
             Assert.That(_battle.Simulation.State.Tick, Is.EqualTo(3));
             Assert.That(GetField<float>(beam, "_remainingSeconds"), Is.EqualTo(.12f - step * 2.5f).Within(.00001f));
+
+            _battle.AdvanceFrame(1f);
+            Assert.That(_battle.Simulation.State.Tick, Is.EqualTo(18), "250 ms at ×2 is 15 ticks.");
+            _battle.AdvanceFrame(0f);
+            Assert.That(_battle.Simulation.State.Tick, Is.EqualTo(18), "A long frame must leave no overdue ticks.");
         }
 
         [Test]
