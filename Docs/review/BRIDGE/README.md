@@ -63,32 +63,42 @@
 
 Файл первой миссии создан в Unity на `8b99abc` через сценарий `EightWaveAbilityBossV3.asset` и исходный `WaveCheckpointStore.TrySave`. Старт Flame, две башни, пройдена первая волна и открыт этап подготовки ко второй. Continue восстанавливает 18 HP, 45 золотых, тик 586, две Flame по прежним координатам и весь восьмиволновый маршрут. Тест проверяет побайтовое сохранение primary и backup при чтении и переход на вторую карту, если primary повреждён, а backup содержит забег «Моста». [Исходный файл](sanctuary-v3-baseline.json)
 
+Отдельный прогон загружает `eight-wave-v1` со всеми открытыми стихиями и доводит его до поражения. Retry после этого открывает актуальный выбор стартовой стихии Sanctuary и восстанавливает стартовую экономику.
+
 Для проверки чувствительности к Печати загружаются два файла подготовки к шестой волне из реальных прогонов. Без Печати Страж у A доходит до Сердца с 53 HP, и забег заканчивается поражением. B сохраняет 7 HP и побеждает без Печати за 788 тиков. Печать сокращает финал B на 60 тиков. [Расстановка A](crossing-wave-6-preparation.json) · [Расстановка B](heart-wave-6-preparation.json)
 
 ## Проверки
 
-Unity 6000.3.28f1 (8f082d2fe476), macOS arm64, Metal. Кадры сняты из Game View в Play Mode с разрешением 1637×913. Тесты подают фиксированные тики боевому контроллеру и оставляют LateUpdate и рендер активными. Проекции обеих скал и моста проверены при 4:3, 16:9 и 20:9.
+Unity 6000.3.28f1 (8f082d2fe476), macOS arm64, Metal. Кадры сняты на `bedf025` из Game View в Play Mode с разрешением 1637×913. Тесты подают фиксированные тики боевому контроллеру и оставляют LateUpdate и рендер активными. Проекции обеих скал и моста проверены при 4:3, 16:9 и 20:9.
 
 ```sh
-./Scripts/run-static-checks.sh
-unity test . --mode EditMode \
-  --output /tmp/veilward-bridge-validation/edit-final.xml --timeout 720 -- \
-  -logFile /tmp/veilward-bridge-validation/edit-final.log
+# Кадры и исходный журнал боёв
 VEILWARD_BRIDGE_CAPTURE=1 \
   /Applications/Unity/Hub/Editor/6000.3.28f1/Unity.app/Contents/MacOS/Unity \
   -projectPath "$PWD" -runTests -testPlatform PlayMode \
   -testResults /tmp/veilward-bridge-validation/play-final.xml \
   -logFile /tmp/veilward-bridge-validation/play-final.log -screen-width 1600 -screen-height 900
-python3 Scripts/verify_unity_test_results.py /tmp/veilward-bridge-validation/edit-final.xml
-python3 Scripts/verify_unity_test_results.py /tmp/veilward-bridge-validation/play-final.xml
+
+# Полные прогоны после исправления Retry
+./Scripts/run-static-checks.sh
+/Applications/Unity/Hub/Editor/6000.3.28f1/Unity.app/Contents/MacOS/Unity \
+  -projectPath "$PWD" -runTests -testPlatform PlayMode \
+  -testResults /tmp/veilward-bridge-validation/play-reviewed.xml \
+  -logFile /tmp/veilward-bridge-validation/play-reviewed.log -screen-width 1600 -screen-height 900
+unity test . --mode EditMode \
+  --output /tmp/veilward-bridge-validation/edit-reviewed.xml --timeout 720 -- \
+  -logFile /tmp/veilward-bridge-validation/edit-reviewed.log
+python3 Scripts/verify_unity_test_results.py /tmp/veilward-bridge-validation/edit-reviewed.xml
+python3 Scripts/verify_unity_test_results.py /tmp/veilward-bridge-validation/play-reviewed.xml
 git diff --check origin/main
 ```
 
 **VERIFIED**
 
-- Графический PlayMode 153/153. На обеих картах проверены Victory, Defeat, Retry и Continue, включая откат прерванной волны. Сохранение первой миссии и межмиссионный backup загружены через Main Menu.
+- Графический PlayMode 154/154. На обеих картах проверены Victory, Defeat, Retry и Continue, включая откат прерванной волны. Сохранение первой миссии и межмиссионный backup загружены через Main Menu. Все 12 строк результатов по волнам совпали с прогоном, где снимались кадры.
 - EditMode 1425/1425, включая REG214, контроль финала с Печатью и без неё и Android safe area. В обеих Unity suites 0 failed, skipped и inconclusive.
 - Static 38/38 и проверки проекта Unity, включая версии, пакеты, GUID и `.meta`.
+- Независимое ревью подтвердило исправление Retry после загрузки исторического сохранения и проверку этого пути через Main Menu.
 
 **NOT VERIFIED / BLOCKED**
 
