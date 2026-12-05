@@ -438,8 +438,7 @@ namespace Veilward.Presentation
 
             var tower = FindSelectedTower();
             if (tower == null) return;
-            sellConfirmationText.text = $"Sell {TowerDisplay.ArchetypeName(tower.Definition.Id)}?\n" +
-                $"Refund: {(long)tower.InvestedGold * 70 / 100} gold";
+            sellConfirmationText.text = UiStrings.Format("tower.sell.confirmation", TowerDisplay.ArchetypeName(tower.Definition.Id), (long)tower.InvestedGold * 70 / 100);
             _sellConfirmationTowerId = SelectedTowerId;
             _isSellConfirmationVisible = true;
             RefreshUi();
@@ -497,7 +496,7 @@ namespace Veilward.Presentation
             _selectedDefinition = null;
             _selectedAvailability = default;
             _displayedTowerDefinition = null;
-            if (buildStatsText != null) buildStatsText.text = "Choose a school";
+            if (buildStatsText != null) buildStatsText.text = UiStrings.Get("tower.build.prompt");
             _hasSelection = false;
             _hasTowerSelection = false;
             _isSellConfirmationVisible = false;
@@ -633,8 +632,9 @@ namespace Veilward.Presentation
                     _selectedAvailability = optionAvailability;
                     var requirement = AvailabilityText(archetype, optionAvailability);
                     var detail = requirement.Length == 0 ? TowerDisplay.Effect(_selectedDefinition) : requirement;
-                    buildStatsText.text = $"<b>{TowerDisplay.ArchetypeName(archetype.Id)}</b>\nPrice: {_selectedDefinition.Price} gold\n" +
-                        $"{TowerDisplay.CoreStats(_selectedDefinition, compact: true)}\n{detail}";
+                    buildStatsText.text = UiStrings.Format("tower.build.details",
+                        TowerDisplay.ArchetypeName(archetype.Id), _selectedDefinition.Price,
+                        TowerDisplay.CoreStats(_selectedDefinition, compact: true), detail);
                 }
             }
             _catalogSimulation = battle.Simulation; _catalogGrid = grid; _catalogGold = state.Gold; _catalogPhase = state.Phase;
@@ -678,19 +678,19 @@ namespace Veilward.Presentation
                 _displayedTowerDefinition = tower.Definition;
                 var name = TowerDisplay.ArchetypeName(tower.Definition.Id);
                 var element = TowerDisplay.Name(tower.Definition.Id);
-                var title = name == element ? name : $"{name} · {element}";
-                towerStatsText.text = $"{title} · Level: {tower.Level}\n" +
-                    TowerDisplay.CoreStats(tower.Definition) + "\n" + TowerDisplay.Effect(tower.Definition) + "\n" +
-                    (hasNextLevel ? $"Upgrade: {nextLevel.Price} gold" : "Upgrade: MAX") +
-                    $" · Sell refund: {refund} gold";
+                var title = name == element ? name : UiStrings.Format("tower.inspect.title", name, element);
+                towerStatsText.text = UiStrings.Format("tower.inspect.details", title, tower.Level, TowerDisplay.CoreStats(tower.Definition),
+                    TowerDisplay.Effect(tower.Definition), hasNextLevel
+                        ? UiStrings.Format("tower.upgrade.cost", nextLevel.Price)
+                        : UiStrings.Get("tower.upgrade.max"), refund);
             }
             var actions = (tower.Definition, state.Gold, refund, state.Phase);
             if (_shownTowerActions != actions)
             {
                 _shownTowerActions = actions;
-                SetActionLabel(_upgradeLabel, !isPreparing ? "Build phase only" : !hasNextLevel ? "Max level" :
-                    state.Gold < nextLevel.Price ? $"Need {nextLevel.Price} gold" : $"Upgrade · {nextLevel.Price}");
-                SetActionLabel(_sellLabel, isPreparing ? $"Sell · +{refund}" : "Build phase only");
+                SetActionLabel(_upgradeLabel, !isPreparing ? UiStrings.Get("tower.action.preparation_only") : !hasNextLevel ? UiStrings.Get("tower.action.max_level") :
+                    state.Gold < nextLevel.Price ? UiStrings.Format("tower.action.need_gold", nextLevel.Price) : UiStrings.Format("tower.action.upgrade", nextLevel.Price));
+                SetActionLabel(_sellLabel, isPreparing ? UiStrings.Format("tower.action.sell", refund) : UiStrings.Get("tower.action.preparation_only"));
             }
             upgradeButton.interactable = !isPaused && isPreparing && !isSellConfirmationActive &&
                                          hasNextLevel && state.Gold >= nextLevel.Price;
@@ -709,7 +709,7 @@ namespace Veilward.Presentation
             {
                 var found = false;
                 foreach (var element in unlocked) if (element == required) { found = true; break; }
-                if (!found) missing.Add(required.ToString().ToUpperInvariant());
+                if (!found) missing.Add(TowerDisplay.ElementName(required));
             }
             return missing;
         }
@@ -717,16 +717,16 @@ namespace Veilward.Presentation
         private string AvailabilityText(TowerArchetypeDefinition archetype, TowerAvailability availability)
         {
             var missing = MissingElements(archetype);
-            if (missing.Count > 0) return "Locked — Missing: " + string.Join(" + ", missing);
+            if (missing.Count > 0) return UiStrings.Format("tower.error.locked", string.Join(UiStrings.Get("common.plus_list_separator"), missing));
             return availability.FailureReason switch
             {
                 PlaceTowerFailureReason.None => string.Empty,
-                PlaceTowerFailureReason.InsufficientGold => "Not enough gold",
-                PlaceTowerFailureReason.PendingElementChoice => "Choose an element first",
-                PlaceTowerFailureReason.InvalidPhase => "Build between waves",
-                PlaceTowerFailureReason.Blocked or PlaceTowerFailureReason.OutsideMap => "Choose a building tile",
-                PlaceTowerFailureReason.Occupied => "This tile is occupied",
-                _ => "This tower cannot be built here"
+                PlaceTowerFailureReason.InsufficientGold => UiStrings.Get("tower.error.gold"),
+                PlaceTowerFailureReason.PendingElementChoice => UiStrings.Get("tower.error.choose_element"),
+                PlaceTowerFailureReason.InvalidPhase => UiStrings.Get("tower.error.phase"),
+                PlaceTowerFailureReason.Blocked or PlaceTowerFailureReason.OutsideMap => UiStrings.Get("tower.error.tile"),
+                PlaceTowerFailureReason.Occupied => UiStrings.Get("tower.error.occupied"),
+                _ => UiStrings.Get("tower.error.unavailable")
             };
         }
 

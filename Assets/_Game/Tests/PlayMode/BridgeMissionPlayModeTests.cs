@@ -722,6 +722,98 @@ namespace Veilward.Tests.PlayMode
             Assert.That(menu.BridgeButton.GetComponentInChildren<Text>().text, Does.Contain("Win Sanctuary to unlock"));
         }
 
+        [UnityTest]
+        public IEnumerator Loc1_CampaignChoiceCombatAndResult()
+        {
+            var output = Environment.GetEnvironmentVariable("VEILWARD_LOC1_CAPTURE_DIR");
+            var video = Environment.GetEnvironmentVariable("VEILWARD_LOC1_VIDEO_DIR");
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            AssertLockedBridge(menu);
+            Assert.That(menu.StatusText.text, Is.EqualTo("No saved battle."));
+            Assert.That(menu.NewGameButton.GetComponentInChildren<Text>().text, Is.EqualTo("New Game\nSanctuary"));
+            Assert.That(menu.ObservatoryButton.GetComponentInChildren<Text>().text,
+                Is.EqualTo("Observatory\n<size=16>Win Bridge Between Islands to unlock</size>"));
+            yield return CaptureGameView(output, "01-mission-locked");
+            yield return CaptureVideoFrames(video, 0, 24);
+
+            menu.NewGameButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            var battle = Battle;
+            Assert.That(Find<Text>("Choice Title").text, Is.EqualTo("Choose your first element"));
+            Assert.That(Find<Text>("Choice Help").text, Is.EqualTo("Choose Flame or Gale to begin."));
+            yield return CaptureGameView(output, "02-element-choice");
+            yield return CaptureVideoFrames(video, 24, 21);
+            Choose(battle, "flame");
+            yield return null;
+            Assert.That(battle.OpeningFoxBanner.Message, Does.StartWith("The Rift took the gate."));
+            yield return CaptureGameView(output, "03-opening-brief");
+            yield return CaptureVideoFrames(video, 45, 24);
+            battle.OpeningFoxBanner.Dismiss();
+
+            var placement = battle.GetComponent<BattlePlacementController>();
+            Assert.That(placement.TrySelectCell(new GridCoordinate(-4, 0)), Is.True);
+            placement.SelectTowerType(new TowerDefinitionId("steam"));
+            yield return null;
+            Assert.That(Find<Text>("Build Stats").text.Split('\n'), Is.EqualTo(new[]
+            {
+                "<b>Mist Fox</b>", "Price: 110 gold", "Damage 18 · Range 3 · 0.8/s", "Locked — Missing: TIDE"
+            }));
+            yield return CaptureGameView(output, "04-tower-choice");
+            yield return CaptureVideoFrames(video, 69, 24);
+            placement.CancelSelection();
+
+            StartCombat(battle);
+            for (var tick = 0; tick < 60; tick++) battle.AdvanceFrame(StepSeconds);
+            Assert.That(battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Combat));
+            yield return null;
+            yield return null;
+            Assert.That(Find<Text>("Battle Phase").text, Is.EqualTo("In battle"));
+            Assert.That(Find<Text>("Wave Value").text, Is.EqualTo("1 / 8"));
+            yield return CaptureGameView(output, "05-combat");
+            yield return CaptureVideoFrames(video, 93, 48, battle);
+
+            battle.ReturnToMenu();
+            yield return null;
+            menu = Object.FindFirstObjectByType<MainMenuController>();
+            menu.NewGameButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            PlaySanctuaryToVictory();
+            yield return null;
+            AssertResult("Victory");
+            var state = Battle.Simulation.State;
+            Assert.That(Find<Text>("Result Details").text, Is.EqualTo("The Heart of the Seal holds.\n" +
+                $"Wave 8 of 8   ·   {state.Kills} defeated\nHeart {state.BaseHealth}   ·   {state.Gold} gold"));
+            yield return CaptureGameView(output, "06-result");
+            yield return CaptureVideoFrames(video, 141, 24);
+
+            Battle.ReturnToMenu();
+            yield return null;
+            menu = Object.FindFirstObjectByType<MainMenuController>();
+            Assert.That(menu.BridgeButton.interactable, Is.True);
+            Assert.That(menu.BridgeButton.GetComponentInChildren<Text>().text, Is.EqualTo("New Game\nBridge Between Islands"));
+            yield return CaptureGameView(output, "07-mission-unlocked");
+            yield return CaptureVideoFrames(video, 165, 24);
+        }
+
+        private static IEnumerator CaptureVideoFrames(string output, int firstFrame, int count, BattleSceneController battle = null)
+        {
+            if (string.IsNullOrEmpty(output)) yield break;
+            // Два тика на кадр дают обычную скорость боя при экспорте видео в 15 кадров/с.
+            for (var index = firstFrame; index < firstFrame + count; index++)
+            {
+                if (battle != null)
+                {
+                    battle.AdvanceFrame(StepSeconds);
+                    battle.AdvanceFrame(StepSeconds);
+                }
+                yield return CaptureGameView(output, index.ToString("D3", System.Globalization.CultureInfo.InvariantCulture));
+            }
+        }
+
         private static void PlaySanctuaryToVictory()
         {
             var battle = Battle;

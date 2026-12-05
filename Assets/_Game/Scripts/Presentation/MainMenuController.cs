@@ -10,11 +10,6 @@ namespace Veilward.Presentation
     public sealed class MainMenuController : MonoBehaviour
     {
         private const string BattleSceneName = "Battle";
-        public const string LockedBridgeLabel = "Bridge Between Islands\n<size=16>Win Sanctuary to unlock</size>";
-        private const string UnlockedBridgeLabel = "New Game\nBridge Between Islands";
-        public const string LockedObservatoryLabel = "Observatory\n<size=16>Win Bridge Between Islands to unlock</size>";
-        private const string UnlockedObservatoryLabel = "New Game\nObservatory";
-
         [SerializeField] private BattleScenarioConfig scenario;
         [SerializeField] private BattleScenarioConfig bridgeScenario;
         [SerializeField] private BattleScenarioConfig observatoryScenario;
@@ -40,6 +35,7 @@ namespace Veilward.Presentation
         private void Start()
         {
             ValidateReferences();
+            SetButtonText(newGameButton, UiStrings.Format("campaign.mission.available", UiStrings.Get("mission.sanctuary")));
             newGameButton.onClick.AddListener(StartNewGame);
             if (bridgeButton != null) bridgeButton.onClick.AddListener(StartBridge);
             if (observatoryButton != null) observatoryButton.onClick.AddListener(StartObservatory);
@@ -79,9 +75,9 @@ namespace Veilward.Presentation
             EnsureStore();
             var progress = new CampaignProgressStore(_store.RootDirectory);
             SetMissionAccess(bridgeButton, bridgeScenario != null && progress.IsBridgeUnlocked,
-                LockedBridgeLabel, UnlockedBridgeLabel);
+                "mission.bridge", "mission.sanctuary");
             SetMissionAccess(observatoryButton, observatoryScenario != null && progress.IsObservatoryUnlocked,
-                LockedObservatoryLabel, UnlockedObservatoryLabel);
+                "mission.observatory", "mission.bridge");
             _availableCheckpoint = null;
             ShowRetry(false);
             var loaded = _store.TryLoadForMenu(
@@ -97,19 +93,19 @@ namespace Veilward.Presentation
                     continueButton.interactable = true;
                     var wave = result.Envelope.state.waveIndex + 1;
                     statusText.text = result.Status == WaveCheckpointLoadStatus.LoadedBackup
-                        ? $"Wave {wave} is available from a backup."
-                        : $"Saved at wave {wave}.";
+                        ? UiStrings.Format("campaign.save.backup", wave)
+                        : UiStrings.Format("campaign.save.available", wave);
                     if (WaveCheckpointCompatibility.IsBridgeContent(result.Envelope.scenarioContentId))
-                        statusText.text = $"Bridge Between Islands\n{statusText.text}";
+                        statusText.text = UiStrings.Format("campaign.save.mission", UiStrings.Get("mission.bridge"), statusText.text);
                     else if (result.Envelope.scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId)
-                        statusText.text = $"Observatory\n{statusText.text}";
+                        statusText.text = UiStrings.Format("campaign.save.mission", UiStrings.Get("mission.observatory"), statusText.text);
                     if (result.Envelope.state.elementProgression.rulesId == "legacy-all-open-v1")
-                        statusText.text += "\nEarlier rules: all elements unlocked.";
+                        statusText.text = UiStrings.Format("campaign.save.earlier_rules", statusText.text);
                     return;
                 }
 
                 continueButton.interactable = false;
-                statusText.text = "The last battle finished. Start a new game.";
+                statusText.text = UiStrings.Get("campaign.save.finished");
                 return;
             }
 
@@ -118,16 +114,16 @@ namespace Veilward.Presentation
             switch (result.Status)
             {
                 case WaveCheckpointLoadStatus.Missing:
-                    statusText.text = "No saved battle.";
+                    statusText.text = UiStrings.Get("campaign.save.missing");
                     break;
                 case WaveCheckpointLoadStatus.Incompatible:
-                    statusText.text = "This save is from an incompatible version.";
+                    statusText.text = UiStrings.Get("campaign.save.incompatible");
                     break;
                 case WaveCheckpointLoadStatus.Corrupt:
-                    statusText.text = "The save is damaged.";
+                    statusText.text = UiStrings.Get("campaign.save.corrupt");
                     break;
                 default:
-                    statusText.text = "The save could not be read. Check storage.";
+                    statusText.text = UiStrings.Get("campaign.save.io_error");
                     break;
             }
         }
@@ -146,7 +142,7 @@ namespace Veilward.Presentation
             EnsureStore();
             if (!_store.Delete(out var error))
             {
-                statusText.text = "Unable to reset the save. Try New Game again.";
+                statusText.text = UiStrings.Get("campaign.save.reset_failed");
                 Debug.LogError(error);
                 return false;
             }
@@ -185,12 +181,20 @@ namespace Veilward.Presentation
         }
 
         private static void SetMissionAccess(UnityEngine.UI.Button button, bool unlocked,
-            string lockedLabel, string unlockedLabel)
+            string missionKey, string prerequisiteKey)
         {
             if (button == null) return;
             button.interactable = unlocked;
+            var mission = UiStrings.Get(missionKey);
+            SetButtonText(button, unlocked
+                ? UiStrings.Format("campaign.mission.available", mission)
+                : UiStrings.Format("campaign.mission.locked", mission, UiStrings.Get(prerequisiteKey)));
+        }
+
+        private static void SetButtonText(UnityEngine.UI.Button button, string value)
+        {
             var label = button.GetComponentInChildren<UnityEngine.UI.Text>();
-            if (label != null) label.text = unlocked ? unlockedLabel : lockedLabel;
+            if (label != null) label.text = value;
         }
 
         private void StartNewGame(BattleScenarioConfig selectedScenario)

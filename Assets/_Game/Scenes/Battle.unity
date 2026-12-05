@@ -595,6 +595,7 @@ GameObject:
   - component: {fileID: 87134257}
   - component: {fileID: 87134259}
   - component: {fileID: 87134258}
+  - component: {fileID: 87134260}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -654,7 +655,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Cast Seal
+  m_Text: 
 --- !u!222 &87134259
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -663,6 +664,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 87134256}
   m_CullTransparentMesh: 1
+--- !u!114 &87134260
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 87134256}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: ability.cast
 --- !u!1 &91279752
 GameObject:
   m_ObjectHideFlags: 0
@@ -674,6 +688,7 @@ GameObject:
   - component: {fileID: 91279753}
   - component: {fileID: 91279755}
   - component: {fileID: 91279754}
+  - component: {fileID: 91279756}
   m_Layer: 0
   m_Name: Paused Label
   m_TagString: Untagged
@@ -733,7 +748,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Paused
+  m_Text: 
 --- !u!222 &91279755
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -742,6 +757,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 91279752}
   m_CullTransparentMesh: 1
+--- !u!114 &91279756
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 91279752}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: pause.title
 --- !u!1 &106618605
 GameObject:
   m_ObjectHideFlags: 0
@@ -1146,6 +1174,7 @@ GameObject:
   - component: {fileID: 159828685}
   - component: {fileID: 159828687}
   - component: {fileID: 159828686}
+  - component: {fileID: 159828688}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -1205,7 +1234,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Resume
+  m_Text: 
 --- !u!222 &159828687
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -1214,6 +1243,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 159828684}
   m_CullTransparentMesh: 1
+--- !u!114 &159828688
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 159828684}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: action.resume
 --- !u!1 &161697530
 GameObject:
   m_ObjectHideFlags: 0
@@ -1363,7 +1405,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: gale
+  m_Text: 
 --- !u!222 &168627509
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -1919,7 +1961,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: gale
+  m_Text: 
 --- !u!222 &211599234
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -2594,6 +2636,7 @@ GameObject:
   - component: {fileID: 296683779}
   - component: {fileID: 296683781}
   - component: {fileID: 296683780}
+  - component: {fileID: 296683782}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -2653,7 +2696,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Unlock
+  m_Text: 
 --- !u!222 &296683781
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -2662,6 +2705,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 296683778}
   m_CullTransparentMesh: 1
+--- !u!114 &296683782
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 296683778}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: action.unlock
 --- !u!1 &299250744
 GameObject:
   m_ObjectHideFlags: 0
@@ -2673,6 +2729,7 @@ GameObject:
   - component: {fileID: 299250745}
   - component: {fileID: 299250747}
   - component: {fileID: 299250746}
+  - component: {fileID: 299250748}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -2732,7 +2789,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Main Menu
+  m_Text: 
 --- !u!222 &299250747
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -2741,6 +2798,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 299250744}
   m_CullTransparentMesh: 1
+--- !u!114 &299250748
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 299250744}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: action.main_menu
 --- !u!1 &305772082
 GameObject:
   m_ObjectHideFlags: 0
@@ -3978,7 +4048,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 70%
+  m_Text: 
 --- !u!222 &528390461
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -4136,7 +4206,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Sell
+  m_Text: 
 --- !u!222 &549257341
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -4328,7 +4398,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: flame
+  m_Text: 
 --- !u!222 &562792691
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -4770,7 +4840,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\xD71"
+  m_Text: 
 --- !u!222 &589914416
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -4993,6 +5063,7 @@ GameObject:
   - component: {fileID: 647947938}
   - component: {fileID: 647947940}
   - component: {fileID: 647947939}
+  - component: {fileID: 647947941}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -5052,7 +5123,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Build
+  m_Text: 
 --- !u!222 &647947940
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -5061,6 +5132,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 647947937}
   m_CullTransparentMesh: 1
+--- !u!114 &647947941
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 647947937}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: action.build
 --- !u!1 &649028679
 GameObject:
   m_ObjectHideFlags: 0
@@ -6786,6 +6870,7 @@ GameObject:
   - component: {fileID: 822773256}
   - component: {fileID: 822773258}
   - component: {fileID: 822773257}
+  - component: {fileID: 822773259}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -6845,7 +6930,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Keep tower
+  m_Text: 
 --- !u!222 &822773258
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -6854,6 +6939,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 822773255}
   m_CullTransparentMesh: 1
+--- !u!114 &822773259
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 822773255}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: action.keep_tower
 --- !u!1 &822860676
 GameObject:
   m_ObjectHideFlags: 0
@@ -7155,6 +7253,7 @@ GameObject:
   - component: {fileID: 887813658}
   - component: {fileID: 887813660}
   - component: {fileID: 887813659}
+  - component: {fileID: 887813661}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -7214,7 +7313,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Clear
+  m_Text: 
 --- !u!222 &887813660
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -7223,6 +7322,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 887813657}
   m_CullTransparentMesh: 1
+--- !u!114 &887813661
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 887813657}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: action.clear
 --- !u!1 &892934663
 GameObject:
   m_ObjectHideFlags: 0
@@ -8678,6 +8790,7 @@ GameObject:
   - component: {fileID: 1007334612}
   - component: {fileID: 1007334614}
   - component: {fileID: 1007334613}
+  - component: {fileID: 1007334615}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -8737,7 +8850,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Retry
+  m_Text: 
 --- !u!222 &1007334614
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -8746,6 +8859,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1007334611}
   m_CullTransparentMesh: 1
+--- !u!114 &1007334615
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1007334611}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: action.retry
 --- !u!1 &1007471675
 GameObject:
   m_ObjectHideFlags: 0
@@ -9284,7 +9410,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: flame
+  m_Text: 
 --- !u!222 &1043845732
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -9682,7 +9808,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: tide
+  m_Text: 
 --- !u!222 &1069387889
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -10150,7 +10276,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Upgrade
+  m_Text: 
 --- !u!222 &1135759008
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -10718,6 +10844,7 @@ GameObject:
   - component: {fileID: 1275358725}
   - component: {fileID: 1275358727}
   - component: {fileID: 1275358726}
+  - component: {fileID: 1275358728}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -10777,7 +10904,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Cancel
+  m_Text: 
 --- !u!222 &1275358727
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -10786,6 +10913,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1275358724}
   m_CullTransparentMesh: 1
+--- !u!114 &1275358728
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1275358724}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: action.cancel
 --- !u!1 &1304972096
 GameObject:
   m_ObjectHideFlags: 0
@@ -10876,6 +11016,7 @@ GameObject:
   - component: {fileID: 1321696476}
   - component: {fileID: 1321696478}
   - component: {fileID: 1321696477}
+  - component: {fileID: 1321696479}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -10935,7 +11076,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Cancel
+  m_Text: 
 --- !u!222 &1321696478
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -10944,6 +11085,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1321696475}
   m_CullTransparentMesh: 1
+--- !u!114 &1321696479
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1321696475}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: action.cancel
 --- !u!1 &1348084142
 GameObject:
   m_ObjectHideFlags: 0
@@ -10955,6 +11109,7 @@ GameObject:
   - component: {fileID: 1348084143}
   - component: {fileID: 1348084145}
   - component: {fileID: 1348084144}
+  - component: {fileID: 1348084146}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -11014,7 +11169,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Next Wave
+  m_Text: 
 --- !u!222 &1348084145
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -11023,6 +11178,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1348084142}
   m_CullTransparentMesh: 1
+--- !u!114 &1348084146
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1348084142}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: action.next_wave
 --- !u!1 &1356172836
 GameObject:
   m_ObjectHideFlags: 0
@@ -11168,7 +11336,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: stone
+  m_Text: 
 --- !u!222 &1357532212
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -11593,6 +11761,7 @@ GameObject:
   - component: {fileID: 1427592811}
   - component: {fileID: 1427592813}
   - component: {fileID: 1427592812}
+  - component: {fileID: 1427592814}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -11652,7 +11821,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Main Menu
+  m_Text: 
 --- !u!222 &1427592813
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -11661,6 +11830,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1427592810}
   m_CullTransparentMesh: 1
+--- !u!114 &1427592814
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1427592810}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: action.main_menu
 --- !u!1 &1446229921
 GameObject:
   m_ObjectHideFlags: 0
@@ -12070,6 +12252,7 @@ GameObject:
   - component: {fileID: 1470619822}
   - component: {fileID: 1470619824}
   - component: {fileID: 1470619823}
+  - component: {fileID: 1470619825}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -12129,7 +12312,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Next Mission
+  m_Text: 
 --- !u!222 &1470619824
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -12138,6 +12321,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1470619821}
   m_CullTransparentMesh: 1
+--- !u!114 &1470619825
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1470619821}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: action.next_mission
 --- !u!1 &1481842164
 GameObject:
   m_ObjectHideFlags: 0
@@ -12149,6 +12345,7 @@ GameObject:
   - component: {fileID: 1481842165}
   - component: {fileID: 1481842167}
   - component: {fileID: 1481842166}
+  - component: {fileID: 1481842168}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -12208,7 +12405,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Close
+  m_Text: 
 --- !u!222 &1481842167
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -12217,6 +12414,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1481842164}
   m_CullTransparentMesh: 1
+--- !u!114 &1481842168
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1481842164}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: action.close
 --- !u!1 &1495669404
 GameObject:
   m_ObjectHideFlags: 0
@@ -12444,7 +12654,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Choose a school
+  m_Text: 
 --- !u!222 &1509666143
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -12523,7 +12733,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Mute
+  m_Text: 
 --- !u!222 &1514357434
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -13126,6 +13336,7 @@ GameObject:
   - component: {fileID: 1618647003}
   - component: {fileID: 1618647005}
   - component: {fileID: 1618647004}
+  - component: {fileID: 1618647006}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -13185,7 +13396,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Sell tower
+  m_Text: 
 --- !u!222 &1618647005
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -13194,6 +13405,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1618647002}
   m_CullTransparentMesh: 1
+--- !u!114 &1618647006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1618647002}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: action.sell_tower
 --- !u!1 &1624068926
 GameObject:
   m_ObjectHideFlags: 0
@@ -13480,6 +13704,7 @@ GameObject:
   - component: {fileID: 1639265730}
   - component: {fileID: 1639265732}
   - component: {fileID: 1639265731}
+  - component: {fileID: 1639265733}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -13539,7 +13764,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Start Wave
+  m_Text: 
 --- !u!222 &1639265732
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -13548,6 +13773,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1639265729}
   m_CullTransparentMesh: 1
+--- !u!114 &1639265733
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1639265729}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: action.start_wave
 --- !u!1 &1660852538
 GameObject:
   m_ObjectHideFlags: 0
@@ -13664,6 +13902,7 @@ GameObject:
   - component: {fileID: 1669648594}
   - component: {fileID: 1669648596}
   - component: {fileID: 1669648595}
+  - component: {fileID: 1669648597}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -13723,7 +13962,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Close
+  m_Text: 
 --- !u!222 &1669648596
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -13732,6 +13971,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1669648593}
   m_CullTransparentMesh: 1
+--- !u!114 &1669648597
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1669648593}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: action.close
 --- !u!1 &1685048327
 GameObject:
   m_ObjectHideFlags: 0
@@ -14160,6 +14412,7 @@ GameObject:
   - component: {fileID: 1740356915}
   - component: {fileID: 1740356917}
   - component: {fileID: 1740356916}
+  - component: {fileID: 1740356918}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -14219,7 +14472,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Retry Save
+  m_Text: 
 --- !u!222 &1740356917
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -14228,6 +14481,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1740356914}
   m_CullTransparentMesh: 1
+--- !u!114 &1740356918
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1740356914}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: action.retry_save
 --- !u!1 &1756679158
 GameObject:
   m_ObjectHideFlags: 0
@@ -14675,12 +14941,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\u0420\u0430\u0437\u043B\u043E\u043C \u0437\u0430\u0445\u0432\u0430\u0442\u0438\u043B
-    \u0432\u043E\u0440\u043E\u0442\u0430. \u0415\u0441\u043B\u0438 \u0422\u0435\u043D\u0438
-    \u0434\u043E\u0431\u0435\u0440\u0443\u0442\u0441\u044F \u0434\u043E \u0421\u0435\u0440\u0434\u0446\u0430,
-    \u0438\u043C \u043E\u0442\u043A\u0440\u043E\u0435\u0442\u0441\u044F \u043F\u0443\u0442\u044C
-    \u043A \u043B\u044E\u0434\u044F\u043C. \u041F\u043E\u0441\u0442\u0430\u0432\u044C
-    \u0434\u0443\u0445\u043E\u0432 \u0432\u0434\u043E\u043B\u044C \u0434\u043E\u0440\u043E\u0433\u0438."
+  m_Text: 
 --- !u!1 &1823907213
 GameObject:
   m_ObjectHideFlags: 0
@@ -15135,7 +15396,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Sell this tower?
+  m_Text: 
 --- !u!222 &1863669049
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -15313,6 +15574,7 @@ GameObject:
   - component: {fileID: 1886876987}
   - component: {fileID: 1886876989}
   - component: {fileID: 1886876988}
+  - component: {fileID: 1886876990}
   m_Layer: 0
   m_Name: Pause Music Label
   m_TagString: Untagged
@@ -15372,7 +15634,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Music
+  m_Text: 
 --- !u!222 &1886876989
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -15381,6 +15643,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1886876986}
   m_CullTransparentMesh: 1
+--- !u!114 &1886876990
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1886876986}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: music.title
 --- !u!1 &1891356490
 GameObject:
   m_ObjectHideFlags: 0
@@ -17061,7 +17336,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Rift Seal
+  m_Text: 
 --- !u!222 &2030963481
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -17386,6 +17661,7 @@ GameObject:
   - component: {fileID: 2110859074}
   - component: {fileID: 2110859076}
   - component: {fileID: 2110859075}
+  - component: {fileID: 2110859077}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -17445,7 +17721,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Main Menu
+  m_Text: 
 --- !u!222 &2110859076
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -17454,6 +17730,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2110859073}
   m_CullTransparentMesh: 1
+--- !u!114 &2110859077
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2110859073}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a2409f83eb0460492cca1bf00dac74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.LocalizedUiLabel
+  key: action.main_menu
 --- !u!1 &2147370599
 GameObject:
   m_ObjectHideFlags: 0

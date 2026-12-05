@@ -124,16 +124,16 @@ namespace Veilward.Editor
         private static RectTransform AddMainMenuMusicUi(RectTransform canvas, RectTransform safe, RectTransform underlyingActionsRect)
         {
             var underlyingGroup = underlyingActionsRect.gameObject.AddComponent<CanvasGroup>();
-            var openButton = Action("Music Button", safe, MusicUiStrings.MusicButtonLabel, TopRight, -14, -14, 124, Secondary, 60, 18);
+            var openButton = LocalizedAction("Music Button", safe, "music.title", TopRight, -14, -14, 124, Secondary, 60, 18);
 
             var overlay = Modal(canvas, "Music Settings Overlay", out var musicSafe);
             var card = Dialogue("Music Settings Dialog", musicSafe, 376, 250);
-            DisplayLabel("Music Title", card, Top, 0, -14, 280, 48, MusicUiStrings.MusicTitle, 42, PaperText);
-            Label("Music Volume Label", card, TopLeft, 24, -74, 160, 26, MusicUiStrings.VolumeLabel, 15, PaperText, bold: true);
-            var valueText = Label("Music Volume Value", card, TopRight, -24, -74, 120, 26, "70%", 15, PaperMuted, TextAnchor.MiddleRight, bold: true);
+            BindLocalizedLabel(DisplayLabel("Music Title", card, Top, 0, -14, 280, 48, "", 42, PaperText), "music.title");
+            BindLocalizedLabel(Label("Music Volume Label", card, TopLeft, 24, -74, 160, 26, "", 15, PaperText, bold: true), "music.volume");
+            var valueText = Label("Music Volume Value", card, TopRight, -24, -74, 120, 26, "", 15, PaperMuted, TextAnchor.MiddleRight, bold: true);
             var slider = CreateMusicSlider("Music Volume Slider", card, Top, 0, -102, 328);
-            var muteButton = Action("Music Mute Button", card, MusicUiStrings.MuteLabel, Vector2.zero, 24, 16, 156, Secondary, 60, 18);
-            var closeButton = Action("Music Close Button", card, MusicUiStrings.CloseLabel, BottomRight, -24, 16, 156, Primary, 60, 18);
+            var muteButton = Action("Music Mute Button", card, "", Vector2.zero, 24, 16, 156, Secondary, 60, 18);
+            var closeButton = LocalizedAction("Music Close Button", card, "action.close", BottomRight, -24, 16, 156, Primary, 60, 18);
 
             var panel = canvas.gameObject.AddComponent<MusicSettingsPanel>();
             Bind(panel,
@@ -151,10 +151,10 @@ namespace Veilward.Editor
 
         private static void AddPauseMusicControls(RectTransform pauseCard)
         {
-            Label("Pause Music Label", pauseCard, TopLeft, 20, -148, 180, 26, MusicUiStrings.MusicTitle, 15, PaperText, bold: true);
-            var valueText = Label("Pause Music Value", pauseCard, TopRight, -20, -148, 120, 26, "70%", 15, PaperMuted, TextAnchor.MiddleRight, bold: true);
+            BindLocalizedLabel(Label("Pause Music Label", pauseCard, TopLeft, 20, -148, 180, 26, "", 15, PaperText, bold: true), "music.title");
+            var valueText = Label("Pause Music Value", pauseCard, TopRight, -20, -148, 120, 26, "", 15, PaperMuted, TextAnchor.MiddleRight, bold: true);
             var slider = CreateMusicSlider("Pause Music Slider", pauseCard, TopLeft, 18, -176, 254);
-            var muteButton = Action("Pause Mute Button", pauseCard, MusicUiStrings.MuteLabel, TopRight, -16, -176, 116, Secondary, 60, 16);
+            var muteButton = Action("Pause Mute Button", pauseCard, "", TopRight, -16, -176, 116, Secondary, 60, 16);
 
             var panel = pauseCard.gameObject.AddComponent<MusicSettingsPanel>();
             Bind(panel,

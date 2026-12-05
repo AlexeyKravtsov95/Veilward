@@ -45,7 +45,7 @@ namespace Veilward.Presentation
             LastSaveSucceeded = true;
             if (_store == null)
             {
-                SetStatus("In-memory Battle — checkpoint disabled.");
+                SetStatus(UiStrings.Get("diagnostics.save.disabled"));
             }
         }
 
@@ -71,7 +71,7 @@ namespace Veilward.Presentation
             _scenarioContentId = envelope.scenarioContentId;
             _observedPhase = _simulation.State.Phase;
             LastSaveSucceeded = true;
-            SetStatus("Checkpoint restored.");
+            SetStatus(UiStrings.Get("diagnostics.save.restored"));
             Restored?.Invoke();
         }
 
@@ -92,7 +92,7 @@ namespace Veilward.Presentation
             catch (InvalidOperationException exception)
             {
                 LastSaveSucceeded = false;
-                SetStatus("Checkpoint save requires a stable battle phase.");
+                SetStatus(UiStrings.Get("diagnostics.save.invalid_phase"));
                 Debug.LogError(exception.Message);
                 return false;
             }
@@ -106,12 +106,12 @@ namespace Veilward.Presentation
             LastSaveSucceeded = _store.TrySave(envelope, _simulation.TryValidateCheckpoint, out var error, _simulationFactory);
             if (!LastSaveSucceeded)
             {
-                SetStatus("Save failed — live changes unsaved; exit may roll back. Retry Save.");
+                SetStatus(UiStrings.Get("diagnostics.save.failed"));
                 Debug.LogError(error);
                 return false;
             }
 
-            SetStatus("Checkpoint saved.");
+            SetStatus(UiStrings.Get("diagnostics.save.saved"));
             return true;
         }
 
@@ -126,7 +126,7 @@ namespace Veilward.Presentation
                 return true;
             }
 
-            SetStatus("Start Wave requires a successful checkpoint save.");
+            SetStatus(UiStrings.Get("diagnostics.save.start_failed"));
             return false;
         }
 

@@ -126,12 +126,12 @@ namespace Veilward.Presentation
                     battle.OpeningFoxBanner != null && battle.OpeningFoxBanner.IsVisible);
             }
             retrySave.interactable = failedSave && canRetry;
-            SetText(saveStatus, canRetry ? "Save failed. Progress may roll back." :
-                pendingChoice ? "Save failed. Choose an element to continue." : "Save failed. Close the card to retry.");
-            SetText(pauseSave, failedSave ? "Unsaved progress may be lost." : "Continue resumes from the last saved wave.");
-            SetText(resultSave, battle.CampaignSaveFailed ? "Unable to save the unlock. Try again." :
-                battle.NextMissionResetFailed ? "Unable to reset the save. Try again." :
-                failedSave ? "The result could not be saved." : string.Empty);
+            SetText(saveStatus, canRetry ? UiStrings.Get("battle.save.warning") :
+                pendingChoice ? UiStrings.Get("battle.save.choose_element") : UiStrings.Get("battle.save.close_card"));
+            SetText(pauseSave, failedSave ? UiStrings.Get("pause.save.warning") : UiStrings.Get("pause.save.continue"));
+            SetText(resultSave, battle.CampaignSaveFailed ? UiStrings.Get("result.save.unlock_failed") :
+                battle.NextMissionResetFailed ? UiStrings.Get("result.save.reset_failed") :
+                failedSave ? UiStrings.Get("result.save.failed") : string.Empty);
 
             if (_heart != state.BaseHealth)
             {
@@ -144,26 +144,26 @@ namespace Veilward.Presentation
             {
                 _wave = state.WaveIndex;
                 _waveCount = state.WaveCount;
-                wave.text = $"{_wave + 1} / {_waveCount}";
+                wave.text = UiStrings.Format("battle.wave.counter", _wave + 1, _waveCount);
             }
             if (changedPhase)
                 _shownPhase = state.Phase;
             SetText(phase, state.Phase switch
             {
                 BattlePhase.Preparation when !battle.IsPaused && battle.ActiveModalOwner == BattleInputOwner.None
-                    => "Tap a free cell",
-                BattlePhase.Preparation => "Prepare",
-                BattlePhase.Combat => "In battle",
-                BattlePhase.WaveComplete => "Wave cleared",
-                BattlePhase.Victory => "Victory",
-                _ => "Defeat"
+                    => UiStrings.Get("battle.phase.place"),
+                BattlePhase.Preparation => UiStrings.Get("battle.phase.preparation"),
+                BattlePhase.Combat => UiStrings.Get("battle.phase.combat"),
+                BattlePhase.WaveComplete => UiStrings.Get("battle.phase.wave_complete"),
+                BattlePhase.Victory => UiStrings.Get("battle.victory"),
+                _ => UiStrings.Get("battle.defeat")
             });
             if (!terminal) return;
             if (changedPhase || _kills != state.Kills)
             {
                 _kills = state.Kills;
                 var won = state.Phase == BattlePhase.Victory;
-                resultTitle.text = won ? "Victory" : "Defeat";
+                resultTitle.text = won ? UiStrings.Get("battle.victory") : UiStrings.Get("battle.defeat");
                 resultTitle.color = won ? new Color32(39, 77, 66, 255) : new Color32(127, 48, 55, 255);
             }
             if (changedPhase || !ReferenceEquals(_resultState, state) || _resultHeart != _heart || _resultGold != _gold || _resultKills != _kills)
@@ -172,8 +172,8 @@ namespace Veilward.Presentation
                 _resultHeart = _heart;
                 _resultGold = _gold;
                 _resultKills = _kills;
-                var reason = state.Phase == BattlePhase.Victory ? "The Heart of the Seal holds." : "The Heart of the Seal fell.";
-                resultDetails.text = $"{reason}\nWave {_wave + 1} of {_waveCount}   ·   {_kills} defeated\nHeart {_heart}   ·   {_gold} gold";
+                var reason = state.Phase == BattlePhase.Victory ? UiStrings.Get("result.victory.reason") : UiStrings.Get("result.defeat.reason");
+                resultDetails.text = UiStrings.Format("result.details", reason, _wave + 1, _waveCount, _kills, _heart, _gold);
             }
         }
 
@@ -198,7 +198,7 @@ namespace Veilward.Presentation
             speedButton.gameObject.SetActive(battle.IsBattleSpeedAvailable);
             speedButton.interactable = battle.CanToggleBattleSpeed;
             var fast = battle.BattleSpeed == 2;
-            speedLabel.text = fast ? "×2" : "×1";
+            speedLabel.text = fast ? UiStrings.Get("battle.speed.fast") : UiStrings.Get("battle.speed.normal");
             speedLabel.color = fast ? new Color32(127, 48, 55, 255) : new Color32(57, 37, 43, 255);
         }
 

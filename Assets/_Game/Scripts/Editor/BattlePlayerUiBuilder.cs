@@ -31,7 +31,6 @@ namespace Veilward.Editor
         private const string UiArtPath = "Assets/_Game/Art/UI/InkAndLanterns/";
         private const string ObservatoryConfigPath = "Assets/_Game/Configs/Observatory.asset";
         private const string BridgeConfigPath = "Assets/_Game/Configs/BridgeBetweenIslandsV2.asset";
-        private const string SanctuaryActionTitle = "New Game\nSanctuary";
         private const string Primary = "CoralButton";
         private const string Secondary = "PaperButton";
         private const string Option = "DarkButton";
@@ -165,17 +164,17 @@ namespace Veilward.Editor
             var safe = SafeRoot(canvas, "Menu Safe Area");
             var actions = Rect("Title and Actions", safe, Left, 26, 0, 320, 352);
             Decoration("Fox Crest", actions, Top, 0, -1, 82, 72, "FoxCrest");
-            DisplayLabel("Title", actions, Top, 0, -62, 320, 65, "VEILWARD", 62, Stone);
-            Label("Subtitle", actions, Top, 0, -125, 310, 22, "S P I R I T   D E F E N S E", 13, Gilt, TextAnchor.MiddleCenter, true);
-            var continueButton = Action("Continue Button", actions, "Continue", Top, 0, -156, 270, Primary, fontSize: 22);
+            BindLocalizedLabel(DisplayLabel("Title", actions, Top, 0, -62, 320, 65, "", 62, Stone), "campaign.title");
+            BindLocalizedLabel(Label("Subtitle", actions, Top, 0, -125, 310, 22, "", 13, Gilt, TextAnchor.MiddleCenter, true), "campaign.subtitle");
+            var continueButton = LocalizedAction("Continue Button", actions, "campaign.continue", Top, 0, -156, 270, Primary, fontSize: 22);
             MainMenuButtonIcon(continueButton, VeilwardGlyph.Flame, Gilt, MainMenuFlameIconSize, MainMenuFlameOpticalOffset);
             continueButton.interactable = false;
-            var newGame = Action("New Game Button", actions, "New Game", Top, 0, -221, 270, Secondary, fontSize: 22);
+            var newGame = Action("New Game Button", actions, "", Top, 0, -221, 270, Secondary, fontSize: 22);
             MainMenuButtonDecoration(newGame, "Gate", MainMenuGateIconSize, MainMenuGateOpticalOffset);
 
             var checkpoint = Decoration("Checkpoint strip", actions, Top, 0, -286, 274, CheckpointStripHeight, "InkStrip").rectTransform;
             var status = Label("Status Text", checkpoint, Center, 0, 0, 0, 0, "", 13, Stone, TextAnchor.MiddleCenter);
-            var retry = Action("Retry Load Button", checkpoint, "Retry", Right, -CheckpointStripInset, 0, CheckpointRetryWidth, Option);
+            var retry = LocalizedAction("Retry Load Button", checkpoint, "action.retry", Right, -CheckpointStripInset, 0, CheckpointRetryWidth, Option);
             ConfigureMainMenuCheckpointLayout(checkpoint, status, retry);
             var bridge = AddBridgeAction(newGame, status);
             var observatory = AddObservatoryAction(newGame, status);
@@ -209,18 +208,16 @@ namespace Veilward.Editor
             ((RectTransform)actions.Find("Continue Button")).anchoredPosition = new Vector2(0, -121);
             ((RectTransform)newGame.transform).anchoredPosition = new Vector2(0, -183);
             var sanctuaryLabel = newGame.GetComponentInChildren<Text>();
-            sanctuaryLabel.text = SanctuaryActionTitle;
             ((RectTransform)status.transform.parent).anchoredPosition = new Vector2(0, -307);
             var existing = actions.Find("Bridge Mission Button");
             var bridge = existing != null ? existing.GetComponent<Button>() :
-                Action("Bridge Mission Button", actions, MainMenuController.LockedBridgeLabel, Top, 0, -245, 270, Secondary, fontSize: 22);
+                Action("Bridge Mission Button", actions, "", Top, 0, -245, 270, Secondary, fontSize: 22);
             ((RectTransform)bridge.transform).anchoredPosition = new Vector2(0, -245);
             var bridgeLabel = bridge.GetComponentInChildren<Text>();
             bridgeLabel.font = sanctuaryLabel.font;
             bridgeLabel.fontSize = sanctuaryLabel.fontSize;
             bridgeLabel.fontStyle = sanctuaryLabel.fontStyle;
             bridgeLabel.verticalOverflow = sanctuaryLabel.verticalOverflow;
-            bridgeLabel.text = MainMenuController.LockedBridgeLabel;
             bridge.interactable = false;
             return bridge;
         }
@@ -239,7 +236,7 @@ namespace Veilward.Editor
             ((RectTransform)actions.Find("Subtitle")).anchoredPosition = new Vector2(0, -47);
             var existing = actions.Find("Observatory Mission Button");
             var observatory = existing != null ? existing.GetComponent<Button>() :
-                Action("Observatory Mission Button", actions, MainMenuController.LockedObservatoryLabel,
+                Action("Observatory Mission Button", actions, "",
                     Top, 0, -249, 270, Secondary, h: 58, fontSize: 20);
             SetMenuActionRect(actions.Find("Continue Button"), -72);
             SetMenuActionRect(newGame.transform, -131);
@@ -266,7 +263,7 @@ namespace Veilward.Editor
             SetRect((RectTransform)menuButton.transform, BottomRight, new Vector2(-14, 11), new Vector2(156, 60));
             var existing = result.Find("Retry Battle Button");
             return existing != null ? existing.GetComponent<Button>() :
-                Action("Retry Battle Button", result, "Retry", new Vector2(0, 0), 14, 11, 156, Primary, fontSize: 20);
+                LocalizedAction("Retry Battle Button", result, "action.retry", new Vector2(0, 0), 14, 11, 156, Primary, fontSize: 20);
         }
 
         private static Button AddResultNextMission(Button menuButton)
@@ -274,7 +271,7 @@ namespace Veilward.Editor
             var result = menuButton.transform.parent;
             var existing = result.Find("Next Mission Button");
             var button = existing != null ? existing.GetComponent<Button>() :
-                Action("Next Mission Button", result, "Next Mission", Bottom, 0, 77, 332, Primary, fontSize: 19);
+                LocalizedAction("Next Mission Button", result, "action.next_mission", Bottom, 0, 77, 332, Primary, fontSize: 19);
             button.gameObject.SetActive(false);
             return button;
         }
@@ -320,8 +317,8 @@ namespace Veilward.Editor
             var wave = Metric(stats, "Wave", 178, 102, VeilwardGlyph.Wave);
             var phasePlate = Card("Phase Plate", safe, TopLeft, 304, -12, 128, 40, "PaperButton");
             var stage = DisplayLabel("Battle Phase", phasePlate, Center, 0, 0, 115, 35, "", 20, PaperText);
-            var start = Action("Start Wave Button", safe, "Start Wave", TopRight, -78, -8, 137, Primary);
-            var next = Action("Next Wave Button", safe, "Next Wave", TopRight, -78, -8, 137, Primary);
+            var start = LocalizedAction("Start Wave Button", safe, "action.start_wave", TopRight, -78, -8, 137, Primary);
+            var next = LocalizedAction("Next Wave Button", safe, "action.next_wave", TopRight, -78, -8, 137, Primary);
             next.gameObject.SetActive(false);
             var pause = Action("Pause Button", safe, "", TopRight, -10, -8, 60, Secondary);
             Icon("Pause Mark", pause.transform, Center, 0, 0, 44, VeilwardGlyph.Pause, PaperText);
@@ -340,7 +337,7 @@ namespace Veilward.Editor
             var foxBanner = Card("Opening Fox Panel", safe, TopLeft, 10, -60, 356, 58, "InkStrip");
             Decoration("Opening Fox Portrait", foxBanner, Left, 8, 0, 42, 40, "FoxCrest");
             var foxMessage = Label("Opening Fox Text", foxBanner, TopLeft, 56, -7, 278, 44,
-                OpeningFoxBannerController.OpeningLine, 11, Stone, TextAnchor.MiddleLeft);
+                "", 11, Stone, TextAnchor.MiddleLeft);
             foxMessage.horizontalOverflow = HorizontalWrapMode.Wrap;
             foxMessage.verticalOverflow = VerticalWrapMode.Overflow;
             var foxCloseHint = Label("Opening Fox Close", foxBanner, TopRight, -8, -4, 18, 18, "×", 14, Gilt, TextAnchor.MiddleCenter, bold: true);
@@ -368,24 +365,24 @@ namespace Veilward.Editor
             Icon("Lock Badge", template.transform, TopRight, -2, -2, 18, VeilwardGlyph.Lock, Gilt).gameObject.SetActive(false);
             template.gameObject.SetActive(false);
             Image("Catalog Divider", build, Left, 387, 0, 1, 53, new Color32(164, 120, 93, 150), false);
-            var buildStats = Label("Build Stats", build, Left, 395, 0, 169, 74, "Choose a school", 12, Stone);
-            var confirm = Action("Confirm Button", build, "Build", Right, -84, 0, 66, Primary, fontSize: 15);
-            var cancel = Action("Cancel Button", build, "Cancel", Right, -10, 0, 68, Secondary, fontSize: 15);
+            var buildStats = Label("Build Stats", build, Left, 395, 0, 169, 74, "", 12, Stone);
+            var confirm = LocalizedAction("Confirm Button", build, "action.build", Right, -84, 0, 66, Primary, fontSize: 15);
+            var cancel = LocalizedAction("Cancel Button", build, "action.cancel", Right, -10, 0, 68, Secondary, fontSize: 15);
             build.gameObject.SetActive(false);
 
             var tower = Card("Tower Panel", safe, BottomRight, -10, 10, 353, 179);
             var towerStats = Label("Tower Stats", tower, TopLeft, 16, -15, 318, 91, "", 14, Stone, TextAnchor.UpperLeft);
-            var closeTower = Action("Close Tower Button", tower, "Close", Vector2.zero, 10, 9, 73, Secondary, fontSize: 14);
-            var upgrade = Action("Upgrade Button", tower, "Upgrade", BottomRight, -10, 9, 126, Primary, fontSize: 14);
-            var sell = Action("Sell Button", tower, "Sell", BottomRight, -141, 9, 119, Secondary, fontSize: 14);
+            var closeTower = LocalizedAction("Close Tower Button", tower, "action.close", Vector2.zero, 10, 9, 73, Secondary, fontSize: 14);
+            var upgrade = Action("Upgrade Button", tower, "", BottomRight, -10, 9, 126, Primary, fontSize: 14);
+            var sell = Action("Sell Button", tower, "", BottomRight, -141, 9, 119, Secondary, fontSize: 14);
             tower.gameObject.SetActive(false);
 
             var inspector = Card("Enemy Inspector Panel", safe, Vector2.zero, 10, 10, 310, 241);
             var inspectorText = Label("Enemy Inspector Details", inspector, TopLeft, 13, -13, 284, 158, "", 14, Stone, TextAnchor.UpperLeft);
-            var closeInspector = Action("Close Inspector Button", inspector, "Close", BottomRight, -10, 9, 100, Secondary);
+            var closeInspector = LocalizedAction("Close Inspector Button", inspector, "action.close", BottomRight, -10, 9, 100, Secondary);
             inspector.gameObject.SetActive(false);
 
-            var abilityBegin = Action("Ability Button", safe, "Rift Seal", BottomRight, -10, 8, 104, "JadeButton", 84, 12);
+            var abilityBegin = Action("Ability Button", safe, "", BottomRight, -10, 8, 104, "JadeButton", 84, 12);
             var hit = abilityBegin.image;
             hit.sprite = null;
             hit.color = Color.clear;
@@ -402,15 +399,15 @@ namespace Veilward.Editor
             abilityFeedback.gameObject.SetActive(false);
             var ability = Card("Ability Panel", safe, BottomRight, -10, 10, 264, 132);
             var abilityStatus = Label("Ability Status", ability, TopLeft, 16, -13, 231, 44, "", 14, Stone, TextAnchor.UpperLeft);
-            var abilityConfirm = Action("Confirm Ability Button", ability, "Cast Seal", Vector2.zero, 10, 8, 116, Primary);
-            var abilityCancel = Action("Cancel Ability Button", ability, "Cancel", BottomRight, -10, 8, 116, Secondary);
+            var abilityConfirm = LocalizedAction("Confirm Ability Button", ability, "ability.cast", Vector2.zero, 10, 8, 116, Primary);
+            var abilityCancel = LocalizedAction("Cancel Ability Button", ability, "action.cancel", BottomRight, -10, 8, 116, Secondary);
             ability.gameObject.SetActive(false);
 
             var sellOverlay = Modal(canvas, "Sell Confirmation Panel", out var sellSafe);
             var sellCard = Dialogue("Sell Dialog", sellSafe, 346, 173);
-            var sellLabel = Label("Sell Confirmation Label", sellCard, Top, 0, -18, 293, 72, "Sell this tower?", 19, PaperText, TextAnchor.MiddleCenter, true);
-            var confirmSell = Action("Confirm Sell Button", sellCard, "Sell tower", BottomRight, -15, 12, 150, Primary);
-            var cancelSell = Action("Cancel Sell Button", sellCard, "Keep tower", Vector2.zero, 15, 12, 150, Secondary);
+            var sellLabel = Label("Sell Confirmation Label", sellCard, Top, 0, -18, 293, 72, "", 19, PaperText, TextAnchor.MiddleCenter, true);
+            var confirmSell = LocalizedAction("Confirm Sell Button", sellCard, "action.sell_tower", BottomRight, -15, 12, 150, Primary);
+            var cancelSell = LocalizedAction("Cancel Sell Button", sellCard, "action.keep_tower", Vector2.zero, 15, 12, 150, Secondary);
 
             var choiceOverlay = Modal(canvas, "Element Choice Overlay", out var choiceSafe);
             var choice = Dialogue("Element Choice Card", choiceSafe, 446, 242, -11);
@@ -427,14 +424,14 @@ namespace Veilward.Editor
             var firstOptions = new (Text firstLabel, Text milestoneLabel)[ids.Length];
             for (var i = 0; i < ids.Length; i++)
             {
-                options[i] = Action(ids[i], choiceRow, ids[i], Center, 0, 0, 96, Option, 76, 14);
+                options[i] = Action(ids[i], choiceRow, "", Center, 0, 0, 96, Option, 76, 14);
                 ButtonIcon(options[i], glyphs[i], Gilt, 34, 4, top: true);
                 if (glyphs[i] == VeilwardGlyph.Flame || glyphs[i] == VeilwardGlyph.Gale)
                     firstOptions[i] = AddFirstElementContent(options[i], glyphs[i]);
             }
-            var choiceMenu = Action("Choice Menu Button", choice, "Main Menu", Vector2.zero, 15, 12, 124, Secondary);
-            var cancelChoice = Action("Cancel Element Button", choice, "Clear", Bottom, 0, 12, 96, Secondary);
-            var confirmChoice = Action("Confirm Element Button", choice, "Unlock", BottomRight, -15, 12, 124, Primary);
+            var choiceMenu = LocalizedAction("Choice Menu Button", choice, "action.main_menu", Vector2.zero, 15, 12, 124, Secondary);
+            var cancelChoice = LocalizedAction("Cancel Element Button", choice, "action.clear", Bottom, 0, 12, 96, Secondary);
+            var confirmChoice = LocalizedAction("Confirm Element Button", choice, "action.unlock", BottomRight, -15, 12, 124, Primary);
 
             var resultOverlay = Modal(canvas, "Battle Result Overlay", out var resultSafe);
             var result = Dialogue("Battle Result", resultSafe, 360, 258, -14);
@@ -442,7 +439,7 @@ namespace Veilward.Editor
             var resultTitle = DisplayLabel("Result Title", result, Top, 0, -57, 326, 43, "", 42, PaperText);
             var resultDetails = Label("Result Details", result, Top, 0, -101, 326, 58, "", 16, PaperText, TextAnchor.MiddleCenter);
             var resultSave = Label("Result Save Status", result, Top, 0, -160, 326, 21, "", 14, PaperMuted, TextAnchor.MiddleCenter);
-            var resultMenu = Action("Result Menu Button", result, "Main Menu", Bottom, 0, 11, 181, Primary);
+            var resultMenu = LocalizedAction("Result Menu Button", result, "action.main_menu", Bottom, 0, 11, 181, Primary);
             ButtonDecoration(resultMenu, "Gate", 28, 15);
             var resultRetry = AddResultRetry(resultMenu);
             var resultNextMission = AddResultNextMission(resultMenu);
@@ -450,7 +447,7 @@ namespace Veilward.Editor
             var warningSafe = SafeRoot(canvas, "Save Warning Safe Area");
             var warning = Card("Save Warning", warningSafe, TopRight, -82, -78, 270, 72);
             var saveStatus = Label("Save Warning Text", warning, Left, 14, 0, 147, 61, "", 13, Coral);
-            var retrySave = Action("Retry Save Button", warning, "Retry Save", Right, -8, 0, 96, Secondary, fontSize: 14);
+            var retrySave = LocalizedAction("Retry Save Button", warning, "action.retry_save", Right, -8, 0, 96, Secondary, fontSize: 14);
             warning.gameObject.SetActive(false);
 
             var diagnostics = Card("Battle Diagnostics", safe, TopLeft, 10, -78, 300, 259);
@@ -461,10 +458,10 @@ namespace Veilward.Editor
 
             var pauseOverlay = Modal(canvas, "Pause Overlay", out var pauseSafe);
             var pauseCard = Dialogue("Pause Dialog", pauseSafe, 416, 324);
-            DisplayLabel("Paused Label", pauseCard, Top, 0, -14, 270, 52, "Paused", 49, PaperText);
-            var resume = Action("Resume Button", pauseCard, "Resume", TopLeft, 16, -74, 186, Primary, fontSize: 20);
+            BindLocalizedLabel(DisplayLabel("Paused Label", pauseCard, Top, 0, -14, 270, 52, "", 49, PaperText), "pause.title");
+            var resume = LocalizedAction("Resume Button", pauseCard, "action.resume", TopLeft, 16, -74, 186, Primary, fontSize: 20);
             ButtonIcon(resume, VeilwardGlyph.Flame, Gilt, 30, 14);
-            var menu = Action("Main Menu Button", pauseCard, "Main Menu", TopRight, -16, -74, 186, Secondary, fontSize: 20);
+            var menu = LocalizedAction("Main Menu Button", pauseCard, "action.main_menu", TopRight, -16, -74, 186, Secondary, fontSize: 20);
             ButtonDecoration(menu, "Gate", 28, 12);
             AddPauseMusicControls(pauseCard);
             var pauseSave = Label("Pause Save Status", pauseCard, Bottom, 0, 14, 376, 28, "", 13, PaperMuted, TextAnchor.MiddleCenter);
@@ -501,7 +498,7 @@ namespace Veilward.Editor
 
         private static Button CreateBattleSpeedButton(Transform safe)
         {
-            var button = Action("Battle Speed Button", safe, "×1", TopRight, -10, -76, 64, Secondary);
+            var button = Action("Battle Speed Button", safe, "", TopRight, -10, -76, 64, Secondary);
             button.GetComponentInChildren<Text>().fontSize = 26;
             return button;
         }
@@ -585,6 +582,23 @@ namespace Veilward.Editor
             Decoration("Blossom Branch", card, TopLeft, -17, 12, 68, 68, "Blossom")
                 .rectTransform.localEulerAngles = new Vector3(0, 0, 15);
             return card;
+        }
+
+        private static Button LocalizedAction(string name, Transform parent, string key, Vector2 anchor, float x, float y,
+            float w, string face, float h = 60, int fontSize = 16)
+        {
+            var button = Action(name, parent, "", anchor, x, y, w, face, h, fontSize);
+            BindLocalizedLabel(button.GetComponentInChildren<Text>(true), key);
+            return button;
+        }
+
+        private static void BindLocalizedLabel(Text label, string key)
+        {
+            var binding = label.gameObject.AddComponent<LocalizedUiLabel>();
+            using var serialized = new SerializedObject(binding);
+            serialized.FindProperty("key").stringValue = key;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            label.text = string.Empty;
         }
 
         private static Button Action(string name, Transform parent, string title, Vector2 anchor, float x, float y,
@@ -673,7 +687,7 @@ namespace Veilward.Editor
             // Tight UV обрезают прозрачные поля атласа: обе иконки в центре слота имеют видимую высоту около 30 единиц.
             Icon("Symbol", slot, Center, 0, 0, 34, glyph, Gilt);
             var firstLabel = Label("Label", firstContent, Center, 0, -FirstElementIconSlotHeight * .5f,
-                FirstElementLabelWidth, FirstElementLabelHeight, milestoneLabel.text, 14, Stone, TextAnchor.MiddleCenter, true);
+                FirstElementLabelWidth, FirstElementLabelHeight, "", 14, Stone, TextAnchor.MiddleCenter, true);
             milestoneContent.gameObject.SetActive(false);
             return (firstLabel, milestoneLabel);
         }

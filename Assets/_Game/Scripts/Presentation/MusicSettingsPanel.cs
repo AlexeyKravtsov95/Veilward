@@ -152,12 +152,13 @@ namespace Veilward.Presentation
 
             if (volumeValueText != null)
             {
-                volumeValueText.text = MusicUiStrings.FormatVolume(prefs);
+                volumeValueText.text = prefs.Muted ? UiStrings.Get("music.muted") :
+                    UiStrings.Format("music.percent", Mathf.RoundToInt(prefs.Music * 100f));
             }
 
             if (muteButtonLabel != null)
             {
-                muteButtonLabel.text = prefs.Muted ? MusicUiStrings.UnmuteLabel : MusicUiStrings.MuteLabel;
+                muteButtonLabel.text = UiStrings.Get(prefs.Muted ? "music.unmute" : "music.mute");
             }
         }
 

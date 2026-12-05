@@ -99,49 +99,57 @@ namespace Veilward.Presentation
             if (_displayedTick == state.Tick) return;
             _displayedTick = state.Tick;
             _text.Clear();
-            _text.Append(enemy.Definition.Id.Value switch
+            var enemyName = UiStrings.Get(enemy.Definition.Id.Value switch
             {
-                BossHudController.BossId => "RIFT WARDEN",
-                BattleScenarioConfig.ArmoredShadeId => "ARMORED SHADE",
-                _ => "SHADE"
+                BossHudController.BossId => "enemy.rift_warden",
+                BattleScenarioConfig.ArmoredShadeId => "enemy.armored_shade",
+                _ => "enemy.shade"
             });
-            _text.Append("   HP ").Append(enemy.Health).Append('/').Append(enemy.Definition.MaxHealth)
-                .Append("   Armor ").Append(enemy.Definition.Armor).Append('\n');
+            // Числа обновляются на каждом тике. Типизированные Append обходятся без упаковки и массива аргументов.
+            _text.Append(enemyName).Append(UiStrings.Get("enemy.inspect.health")).Append(enemy.Health)
+                .Append('/').Append(enemy.Definition.MaxHealth)
+                .Append(UiStrings.Get("enemy.inspect.armor")).Append(enemy.Definition.Armor).Append('\n');
 
-            _text.Append("Effects: ");
-            if (enemy.Statuses.Count == 0) _text.Append("None");
+            _text.Append(UiStrings.Get("enemy.inspect.effects"));
+            if (enemy.Statuses.Count == 0) _text.Append(UiStrings.Get("enemy.inspect.none"));
             for (var i = 0; i < enemy.Statuses.Count; i++)
             {
                 var status = enemy.Statuses[i];
                 if (i == 2) _text.Append('\n');
-                else if (i != 0) _text.Append(" · ");
-                _text.Append(status.Kind).Append(' ').Append(status.Power)
-                    .Append(" (").Append(Seconds(status.RemainingTicks)).Append("s)");
+                else if (i != 0) _text.Append(UiStrings.Get("common.detail_separator"));
+                _text.Append(TowerDisplay.StatusName(status.Kind)).Append(' ').Append(status.Power)
+                    .Append(" (").Append(FormatSeconds(status.RemainingTicks))
+                    .Append(UiStrings.Get("enemy.inspect.seconds")).Append(')');
             }
             var steam = ReactionPresentationState.Cooldown(enemy, ReactionKind.Steam, state.Tick, battle.Simulation.ReactionCatalog);
             var storm = ReactionPresentationState.Cooldown(enemy, ReactionKind.Storm, state.Tick, battle.Simulation.ReactionCatalog);
-            _text.Append("\nREACTIONS\nSteam ").Append(steam == 0 ? "ready" : Seconds(steam) + "s")
-                .Append(" · Storm ").Append(storm == 0 ? "ready" : Seconds(storm) + "s").Append('\n');
+            _text.AppendFormat(CultureInfo.InvariantCulture, UiStrings.Get("enemy.inspect.reactions"),
+                ReactionCooldown(steam), ReactionCooldown(storm));
             var memory = battle.Presentation.GetMemory(enemy.Id);
             Append(memory?.Steam);
             Append(memory?.Storm);
-            if (memory == null) _text.Append("No reactions yet");
+            if (memory == null) _text.Append(UiStrings.Get("enemy.inspect.no_reactions"));
             var text = _text.ToString();
             if (detailsText.text != text) detailsText.text = text;
         }
 
-        private static string Seconds(long ticks) =>
+        private static string FormatSeconds(long ticks) =>
             (ticks / (float)SimulationTiming.TicksPerSecond).ToString("0.#", CultureInfo.InvariantCulture);
+
+        private static string ReactionCooldown(long ticks) => ticks == 0
+            ? UiStrings.Get("enemy.inspect.ready")
+            : FormatSeconds(ticks) + UiStrings.Get("enemy.inspect.seconds");
 
         private void Append(ReactionExplanation? explanation)
         {
             if (!explanation.HasValue) return;
             var e = explanation.Value;
-            var steam = e.Reaction.Kind == ReactionKind.Steam;
-            var cause = e.Reaction.TriggerKind == ReactionTriggerKind.Intrinsic ? "Innate attack" :
-                steam ? "Flame + Tide" : "Tide + Gale";
-            _text.Append(steam ? "Steam · " : "Storm · ").Append(cause).Append('\n')
-                .Append(e.HitCount).Append(" hit").Append(e.HitCount == 1 ? " · " : "s · ").Append(e.AppliedHpLoss).Append(" HP lost\n");
+            var cause = e.Reaction.TriggerKind == ReactionTriggerKind.Intrinsic ? UiStrings.Get("enemy.inspect.innate") :
+                ReactionExplanation.PairName(e.Reaction.Kind);
+            var hits = UiStrings.Get(e.HitCount == 1 ? "enemy.inspect.hit.single" : "enemy.inspect.hit.plural");
+            _text.Append(ReactionExplanation.Name(e.Reaction.Kind)).Append(UiStrings.Get("common.detail_separator"))
+                .Append(cause).Append('\n').Append(e.HitCount).Append(hits).Append(e.AppliedHpLoss)
+                .Append(UiStrings.Get("enemy.inspect.hp_lost")).Append('\n');
         }
 
         private EnemyState Find(EnemyId id)

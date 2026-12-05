@@ -407,7 +407,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(battle.ChooseElement(new ChooseElementCommand("start-resonance", "flame")).Success, Is.True);
             yield return null;
             Assert.That(banner.IsVisible, Is.True, "Opening Fox banner must appear in Wave 1 Preparation after initial element choice.");
-            Assert.That(banner.Message, Is.EqualTo(OpeningFoxBannerController.OpeningLine));
+            Assert.That(banner.Message, Does.StartWith("The Rift took the gate.").And.EndWith("Place spirits along the road."));
 
             // Неблокирующий формат: игрок может выбрать клетку и поставить башню, пока реплика видна.
             var placement = battle.GetComponent<BattlePlacementController>();
