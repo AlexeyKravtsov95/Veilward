@@ -25,6 +25,7 @@ namespace Veilward.Editor
         public const string BattlefieldPrefabsFolder = "Assets/_Game/Prefabs/Battlefield/";
         public const string SealHeartPrefabPath = BattlefieldPrefabsFolder + "P_Environment_SealHeart_Ink.prefab";
         public const string SpawnGatePrefabPath = BattlefieldPrefabsFolder + "P_Environment_SpawnGate_Ink.prefab";
+        internal const string ObservatoryPrefabPath = BattlefieldPrefabsFolder + "P_Environment_Observatory.prefab";
         internal const string BridgePrefabPath = BattlefieldPrefabsFolder + "P_Environment_BridgeBetweenIslands.prefab";
 
         public static readonly Vector3 CameraPosition = new Vector3(-2.2f, 10.6f, -13.6f);
@@ -217,7 +218,7 @@ namespace Veilward.Editor
             ConfigureBattlefieldTexture("BridgeIslandGrass", TextureWrapMode.Clamp, 1024, false);
             var grass = EnsureUnlitMaterial("MAT_Bridge_IslandGrass", LoadTex("BridgeIslandGrass"),
                 transparent: false, renderQueue: (int)RenderQueue.Geometry);
-            SaveMeshAsset(BridgeRouteMeshName, CreateBridgeRouteMesh(simulation.Path.Points));
+            SaveMeshAsset(BridgeRouteMeshName, CreateRoundedRouteMesh(BridgeRouteMeshName, simulation.Path.Points));
             var route = LoadMesh(BridgeRouteMeshName);
             var root = new GameObject("Bridge Between Islands Environment");
             try
@@ -231,27 +232,17 @@ namespace Veilward.Editor
 
                 var deck = Child("Bridge", root.transform);
                 var cliff = LoadMat("MAT_Battle_IslandCliff");
-                BridgeBlock("Deck", deck, cliff, new Vector3(0, RoadSurfaceY - .16f, 0), new Vector3(3.96f, .30f, 1.26f));
+                TerraceBlock("Deck", deck, cliff, new Vector3(0, RoadSurfaceY - .16f, 0), new Vector3(3.96f, .30f, 1.26f));
                 foreach (var side in new[] { -.65f, .65f })
                 {
                     var sideName = side < 0f ? "South" : "North";
-                    BridgeBlock($"{sideName} Parapet", deck, cliff, new Vector3(0, .08f, side), new Vector3(3.94f, .13f, .11f));
+                    TerraceBlock($"{sideName} Parapet", deck, cliff, new Vector3(0, .08f, side), new Vector3(3.94f, .13f, .11f));
                     var posts = new[] { -1.9f, -.98f, .98f, 1.9f };
                     for (var i = 0; i < posts.Length; i++)
-                        BridgeBlock($"{sideName} Post {i + 1}", deck, cliff, new Vector3(posts[i], .02f, side), new Vector3(.14f, .33f, .14f));
+                        TerraceBlock($"{sideName} Post {i + 1}", deck, cliff, new Vector3(posts[i], .02f, side), new Vector3(.14f, .33f, .14f));
                 }
 
-                var sockets = Child("Build Pads", root.transform);
-                var socket = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath("Environment_BuildSocket"));
-                var map = simulation.Grid.Map;
-                for (var y = map.Origin.Y; y < map.Origin.Y + map.Height; y++)
-                for (var x = map.Origin.X; x < map.Origin.X + map.Width; x++)
-                    if (simulation.Grid.GetState(new GridCoordinate(x, y)) == GridCellState.Available)
-                    {
-                        var pad = Instance(socket, new Vector3(x, BuildCellOverlay.IslandSurfaceY, y), sockets);
-                        pad.name = $"Build Pad ({x}, {y})";
-                        pad.localScale = new Vector3(.78f, .32f, .78f);
-                    }
+                CreateMissionBuildPads(simulation, root.transform);
 
                 var shrine = LoadShrineMaterial();
                 var lantern = LoadSprite("PropStoneLantern");
@@ -275,6 +266,185 @@ namespace Veilward.Editor
             finally { Object.DestroyImmediate(root); }
         }
 
+        internal static void SaveObservatoryEnvironment(BattleScenarioConfig config, Camera camera)
+        {
+            EnsureBattlefieldAssetsExist();
+            var simulation = config.CreateSimulation();
+            SaveMeshAsset("ObservatoryRoute", CreateRoundedRouteMesh("ObservatoryRoute", simulation.Path.Points));
+            SaveMeshAsset("ObservatoryRing", CreateObservatoryRing());
+            SaveMeshAsset("ObservatoryTerrace", CreateObservatoryTerrace());
+            SaveMeshAsset("ObservatoryChevron", CreateObservatoryChevron());
+            var route = LoadMesh("ObservatoryRoute");
+            var ring = LoadMesh("ObservatoryRing");
+            var terraceMesh = LoadMesh("ObservatoryTerrace");
+            var chevronMesh = LoadMesh("ObservatoryChevron");
+            var slate = ObservatoryMaterial("Slate", new Color(.22f, .29f, .32f));
+            var brass = ObservatoryMaterial("Brass", new Color(.74f, .53f, .29f));
+            var root = new GameObject("Observatory Environment");
+            try
+            {
+                var cameraRotation = camera.transform.rotation;
+                CreateBattleBackdrop(root.transform, cameraRotation);
+                var island = Child("Observatory Island", root.transform);
+                island.localPosition = new Vector3(0f, -.041f, .35f);
+                island.localScale = new Vector3(1f, 1f, .96f);
+                CreateStaticMesh("Plateau", island, LoadMesh("SanctuaryIslandTop"), LoadMat("MAT_Bridge_IslandGrass"), false);
+                CreateStaticMesh("Cliff", island, LoadMesh("SanctuaryIslandCliff"), LoadMat("MAT_Battle_IslandCliff"), false);
+                CreateStaticMesh("Route", root.transform, route, LoadMat("MAT_Battle_RoadFlagstone"), false);
+
+                var terrace = CreateStaticMesh("Central Terrace", root.transform, terraceMesh, slate, false).transform;
+                terrace.localPosition = new Vector3(.5f, 0f, -.47f);
+                TerraceBlock("South Brass Border", terrace, brass, new Vector3(0f, -.068f, -.86f),
+                    new Vector3(3.55f, .013f, .028f));
+                TerraceBlock("North Brass Border", terrace, brass, new Vector3(0f, -.068f, .86f),
+                    new Vector3(3.55f, .013f, .028f));
+                foreach (var (name, position, heading) in new[]
+                         {
+                             ("Spur Chevron", new Vector2(-2.2f, -2f), 0f),
+                             ("Return Chevron", new Vector2(.35f, 1f), 180f),
+                             ("Heart Chevron", new Vector2(.35f, 3f), 0f)
+                         })
+                {
+                    var marker = CreateStaticMesh(name, root.transform, chevronMesh, brass, false).transform;
+                    marker.localPosition = new Vector3(position.x, RoadSurfaceY + .003f, position.y);
+                    marker.localRotation = Quaternion.Euler(0f, heading, 0f);
+                }
+                CreateMissionBuildPads(simulation, root.transform);
+
+                // Кольца обсерватории стоят за западным краем дорожного разворота.
+                var instrument = Child("Armillary", root.transform);
+                instrument.localPosition = new Vector3(-5.12f, 0f, 2.45f);
+                TerraceBlock("Plinth", instrument, slate, new Vector3(0f, .015f, 0f), new Vector3(1.43f, .16f, 1.26f));
+                TerraceBlock("Foot", instrument, brass, new Vector3(0f, .11f, 0f), new Vector3(.72f, .08f, .72f));
+                TerraceBlock("Pedestal", instrument, slate, new Vector3(0f, .33f, 0f), new Vector3(.25f, .42f, .25f));
+                var outer = CreateStaticMesh("Meridian", instrument, ring, brass, false).transform;
+                outer.localPosition = new Vector3(0f, 1.06f, 0f);
+                outer.localRotation = Quaternion.Euler(12f, -23f, 0f);
+                var inner = CreateStaticMesh("Equator", instrument, ring, brass, false).transform;
+                inner.localPosition = outer.localPosition;
+                inner.localScale = Vector3.one * .86f;
+                inner.localRotation = Quaternion.Euler(63f, 19f, 28f);
+                TerraceBlock("Polestar", instrument, brass, outer.localPosition, Vector3.one * .15f);
+
+                var shrine = LoadShrineMaterial();
+                var lantern = LoadSprite("PropStoneLantern");
+                PlaceDecorSprite("Gate Lantern", root.transform, lantern, shrine,
+                    new Vector3(-6.48f, BuildCellOverlay.IslandSurfaceY, -.94f), cameraRotation, .50f, false);
+                PlaceDecorSprite("Bend Lantern", root.transform, lantern, shrine,
+                    new Vector3(4.55f, BuildCellOverlay.IslandSurfaceY, .87f), cameraRotation, .50f, false);
+
+                CreateRouteLandmarks(simulation, root.transform, cameraRotation,
+                    spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
+                if (PrefabUtility.SaveAsPrefabAsset(root, ObservatoryPrefabPath) == null)
+                    throw new InvalidOperationException("Failed to save Observatory environment.");
+                foreach (var asset in new Object[] { route, ring, terraceMesh, chevronMesh, slate, brass })
+                    AssetDatabase.SaveAssetIfDirty(asset);
+                foreach (var material in new[] { slate, brass })
+                    EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(material));
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        private static Material ObservatoryMaterial(string name, Color color)
+        {
+            var material = EnsureUnlitMaterial("MAT_Observatory_" + name, null, false, (int)RenderQueue.Geometry);
+            material.SetColor("_BaseColor", color);
+            return material;
+        }
+
+        private static Mesh CreateObservatoryTerrace()
+        {
+            // Верхний уровень лежит под отметками площадок, которые рисует Battle.
+            var outline = new[]
+            {
+                new Vector2(-2.08f, -.64f), new Vector2(-1.81f, -.97f), new Vector2(1.81f, -.97f),
+                new Vector2(2.08f, -.64f), new Vector2(2.08f, .64f), new Vector2(1.81f, .97f),
+                new Vector2(-1.81f, .97f), new Vector2(-2.08f, .64f)
+            };
+            var vertices = new List<Vector3> { new Vector3(0f, -.064f, 0f) };
+            var triangles = new List<int>();
+            foreach (var point in outline) vertices.Add(new Vector3(point.x * .98f, -.064f, point.y * .95f));
+            foreach (var point in outline) vertices.Add(new Vector3(point.x, -.114f, point.y));
+            for (var i = 0; i < outline.Length; i++)
+            {
+                var top = 1 + i;
+                var next = 1 + (i + 1) % outline.Length;
+                var bottom = top + outline.Length;
+                var bottomNext = next + outline.Length;
+                triangles.AddRange(new[] { 0, next, top, top, next, bottomNext, top, bottomNext, bottom });
+            }
+
+            var mesh = new Mesh { name = "ObservatoryTerrace" };
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            return mesh;
+        }
+
+        private static Mesh CreateObservatoryChevron()
+        {
+            var mesh = new Mesh
+            {
+                name = "ObservatoryChevron",
+                vertices = new[]
+                {
+                    new Vector3(-.14f, 0f, -.20f), new Vector3(-.05f, 0f, -.20f), new Vector3(.16f, 0f, 0f),
+                    new Vector3(-.05f, 0f, .20f), new Vector3(-.14f, 0f, .20f), new Vector3(.065f, 0f, 0f)
+                },
+                triangles = new[] { 0, 5, 1, 1, 5, 2, 2, 5, 3, 3, 5, 4 }
+            };
+            mesh.RecalculateNormals();
+            return mesh;
+        }
+
+        private static Mesh CreateObservatoryRing()
+        {
+            const int segments = 48;
+            const int sides = 6;
+            var vertices = new Vector3[segments * sides];
+            var triangles = new int[segments * sides * 6];
+            for (var segment = 0; segment < segments; segment++)
+            {
+                var angle = segment * (2f * Mathf.PI / segments);
+                var radial = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
+                for (var side = 0; side < sides; side++)
+                {
+                    var profile = side * (2f * Mathf.PI / sides);
+                    var index = segment * sides + side;
+                    var next = ((segment + 1) % segments) * sides;
+                    var nextSide = (side + 1) % sides;
+                    vertices[index] = radial * (.54f + .035f * Mathf.Cos(profile)) +
+                                      Vector3.forward * (.035f * Mathf.Sin(profile));
+                    var triangle = index * 6;
+                    triangles[triangle] = index;
+                    triangles[triangle + 1] = next + side;
+                    triangles[triangle + 2] = next + nextSide;
+                    triangles[triangle + 3] = index;
+                    triangles[triangle + 4] = next + nextSide;
+                    triangles[triangle + 5] = segment * sides + nextSide;
+                }
+            }
+
+            var mesh = new Mesh { name = "ObservatoryRing", vertices = vertices, triangles = triangles };
+            mesh.RecalculateNormals();
+            return mesh;
+        }
+
+        private static void CreateMissionBuildPads(BattleSimulation simulation, Transform parent)
+        {
+            var sockets = Child("Build Pads", parent);
+            var socket = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath("Environment_BuildSocket"));
+            var map = simulation.Grid.Map;
+            for (var y = map.Origin.Y; y < map.Origin.Y + map.Height; y++)
+            for (var x = map.Origin.X; x < map.Origin.X + map.Width; x++)
+                if (simulation.Grid.GetState(new GridCoordinate(x, y)) == GridCellState.Available)
+                {
+                    var pad = Instance(socket, new Vector3(x, BuildCellOverlay.IslandSurfaceY, y), sockets);
+                    pad.name = $"Build Pad ({x}, {y})";
+                    pad.localScale = new Vector3(.78f, .32f, .78f);
+                }
+        }
+
         private static void CreateBridgeIsland(string name, Transform parent, Vector3 center, float depth, float rotation, Material grass)
         {
             var island = Child(name, parent);
@@ -287,7 +457,7 @@ namespace Veilward.Editor
             CreateStaticMesh($"{name} Cliff", mesh, LoadMesh("SanctuaryIslandCliff"), LoadMat("MAT_Battle_IslandCliff"), false);
         }
 
-        private static void BridgeBlock(string name, Transform parent, Material material, Vector3 position, Vector3 scale)
+        private static void TerraceBlock(string name, Transform parent, Material material, Vector3 position, Vector3 scale)
         {
             var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
             Object.DestroyImmediate(block.GetComponent<Collider>());
@@ -820,7 +990,7 @@ namespace Veilward.Editor
             return CreateFlagstoneStrip("SanctuaryRoute", centerPts);
         }
 
-        private static Mesh CreateBridgeRouteMesh(IReadOnlyList<GridCoordinate> waypoints)
+        private static Mesh CreateRoundedRouteMesh(string name, IReadOnlyList<GridCoordinate> waypoints)
         {
             const float radius = .74f;
             const int arcSegments = 16;
@@ -833,7 +1003,9 @@ namespace Veilward.Editor
                 var next = waypoints[i + 1];
                 var incoming = new Vector2(corner.X - previous.X, corner.Y - previous.Y).normalized;
                 var outgoing = new Vector2(next.X - corner.X, next.Y - corner.Y).normalized;
-                // На карте «Моста» все повороты прямые. Дуга остаётся внутри ширины игровой дороги.
+                // Дуга по прямому углу остаётся внутри ширины игровой дороги.
+                if (Mathf.Abs(Vector2.Dot(incoming, outgoing)) > .001f)
+                    throw new InvalidOperationException("Rounded routes require right-angle corners.");
                 var center = new Vector2(corner.X, corner.Y) + radius * (outgoing - incoming);
                 for (var segment = 0; segment <= arcSegments; segment++)
                 {
@@ -843,7 +1015,7 @@ namespace Veilward.Editor
             }
             var last = waypoints[waypoints.Count - 1];
             centers.Add(new Vector2(last.X, last.Y));
-            return CreateFlagstoneStrip(BridgeRouteMeshName, centers);
+            return CreateFlagstoneStrip(name, centers);
         }
 
         private static Mesh CreateFlagstoneStrip(string name, IReadOnlyList<Vector2> centerPts)

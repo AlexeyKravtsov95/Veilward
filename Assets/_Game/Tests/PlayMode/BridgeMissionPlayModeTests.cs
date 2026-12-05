@@ -68,6 +68,7 @@ namespace Veilward.Tests.PlayMode
         private IEnumerator WinBridge(string start, string after3, (int Wave, string Type, int X, int Y)[] placements,
             int[] expectedHeart, int[] controlHeart)
         {
+            if (start == "gale") UseObservatoryRestartProfile();
             yield return StartMission(bridge: true);
             Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.BridgeContentId));
             var battle = Battle;
@@ -76,6 +77,13 @@ namespace Veilward.Tests.PlayMode
             AssertBridgeFitsLandscapeProfiles();
             Assert.That(battle.SpawnPortal.transform.position.x, Is.EqualTo(-5));
             Assert.That(battle.SealHeart.transform.position.x, Is.EqualTo(5));
+
+            var pause = battle.GetComponent<BattlePauseController>();
+            if (pause.IsPaused)
+            {
+                pause.OnApplicationFocus(true);
+                Assert.That(pause.Resume(), Is.True);
+            }
 
             Choose(battle, start);
             var waveOneGold = simulation.State.Gold;
@@ -147,7 +155,20 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             yield return null;
             AssertResult("Victory");
-            yield return RetryAndCheck(bridge: true);
+            Assert.That(Campaign.IsObservatoryUnlocked, Is.True);
+            Assert.That(NextMissionButton.gameObject.activeInHierarchy, Is.True);
+            if (start == "gale")
+            {
+                yield return CaptureObservatoryCampaign("bridge-next-mission");
+                NextMissionButton.onClick.Invoke();
+                yield return null;
+                yield return null;
+                AssertFreshObservatory();
+            }
+            else
+            {
+                yield return RetryAndCheck(bridge: true);
+            }
         }
 
         private static void AssertArmoredShadeView(BattleSceneController battle)
@@ -263,7 +284,8 @@ namespace Veilward.Tests.PlayMode
             FinishCombat(battle);
             yield return null;
             AssertResult("Victory");
-            Assert.That(NextMissionButton.gameObject.activeInHierarchy, Is.False);
+            Assert.That(NextMissionButton.gameObject.activeInHierarchy, Is.True);
+            Assert.That(Campaign.IsObservatoryUnlocked, Is.True);
             Assert.That(Campaign.IsBridgeUnlocked, Is.False);
             Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.LegacyBridgeContentId));
             yield return RetryAndCheck(bridge: true);
@@ -554,6 +576,100 @@ namespace Veilward.Tests.PlayMode
             yield return RetryAndCheck(bridge: true);
             Assert.That(Campaign.IsBridgeUnlocked, Is.False);
         }
+
+        [UnityTest]
+        public IEnumerator ObservatoryRestart_OpensCardAfterCheckpointDeletion()
+        {
+            UseObservatoryRestartProfile();
+            if (!_preserveProfile)
+            {
+                Assert.That(Campaign.TryUnlockBridge(), Is.True);
+                Assert.That(Campaign.TryUnlockObservatory(), Is.True);
+            }
+            Assert.That(Campaign.IsObservatoryUnlocked, Is.True);
+            Assert.That(_store.Delete(out _), Is.True);
+            yield return SceneManager.LoadSceneAsync("Bootstrap");
+            for (var frame = 0; frame < 60 && SceneManager.GetActiveScene().name != "MainMenu"; frame++)
+                yield return null;
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            Assert.That(menu.ContinueButton.interactable, Is.False);
+            Assert.That(menu.NewGameButton.interactable && menu.BridgeButton.interactable && menu.ObservatoryButton.interactable, Is.True);
+            yield return CaptureObservatoryCampaign("unlocked-after-restart");
+            menu.ObservatoryButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            AssertFreshObservatory();
+        }
+
+        [UnityTest]
+        public IEnumerator ObservatoryAccess_BridgeDefeatAndLockedActionPreserveTheSlot()
+        {
+            yield return StartMission(bridge: true);
+            Battle.ReturnToMenu();
+            yield return null;
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            var checkpoint = File.ReadAllBytes(_store.PrimaryPath);
+            Assert.That(menu.ObservatoryButton.interactable, Is.False);
+            menu.ObservatoryButton.onClick.Invoke();
+            yield return null;
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(checkpoint));
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("MainMenu"));
+            yield return CaptureObservatoryCampaign("locked-card");
+            menu.ContinueButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Choose(Battle, "flame");
+            PlayToDefeatWithoutTowers(Battle);
+            Assert.That(Campaign.IsObservatoryUnlocked, Is.False);
+            Assert.That(NextMissionButton.gameObject.activeInHierarchy, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator ObservatoryUnlock_WriteFailurePreservesBridgeCheckpoint()
+        {
+            var progressPath = Path.Combine(_store.RootDirectory, "campaign-observatory-v1");
+            Directory.CreateDirectory(progressPath);
+            var checkpoint = File.ReadAllBytes(Path.Combine(Evidence, "heart-wave-6-preparation.json"));
+            File.WriteAllBytes(_store.PrimaryPath, checkpoint);
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            Object.FindFirstObjectByType<MainMenuController>().ContinueButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            StartCombat(Battle);
+            FinishCombat(Battle);
+            yield return null;
+            AssertResult("Victory");
+            Assert.That(Campaign.IsObservatoryUnlocked, Is.False);
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(checkpoint));
+            Directory.Delete(progressPath);
+            NextMissionButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.That(Campaign.IsObservatoryUnlocked, Is.True);
+            AssertFreshObservatory();
+        }
+
+        private void AssertFreshObservatory()
+        {
+            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.ObservatoryContentId));
+            Assert.That(Battle.Simulation.State.WaveIndex, Is.Zero);
+            Assert.That(Battle.Simulation.State.Towers, Is.Empty);
+            Assert.That(Battle.SpawnPortal.transform.position.x, Is.EqualTo(-6));
+        }
+
+        private void UseObservatoryRestartProfile()
+        {
+            var root = Environment.GetEnvironmentVariable("VEILWARD_OBSERVATORY_RESTART_ROOT");
+            if (string.IsNullOrEmpty(root)) return;
+            _store = new WaveCheckpointStore(root);
+            _preserveProfile = true;
+        }
+
+        private static IEnumerator CaptureObservatoryCampaign(string name) =>
+            CaptureGameView(Environment.GetEnvironmentVariable("VEILWARD_OBSERVATORY_CAPTURE_DIR"), name);
 
         private void UseRestartProfile()
         {

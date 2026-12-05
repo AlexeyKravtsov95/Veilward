@@ -12,11 +12,15 @@ namespace Veilward.Presentation
         private const string BattleSceneName = "Battle";
         public const string LockedBridgeLabel = "Bridge Between Islands\n<size=16>Win Sanctuary to unlock</size>";
         private const string UnlockedBridgeLabel = "New Game\nBridge Between Islands";
+        public const string LockedObservatoryLabel = "Observatory\n<size=16>Win Bridge Between Islands to unlock</size>";
+        private const string UnlockedObservatoryLabel = "New Game\nObservatory";
 
         [SerializeField] private BattleScenarioConfig scenario;
         [SerializeField] private BattleScenarioConfig bridgeScenario;
+        [SerializeField] private BattleScenarioConfig observatoryScenario;
         [SerializeField] private UnityEngine.UI.Button newGameButton;
         [SerializeField] private UnityEngine.UI.Button bridgeButton;
+        [SerializeField] private UnityEngine.UI.Button observatoryButton;
         [SerializeField] private UnityEngine.UI.Button continueButton;
         [SerializeField] private UnityEngine.UI.Text statusText;
 
@@ -29,6 +33,7 @@ namespace Veilward.Presentation
         public static Func<WaveCheckpointStore> CheckpointStoreFactory { get; set; }
         public UnityEngine.UI.Button NewGameButton => newGameButton;
         public UnityEngine.UI.Button BridgeButton => bridgeButton;
+        public UnityEngine.UI.Button ObservatoryButton => observatoryButton;
         public UnityEngine.UI.Button ContinueButton => continueButton;
         public UnityEngine.UI.Text StatusText => statusText;
 
@@ -37,6 +42,7 @@ namespace Veilward.Presentation
             ValidateReferences();
             newGameButton.onClick.AddListener(StartNewGame);
             if (bridgeButton != null) bridgeButton.onClick.AddListener(StartBridge);
+            if (observatoryButton != null) observatoryButton.onClick.AddListener(StartObservatory);
             continueButton.onClick.AddListener(Continue);
             if (retryButton != null) retryButton.onClick.AddListener(RefreshCheckpointStatus);
             RefreshCheckpointStatus();
@@ -55,6 +61,7 @@ namespace Veilward.Presentation
             }
             if (retryButton != null) retryButton.onClick.RemoveListener(RefreshCheckpointStatus);
             if (bridgeButton != null) bridgeButton.onClick.RemoveListener(StartBridge);
+            if (observatoryButton != null) observatoryButton.onClick.RemoveListener(StartObservatory);
         }
 
         public void ConfigureStore(WaveCheckpointStore store)
@@ -70,7 +77,11 @@ namespace Veilward.Presentation
         {
             ValidateReferences();
             EnsureStore();
-            RefreshBridgeAccess();
+            var progress = new CampaignProgressStore(_store.RootDirectory);
+            SetMissionAccess(bridgeButton, bridgeScenario != null && progress.IsBridgeUnlocked,
+                LockedBridgeLabel, UnlockedBridgeLabel);
+            SetMissionAccess(observatoryButton, observatoryScenario != null && progress.IsObservatoryUnlocked,
+                LockedObservatoryLabel, UnlockedObservatoryLabel);
             _availableCheckpoint = null;
             ShowRetry(false);
             var loaded = _store.TryLoadForMenu(
@@ -90,6 +101,8 @@ namespace Veilward.Presentation
                         : $"Saved at wave {wave}.";
                     if (WaveCheckpointCompatibility.IsBridgeContent(result.Envelope.scenarioContentId))
                         statusText.text = $"Bridge Between Islands\n{statusText.text}";
+                    else if (result.Envelope.scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId)
+                        statusText.text = $"Observatory\n{statusText.text}";
                     if (result.Envelope.state.elementProgression.rulesId == "legacy-all-open-v1")
                         statusText.text += "\nEarlier rules: all elements unlocked.";
                     return;
@@ -121,8 +134,11 @@ namespace Veilward.Presentation
 
         public bool PrepareNewGameSession() => PrepareNewGameSession(scenario);
 
-        private BattleScenarioConfig ScenarioFor(string contentId) =>
-            WaveCheckpointCompatibility.IsBridgeContent(contentId) && bridgeScenario != null ? bridgeScenario : scenario;
+        private BattleScenarioConfig ScenarioFor(string contentId)
+        {
+            if (contentId == WaveCheckpointCompatibility.ObservatoryContentId) return observatoryScenario ?? scenario;
+            return WaveCheckpointCompatibility.IsBridgeContent(contentId) ? bridgeScenario ?? scenario : scenario;
+        }
 
         private bool PrepareNewGameSession(BattleScenarioConfig selectedScenario)
         {
@@ -158,18 +174,23 @@ namespace Veilward.Presentation
 
         private void StartBridge()
         {
-            if (!_leaving && RefreshBridgeAccess()) StartNewGame(bridgeScenario);
+            if (!_leaving && new CampaignProgressStore(_store.RootDirectory).IsBridgeUnlocked)
+                StartNewGame(bridgeScenario);
         }
 
-        private bool RefreshBridgeAccess()
+        private void StartObservatory()
         {
-            if (bridgeButton == null) return false;
-            var unlocked = bridgeScenario != null && new CampaignProgressStore(_store.RootDirectory).IsBridgeUnlocked;
-            bridgeButton.interactable = unlocked;
-            var label = bridgeButton.GetComponentInChildren<UnityEngine.UI.Text>();
-            if (label != null) label.text =
-                unlocked ? UnlockedBridgeLabel : LockedBridgeLabel;
-            return unlocked;
+            if (!_leaving && new CampaignProgressStore(_store.RootDirectory).IsObservatoryUnlocked)
+                StartNewGame(observatoryScenario);
+        }
+
+        private static void SetMissionAccess(UnityEngine.UI.Button button, bool unlocked,
+            string lockedLabel, string unlockedLabel)
+        {
+            if (button == null) return;
+            button.interactable = unlocked;
+            var label = button.GetComponentInChildren<UnityEngine.UI.Text>();
+            if (label != null) label.text = unlocked ? unlockedLabel : lockedLabel;
         }
 
         private void StartNewGame(BattleScenarioConfig selectedScenario)

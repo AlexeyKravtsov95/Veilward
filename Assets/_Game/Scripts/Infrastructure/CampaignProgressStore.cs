@@ -7,38 +7,45 @@ namespace Veilward.Infrastructure
     internal sealed class CampaignProgressStore
     {
         private const string BridgeUnlock = "bridge-between-islands";
-        private readonly string _path;
+        private const string ObservatoryUnlock = "observatory";
+        private readonly string _rootDirectory;
 
         public CampaignProgressStore(string rootDirectory)
         {
-            _path = Path.Combine(rootDirectory, "campaign-progress-v1");
+            _rootDirectory = rootDirectory;
         }
 
-        public bool IsBridgeUnlocked
+        // Обе отметки монотонны. Отдельный файл сохраняет формат CAMP-01
+        // и позволяет отмечать победу из импортированного слота Моста.
+        private string BridgePath => Path.Combine(_rootDirectory, "campaign-progress-v1");
+        private string ObservatoryPath => Path.Combine(_rootDirectory, "campaign-observatory-v1");
+        public bool IsBridgeUnlocked => IsUnlocked(BridgePath, BridgeUnlock);
+        public bool IsObservatoryUnlocked => IsUnlocked(ObservatoryPath, ObservatoryUnlock);
+        public bool TryUnlockBridge() => TryUnlock(BridgePath, BridgeUnlock);
+        public bool TryUnlockObservatory() => TryUnlock(ObservatoryPath, ObservatoryUnlock);
+
+        private static bool IsUnlocked(string path, string marker)
         {
-            get
-            {
-                try { return File.ReadAllText(_path) == BridgeUnlock; }
-                catch (Exception exception) when (IsStorageError(exception)) { return false; }
-            }
+            try { return File.ReadAllText(path) == marker; }
+            catch (Exception exception) when (IsStorageError(exception)) { return false; }
         }
 
-        public bool TryUnlockBridge()
+        private static bool TryUnlock(string path, string marker)
         {
-            if (IsBridgeUnlocked) return true;
+            if (IsUnlocked(path, marker)) return true;
 
-            var temporary = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(_path));
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
                 var writer = new FileWaveCheckpointWriter();
-                writer.WriteTemporary(temporary, BridgeUnlock);
-                writer.Commit(temporary, _path, null);
+                writer.WriteTemporary(temporary, marker);
+                writer.Commit(temporary, path, null);
                 return true;
             }
             catch (Exception exception) when (IsStorageError(exception))
             {
-                return IsBridgeUnlocked;
+                return IsUnlocked(path, marker);
             }
             finally
             {
