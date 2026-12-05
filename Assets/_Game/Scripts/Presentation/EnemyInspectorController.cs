@@ -105,8 +105,10 @@ namespace Veilward.Presentation
                 BattleScenarioConfig.ArmoredShadeId => "enemy.armored_shade",
                 _ => "enemy.shade"
             });
-            _text.AppendFormat(CultureInfo.InvariantCulture, UiStrings.Get("enemy.inspect.stats"),
-                enemyName, enemy.Health, enemy.Definition.MaxHealth, enemy.Definition.Armor);
+            // Числа обновляются на каждом тике. Типизированные Append обходятся без упаковки и массива аргументов.
+            _text.Append(enemyName).Append(UiStrings.Get("enemy.inspect.health")).Append(enemy.Health)
+                .Append('/').Append(enemy.Definition.MaxHealth)
+                .Append(UiStrings.Get("enemy.inspect.armor")).Append(enemy.Definition.Armor).Append('\n');
 
             _text.Append(UiStrings.Get("enemy.inspect.effects"));
             if (enemy.Statuses.Count == 0) _text.Append(UiStrings.Get("enemy.inspect.none"));
@@ -115,8 +117,9 @@ namespace Veilward.Presentation
                 var status = enemy.Statuses[i];
                 if (i == 2) _text.Append('\n');
                 else if (i != 0) _text.Append(UiStrings.Get("common.detail_separator"));
-                _text.AppendFormat(CultureInfo.InvariantCulture, UiStrings.Get("enemy.inspect.effect"),
-                    TowerDisplay.StatusName(status.Kind), status.Power, Seconds(status.RemainingTicks));
+                _text.Append(TowerDisplay.StatusName(status.Kind)).Append(' ').Append(status.Power)
+                    .Append(" (").Append(FormatSeconds(status.RemainingTicks))
+                    .Append(UiStrings.Get("enemy.inspect.seconds")).Append(')');
             }
             var steam = ReactionPresentationState.Cooldown(enemy, ReactionKind.Steam, state.Tick, battle.Simulation.ReactionCatalog);
             var storm = ReactionPresentationState.Cooldown(enemy, ReactionKind.Storm, state.Tick, battle.Simulation.ReactionCatalog);
@@ -130,11 +133,12 @@ namespace Veilward.Presentation
             if (detailsText.text != text) detailsText.text = text;
         }
 
-        private static float Seconds(long ticks) => ticks / (float)SimulationTiming.TicksPerSecond;
+        private static string FormatSeconds(long ticks) =>
+            (ticks / (float)SimulationTiming.TicksPerSecond).ToString("0.#", CultureInfo.InvariantCulture);
 
         private static string ReactionCooldown(long ticks) => ticks == 0
             ? UiStrings.Get("enemy.inspect.ready")
-            : UiStrings.Format("enemy.inspect.cooldown", Seconds(ticks));
+            : FormatSeconds(ticks) + UiStrings.Get("enemy.inspect.seconds");
 
         private void Append(ReactionExplanation? explanation)
         {
@@ -142,9 +146,10 @@ namespace Veilward.Presentation
             var e = explanation.Value;
             var cause = e.Reaction.TriggerKind == ReactionTriggerKind.Intrinsic ? UiStrings.Get("enemy.inspect.innate") :
                 ReactionExplanation.PairName(e.Reaction.Kind);
-            var format = UiStrings.Get(e.HitCount == 1 ? "enemy.inspect.hit.single" : "enemy.inspect.hit.plural");
-            _text.AppendFormat(CultureInfo.InvariantCulture, format,
-                ReactionExplanation.Name(e.Reaction.Kind), cause, e.HitCount, e.AppliedHpLoss);
+            var hits = UiStrings.Get(e.HitCount == 1 ? "enemy.inspect.hit.single" : "enemy.inspect.hit.plural");
+            _text.Append(ReactionExplanation.Name(e.Reaction.Kind)).Append(UiStrings.Get("common.detail_separator"))
+                .Append(cause).Append('\n').Append(e.HitCount).Append(hits).Append(e.AppliedHpLoss)
+                .Append(UiStrings.Get("enemy.inspect.hp_lost")).Append('\n');
         }
 
         private EnemyState Find(EnemyId id)
