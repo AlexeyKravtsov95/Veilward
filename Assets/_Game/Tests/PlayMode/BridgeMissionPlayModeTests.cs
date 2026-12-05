@@ -429,7 +429,7 @@ namespace Veilward.Tests.PlayMode
             AssertResult("Victory");
             Assert.That(Campaign.IsBridgeUnlocked, Is.True);
             Assert.That(NextMissionButton.gameObject.activeInHierarchy, Is.True);
-            Assert.That(NextMissionButton.GetComponentInChildren<Text>().text, Is.EqualTo("Следующая миссия"));
+            Assert.That(NextMissionButton.GetComponentInChildren<Text>().text, Is.EqualTo("Next Mission"));
             yield return CaptureCampaign("sanctuary-next-mission");
 
             var next = NextMissionButton;

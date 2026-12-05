@@ -12127,7 +12127,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u0421\u043B\u0435\u0434\u0443\u044E\u0449\u0430\u044F \u043C\u0438\u0441\u0441\u0438\u044F"
+  m_Text: Next Mission
 --- !u!222 &1470619824
 CanvasRenderer:
   m_ObjectHideFlags: 0

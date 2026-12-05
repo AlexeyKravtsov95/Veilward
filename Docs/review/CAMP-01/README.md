@@ -5,7 +5,7 @@ Unity 6000.3.28f1 (8f082d2fe476), macOS arm64, Apple M4 Pro, Metal. Кадры 1
 ## Кадры
 
 1. «Мост» закрыт в чистом профиле. [Кадр](bridge-locked.png)
-2. Победа в «Святилище» и действие «Следующая миссия». [Кадр](sanctuary-next-mission.png)
+2. Победа в «Святилище» и кнопка `Next Mission`. [Кадр](sanctuary-next-mission.png)
 3. «Мост» после перехода и выбора Gale. Первая волна, 12 HP, 170 золотых. [Кадр](bridge-after-victory.png)
 4. После запуска второго процесса Unity обе миссии открыты. Чекпойнт забега удалён, Continue недоступен. [Кадр](bridge-unlocked.png)
 

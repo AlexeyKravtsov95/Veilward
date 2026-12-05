@@ -220,7 +220,7 @@ namespace Veilward.Editor
             var result = menuButton.transform.parent;
             var existing = result.Find("Next Mission Button");
             var button = existing != null ? existing.GetComponent<Button>() :
-                Action("Next Mission Button", result, "Следующая миссия", Bottom, 0, 77, 332, Primary, fontSize: 19);
+                Action("Next Mission Button", result, "Next Mission", Bottom, 0, 77, 332, Primary, fontSize: 19);
             button.gameObject.SetActive(false);
             return button;
         }
