@@ -76,6 +76,8 @@ Docs/
 
 **Domain independence:** battle engine must be unit-testable without Scene, prefab, frame time, or Camera. No `GameObject.Find`/`FindObjectOfType` in battle loop. `MonoBehaviour` is a renderer/controller adapter, not the source of game rules. Домен выделен в `Veilward.Domain.asmdef` с `noEngineReferences: true`; основная `Veilward.asmdef` ссылается на него.
 
+**Строки MVP:** `UiStrings` загружает общую английскую таблицу кампании и боя, а контроллеры презентации передают в шаблоны данные из состояния игры. Идентификаторы Domain и сохранений независимы от отображаемых названий. [Контракт LOC.1 и сценарии регрессии](LOC1_STRING_TABLE.md).
+
 ## 3. Simulation rules
 
 - Fixed simulation step: **30 Hz** (`SimulationTiming.TicksPerSecond`). `IBattleSimulation.Step()` explicitly called by orchestration. Presentation синхронизирует views с текущим read-only state; визуальная интерполяция между тиками — отдельная задача. Доменное состояние не использует `Time.deltaTime`.

@@ -1050,19 +1050,21 @@ namespace Veilward.Presentation
         {
             if (!hudText.isActiveAndEnabled) return;
             var state = _simulation.State;
+            var phase = UiStrings.Get(state.Phase switch
+            {
+                BattlePhase.Preparation => "diagnostics.phase.preparation",
+                BattlePhase.Combat => "diagnostics.phase.combat",
+                BattlePhase.WaveComplete => "diagnostics.phase.wave_complete",
+                BattlePhase.Victory => "battle.victory",
+                _ => "battle.defeat"
+            });
             var result = state.Phase == BattlePhase.Victory || state.Phase == BattlePhase.Defeat
-                ? $"\nResult: {state.Phase}"
+                ? UiStrings.Format("diagnostics.result", phase)
                 : string.Empty;
-            hudText.text = $"Wave: {state.WaveIndex + 1} / {state.WaveCount}\n" +
-                           $"Base Health: {state.BaseHealth}\n" +
-                           $"Gold: {state.Gold}\n" +
-                           $"Towers: {state.Towers.Count}\n" +
-                           $"Kills: {state.Kills}\n" +
-                           $"Active Enemies: {state.Enemies.Count}\n" +
-                           $"Tick: {state.Tick}\n" +
-                           $"Phase: {state.Phase}" +
-                           result + (_simulation.State.ElementProgression.RulesId == "legacy-all-open-v1"
-                               ? "\nLegacy: прежние правила" : string.Empty);
+            var legacy = state.ElementProgression.RulesId == "legacy-all-open-v1"
+                ? UiStrings.Get("diagnostics.legacy") : string.Empty;
+            hudText.text = UiStrings.Format("diagnostics.stats", state.WaveIndex + 1, state.WaveCount, state.BaseHealth,
+                state.Gold, state.Towers.Count, state.Kills, state.Enemies.Count, state.Tick, phase, result, legacy);
         }
 
         private sealed class EnemyView

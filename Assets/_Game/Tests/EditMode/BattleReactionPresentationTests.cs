@@ -20,18 +20,18 @@ namespace Veilward.Tests.EditMode
             {
                 var text = TowerDisplay.Stats(definition, config.CreateSimulation().ReactionCatalog);
                 Assert.That(TowerDisplay.Role(definition), Does.Not.Contain("Legacy"));
-                Assert.That(text, Does.Contain("встроенная").And.Contain(definition.IntrinsicReaction.DamagePercent + "%"));
+                Assert.That(text, Does.Contain(id == "steam" ? "Steam burst" : "Storm chain").And.Contain(definition.IntrinsicReaction.DamagePercent + "%"));
                 Assert.That(text, Does.Contain(definition.IntrinsicReaction.Range.ToString("0.##")));
-                Assert.That(text, Does.Contain("лимит " + definition.IntrinsicReaction.TargetLimit).And.Contain("60 ticks"));
-                Assert.That(text, Does.Contain("выжившая primary").And.Not.Contain("Status: None").And.Not.Contain("DPS"));
-                Assert.That(text, Does.Contain("Damage: " + definition.Damage).And.Contain("FireRate:"));
-                if (id == "storm") Assert.That(text, Does.Contain("нужен сосед"));
+                Assert.That(text, Does.Contain("limit " + definition.IntrinsicReaction.TargetLimit).And.Contain("60 ticks"));
+                Assert.That(text, Does.Contain("Primary target must survive").And.Not.Contain("Status: None").And.Not.Contain("DPS"));
+                Assert.That(text, Does.Contain("Damage: " + definition.Damage).And.Contain("Fire rate:"));
+                if (id == "storm") Assert.That(text, Does.Contain("A neighbor is required"));
             }
         }
 
-        [TestCase("flame", "Пламя + Прилив → Пар")]
-        [TestCase("tide", "Прилив + Ветер → Шторм")]
-        [TestCase("gale", "Прилив + Ветер → Шторм")]
+        [TestCase("flame", "Flame + Tide → Steam")]
+        [TestCase("tide", "Tide + Gale → Storm")]
+        [TestCase("gale", "Tide + Gale → Storm")]
         public void RegBattle154_BasicPanelsExplainPairsAndStillFit(string id, string pair)
         {
             UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
@@ -47,8 +47,8 @@ namespace Veilward.Tests.EditMode
                 foreach (var level in sim.TowerCatalog.Get(new TowerDefinitionId(id)).Levels)
                 {
                     var stats = TowerDisplay.Stats(level, sim.ReactionCatalog);
-                    Assert.That(stats, Does.Contain(pair).And.Contain("нелетального direct").And.Contain("60 ticks"));
-                    if (id == "tide") Assert.That(stats, Does.Contain("Пламя + Прилив → Пар"));
+                    Assert.That(stats, Does.Contain(pair).And.Contain("nonlethal direct hit").And.Contain("60 ticks"));
+                    if (id == "tide") Assert.That(stats, Does.Contain("Flame + Tide → Steam"));
                     text.text = id.ToUpperInvariant() + " — Level: 3\n" + TowerDisplay.CoreStats(level) + "\n" + TowerDisplay.Effect(level) + "\nUpgrade: MAX · Sell refund: 999 gold";
                     Assert.That(text.preferredHeight, Is.LessThanOrEqualTo(panel.rectTransform.rect.height));
                     text.fontSize = preview.fontSize; text.rectTransform.sizeDelta = preview.rectTransform.rect.size;
@@ -106,7 +106,7 @@ namespace Veilward.Tests.EditMode
             var reaction = Event(ReactionKind.Steam, 4);
             var hits = new[] { Hit(4, 0, 1, 2), Hit(4, 1, 2, 3), Hit(8, 0, 3, 99), Hit(4, 2, 4, 99, tick: 2) };
             Call(state, "Consume", reaction, hits);
-            Assert.That(Read<string>(state, "LastSummary"), Is.EqualTo("Пар: 2 целей, 5 HP"));
+            Assert.That(Read<string>(state, "LastSummary"), Is.EqualTo("Steam: 2 targets, 5 HP"));
             var memory = Call(state, "GetMemory", new EnemyId(2));
             var steam = Read<object>(memory, "Steam");
             Assert.That(Read<long>(steam, "AppliedHpLoss"), Is.EqualTo(5));

@@ -151,7 +151,7 @@ namespace Veilward.Tests.EditMode
                 var two = effects.Single(e => e.Event.Equals(second));
                 CollectionAssert.AreEqual(ordered, Enumerable.Range(0, one.HitCount).Select(one.GetHit));
                 CollectionAssert.AreEqual(new[] { secondHit }, Enumerable.Range(0, two.HitCount).Select(two.GetHit));
-                Assert.That(battle.Presentation.LastSummary, Does.EndWith("1 целей, 3 HP"));
+                Assert.That(battle.Presentation.LastSummary, Does.EndWith("1 target, 3 HP"));
                 Assert.That(one.GetHit(0).WasLethal, Is.True);
                 Assert.That(s.DamageEvents, Is.Empty);
                 Assert.That(s.ReactionEvents, Is.Empty);

@@ -8,9 +8,6 @@ namespace Veilward.Presentation
     // Показывается один раз за новую игру, не мешает выбору клеток и строительству, скрывается при старте волны или клике.
     public sealed class OpeningFoxBannerController : MonoBehaviour
     {
-        public const string OpeningLine =
-            "Разлом захватил ворота. Если Тени доберутся до Сердца, им откроется путь к людям. Поставь духов вдоль дороги.";
-
         [SerializeField] private BattleSceneController battle;
         [SerializeField] private BattlePlacementController placement;
         [SerializeField] private GameObject panel;
@@ -28,7 +25,7 @@ namespace Veilward.Presentation
         {
             if (messageText != null)
             {
-                messageText.text = OpeningLine;
+                messageText.text = UiStrings.Get("battle.opening_fox");
             }
             if (dismissButton != null)
             {
@@ -54,7 +51,7 @@ namespace Veilward.Presentation
             _dismissed = !isNewGame;
             if (messageText != null)
             {
-                messageText.text = OpeningLine;
+                messageText.text = UiStrings.Get("battle.opening_fox");
             }
             Refresh();
         }

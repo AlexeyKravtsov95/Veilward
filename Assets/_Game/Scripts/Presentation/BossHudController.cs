@@ -72,8 +72,8 @@ namespace Veilward.Presentation
             if (boss != null) _tracked = boss;
             else if (_tracked != null)
             {
-                _outcome = _tracked.IsAlive ? $"The Warden reached the Heart.\n{definition.LeakDamage} damage." :
-                    $"Warden defeated · +{definition.Reward} gold";
+                _outcome = _tracked.IsAlive ? UiStrings.Format("boss.reached_heart", definition.LeakDamage) :
+                    UiStrings.Format("boss.reward", definition.Reward);
                 _tracked = null;
             }
             healthText.gameObject.SetActive(boss != null);
@@ -83,14 +83,14 @@ namespace Veilward.Presentation
             _displayedDefinition = definition; _displayedHealth = hp; _displayedPhase = s.State.Phase; _displayedOutcome = _outcome;
             if (boss != null)
             {
-                healthText.text = $"HP {boss.Health}/{definition.MaxHealth}   ·   Armor {definition.Armor}";
+                healthText.text = UiStrings.Format("boss.stats", boss.Health, definition.MaxHealth, definition.Armor);
                 healthFill.rectTransform.anchorMax = new Vector2((float)boss.Health / definition.MaxHealth, 1);
-                noticeText.text = $"Rift Warden · {definition.LeakDamage} to Heart";
+                noticeText.text = UiStrings.Format("boss.active", definition.LeakDamage);
             }
             else if (_outcome != null) noticeText.text = _outcome;
-            else if (s.State.Phase == BattlePhase.Victory) noticeText.text = "Rift Warden defeated.";
-            else if (s.State.Phase == BattlePhase.Defeat) noticeText.text = "The Heart fell.";
-            else noticeText.text = $"Rift Warden incoming\n{definition.MaxHealth} HP · Deals {definition.LeakDamage} to Heart";
+            else if (s.State.Phase == BattlePhase.Victory) noticeText.text = UiStrings.Get("boss.defeated");
+            else if (s.State.Phase == BattlePhase.Defeat) noticeText.text = UiStrings.Get("boss.heart_fell");
+            else noticeText.text = UiStrings.Format("boss.incoming", definition.MaxHealth, definition.LeakDamage);
         }
 
         private void RefreshBadges(BattleSimulation simulation, EnemyState boss)

@@ -12,9 +12,14 @@ namespace Veilward.Presentation
         public int HitCount { get; }
         public long AppliedHpLoss { get; }
         public string Cause => Reaction.TriggerKind == ReactionTriggerKind.Intrinsic
-            ? (Reaction.Kind == ReactionKind.Steam ? "STEAM: встроенная" : "STORM: встроенная")
-            : Reaction.Kind == ReactionKind.Steam ? "Пламя + Прилив → Пар" : "Прилив + Ветер → Шторм";
-        public string Summary => $"{(Reaction.Kind == ReactionKind.Steam ? "Пар" : "Шторм")}: {HitCount} целей, {AppliedHpLoss} HP";
+            ? UiStrings.Format("reaction.innate", Name(Reaction.Kind))
+            : Pair(Reaction.Kind);
+        public string Summary => UiStrings.Format(HitCount == 1 ? "reaction.summary.single" : "reaction.summary.plural",
+            Name(Reaction.Kind), HitCount, AppliedHpLoss);
+
+        internal static string Name(ReactionKind kind) => UiStrings.Get(kind == ReactionKind.Steam ? "reaction.steam" : "reaction.storm");
+        internal static string PairName(ReactionKind kind) => UiStrings.Get(kind == ReactionKind.Steam ? "reaction.steam.pair" : "reaction.storm.pair");
+        internal static string Pair(ReactionKind kind) => UiStrings.Format("reaction.pair.arrow", PairName(kind), Name(kind));
     }
 
     public sealed class EnemyReactionMemory

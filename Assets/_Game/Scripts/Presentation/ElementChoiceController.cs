@@ -113,21 +113,21 @@ namespace Veilward.Presentation
             _observed = p; _wasPaused = paused; _wasAllowed = allowed; _dirty = false;
             var firstChoice = p.PendingChoiceId == "start-resonance";
             if (titleText != null) titleText.text = firstChoice
-                ? "Choose your first element"
-                : "Unlock an element";
+                ? UiStrings.Get("choice.first.title")
+                : UiStrings.Get("choice.milestone.title");
             if (summaryText != null)
             {
                 if (PreviewOptionId == null)
                     summaryText.text = firstChoice
-                        ? "Choose Flame or Gale to begin."
-                        : $"Wave {battle.Simulation.State.WaveIndex + 1} cleared. Choose one element.";
+                        ? UiStrings.Get("choice.first.help")
+                        : UiStrings.Format("choice.milestone.help", battle.Simulation.State.WaveIndex + 1);
                 else
                     summaryText.text = PreviewOptionId switch
                     {
-                        "flame" => "Flame keeps enemies burning.",
-                        "tide" => "Tide slows advancing enemies.",
-                        "gale" => "Gale fires rapidly and amplifies damage.",
-                        _ => "Stone breaks through armor."
+                        "flame" => UiStrings.Get("choice.help.flame"),
+                        "tide" => UiStrings.Get("choice.help.tide"),
+                        "gale" => UiStrings.Get("choice.help.gale"),
+                        _ => UiStrings.Get("choice.help.stone")
                     };
             }
             if (optionButtons != null)
@@ -140,7 +140,8 @@ namespace Veilward.Presentation
                         ? firstElementOptions[i].Show(firstChoice)
                         : button.GetComponentInChildren<Text>(true);
                     var selected = PreviewOptionId == Ids[i];
-                    label.text = TowerDisplay.Name(new TowerDefinitionId(Ids[i])) + (selected && !firstChoice ? "\nSelected" : "");
+                    var name = TowerDisplay.Name(new TowerDefinitionId(Ids[i]));
+                    label.text = selected && !firstChoice ? UiStrings.Format("choice.selected", name) : name;
                     label.color = selected ? new Color32(231, 194, 121, 255) : new Color32(245, 233, 209, 255);
                 }
             if (confirmButton != null) confirmButton.interactable = pending && allowed && PreviewOptionId != null && !_sending;

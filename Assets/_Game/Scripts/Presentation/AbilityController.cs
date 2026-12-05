@@ -91,7 +91,7 @@ namespace Veilward.Presentation
             if (s.State.Phase != BattlePhase.Combat) return Fail("InvalidPhase");
             if (s.AbilityState.CooldownRemainingTicks != 0) return Fail("CooldownActive");
             Lease = new AbilityPreviewLease(_epoch, ++_generation, s.State.WaveIndex, s.AbilityState.NextCastSequence);
-            _previewing = true; HasTarget = false; LastCast = null; Status = "Tap the field to aim the seal.";
+            _previewing = true; HasTarget = false; LastCast = null; Status = UiStrings.Get("ability.aim");
             UnbindConfirm(); var lease = Lease;
             _confirmCallback = () => ConfirmLease(lease); confirmButton.onClick.AddListener(_confirmCallback);
             placement.SuppressPointerForCurrentFrame(); Refresh(); return true;
@@ -103,7 +103,7 @@ namespace Veilward.Presentation
             _center = center; HasTarget = true;
             var result = battle.Simulation.CheckCastAbility(Command(center));
             _previewCheckReason = result.FailureReason;
-            Status = result.Succeeded ? "Enemies in range. Cast when ready." : result.FailureReason.ToString();
+            Status = result.Succeeded ? UiStrings.Get("ability.target_ready") : result.FailureReason.ToString();
             preview.Show(center, battle.Simulation.AbilityDefinition.Radius, result.Succeeded);
             Refresh(); return true;
         }
@@ -135,7 +135,7 @@ namespace Veilward.Presentation
                 var result = battle.DispatchAbility(this, new CastAbilityCommand(battle.Simulation.AbilityState.AbilityId,
                     center, lease.Wave, battle.Simulation.State.Tick, lease.Sequence));
                 LastCast = result;
-                Status = result.Succeeded ? $"Rift Seal hit {result.HitCount} · {result.TotalAppliedHpLoss} HP lost" : result.FailureReason.ToString();
+                Status = result.Succeeded ? UiStrings.Format("ability.hits", result.HitCount, result.TotalAppliedHpLoss) : result.FailureReason.ToString();
                 _feedbackUntil = Time.unscaledTimeAsDouble + 2.5;
             }
             finally { _generation++; placement.SuppressPointerForCurrentFrame(); Refresh(); }
@@ -144,7 +144,7 @@ namespace Veilward.Presentation
         {
             Reconcile(); if (!battle.CanAcceptInput(BattleInputOwner.Ability)) return;
             Invalidate();
-            Status = "Rift Seal cancelled.";
+            Status = UiStrings.Get("ability.cancelled");
             _feedbackUntil = Time.unscaledTimeAsDouble + 2.5;
             Refresh();
         }
@@ -165,15 +165,15 @@ namespace Veilward.Presentation
 
         private static string PlayerStatus(string value) => value switch
         {
-            "Paused" => "Resume before casting.",
-            "InvalidPhase" => "Rift Seal is usable in battle.",
-            "CooldownActive" => "Rift Seal is recharging.",
-            "NoTargets" => "No enemies in range.",
-            "InvalidTarget" => "Aim at a valid point on the field.",
-            "AbilityDisabled" or "UnknownAbility" => "Rift Seal is unavailable in this battle.",
-            "InputBlocked" => "Close the open card before aiming.",
-            "StalePreview" or "StaleCommand" or "ConfirmationRequired" => "Aim the seal again.",
-            "IdentifierExhausted" => "Rift Seal is no longer available.",
+            "Paused" => UiStrings.Get("ability.error.paused"),
+            "InvalidPhase" => UiStrings.Get("ability.error.phase"),
+            "CooldownActive" => UiStrings.Get("ability.error.cooldown"),
+            "NoTargets" => UiStrings.Get("ability.error.no_targets"),
+            "InvalidTarget" => UiStrings.Get("ability.error.invalid_target"),
+            "AbilityDisabled" or "UnknownAbility" => UiStrings.Get("ability.error.unavailable"),
+            "InputBlocked" => UiStrings.Get("ability.error.modal"),
+            "StalePreview" or "StaleCommand" or "ConfirmationRequired" => UiStrings.Get("ability.error.stale"),
+            "IdentifierExhausted" => UiStrings.Get("ability.error.exhausted"),
             _ => value
         };
         public void Refresh()
@@ -187,7 +187,7 @@ namespace Veilward.Presentation
                 if (targetCheck.Value.FailureReason != _previewCheckReason)
                 {
                     _previewCheckReason = targetCheck.Value.FailureReason;
-                    Status = targetCheck.Value.Succeeded ? "Enemies in range. Cast when ready." : _previewCheckReason.ToString();
+                    Status = targetCheck.Value.Succeeded ? UiStrings.Get("ability.target_ready") : _previewCheckReason.ToString();
                     preview.Show(_center, s.AbilityDefinition.Radius, targetCheck.Value.Succeeded);
                 }
             }
@@ -204,9 +204,9 @@ namespace Veilward.Presentation
                 {
                     _shownAbility = display;
                     var label = _beginLabel != null ? _beginLabel : beginButton.GetComponentInChildren<Text>(true);
-                    var caption = !inCombat ? "In battle only" : remaining > 0 ? $"{seconds}s left" :
-                        beginButton.interactable ? "Ready" : "Close card";
-                    if (label != null) label.text = "Rift Seal\n" + caption;
+                    var caption = !inCombat ? UiStrings.Get("ability.caption.combat_only") : remaining > 0 ? UiStrings.Format("ability.caption.cooldown", seconds) :
+                        beginButton.interactable ? UiStrings.Get("ability.caption.ready") : UiStrings.Get("ability.caption.close_card");
+                    if (label != null) label.text = UiStrings.Format("ability.caption", caption);
                 }
             }
             if (panel != null) panel.SetActive(enabled && !battle.IsPaused && HasInputOwnership);
