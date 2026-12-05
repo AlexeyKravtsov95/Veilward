@@ -15,14 +15,14 @@ namespace Veilward.Infrastructure
             _rootDirectory = rootDirectory;
         }
 
-        // Обе отметки монотонны. Отдельный файл сохраняет формат CAMP-01
-        // и позволяет отмечать победу из импортированного слота Моста.
+        // Отдельные отметки сохраняют исходный формат CAMP-01.
         private string BridgePath => Path.Combine(_rootDirectory, "campaign-progress-v1");
         private string ObservatoryPath => Path.Combine(_rootDirectory, "campaign-observatory-v1");
         public bool IsBridgeUnlocked => IsUnlocked(BridgePath, BridgeUnlock);
         public bool IsObservatoryUnlocked => IsUnlocked(ObservatoryPath, ObservatoryUnlock);
         public bool TryUnlockBridge() => TryUnlock(BridgePath, BridgeUnlock);
-        public bool TryUnlockObservatory() => TryUnlock(ObservatoryPath, ObservatoryUnlock);
+        // Победа из импортированного слота сначала восстанавливает право переиграть Мост.
+        public bool TryUnlockObservatory() => TryUnlockBridge() && TryUnlock(ObservatoryPath, ObservatoryUnlock);
 
         private static bool IsUnlocked(string path, string marker)
         {
