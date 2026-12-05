@@ -28,9 +28,9 @@ namespace Veilward.Tests.PlayMode
 
         private string _directory;
         private WaveCheckpointStore _store;
-        private bool _hadMaster, _hadMusic, _hadMute;
-        private float _prevMaster, _prevMusic;
-        private int _prevMute;
+        private bool _hadMaster, _hadMusic, _hadMute, _hadSfx, _hadMuteAll;
+        private float _prevMaster, _prevMusic, _prevSfx;
+        private int _prevMute, _prevMuteAll;
 
         [SetUp]
         public void SetUp()
@@ -38,9 +38,13 @@ namespace Veilward.Tests.PlayMode
             _hadMaster = PlayerPrefs.HasKey(AudioPreferences.MasterKey);
             _hadMusic = PlayerPrefs.HasKey(AudioPreferences.MusicKey);
             _hadMute = PlayerPrefs.HasKey(AudioPreferences.MuteKey);
+            _hadSfx = PlayerPrefs.HasKey(AudioPreferences.SfxKey);
+            _hadMuteAll = PlayerPrefs.HasKey(AudioPreferences.MuteAllKey);
             _prevMaster = PlayerPrefs.GetFloat(AudioPreferences.MasterKey, AudioPreferences.DefaultMaster);
             _prevMusic = PlayerPrefs.GetFloat(AudioPreferences.MusicKey, AudioPreferences.DefaultMusic);
             _prevMute = PlayerPrefs.GetInt(AudioPreferences.MuteKey, 0);
+            _prevSfx = PlayerPrefs.GetFloat(AudioPreferences.SfxKey, AudioPreferences.DefaultSfx);
+            _prevMuteAll = PlayerPrefs.GetInt(AudioPreferences.MuteAllKey, 0);
             new AudioPreferences(1f, AudioPreferences.DefaultMusic, false).Save();
 
             _directory = Path.GetFullPath(Path.Combine("TestResults", "Android2Tests", Guid.NewGuid().ToString("N")));
@@ -67,6 +71,10 @@ namespace Veilward.Tests.PlayMode
             else PlayerPrefs.DeleteKey(AudioPreferences.MusicKey);
             if (_hadMute) PlayerPrefs.SetInt(AudioPreferences.MuteKey, _prevMute);
             else PlayerPrefs.DeleteKey(AudioPreferences.MuteKey);
+            if (_hadSfx) PlayerPrefs.SetFloat(AudioPreferences.SfxKey, _prevSfx);
+            else PlayerPrefs.DeleteKey(AudioPreferences.SfxKey);
+            if (_hadMuteAll) PlayerPrefs.SetInt(AudioPreferences.MuteAllKey, _prevMuteAll);
+            else PlayerPrefs.DeleteKey(AudioPreferences.MuteAllKey);
             PlayerPrefs.Save();
 
             yield return SceneManager.LoadSceneAsync("Battle");

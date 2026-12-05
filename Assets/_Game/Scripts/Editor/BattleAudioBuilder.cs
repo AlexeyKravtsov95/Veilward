@@ -13,6 +13,7 @@ namespace Veilward.Editor
         public const string MusicCatalogPath = "Assets/_Game/Audio/VeilwardMusicCatalog.asset";
         public const string MenuMusicPath = "Assets/_Game/Audio/Music/MenuMusic.wav";
         public const string BattleMusicPath = "Assets/_Game/Audio/Music/BattleMusic.wav";
+        internal const string SfxFolder = "Assets/_Game/Audio/Sfx";
         public const float MusicVorbisQuality = 0.78f;
 
         [MenuItem("VEILWARD/Audio/Reimport Music Catalog")]
@@ -38,6 +39,22 @@ namespace Veilward.Editor
             changed |= SetObjectReferenceIfChanged(serialized, "musicGroup", musicGroup);
             changed |= SetObjectReferenceIfChanged(serialized, "menuMusic", menuClip);
             changed |= SetObjectReferenceIfChanged(serialized, "battleMusic", battleClip);
+            changed |= SetObjectReferenceIfChanged(serialized, "sfxGroup", FindSingleMixerGroup(mixer, "Master/SFX"));
+
+            var cues = (SoundCue[])Enum.GetValues(typeof(SoundCue));
+            var alternateCount = (int)SoundCue.StormShot + 1;
+            var effects = serialized.FindProperty("effects");
+            var alternates = serialized.FindProperty("alternateShots");
+            changed |= SizeArray(effects, cues.Length);
+            changed |= SizeArray(alternates, alternateCount);
+            foreach (var cue in cues)
+            {
+                var index = (int)cue;
+                var hasAlternate = index < alternateCount;
+                changed |= SetClip(effects.GetArrayElementAtIndex(index), SfxPath(cue, hasAlternate ? "1" : ""));
+                if (hasAlternate)
+                    changed |= SetClip(alternates.GetArrayElementAtIndex(index), SfxPath(cue, "2"));
+            }
             if (changed)
             {
                 serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -46,6 +63,24 @@ namespace Veilward.Editor
             }
 
             return catalog;
+        }
+
+        internal static string SfxPath(SoundCue cue, string suffix) => $"{SfxFolder}/{cue}{suffix}.wav";
+
+        private static bool SizeArray(SerializedProperty clips, int count)
+        {
+            if (clips.arraySize == count) return false;
+            clips.arraySize = count;
+            return true;
+        }
+
+        private static bool SetClip(SerializedProperty reference, string path)
+        {
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path)
+                ?? throw new InvalidOperationException("Missing SFX clip: " + path);
+            if (reference.objectReferenceValue == clip) return false;
+            reference.objectReferenceValue = clip;
+            return true;
         }
 
         private static AudioMixerGroup FindSingleMixerGroup(AudioMixer mixer, string path)
@@ -124,44 +159,50 @@ namespace Veilward.Editor
         private static RectTransform AddMainMenuMusicUi(RectTransform canvas, RectTransform safe, RectTransform underlyingActionsRect)
         {
             var underlyingGroup = underlyingActionsRect.gameObject.AddComponent<CanvasGroup>();
-            var openButton = LocalizedAction("Music Button", safe, "music.title", TopRight, -14, -14, 124, Secondary, 60, 18);
+            var openButton = LocalizedAction("Music Button", safe, "audio.title", TopRight, -14, -14, 124, Secondary, 60, 18);
 
             var overlay = Modal(canvas, "Music Settings Overlay", out var musicSafe);
-            var card = Dialogue("Music Settings Dialog", musicSafe, 376, 250);
-            BindLocalizedLabel(DisplayLabel("Music Title", card, Top, 0, -14, 280, 48, "", 42, PaperText), "music.title");
-            BindLocalizedLabel(Label("Music Volume Label", card, TopLeft, 24, -74, 160, 26, "", 15, PaperText, bold: true), "music.volume");
-            var valueText = Label("Music Volume Value", card, TopRight, -24, -74, 120, 26, "", 15, PaperMuted, TextAnchor.MiddleRight, bold: true);
-            var slider = CreateMusicSlider("Music Volume Slider", card, Top, 0, -102, 328);
-            var muteButton = Action("Music Mute Button", card, "", Vector2.zero, 24, 16, 156, Secondary, 60, 18);
-            var closeButton = LocalizedAction("Music Close Button", card, "action.close", BottomRight, -24, 16, 156, Primary, 60, 18);
+            var card = Dialogue("Music Settings Dialog", musicSafe, 556, 250);
+            BindLocalizedLabel(DisplayLabel("Music Title", card, Top, 0, -14, 280, 48, "", 42, PaperText), "audio.title");
+            var muteAll = Action("Mute All Button", card, "", Vector2.zero, 20, 16, 164, Secondary, 60, 17);
+            var muteMusic = Action("Music Mute Button", card, "", Bottom, 0, 16, 164, Secondary, 60, 17);
+            var closeButton = LocalizedAction("Music Close Button", card, "action.close", BottomRight, -20, 16, 164, Primary, 60, 18);
 
             var panel = canvas.gameObject.AddComponent<MusicSettingsPanel>();
-            Bind(panel,
-                ("overlay", overlay.gameObject),
-                ("underlyingActions", underlyingGroup),
-                ("openButton", openButton),
-                ("closeButton", closeButton),
-                ("volumeSlider", slider),
-                ("volumeValueText", valueText),
-                ("muteButton", muteButton),
-                ("muteButtonLabel", muteButton.GetComponentInChildren<Text>()));
-
+            Bind(panel, ("overlay", overlay.gameObject), ("underlyingActions", underlyingGroup),
+                ("openButton", openButton), ("closeButton", closeButton));
+            BindAudioControls(panel, card, "", -78, muteMusic, muteAll);
             return musicSafe;
         }
 
         private static void AddPauseMusicControls(RectTransform pauseCard)
         {
-            BindLocalizedLabel(Label("Pause Music Label", pauseCard, TopLeft, 20, -148, 180, 26, "", 15, PaperText, bold: true), "music.title");
-            var valueText = Label("Pause Music Value", pauseCard, TopRight, -20, -148, 120, 26, "", 15, PaperMuted, TextAnchor.MiddleRight, bold: true);
-            var slider = CreateMusicSlider("Pause Music Slider", pauseCard, TopLeft, 18, -176, 254);
-            var muteButton = Action("Pause Mute Button", pauseCard, "", TopRight, -16, -176, 116, Secondary, 60, 16);
-
+            var muteAll = Action("Pause Mute All Button", pauseCard, "", TopLeft, 150, -242, 123, Secondary, 60, 16);
+            var muteMusic = Action("Pause Mute Button", pauseCard, "", TopRight, -150, -242, 123, Secondary, 60, 16);
             var panel = pauseCard.gameObject.AddComponent<MusicSettingsPanel>();
+            BindAudioControls(panel, pauseCard, "Pause ", -148, muteMusic, muteAll);
+        }
+
+        private static void BindAudioControls(MusicSettingsPanel panel, RectTransform card, string prefix, float y,
+            Button muteMusic, Button muteAll)
+        {
+            var (master, masterValue) = AddLevel(card, prefix + "Master", "audio.master", 20, y);
+            var (music, musicValue) = AddLevel(card, prefix == "" ? "Music Volume" : "Pause Music", "music.title", 196, y);
+            var (sfx, sfxValue) = AddLevel(card, prefix + "SFX", "audio.sfx", 372, y);
             Bind(panel,
-                ("volumeSlider", slider),
-                ("volumeValueText", valueText),
-                ("muteButton", muteButton),
-                ("muteButtonLabel", muteButton.GetComponentInChildren<Text>()));
+                ("masterSlider", master), ("masterValue", masterValue),
+                ("volumeSlider", music), ("volumeValueText", musicValue),
+                ("sfxSlider", sfx), ("sfxValue", sfxValue),
+                ("muteButton", muteMusic), ("muteButtonLabel", muteMusic.GetComponentInChildren<Text>()),
+                ("muteAllButton", muteAll), ("muteAllLabel", muteAll.GetComponentInChildren<Text>()));
+        }
+
+        private static (Slider, Text) AddLevel(RectTransform card, string name, string key, float x, float y)
+        {
+            BindLocalizedLabel(Label(name + " Label", card, TopLeft, x, y, 100, 26, "", 15, PaperText, bold: true), key);
+            var value = Label(name + " Value", card, TopLeft, x + 104, y, 60, 26, "", 15, PaperMuted,
+                TextAnchor.MiddleRight, bold: true);
+            return (CreateMusicSlider(name + " Slider", card, TopLeft, x, y - 28, 164), value);
         }
 
         private static Slider CreateMusicSlider(string name, Transform parent, Vector2 anchor, float x, float y, float width)
@@ -171,7 +212,7 @@ namespace Veilward.Editor
             hitImage.canvasRenderer.cullTransparentMesh = false;
             var root = hitImage.rectTransform;
 
-            var trackImg = Image("Track", root, Center, 0, 0, width - 20, 10, new Color32(103, 65, 57, 96), false);
+            Image("Track", root, Center, 0, 0, width - 20, 10, new Color32(103, 65, 57, 96), false);
             var fillArea = Rect("Fill Area", root, Center, 0, 0, width - 20, 10);
             var fill = Image("Fill", fillArea, Center, 0, 0, 0, 0, new Color32(198, 128, 58, 255), false);
             Stretch(fill.rectTransform);

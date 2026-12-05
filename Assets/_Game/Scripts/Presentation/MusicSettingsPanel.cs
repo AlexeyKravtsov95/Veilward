@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace Veilward.Presentation
 {
     /// <summary>
-    /// Compact Music volume & mute settings panel supporting both modal mode (MainMenu)
+    /// Compact audio volume and mute settings panel supporting both modal mode (MainMenu)
     /// and inline mode (Battle Pause Dialog). Persists via AudioPreferences (outside checkpoints).
     /// </summary>
     public sealed class MusicSettingsPanel : MonoBehaviour
@@ -19,6 +19,12 @@ namespace Veilward.Presentation
         [SerializeField] private Text volumeValueText;
         [SerializeField] private Button muteButton;
         [SerializeField] private Text muteButtonLabel;
+        [SerializeField] private Slider masterSlider;
+        [SerializeField] private Text masterValue;
+        [SerializeField] private Slider sfxSlider;
+        [SerializeField] private Text sfxValue;
+        [SerializeField] private Button muteAllButton;
+        [SerializeField] private Text muteAllLabel;
 
         private bool _dirty;
         private bool _wired;
@@ -145,26 +151,42 @@ namespace Veilward.Presentation
         public void RefreshUi()
         {
             var prefs = CurrentPreferences();
-            if (volumeSlider != null)
-            {
-                volumeSlider.SetValueWithoutNotify(prefs.Music);
-            }
-
-            if (volumeValueText != null)
-            {
-                volumeValueText.text = prefs.Muted ? UiStrings.Get("music.muted") :
-                    UiStrings.Format("music.percent", Mathf.RoundToInt(prefs.Music * 100f));
-            }
-
+            RefreshLevel(masterSlider, masterValue, prefs.Master);
+            RefreshLevel(volumeSlider, volumeValueText, prefs.Music, prefs.Muted);
+            RefreshLevel(sfxSlider, sfxValue, prefs.Sfx);
             if (muteButtonLabel != null)
-            {
-                muteButtonLabel.text = UiStrings.Get(prefs.Muted ? "music.unmute" : "music.mute");
-            }
+                muteButtonLabel.text = UiStrings.Get(prefs.Muted ? "audio.music_unmute" : "audio.music_mute");
+            if (muteAllLabel != null)
+                muteAllLabel.text = UiStrings.Get(prefs.AllMuted ? "audio.unmute_all" : "audio.mute_all");
         }
 
-        private void HandleSliderChanged(float value)
+        private static void RefreshLevel(Slider slider, Text value, float level, bool muted = false)
         {
-            SetVolume(value);
+            if (slider != null) slider.SetValueWithoutNotify(level);
+            if (value != null)
+                value.text = muted ? UiStrings.Get("music.muted") :
+                    UiStrings.Format("music.percent", Mathf.RoundToInt(level * 100f));
+        }
+
+        private void ToggleMuteAll()
+        {
+            if (!IsOpen) return;
+            var prefs = CurrentPreferences();
+            ApplyPreferences(prefs.WithAllMuted(!prefs.AllMuted));
+        }
+
+        private void SetMaster(float value)
+        {
+            if (!IsOpen) return;
+            ApplyPreferences(CurrentPreferences().WithMaster(value));
+            VeilwardMusicPlayer.Instance?.PlayEffect(SoundCue.Select);
+        }
+
+        private void SetSfx(float value)
+        {
+            if (!IsOpen) return;
+            ApplyPreferences(CurrentPreferences().WithSfx(value));
+            VeilwardMusicPlayer.Instance?.PlayEffect(SoundCue.Select);
         }
 
         private void HandleExternalPreferencesChanged(AudioPreferences _)
@@ -213,7 +235,10 @@ namespace Veilward.Presentation
             if (openButton != null) openButton.onClick.AddListener(Open);
             if (closeButton != null) closeButton.onClick.AddListener(Close);
             if (muteButton != null) muteButton.onClick.AddListener(ToggleMute);
-            if (volumeSlider != null) volumeSlider.onValueChanged.AddListener(HandleSliderChanged);
+            if (volumeSlider != null) volumeSlider.onValueChanged.AddListener(SetVolume);
+            if (masterSlider != null) masterSlider.onValueChanged.AddListener(SetMaster);
+            if (sfxSlider != null) sfxSlider.onValueChanged.AddListener(SetSfx);
+            if (muteAllButton != null) muteAllButton.onClick.AddListener(ToggleMuteAll);
         }
 
         private void UnwireListeners()
@@ -223,7 +248,10 @@ namespace Veilward.Presentation
             if (openButton != null) openButton.onClick.RemoveListener(Open);
             if (closeButton != null) closeButton.onClick.RemoveListener(Close);
             if (muteButton != null) muteButton.onClick.RemoveListener(ToggleMute);
-            if (volumeSlider != null) volumeSlider.onValueChanged.RemoveListener(HandleSliderChanged);
+            if (volumeSlider != null) volumeSlider.onValueChanged.RemoveListener(SetVolume);
+            if (masterSlider != null) masterSlider.onValueChanged.RemoveListener(SetMaster);
+            if (sfxSlider != null) sfxSlider.onValueChanged.RemoveListener(SetSfx);
+            if (muteAllButton != null) muteAllButton.onClick.RemoveListener(ToggleMuteAll);
         }
 
         private static void SelectControl(Selectable target)
