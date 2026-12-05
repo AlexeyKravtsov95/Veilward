@@ -822,6 +822,30 @@ def build_island_grass_top() -> Image.Image:
     return img.convert("RGB")
 
 
+def build_bridge_grass_top() -> Image.Image:
+    """Dry meadow with a mossy rim, mapped to the reused plateau UVs."""
+    size = 1024
+    ref = Image.open(REF_2A / "concept_a_environment_master.jpg").convert("RGB")
+    meadow = ref.crop((820, 322, 1110, 472)).resize((size, size), Image.Resampling.BICUBIC)
+    canvas = Image.blend(Image.new("RGB", (size, size), (109, 136, 91)), meadow, 0.30).convert("RGBA")
+
+    rim = Image.new("RGBA", (size, size), (73, 104, 80, 120))
+    contour = [world_to_island_px(-0.5 + (x + 0.5) * 0.95, -0.5 + (z + 0.5) * 0.94, size)
+               for x, z in island_rim_polygon(64)]
+    ImageDraw.Draw(rim).polygon(contour, fill=(73, 104, 80, 0))
+    canvas = Image.alpha_composite(canvas, rim.filter(ImageFilter.GaussianBlur(radius=12)))
+
+    blades = Image.new("RGBA", (size, size))
+    draw = ImageDraw.Draw(blades)
+    rng = random.Random(144)
+    for _ in range(6500):
+        x, y = rng.randrange(size), rng.randrange(size)
+        height = rng.randint(2, 6)
+        tone = rng.choice([(153, 163, 99, 85), (177, 174, 108, 72), (64, 95, 70, 68)])
+        draw.line([(x - 2, y - height + 1), (x, y), (x + 2, y - height)], fill=tone)
+    return Image.alpha_composite(canvas, blades).convert("RGB")
+
+
 def build_calm_b_backdrops():
     """Calm Concept B 3-layer backdrop calibrated to exact orthographic frustum (26.5 x 13.8 u):
     - Layer 0 (Sky): twilight sage-teal gradient + soft distant mountain silhouettes (zero moon/pagoda).
@@ -1515,6 +1539,7 @@ def main():
     save_png(mist, TEX_OUT / "BattleBackdropMist.png")
     save_png(skirt, TEX_OUT / "BattleCloudSkirt.png")
     save_png(build_island_grass_top(), TEX_OUT / "BattleIslandTop.png")
+    save_png(build_bridge_grass_top(), TEX_OUT / "BridgeIslandGrass.png")
     save_png(build_island_cliff(), TEX_OUT / "BattleIslandCliff.png")
     save_png(build_road_flagstone(), TEX_OUT / "BattleRoadFlagstone.png")
     save_png(build_waterfall_ribbon(), TEX_OUT / "BattleWaterfall.png")

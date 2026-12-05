@@ -210,6 +210,12 @@
       "mode": "RGBA",
       "sha256": "644414c91543859703bf55aa0b4f58487e0c39d1ec0474a7830d33f1757c7749",
       "width": 256
+    },
+    "Assets/_Game/Art/Textures/Battlefield/BridgeIslandGrass.png": {
+      "height": 1024,
+      "mode": "RGB",
+      "sha256": "5e43213fa2fc00dedd374b1f7e1790d46c7ef78feb8197b42d88918f10374bf6",
+      "width": 1024
     }
   }
 }
