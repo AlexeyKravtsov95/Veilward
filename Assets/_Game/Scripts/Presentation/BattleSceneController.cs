@@ -104,7 +104,8 @@ namespace Veilward.Presentation
         public int BattleSpeed { get; private set; } = 1;
         public bool IsBattleSpeedAvailable => _simulation?.State.Phase is
             BattlePhase.Preparation or BattlePhase.Combat or BattlePhase.WaveComplete;
-        public bool CanToggleBattleSpeed => !_leaving && IsBattleSpeedAvailable && CanAcceptInput();
+        public bool CanToggleBattleSpeed => !_leaving && IsBattleSpeedAvailable &&
+            (openingFoxBanner == null || openingFoxBanner.SpeedUnlocked) && CanAcceptInput();
 
         public bool TryToggleBattleSpeed()
         {
@@ -183,6 +184,8 @@ namespace Veilward.Presentation
                 !WaveCheckpointCompatibility.TryNormalize(session.Checkpoint, scenario.ScenarioContentId, out checkpoint, out var error))
                 throw new InvalidOperationException("Battle session checkpoint is incompatible.");
             _simulation = checkpoint == null ? scenario.CreateSessionSimulation(session?.ScenarioContentId ?? scenario.ScenarioContentId) : scenario.CreateSimulationForCheckpoint(checkpoint);
+            if (openingFoxBanner != null)
+                openingFoxBanner.ConfigureSession(_sessionStore, session?.ScenarioContentId, checkpoint != null);
             if (_flameProjectiles == null)
                 _flameProjectiles = new FlameProjectilePool(transform,
                     flameProjectileMaterial != null ? flameProjectileMaterial : attackBeamMaterial,
@@ -271,10 +274,6 @@ namespace Veilward.Presentation
             {
                 spawnPortal.Face(worldCamera);
                 spawnPortal.ResetVisuals();
-            }
-            if (openingFoxBanner != null)
-            {
-                openingFoxBanner.ConfigureSession(checkpoint == null);
             }
             // Синхронный Cast может завершить волну в кадре без fixed Step.
             ObserveBattleProgress();
@@ -461,7 +460,6 @@ namespace Veilward.Presentation
             if (result == WaveTransitionResult.Started)
             {
                 if (spawnPortal != null) spawnPortal.TriggerWaveActivation();
-                if (openingFoxBanner != null) openingFoxBanner.NotifyWaveStarted();
             }
             if (checkpointController != null)
             {
@@ -623,6 +621,7 @@ namespace Veilward.Presentation
                         continue;
                     }
                     var i = ri++;
+                    if (openingFoxBanner != null) openingFoxBanner.ObserveReaction(reactions[i]);
                     Presentation.Consume(reactions[i], damages);
                     var effect = _reactionPool[_nextReactionEffect];
                     if (effect != null) effect.Play(reactions[i], damages);

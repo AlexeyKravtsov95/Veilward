@@ -346,8 +346,16 @@ namespace Veilward.Tests.PlayMode
                 Send(placement, screen, TouchPhase.Ended);
             }
 
+            void AssertFirstBuildMark()
+            {
+                var cell = battle.Simulation.Grid.Map.GetCellCenter(new GridCoordinate(-1, -1));
+                Assert.That(overlay.isActiveAndEnabled, Is.True);
+                Assert.That(overlay.AvailableMarkCount, Is.Zero, "Tutorial marks only the recommended cell.");
+                Assert.That(overlay.transform.position, Is.EqualTo(new Vector3(cell.X, BuildCellOverlay.MarkY, cell.Y)));
+            }
+
             Assert.That(phase.text, Is.EqualTo("Tap a free cell"));
-            Assert.That(overlay.isActiveAndEnabled, Is.False);
+            AssertFirstBuildMark();
             Tap(FirstCell);
             yield return null;
             Assert.That(phase.text, Is.EqualTo("Prepare"));
@@ -374,6 +382,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(preview.gameObject.activeSelf, Is.False);
             Assert.That(battle.Simulation.State.Towers, Is.Empty);
             yield return null;
+            AssertFirstBuildMark();
 
             Tap(FirstCell);
             yield return null;

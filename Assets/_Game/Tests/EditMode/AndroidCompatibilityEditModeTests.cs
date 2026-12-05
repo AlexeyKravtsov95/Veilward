@@ -123,6 +123,13 @@ namespace Veilward.Tests.EditMode
                 BattlePlayerHud.PositionSaveWarning(warning, belowStrip: false, warnOnLeft: false, modal: false, openingFoxVisible: false);
                 VerifyTargets(battleRoot, battleLogicalScale, "Stats Panel", "Phase Plate", "Next Wave Button",
                     "Battle Speed Button", "Pause Button", "Boss Panel", "Save Warning");
+                var fox = Find(battleRoot, "Opening Fox Panel");
+                OpeningFoxBannerController.PositionBanner(fox, onRight: true);
+                VerifyTargets(battleRoot, battleLogicalScale, "Boss Panel", "Opening Fox Panel",
+                    "Battle Speed Button", "Start Wave Button", "Pause Button");
+                VerifyTargets(battleRoot, battleLogicalScale, "Inspect Warden", "Opening Fox Dismiss",
+                    "Battle Speed Button", "Start Wave Button", "Pause Button");
+                OpeningFoxBannerController.PositionBanner(fox, onRight: false);
                 var phases = new[]
                 {
                     new[] { "Build Stats", "Confirm Button", "Cancel Button" }.Concat(slots).ToArray(),
@@ -132,7 +139,8 @@ namespace Veilward.Tests.EditMode
                     new[] { "Sell Confirmation Label", "Confirm Sell Button", "Cancel Sell Button" },
                     new[] { "Choice Title", "Choice Help", "flame", "tide", "gale", "stone", "Choice Menu Button", "Cancel Element Button", "Confirm Element Button" },
                     new[] { "Result Title", "Result Details", "Result Save Status", "Result Menu Button" },
-                    new[] { "Paused Label", "Resume Button", "Main Menu Button", "Pause Music Label", "Pause Music Value", "Pause Music Slider", "Pause Mute Button", "Pause Save Status" },
+                    new[] { "Paused Label", "Resume Button", "Main Menu Button", "Pause Music Label", "Pause Music Value", "Pause Music Slider", "Pause Mute Button", "Pause Save Status", "Reactions Button", "Tutorial Action Button" },
+                    new[] { "Reactions Title", "Steam Guide", "Storm Guide", "Reaction Rules", "Close Reactions Button" },
                 };
                 foreach (var phase in phases) VerifyTargets(battleRoot, battleLogicalScale, phase);
             }
