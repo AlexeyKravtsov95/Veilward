@@ -595,9 +595,12 @@ namespace Veilward.Presentation
                                  grid.GetState(SelectedCell) == GridCellState.Available;
             confirmationPanel.SetActive(showDrawer);
             if (showDrawer) UpdateBuildDrawerFit();
-            selectionHighlight.gameObject.SetActive(showBuildMarks || tower != null);
+            var markedCell = SelectedCell;
+            var showTutorialMark = !_hasSelection && !isPaused && _cellOverlay != null &&
+                battle.OpeningFoxBanner != null && battle.OpeningFoxBanner.TryGetFirstBuildCell(grid, out markedCell);
+            selectionHighlight.gameObject.SetActive(showBuildMarks || tower != null || showTutorialMark);
             if (_cellOverlay != null && selectionHighlight.gameObject.activeSelf)
-                _cellOverlay.Show(grid, SelectedCell, showBuildMarks);
+                _cellOverlay.Show(grid, markedCell, showBuildMarks);
             var refreshCatalog = _catalogSimulation != battle.Simulation || _catalogGrid != grid || _catalogGold != state.Gold ||
                 _catalogPhase != state.Phase || _catalogCell != SelectedCell ||
                 !ReferenceEquals(_catalogProgression, state.ElementProgression);

@@ -58,6 +58,7 @@ namespace Veilward.Tests.PlayMode
             SpeedButton.onClick.Invoke();
             Assert.That(Battle.BattleSpeed, Is.EqualTo(1));
             Choose("flame");
+            yield return SkipTutorialIfLocked();
             Assert.That(Battle.PlaceTower(new TowerDefinitionId("flame"), new GridCoordinate(-1, -1)).Success, Is.True);
             Assert.That(Battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
             yield return null;
@@ -148,6 +149,7 @@ namespace Veilward.Tests.PlayMode
         {
             yield return NewGame();
             Choose("flame");
+            yield return SkipTutorialIfLocked();
             var battle = Battle;
             battle.enabled = false;
             Assert.That(battle.PlaceTower(new TowerDefinitionId("flame"), new GridCoordinate(-1, -1)).Success, Is.True);
@@ -189,6 +191,7 @@ namespace Veilward.Tests.PlayMode
                 Assert.That(File.ReadAllText(_store.PrimaryPath),
                     Does.Contain(WaveCheckpointCompatibility.ProductionAbilityBossContentId));
                 Choose(script.start);
+                yield return SkipTutorialIfLocked();
                 // Каждый прогон получает одинаковую начальную фазу clock. Дальше дробный остаток живёт через смену скорости.
                 battle.FreezePresentationClock();
                 battle.AdvanceFrame(0f);
@@ -328,6 +331,17 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             yield return null;
             Assert.That(Battle.Simulation, Is.Not.Null);
+        }
+
+        private static IEnumerator SkipTutorialIfLocked()
+        {
+            if (Battle.CanToggleBattleSpeed) yield break;
+            ButtonNamed("Pause Button").onClick.Invoke();
+            yield return null;
+            ButtonNamed("Tutorial Action Button").onClick.Invoke();
+            ButtonNamed("Resume Button").onClick.Invoke();
+            yield return null;
+            Assert.That(Battle.CanToggleBattleSpeed, Is.True);
         }
 
         private static void Choose(string option)

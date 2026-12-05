@@ -743,12 +743,12 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             var battle = Battle;
             Assert.That(Find<Text>("Choice Title").text, Is.EqualTo("Choose your first element"));
-            Assert.That(Find<Text>("Choice Help").text, Is.EqualTo("Choose Flame or Gale to begin."));
+            Assert.That(Find<Text>("Choice Help").text, Is.EqualTo(UiStrings.Get("tutorial.choose_start")));
             yield return CaptureGameView(output, "02-element-choice");
             yield return CaptureVideoFrames(video, 24, 21);
             Choose(battle, "flame");
             yield return null;
-            Assert.That(battle.OpeningFoxBanner.Message, Does.StartWith("The Rift took the gate."));
+            Assert.That(battle.OpeningFoxBanner.Message, Is.EqualTo(UiStrings.Get("tutorial.build")));
             yield return CaptureGameView(output, "03-opening-brief");
             yield return CaptureVideoFrames(video, 45, 24);
             battle.OpeningFoxBanner.Dismiss();

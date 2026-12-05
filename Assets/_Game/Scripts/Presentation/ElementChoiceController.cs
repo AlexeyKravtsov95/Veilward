@@ -118,9 +118,9 @@ namespace Veilward.Presentation
             if (summaryText != null)
             {
                 if (PreviewOptionId == null)
-                    summaryText.text = firstChoice
+                    summaryText.text = TutorialHelp(p) ?? (firstChoice
                         ? UiStrings.Get("choice.first.help")
-                        : UiStrings.Format("choice.milestone.help", battle.Simulation.State.WaveIndex + 1);
+                        : UiStrings.Format("choice.milestone.help", battle.Simulation.State.WaveIndex + 1));
                 else
                     summaryText.text = PreviewOptionId switch
                     {
@@ -146,6 +146,19 @@ namespace Veilward.Presentation
                 }
             if (confirmButton != null) confirmButton.interactable = pending && allowed && PreviewOptionId != null && !_sending;
             if (cancelButton != null) cancelButton.interactable = pending && allowed && !_sending;
+        }
+
+        private string TutorialHelp(ElementProgressionState progression)
+        {
+            if (battle.OpeningFoxBanner == null || !battle.OpeningFoxBanner.IsGuiding) return null;
+            return progression.PendingChoiceId switch
+            {
+                "start-resonance" => UiStrings.Get("tutorial.choose_start"),
+                "after-wave-3" => UiStrings.Get("tutorial.choose_three"),
+                "after-wave-6" when IsOption("tide") => UiStrings.Get("tutorial.choose_six_tide"),
+                "after-wave-6" => UiStrings.Get("tutorial.choose_six"),
+                _ => null
+            };
         }
     }
 }

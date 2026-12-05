@@ -1,96 +1,174 @@
 using UnityEngine;
 using UnityEngine.UI;
 using Veilward.Domain;
+using Veilward.Infrastructure;
 
 namespace Veilward.Presentation
 {
-    // Компактная неблокирующая реплика лиса в фазе подготовки перед первой волной после New Game.
-    // Показывается один раз за новую игру, не мешает выбору клеток и строительству, скрывается при старте волны или клике.
     public sealed class OpeningFoxBannerController : MonoBehaviour
     {
+        private static readonly GridCoordinate FirstBuildCell = new GridCoordinate(-1, -1);
         [SerializeField] private BattleSceneController battle;
         [SerializeField] private BattlePlacementController placement;
         [SerializeField] private GameObject panel;
         [SerializeField] private Text messageText;
         [SerializeField] private Button dismissButton;
 
-        private bool _eligibleForNewGameIntro;
-        private bool _dismissed;
+        private TutorialProgressStore _store;
+        private TutorialProgress _progress;
+        private bool _guiding;
+        private bool _sawReaction;
+        private int _reactionWave = -1;
+        private bool _legacyIntro;
+        private bool _onRight;
+        private string _shownHint, _dismissedHint;
+        private int _hintFontSize;
 
         public bool IsVisible => panel != null && panel.activeInHierarchy;
-        public bool HasBeenDismissed => _dismissed;
         public string Message => messageText != null ? messageText.text : string.Empty;
+        internal bool CanManageTutorial => _store != null;
+        internal bool IsGuiding => _guiding;
+        internal bool SpeedUnlocked => _progress != TutorialProgress.InProgress;
+
+        internal bool TryGetFirstBuildCell(BattleGrid grid, out GridCoordinate cell)
+        {
+            cell = FirstBuildCell;
+            var state = battle.Simulation.State;
+            return _guiding && _dismissedHint != "tutorial.build" && state.WaveIndex == 0 &&
+                state.Phase == BattlePhase.Preparation && state.Towers.Count == 0 &&
+                state.ElementProgression.PendingChoiceId == "none" && grid.Map.Contains(cell) &&
+                grid.GetState(cell) == GridCellState.Available;
+        }
 
         private void Awake()
         {
-            if (messageText != null)
-            {
-                messageText.text = UiStrings.Get("battle.opening_fox");
-            }
-            if (dismissButton != null)
-            {
-                dismissButton.onClick.AddListener(Dismiss);
-            }
-            if (panel != null)
-            {
-                panel.SetActive(false);
-            }
+            if (dismissButton != null) dismissButton.onClick.AddListener(Dismiss);
+            if (panel != null) panel.SetActive(false);
+            if (messageText != null) _hintFontSize = messageText.fontSize;
         }
 
         private void OnDestroy()
         {
-            if (dismissButton != null)
-            {
-                dismissButton.onClick.RemoveListener(Dismiss);
-            }
+            if (dismissButton != null) dismissButton.onClick.RemoveListener(Dismiss);
         }
 
-        public void ConfigureSession(bool isNewGame)
+        internal void ConfigureSession(WaveCheckpointStore store, string contentId, bool continuing)
         {
-            _eligibleForNewGameIntro = isNewGame;
-            _dismissed = !isNewGame;
-            if (messageText != null)
+            if (store == null || contentId != WaveCheckpointCompatibility.ProductionAbilityBossContentId)
             {
-                messageText.text = UiStrings.Get("battle.opening_fox");
+                _legacyIntro = !continuing;
+                return;
             }
+
+            _store = new TutorialProgressStore(store.RootDirectory);
+            _progress = _store.Read();
+            if (_progress == TutorialProgress.Unrecorded)
+                Record(continuing ? TutorialProgress.Skipped : TutorialProgress.InProgress);
+
+            _guiding = _progress == TutorialProgress.InProgress ||
+                (continuing && _progress == TutorialProgress.Completed);
+            _sawReaction = _progress == TutorialProgress.Completed;
+        }
+
+        internal void ManageTutorial()
+        {
+            if (!CanManageTutorial || !battle.IsPaused) return;
+            if (!SpeedUnlocked)
+            {
+                Record(TutorialProgress.Skipped);
+                _guiding = false;
+            }
+            else
+            {
+                _guiding = !_guiding;
+                if (_guiding)
+                {
+                    _sawReaction = false;
+                    _reactionWave = -1;
+                }
+            }
+
+            _dismissedHint = null;
             Refresh();
         }
 
-        public void NotifyWaveStarted()
+        internal void ObserveReaction(ReactionEvent reaction)
         {
-            _dismissed = true;
-            Refresh();
+            if (!_guiding || _sawReaction || reaction.TriggerKind != ReactionTriggerKind.StatusPair) return;
+
+            _sawReaction = true;
+            _reactionWave = battle.Simulation.State.WaveIndex;
+            if (!SpeedUnlocked) Record(TutorialProgress.Completed);
+        }
+
+        private void Record(TutorialProgress progress)
+        {
+            _progress = progress;
+            if (!_store.TryWrite(progress))
+                Debug.LogWarning("Не удалось сохранить состояние обучения Sanctuary.");
         }
 
         public void Dismiss()
         {
-            _dismissed = true;
+            _dismissedHint = _shownHint;
+            if (_legacyIntro) _legacyIntro = false;
             Refresh();
         }
 
         public void Refresh()
         {
             if (panel == null) return;
-            var sim = battle != null ? battle.Simulation : null;
-            if (!_eligibleForNewGameIntro || _dismissed || sim == null)
+            var state = battle.Simulation?.State;
+            var hint = state == null ? null : HintFor(state);
+            var onRight = _guiding && state != null && state.WaveIndex + 1 == state.WaveCount;
+            if (onRight != _onRight)
             {
-                panel.SetActive(false);
-                return;
+                _onRight = onRight;
+                var rect = (RectTransform)panel.transform;
+                rect.anchorMin = rect.anchorMax = rect.pivot = onRight ? Vector2.one : Vector2.up;
+                rect.anchoredPosition = new Vector2(onRight ? -10 : 10, -60);
+            }
+            if (_shownHint != hint)
+            {
+                _shownHint = hint;
+                _dismissedHint = null;
+                if (hint != null)
+                {
+                    messageText.fontSize = hint == "battle.opening_fox" ? 11 : _hintFontSize;
+                    messageText.text = UiStrings.Get(hint);
+                }
             }
 
-            var state = sim.State;
-            // Показываем только в фазе подготовки перед 1-й волной, после закрытия стартового выбора стихии.
-            if (state.WaveIndex != 0 || state.Phase != BattlePhase.Preparation)
-            {
-                _dismissed = true;
-                panel.SetActive(false);
-                return;
-            }
-
-            var elementChoiceOpen = state.ElementProgression.PendingChoiceId != "none";
             var topDrawerOpen = placement != null && placement.ShowsBuildDrawer && placement.BuildDrawerAtTop;
-            var shouldShow = !battle.IsPaused && !elementChoiceOpen && !topDrawerOpen;
-            panel.SetActive(shouldShow);
+            panel.SetActive(hint != null && hint != _dismissedHint && !battle.IsPaused &&
+                battle.ActiveModalOwner == BattleInputOwner.None && !topDrawerOpen);
+        }
+
+        private string HintFor(BattleState state)
+        {
+            if (!_guiding)
+                return _legacyIntro && state.WaveIndex == 0 && state.Phase == BattlePhase.Preparation &&
+                    state.ElementProgression.PendingChoiceId == "none" ? "battle.opening_fox" : null;
+
+            var wave = state.WaveIndex + 1;
+            if (wave == 1 && state.Phase == BattlePhase.Preparation &&
+                state.ElementProgression.PendingChoiceId == "none")
+                return state.Towers.Count == 0 ? "tutorial.build" : "tutorial.start_wave";
+            if (wave == 1 && state.Phase == BattlePhase.Combat) return "tutorial.seal";
+            if (wave == 2 && state.Phase == BattlePhase.Preparation) return "tutorial.manage_tower";
+            if (wave == state.WaveCount && state.Phase == BattlePhase.Preparation) return "tutorial.warden";
+
+            if (state.Phase == BattlePhase.Combat && state.WaveIndex == _reactionWave)
+                return "tutorial.reaction_done";
+            if (_sawReaction || wave < 3 || state.Phase != BattlePhase.Preparation) return null;
+
+            var progression = state.ElementProgression;
+            var hasTide = false;
+            for (var i = 0; i < progression.UnlockedElements.Count; i++)
+                hasTide |= progression.UnlockedElements[i] == ElementKind.Tide;
+            if (!hasTide) return wave is > 3 and <= 6 ? "tutorial.tide_later" : null;
+
+            return progression.StartResonanceId == "flame" ? "tutorial.pair.flame" : "tutorial.pair.gale";
         }
     }
 }

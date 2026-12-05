@@ -333,15 +333,15 @@ namespace Veilward.Editor
             Stretch(bossFill.rectTransform);
             boss.gameObject.SetActive(false);
 
-            // Компактная неблокирующая реплика лиса перед 1-й волной после New Game (не мешает строительству).
+            // Лис оставляет поле доступным, включая область под текстом.
             var foxBanner = Card("Opening Fox Panel", safe, TopLeft, 10, -60, 356, 58, "InkStrip");
             Decoration("Opening Fox Portrait", foxBanner, Left, 8, 0, 42, 40, "FoxCrest");
-            var foxMessage = Label("Opening Fox Text", foxBanner, TopLeft, 56, -7, 278, 44,
-                "", 11, Stone, TextAnchor.MiddleLeft);
+            var foxMessage = Label("Opening Fox Text", foxBanner, TopLeft, 56, -7, 248, 44,
+                "", 14, Stone, TextAnchor.MiddleLeft);
             foxMessage.horizontalOverflow = HorizontalWrapMode.Wrap;
             foxMessage.verticalOverflow = VerticalWrapMode.Overflow;
             var foxCloseHint = Label("Opening Fox Close", foxBanner, TopRight, -8, -4, 18, 18, "×", 14, Gilt, TextAnchor.MiddleCenter, bold: true);
-            var foxHit = Image("Opening Fox Dismiss", foxBanner, Center, 0, 0, 356, 60, Color.clear, true);
+            var foxHit = Image("Opening Fox Dismiss", foxBanner, Right, 0, 0, 60, 60, Color.clear, true);
             var foxDismiss = foxHit.gameObject.AddComponent<Button>();
             foxDismiss.targetGraphic = foxHit;
             foxDismiss.transition = Selectable.Transition.None;
@@ -475,6 +475,7 @@ namespace Veilward.Editor
                 ("retrySave", retrySave), ("resultMenu", resultMenu), ("resultRetry", resultRetry),
                 ("resultNextMission", resultNextMission), ("choiceMenu", choiceMenu),
                 ("speedButton", speed), ("speedLabel", speed.GetComponentInChildren<Text>()));
+            BuildTutorialUi(playerHud, pauseCard);
 
             return new HudReferences
             {
@@ -494,6 +495,30 @@ namespace Veilward.Editor
                 TowerPanel = tower.gameObject, TowerStatsText = towerStats, UpgradeButton = upgrade, SellButton = sell, CloseTowerButton = closeTower,
                 SellConfirmationPanel = sellOverlay.gameObject, ConfirmSellButton = confirmSell, CancelSellButton = cancelSell
             };
+        }
+
+        private static void BuildTutorialUi(BattlePlayerHud hud, RectTransform pauseCard)
+        {
+            pauseCard.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 360);
+            var reactions = LocalizedAction("Reactions Button", pauseCard, "tutorial.reactions",
+                TopLeft, 16, -242, 186, Secondary, fontSize: 17);
+            var tutorial = Action("Tutorial Action Button", pauseCard, "", TopRight, -16, -242, 186, Secondary, fontSize: 17);
+
+            var help = Dialogue("Reactions Dialog", (RectTransform)pauseCard.parent, 428, 288);
+            BindLocalizedLabel(DisplayLabel("Reactions Title", help, Top, 0, -15, 350, 42,
+                "", 34, PaperText), "tutorial.reactions");
+            BindLocalizedLabel(Label("Steam Guide", help, TopLeft, 22, -64, 384, 55,
+                "", 16, PaperText, TextAnchor.UpperLeft), "tutorial.steam");
+            BindLocalizedLabel(Label("Storm Guide", help, TopLeft, 22, -122, 384, 55,
+                "", 16, PaperText, TextAnchor.UpperLeft), "tutorial.storm");
+            BindLocalizedLabel(Label("Reaction Rules", help, TopLeft, 22, -180, 384, 39,
+                "", 14, PaperMuted, TextAnchor.UpperLeft), "tutorial.reaction_rules");
+            var close = LocalizedAction("Close Reactions Button", help, "tutorial.close", Bottom, 0, 8, 186, Primary,
+                fontSize: 17);
+            help.gameObject.SetActive(false);
+            tutorial.gameObject.SetActive(false);
+            Bind(hud, ("pauseDialog", pauseCard.gameObject), ("reactionsDialog", help.gameObject),
+                ("tutorialButton", tutorial), ("reactionsButton", reactions), ("closeReactionsButton", close));
         }
 
         private static Button CreateBattleSpeedButton(Transform safe)

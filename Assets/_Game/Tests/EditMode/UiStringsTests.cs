@@ -39,7 +39,7 @@ namespace Veilward.Tests.EditMode
             Assert.Throws<FormatException>(() => UiStrings.Parse(json));
 
         [TestCase("MainMenu", 8)]
-        [TestCase("Battle", 21)]
+        [TestCase("Battle", 27)]
         public void RegLoc01_ProductionSceneLabelsResolveTheirKeys(string sceneName, int expectedBindings)
         {
             var scene = EditorSceneManager.OpenPreviewScene($"Assets/_Game/Scenes/{sceneName}.unity");

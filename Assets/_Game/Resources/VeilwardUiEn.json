@@ -192,6 +192,27 @@
     {"key": "tower.tide.name", "value": "Tide Bell"},
     {"key": "tower.tide.role", "value": "Movement control"},
     {"key": "tower.upgrade.cost", "value": "Upgrade: {0} gold"},
-    {"key": "tower.upgrade.max", "value": "Upgrade: MAX"}
+    {"key": "tower.upgrade.max", "value": "Upgrade: MAX"},
+    {"key": "tutorial.build", "value": "Protect the Seal Heart. Tap the marked cell to build a tower."},
+    {"key": "tutorial.choose_six", "value": "Choose an element to unlock more tower types."},
+    {"key": "tutorial.choose_six_tide", "value": "Choose Tide for a reaction, or try another element."},
+    {"key": "tutorial.choose_start", "value": "Defend the Seal Heart. Choose Flame or Gale."},
+    {"key": "tutorial.choose_three", "value": "Choose Tide to pair with your first element."},
+    {"key": "tutorial.close", "value": "Back to Pause"},
+    {"key": "tutorial.hide", "value": "Hide Tips"},
+    {"key": "tutorial.manage_tower", "value": "Tap a tower to upgrade it or sell it for some gold back."},
+    {"key": "tutorial.pair.flame", "value": "Build Tide beside Flame for Steam. Overlap ranges on the road."},
+    {"key": "tutorial.pair.gale", "value": "Build Tide beside Gale for Storm. Aim for groups on the road."},
+    {"key": "tutorial.reaction_done", "value": "Reaction triggered! Battle speed ×2 unlocked."},
+    {"key": "tutorial.reaction_rules", "value": "Let both towers cover the same road. Each enemy has a cooldown for each reaction."},
+    {"key": "tutorial.reactions", "value": "Reactions"},
+    {"key": "tutorial.replay", "value": "Replay Tips"},
+    {"key": "tutorial.seal", "value": "Tap Rift Seal, aim at a group on the road, then tap Cast Seal."},
+    {"key": "tutorial.skip", "value": "Skip Tutorial"},
+    {"key": "tutorial.start_wave", "value": "Tap Start Wave. Your tower attacks on its own."},
+    {"key": "tutorial.steam", "value": "Steam · Flame + Tide\nBurn and Wet overlap on a living enemy. The burst hits it and nearby enemies."},
+    {"key": "tutorial.storm", "value": "Storm · Tide + Gale\nWet and Gust overlap on a living enemy. The arc jumps to a nearby enemy within range."},
+    {"key": "tutorial.tide_later", "value": "Unlock Tide after wave 6 to pair it with your first element."},
+    {"key": "tutorial.warden", "value": "Rift Warden incoming. Save Rift Seal for the boss or a group."}
   ]
 }

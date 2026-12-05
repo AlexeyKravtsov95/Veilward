@@ -132,7 +132,8 @@ namespace Veilward.Tests.EditMode
                     new[] { "Sell Confirmation Label", "Confirm Sell Button", "Cancel Sell Button" },
                     new[] { "Choice Title", "Choice Help", "flame", "tide", "gale", "stone", "Choice Menu Button", "Cancel Element Button", "Confirm Element Button" },
                     new[] { "Result Title", "Result Details", "Result Save Status", "Result Menu Button" },
-                    new[] { "Paused Label", "Resume Button", "Main Menu Button", "Pause Music Label", "Pause Music Value", "Pause Music Slider", "Pause Mute Button", "Pause Save Status" },
+                    new[] { "Paused Label", "Resume Button", "Main Menu Button", "Pause Music Label", "Pause Music Value", "Pause Music Slider", "Pause Mute Button", "Pause Save Status", "Reactions Button", "Tutorial Action Button" },
+                    new[] { "Reactions Title", "Steam Guide", "Storm Guide", "Reaction Rules", "Close Reactions Button" },
                 };
                 foreach (var phase in phases) VerifyTargets(battleRoot, battleLogicalScale, phase);
             }

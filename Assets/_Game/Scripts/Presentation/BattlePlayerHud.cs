@@ -20,6 +20,8 @@ namespace Veilward.Presentation
         [SerializeField] private Button resultNextMission;
         [SerializeField] private Button speedButton;
         [SerializeField] private Text speedLabel;
+        [SerializeField] private Button tutorialButton, reactionsButton, closeReactionsButton;
+        [SerializeField] private GameObject pauseDialog, reactionsDialog;
         [SerializeField] private GameObject result, saveWarning, diagnostics;
 
         private BattlePhase _shownPhase = (BattlePhase)(-1);
@@ -32,6 +34,9 @@ namespace Veilward.Presentation
             if (resultNextMission != null) resultNextMission.onClick.AddListener(battle.StartNextMission);
             choiceMenu.onClick.AddListener(battle.ReturnToMenu);
             speedButton.onClick.AddListener(ToggleSpeed);
+            if (tutorialButton != null) tutorialButton.onClick.AddListener(ManageTutorial);
+            if (reactionsButton != null) reactionsButton.onClick.AddListener(OpenReactions);
+            if (closeReactionsButton != null) closeReactionsButton.onClick.AddListener(CloseReactions);
         }
 
         private void OnDisable()
@@ -41,6 +46,9 @@ namespace Veilward.Presentation
             if (resultNextMission != null) resultNextMission.onClick.RemoveListener(battle.StartNextMission);
             choiceMenu.onClick.RemoveListener(battle.ReturnToMenu);
             speedButton.onClick.RemoveListener(ToggleSpeed);
+            if (tutorialButton != null) tutorialButton.onClick.RemoveListener(ManageTutorial);
+            if (reactionsButton != null) reactionsButton.onClick.RemoveListener(OpenReactions);
+            if (closeReactionsButton != null) closeReactionsButton.onClick.RemoveListener(CloseReactions);
         }
 
         private void Update()
@@ -60,6 +68,11 @@ namespace Veilward.Presentation
             if (battle == null || pause == null) return false;
             if (battle.IsPaused)
             {
+                if (reactionsDialog != null && reactionsDialog.activeSelf)
+                {
+                    CloseReactions();
+                    return true;
+                }
                 return pause.Resume();
             }
 
@@ -102,6 +115,8 @@ namespace Veilward.Presentation
             if (state == null) return;
             var terminal = state.Phase == BattlePhase.Victory || state.Phase == BattlePhase.Defeat;
             RefreshSpeed();
+            if (battle.IsPaused) RefreshTutorialAction();
+            else if (reactionsDialog != null && reactionsDialog.activeSelf) CloseReactions();
             var changedPhase = _shownPhase != state.Phase;
             if (terminal && changedPhase)
             {
@@ -200,6 +215,37 @@ namespace Veilward.Presentation
             var fast = battle.BattleSpeed == 2;
             speedLabel.text = fast ? UiStrings.Get("battle.speed.fast") : UiStrings.Get("battle.speed.normal");
             speedLabel.color = fast ? new Color32(127, 48, 55, 255) : new Color32(57, 37, 43, 255);
+        }
+
+        private void RefreshTutorialAction()
+        {
+            if (tutorialButton == null) return;
+            var tutorial = battle.OpeningFoxBanner;
+            var available = tutorial != null && tutorial.CanManageTutorial;
+            tutorialButton.gameObject.SetActive(available);
+            if (!available) return;
+            var key = !tutorial.SpeedUnlocked ? "tutorial.skip" :
+                tutorial.IsGuiding ? "tutorial.hide" : "tutorial.replay";
+            SetText(tutorialButton.GetComponentInChildren<Text>(), UiStrings.Get(key));
+        }
+
+        private void ManageTutorial()
+        {
+            battle.OpeningFoxBanner.ManageTutorial();
+            RefreshTutorialAction();
+        }
+
+        private void OpenReactions()
+        {
+            if (!battle.IsPaused) return;
+            pauseDialog.SetActive(false);
+            reactionsDialog.SetActive(true);
+        }
+
+        private void CloseReactions()
+        {
+            reactionsDialog.SetActive(false);
+            pauseDialog.SetActive(true);
         }
 
         internal static void PositionSaveWarning(RectTransform rect, bool belowStrip, bool warnOnLeft,
