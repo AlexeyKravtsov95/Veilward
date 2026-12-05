@@ -1,0 +1,326 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using Veilward.Application;
+using Veilward.Domain;
+using Veilward.Infrastructure;
+using Veilward.Presentation;
+using Object = UnityEngine.Object;
+
+namespace Veilward.Tests.PlayMode
+{
+    public sealed class ObservatoryMissionPlayModeTests
+    {
+        private const float StepSeconds = 1f / SimulationTiming.TicksPerSecond;
+        private WaveCheckpointStore _store;
+        private float _previousTimeScale;
+        private CampaignProgressStore Progress => new CampaignProgressStore(_store.RootDirectory);
+        private static BattleSceneController Battle => Object.FindFirstObjectByType<BattleSceneController>();
+        private WaveCheckpointEnvelope Envelope =>
+            WaveCheckpointJson.Deserialize(File.ReadAllText(_store.PrimaryPath));
+
+        [SetUp]
+        public void SetUp()
+        {
+            BattleSessionContext.Clear();
+            _previousTimeScale = Time.timeScale;
+            Time.timeScale = 0f;
+            _store = new WaveCheckpointStore(Path.Combine(Path.GetTempPath(), "veilward-observatory-" + Guid.NewGuid()));
+            MainMenuController.CheckpointStoreFactory = () => _store;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            BattleSessionContext.Clear();
+            Time.timeScale = _previousTimeScale;
+            MainMenuController.CheckpointStoreFactory = null;
+            if (Directory.Exists(_store.RootDirectory)) Directory.Delete(_store.RootDirectory, true);
+        }
+
+        [UnityTest]
+        public IEnumerator Terrace_WinsAndContinuesFromPreparation() =>
+            PlayToVictory("terrace", "flame", "tide", new[]
+            {
+                (1, "flame", -1, 0), (1, "flame", 2, -1), (2, "flame", 1, 0), (3, "flame", 0, -1),
+                (4, "steam", -1, 2), (4, "tide", 1, 2), (5, "steam", 3, 2),
+                (6, "flame", 4, 0), (6, "steam", 3, 4), (6, "flame", -4, 0)
+            }, 14f);
+
+        [UnityTest]
+        public IEnumerator Perimeter_WinsWithDistributedDefense() =>
+            PlayToVictory("distributed", "gale", "stone", new[]
+            {
+                (1, "gale", -5, -1), (1, "gale", 4, -1), (2, "gale", -4, 0), (3, "gale", 3, 4),
+                (4, "stone", 4, 0), (4, "stone", 1, 2), (5, "stone", 0, 4),
+                (6, "stone", -2, -3), (6, "stone", 3, 2)
+            }, 15f);
+
+        private IEnumerator PlayToVictory(string layout, string start, string second,
+            (int Wave, string Tower, int X, int Y)[] placements, float sealDistance)
+        {
+            yield return OpenObservatory();
+            Choose(start);
+            Battle.OpeningFoxBanner.Dismiss();
+
+            for (var wave = 1; wave <= 6; wave++)
+            {
+                var sim = Battle.Simulation;
+                var before = sim.State.Gold;
+                foreach (var build in placements.Where(p => p.Wave == wave))
+                {
+                    var placed = Battle.PlaceTower(new TowerDefinitionId(build.Tower), new GridCoordinate(build.X, build.Y));
+                    Assert.That(placed.Success, Is.True, $"{layout} wave {wave}: {build} {placed.FailureReason}, gold={sim.State.Gold}");
+                }
+
+                if (wave == 3 && layout == "terrace")
+                {
+                    var checkpoint = sim.ExportCheckpoint();
+                    var bytes = File.ReadAllBytes(_store.PrimaryPath);
+                    Battle.ReturnToMenu();
+                    yield return null;
+                    yield return null;
+                    var menu = Object.FindFirstObjectByType<MainMenuController>();
+                    Assert.That(menu.ContinueButton.interactable, Is.True);
+                    Assert.That(menu.StatusText.text, Does.Contain("Observatory").And.Contain("wave 3"));
+                    menu.ContinueButton.onClick.Invoke();
+                    yield return null;
+                    yield return null;
+                    Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(bytes));
+                    sim = Battle.Simulation;
+                    CollectionAssert.AreEqual(checkpoint.towers.Select(t => (t.x, t.y, t.towerTypeId)),
+                        sim.ExportCheckpoint().towers.Select(t => (t.x, t.y, t.towerTypeId)));
+                    Assert.That(sim.State.WaveIndex, Is.EqualTo(2));
+                    Assert.That(sim.State.Gold, Is.EqualTo(checkpoint.gold));
+                    Assert.That(sim.State.BaseHealth, Is.EqualTo(checkpoint.baseHealth));
+                    Assert.That(sim.ExportCheckpoint().elementProgression.unlockedElementIds,
+                        Is.EqualTo(checkpoint.elementProgression.unlockedElementIds));
+                    Assert.That(Battle.SpawnPortal.transform.parent.name, Does.StartWith("P_Environment_Observatory"));
+                    Battle.OpeningFoxBanner.Dismiss();
+                }
+
+                if (wave == 1) yield return Capture(layout + "-preparation");
+
+                if (wave == 6) ReportFinalWaveWithoutSeal(layout, Envelope);
+
+                var initialGold = sim.State.Gold;
+                var initialKills = sim.State.Kills;
+                var initialHeart = sim.State.BaseHealth;
+                var initialTick = sim.State.Tick;
+                var sealTick = 0L;
+                var peak = 0;
+                var mixedPeak = 0;
+                var minimumWardenHealth = int.MaxValue;
+                var sawAllTypes = false;
+                Assert.That(Battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                Battle.FreezePresentationClock();
+                for (var step = 0; step < 2000 && sim.State.Phase == BattlePhase.Combat; step++)
+                {
+                    Battle.AdvanceFrame(StepSeconds);
+                    var enemies = sim.State.Enemies;
+                    peak = Math.Max(peak, enemies.Count);
+                    var warden = enemies.FirstOrDefault(e => e.Definition.Id.Value == "rift-warden");
+                    var mixed = enemies.Any(e => e.Definition.Id.Value == "shade") &&
+                                enemies.Any(e => e.Definition.Id.Value == "armored-shade");
+                    if (mixed) mixedPeak = Math.Max(mixedPeak, enemies.Count);
+                    if (warden != null)
+                    {
+                        sawAllTypes |= mixed;
+                        minimumWardenHealth = Math.Min(minimumWardenHealth, warden.Health);
+                        if (sealTick == 0 && warden.DistanceAlongPath >= sealDistance)
+                        {
+                            var ability = Battle.GetComponent<AbilityController>();
+                            Assert.That(ability.BeginPreview() &&
+                                        ability.SelectTarget(sim.Path.GetPosition(warden.DistanceAlongPath)) &&
+                                        ability.ConfirmPreview(), Is.True);
+                            ability.DispatchIntent();
+                            Assert.That(ability.LastCast?.Succeeded, Is.True);
+                            sealTick = sim.State.Tick - initialTick;
+                        }
+                    }
+
+                    if (mixed && wave == 6 && warden != null && sim.State.Tick - initialTick == 228)
+                        yield return Capture(layout + "-dense-wave");
+                }
+
+                TestContext.WriteLine($"OBS {layout} wave={wave} {sim.State.Phase} ticks={sim.State.Tick - initialTick} " +
+                    $"spent={before - initialGold} earn={sim.State.Gold - initialGold} gold={sim.State.Gold} " +
+                    $"kills={sim.State.Kills - initialKills} heart={sim.State.BaseHealth} damage={initialHeart - sim.State.BaseHealth} " +
+                    $"peak={peak} mixedPeak={mixedPeak} wardenHp={minimumWardenHealth} sealTick={sealTick}");
+                if (wave >= 4) Assert.That(mixedPeak, Is.GreaterThanOrEqualTo(2));
+                Assert.That(sim.State.Phase, Is.EqualTo(wave == 6 ? BattlePhase.Victory : BattlePhase.WaveComplete));
+                Assert.That(sim.State.Gold - initialGold,
+                    Is.EqualTo(52 + (sim.State.Kills - initialKills - (wave == 6 ? 1 : 0)) * 9 + (wave == 6 ? 50 : 0)));
+                if (wave == 6)
+                {
+                    Assert.That(sim.State.BaseHealth, Is.Positive);
+                    Assert.That(sawAllTypes, Is.True);
+                    Assert.That(sealTick, Is.Positive);
+                    break;
+                }
+
+                if (wave == 3) Choose(second);
+                Assert.That(Battle.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+            }
+
+            yield return null;
+            Assert.That(FindButton("Next Mission Button").gameObject.activeInHierarchy, Is.False);
+            yield return Capture(layout + "-victory");
+            FindButton("Retry Battle Button").onClick.Invoke();
+            yield return null;
+            yield return null;
+            AssertFresh();
+        }
+
+        private static void ReportFinalWaveWithoutSeal(string layout, WaveCheckpointEnvelope checkpoint)
+        {
+            var config = Resources.FindObjectsOfTypeAll<BattleScenarioConfig>()
+                .Single(c => c.ScenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId);
+            var control = config.CreateSimulationForCheckpoint(checkpoint);
+            control.RestoreCheckpoint(checkpoint.state);
+            Assert.That(control.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            var wardenHealth = 0;
+            for (var tick = 0; tick < 2000 && control.State.Phase == BattlePhase.Combat; tick++)
+            {
+                var warden = control.State.Enemies.FirstOrDefault(e => e.Definition.Id.Value == "rift-warden");
+                if (warden != null) wardenHealth = warden.Health;
+                control.Step();
+            }
+
+            Assert.That(control.State.Phase, Is.EqualTo(BattlePhase.Victory).Or.EqualTo(BattlePhase.Defeat));
+            TestContext.WriteLine($"OBS {layout} control=6 {control.State.Phase} " +
+                $"ticks={control.State.Tick - checkpoint.state.tick} heart={control.State.BaseHealth} " +
+                $"kills={control.State.Kills - checkpoint.state.kills} lastWardenHp={wardenHealth}");
+        }
+
+        [UnityTest]
+        public IEnumerator RouteThroughGateAndBuildPads_MatchRenderedMap()
+        {
+            yield return OpenObservatory();
+            var battle = Battle;
+            var environment = battle.SpawnPortal.transform.parent;
+            var route = environment.Find("Route");
+            var road = route.GetComponent<MeshFilter>().sharedMesh;
+            var roadHeight = route.TransformPoint(road.bounds.center).y;
+            var path = battle.Simulation.Path;
+            var start = path.GetPosition(0f);
+            var camera = Camera.main;
+            var roadStart = camera.WorldToScreenPoint(new Vector3(start.X, roadHeight, start.Y));
+            var opening = camera.WorldToScreenPoint(battle.SpawnPortal.BillboardTransform.position);
+            Assert.That(Vector2.Distance(roadStart, opening), Is.LessThan(.5f));
+
+            var surface = route.gameObject.AddComponent<MeshCollider>();
+            surface.sharedMesh = road;
+            for (var sample = 1; sample < path.TotalLength * 20; sample++)
+            {
+                var point = path.GetPosition(sample / 20f);
+                Assert.That(surface.Raycast(new Ray(new Vector3(point.X, roadHeight + .5f, point.Y), Vector3.down),
+                    out _, 1f), Is.True, $"{point.X}, {point.Y}");
+            }
+            Object.Destroy(surface);
+
+            var grid = battle.Simulation.Grid;
+            var map = grid.Map;
+            var pads = from y in Enumerable.Range(map.Origin.Y, map.Height)
+                       from x in Enumerable.Range(map.Origin.X, map.Width)
+                       where grid.GetState(new GridCoordinate(x, y)) == GridCellState.Available
+                       select new Vector3(x, BuildCellOverlay.IslandSurfaceY, y);
+            Assert.That(environment.Find("Build Pads").Cast<Transform>().Select(p => p.position), Is.EquivalentTo(pads));
+
+            var framing = camera.GetComponent<BattleCameraFraming>();
+            try
+            {
+                foreach (var aspect in new[] { 4f / 3, 16f / 9, 20f / 9 })
+                {
+                    camera.aspect = aspect;
+                    framing.ApplyForAspect(aspect);
+                    foreach (var point in pads.Append(new Vector3(start.X, roadHeight, start.Y))
+                                 .Append(battle.SealHeart.transform.position))
+                    {
+                        var viewport = camera.WorldToViewportPoint(point);
+                        Assert.That(viewport.x, Is.InRange(.02f, .98f), $"{point}, {aspect}");
+                        Assert.That(viewport.y, Is.InRange(.1f, .9f), $"{point}, {aspect}");
+                    }
+                }
+            }
+            finally
+            {
+                camera.ResetAspect();
+                framing.ApplyForAspect(camera.aspect);
+            }
+
+            Choose("flame");
+            battle.OpeningFoxBanner.Dismiss();
+            yield return Capture("board");
+            Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            battle.FreezePresentationClock();
+            for (var tick = 1; tick <= 20; tick++)
+            {
+                battle.AdvanceFrame(StepSeconds);
+                if (tick != 1 && tick != 20) continue;
+                var shade = battle.Simulation.State.Enemies.Single();
+                var point = path.GetPosition(shade.DistanceAlongPath);
+                var view = battle.GetComponentInChildren<EnemyStatusView>().transform.position;
+                Assert.That(view.x, Is.EqualTo(point.X).Within(.0001f));
+                Assert.That(view.z, Is.EqualTo(point.Y).Within(.0001f));
+                yield return Capture($"gate-tick-{tick:00}");
+            }
+        }
+
+        private IEnumerator OpenObservatory()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            Assert.That(menu.ObservatoryButton.interactable, Is.False);
+            Assert.That(menu.ObservatoryButton.GetComponentInChildren<Text>().text, Does.Contain("Win Bridge"));
+            Assert.That(Progress.TryUnlockObservatory(), Is.True);
+            menu.RefreshCheckpointStatus();
+            Assert.That(menu.ObservatoryButton.interactable, Is.True);
+            menu.ObservatoryButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            AssertFresh();
+        }
+
+        private void AssertFresh()
+        {
+            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.ObservatoryContentId));
+            var battle = Battle;
+            var state = battle.Simulation.State;
+            Assert.That(state.Phase, Is.EqualTo(BattlePhase.Preparation));
+            Assert.That(state.WaveIndex, Is.Zero);
+            Assert.That(state.WaveCount, Is.EqualTo(6));
+            Assert.That(state.Gold, Is.EqualTo(175));
+            Assert.That(state.Towers, Is.Empty);
+            Assert.That(state.ElementProgression.PendingChoiceId, Is.EqualTo("start-resonance"));
+            Assert.That(battle.SpawnPortal.transform.parent.name, Does.StartWith("P_Environment_Observatory"));
+        }
+
+        private static void Choose(string option) =>
+            Assert.That(Battle.ChooseElement(new ChooseElementCommand(
+                Battle.Simulation.State.ElementProgression.PendingChoiceId, option)).Success, Is.True);
+
+        private static Button FindButton(string name) =>
+            Object.FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single(b => b.name == name);
+
+        private static IEnumerator Capture(string name)
+        {
+            var output = Environment.GetEnvironmentVariable("VEILWARD_OBSERVATORY_CAPTURE_DIR");
+            if (string.IsNullOrEmpty(output)) yield break;
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            var image = ScreenCapture.CaptureScreenshotAsTexture();
+            Assert.That(image, Is.Not.Null);
+            Directory.CreateDirectory(output);
+            File.WriteAllBytes(Path.Combine(output, name + ".png"), image.EncodeToPNG());
+            Object.Destroy(image);
+        }
+    }
+}

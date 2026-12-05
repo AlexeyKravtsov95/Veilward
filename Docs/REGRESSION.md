@@ -538,3 +538,7 @@ P2.4f revision2: `AbilityBossTargetedSearchTests` — один opt-in ordered-hi
 ## Мост между островами
 
 BRIDGE-01…03 описаны в [спецификации миссии](BRIDGE_BETWEEN_ISLANDS.md). Выбор карты, независимые волны и экономика, Retry, Continue с исходным v3 и два победных маршрута проверяются в `BridgeMissionPlayModeTests`. Финал с Печатью и без неё воспроизводится в `BridgeMissionBalanceTests`. [Результаты и кадры](review/BRIDGE/README.md)
+
+### Обсерватория
+
+- OBS-01–05. Геометрия маршрута, покрытие террасы, две победные расстановки, продвижение CAMP-01, продолжение исторических сохранений, пересборка и визуальное сравнение с Мостом. [Спецификация](OBSERVATORY.md).

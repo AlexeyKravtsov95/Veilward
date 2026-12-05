@@ -29,6 +29,7 @@ namespace Veilward.Editor
         private static readonly Vector2 BottomRight = Vector2.right;
 
         private const string UiArtPath = "Assets/_Game/Art/UI/InkAndLanterns/";
+        private const string ObservatoryConfigPath = "Assets/_Game/Configs/Observatory.asset";
         private const string BridgeConfigPath = "Assets/_Game/Configs/BridgeBetweenIslandsV2.asset";
         private const string SanctuaryActionTitle = "New Game\nSanctuary";
         private const string Primary = "CoralButton";
@@ -54,13 +55,21 @@ namespace Veilward.Editor
 
         [MenuItem("VEILWARD/Rebuild Bridge Mission")]
         public static void RebuildBridgeMission()
+            => RebuildCampaignMission(BattleEnvironmentBuilder.SaveBridgeEnvironment, LoadBridgeConfig);
+
+        [MenuItem("VEILWARD/Rebuild Observatory Mission")]
+        public static void RebuildObservatoryMission()
+            => RebuildCampaignMission(BattleEnvironmentBuilder.SaveObservatoryEnvironment, LoadObservatoryConfig);
+
+        private static void RebuildCampaignMission(System.Action<BattleScenarioConfig, Camera> build,
+            System.Func<BattleScenarioConfig> loadConfig)
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
             var scene = EditorSceneManager.OpenScene(BattleScenePath);
             var battle = Object.FindFirstObjectByType<BattleSceneController>();
-            BattleEnvironmentBuilder.SaveBridgeEnvironment(LoadBridgeConfig(), Camera.main);
-            BindBridgeEnvironment(battle);
+            build(loadConfig(), Camera.main);
+            BindMissionEnvironments(battle);
             var hud = Object.FindFirstObjectByType<BattlePlayerHud>();
             using (var serialized = new SerializedObject(hud))
             {
@@ -75,7 +84,8 @@ namespace Veilward.Editor
             {
                 var newGame = (Button)serialized.FindProperty("newGameButton").objectReferenceValue;
                 var status = (Text)serialized.FindProperty("statusText").objectReferenceValue;
-                Bind(menu, ("bridgeScenario", LoadBridgeConfig()), ("bridgeButton", AddBridgeAction(newGame, status)));
+                Bind(menu, ("bridgeScenario", LoadBridgeConfig()), ("bridgeButton", AddBridgeAction(newGame, status)),
+                    ("observatoryScenario", LoadObservatoryConfig()), ("observatoryButton", AddObservatoryAction(newGame, status)));
             }
             EditorSceneManager.SaveScene(scene);
         }
@@ -84,13 +94,20 @@ namespace Veilward.Editor
             AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(BridgeConfigPath)
             ?? throw new InvalidOperationException("Missing bridge scenario.");
 
-        private static void BindBridgeEnvironment(BattleSceneController battle)
+        private static BattleScenarioConfig LoadObservatoryConfig() =>
+            AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ObservatoryConfigPath)
+            ?? throw new InvalidOperationException("Missing Observatory scenario.");
+
+        private static void BindMissionEnvironments(BattleSceneController battle)
         {
             var sanctuary = battle.gameObject.scene.GetRootGameObjects()
                 .Single(root => root.name == BattleEnvironmentBuilder.RootName);
             var bridge = AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.BridgePrefabPath)
                 ?? throw new InvalidOperationException("Rebuild Bridge Mission to create the bridge environment.");
-            Bind(battle, ("bridgeScenario", LoadBridgeConfig()), ("sanctuaryEnvironment", sanctuary), ("bridgeEnvironment", bridge));
+            var observatory = AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.ObservatoryPrefabPath)
+                ?? throw new InvalidOperationException("Rebuild Observatory Mission to create its environment.");
+            Bind(battle, ("bridgeScenario", LoadBridgeConfig()), ("sanctuaryEnvironment", sanctuary), ("bridgeEnvironment", bridge),
+                ("observatoryScenario", LoadObservatoryConfig()), ("observatoryEnvironment", observatory));
         }
 
         [MenuItem("VEILWARD/Rebuild Player UI")]
@@ -161,6 +178,7 @@ namespace Veilward.Editor
             var retry = Action("Retry Load Button", checkpoint, "Retry", Right, -CheckpointStripInset, 0, CheckpointRetryWidth, Option);
             ConfigureMainMenuCheckpointLayout(checkpoint, status, retry);
             var bridge = AddBridgeAction(newGame, status);
+            var observatory = AddObservatoryAction(newGame, status);
             var musicSafe = AddMainMenuMusicUi(canvas, safe, actions);
             ApplySafeRoots(canvas, safe, musicSafe);
             if (Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() == null) CreateEventSystem();
@@ -168,7 +186,8 @@ namespace Veilward.Editor
             if (menu == null) menu = new GameObject("Main Menu Controller").AddComponent<MainMenuController>();
             Bind(menu, ("scenario", AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath)),
                 ("newGameButton", newGame), ("continueButton", continueButton), ("statusText", status), ("retryButton", retry),
-                ("bridgeScenario", LoadBridgeConfig()), ("bridgeButton", bridge));
+                ("bridgeScenario", LoadBridgeConfig()), ("bridgeButton", bridge),
+                ("observatoryScenario", LoadObservatoryConfig()), ("observatoryButton", observatory));
             foreach (var root in roots)
             {
                 if (root.GetComponent<Canvas>() != null || root.GetComponent<VeilwardMusicPlayer>() != null)
@@ -204,6 +223,41 @@ namespace Veilward.Editor
             bridgeLabel.text = MainMenuController.LockedBridgeLabel;
             bridge.interactable = false;
             return bridge;
+        }
+
+        private static Button AddObservatoryAction(Button newGame, Text status)
+        {
+            var actions = (RectTransform)newGame.transform.parent;
+            actions.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 376);
+            var crest = (RectTransform)actions.Find("Fox Crest");
+            crest.sizeDelta = new Vector2(48, 42);
+            crest.anchoredPosition = new Vector2(-112, -5);
+            var title = actions.Find("Title").GetComponent<Text>();
+            title.fontSize = 48;
+            title.rectTransform.sizeDelta = new Vector2(236, 48);
+            title.rectTransform.anchoredPosition = new Vector2(20, 0);
+            ((RectTransform)actions.Find("Subtitle")).anchoredPosition = new Vector2(0, -47);
+            var existing = actions.Find("Observatory Mission Button");
+            var observatory = existing != null ? existing.GetComponent<Button>() :
+                Action("Observatory Mission Button", actions, MainMenuController.LockedObservatoryLabel,
+                    Top, 0, -249, 270, Secondary, h: 58, fontSize: 20);
+            SetMenuActionRect(actions.Find("Continue Button"), -72);
+            SetMenuActionRect(newGame.transform, -131);
+            SetMenuActionRect(actions.Find("Bridge Mission Button"), -190);
+            SetMenuActionRect(observatory.transform, -249);
+            ((RectTransform)status.transform.parent).anchoredPosition = new Vector2(0, -308);
+            observatory.interactable = false;
+            return observatory;
+        }
+
+        private static void SetMenuActionRect(Transform action, float y)
+        {
+            var rect = (RectTransform)action;
+            rect.anchoredPosition = new Vector2(0, y);
+            rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 58);
+            var label = action.GetComponentInChildren<Text>();
+            label.fontSize = 20;
+            label.lineSpacing = .84f;
         }
 
         private static Button AddResultRetry(Button menuButton)

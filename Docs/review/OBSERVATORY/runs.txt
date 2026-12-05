@@ -1,0 +1,16 @@
+Unity 6000.3.28f1 · PlayMode.xml · ObservatoryMissionPlayModeTests
+ticks and sealTick are relative to the start of the wave. wardenHp is its last minimum observed HP during the wave.
+OBS distributed wave=1 WaveComplete ticks=1031 spent=160 earn=88 gold=103 kills=4 heart=13 damage=1 peak=5 mixedPeak=0 wardenHp=- sealTick=0
+OBS distributed wave=2 WaveComplete ticks=589 spent=80 earn=115 gold=138 kills=7 heart=13 damage=0 peak=5 mixedPeak=0 wardenHp=- sealTick=0
+OBS distributed wave=3 WaveComplete ticks=691 spent=80 earn=133 gold=191 kills=9 heart=13 damage=0 peak=7 mixedPeak=0 wardenHp=- sealTick=0
+OBS distributed wave=4 WaveComplete ticks=890 spent=180 earn=151 gold=162 kills=11 heart=13 damage=0 peak=10 mixedPeak=10 wardenHp=- sealTick=0
+OBS distributed wave=5 WaveComplete ticks=979 spent=90 earn=196 gold=268 kills=16 heart=13 damage=0 peak=13 mixedPeak=13 wardenHp=- sealTick=0
+OBS distributed control=6 Defeat ticks=972 heart=0 kills=18 lastWardenHp=141
+OBS distributed wave=6 Victory ticks=963 spent=180 earn=273 gold=361 kills=20 heart=13 damage=0 peak=16 mixedPeak=16 wardenHp=6 sealTick=581
+OBS terrace wave=1 WaveComplete ticks=633 spent=140 earn=97 gold=132 kills=5 heart=14 damage=0 peak=4 mixedPeak=0 wardenHp=- sealTick=0
+OBS terrace wave=2 WaveComplete ticks=595 spent=70 earn=115 gold=177 kills=7 heart=14 damage=0 peak=5 mixedPeak=0 wardenHp=- sealTick=0
+OBS terrace wave=3 WaveComplete ticks=593 spent=70 earn=133 gold=240 kills=9 heart=14 damage=0 peak=6 mixedPeak=0 wardenHp=- sealTick=0
+OBS terrace wave=4 WaveComplete ticks=872 spent=170 earn=151 gold=221 kills=11 heart=14 damage=0 peak=10 mixedPeak=10 wardenHp=- sealTick=0
+OBS terrace wave=5 WaveComplete ticks=997 spent=110 earn=196 gold=307 kills=16 heart=14 damage=0 peak=14 mixedPeak=14 wardenHp=- sealTick=0
+OBS terrace control=6 Defeat ticks=1040 heart=0 kills=16 lastWardenHp=101
+OBS terrace wave=6 Victory ticks=1019 spent=250 earn=273 gold=330 kills=20 heart=14 damage=0 peak=15 mixedPeak=15 wardenHp=3 sealTick=551

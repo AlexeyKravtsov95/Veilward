@@ -133,7 +133,7 @@ namespace Veilward.Tests.EditMode
                 var screen = new Vector2(width, height);
                 EditorSceneManager.OpenScene("Assets/_Game/Scenes/MainMenu.unity");
                 var (menu, menuScale) = SimulateScreen(area, screen);
-                VerifyTargets(menu, menuScale / dpr, "Continue Button", "New Game Button", "Bridge Mission Button", "Status Text", "Retry Load Button");
+                VerifyTargets(menu, menuScale / dpr, "Continue Button", "New Game Button", "Bridge Mission Button", "Observatory Mission Button", "Status Text", "Retry Load Button");
 
                 EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
                 var (battle, battleScale) = SimulateScreen(area, screen);

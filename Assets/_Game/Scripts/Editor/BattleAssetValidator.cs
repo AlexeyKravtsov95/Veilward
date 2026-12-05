@@ -5,6 +5,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Veilward.Presentation;
+using Veilward.Infrastructure;
 
 namespace Veilward.Editor
 {
@@ -13,6 +14,7 @@ namespace Veilward.Editor
         private const string BattleScenePath = "Assets/_Game/Scenes/Battle.unity";
         private const string MainMenuScenePath = "Assets/_Game/Scenes/MainMenu.unity";
         private const string ConfigPath = "Assets/_Game/Configs/EightWaveAbilityBossV3.asset";
+        private const string ObservatoryConfigPath = "Assets/_Game/Configs/Observatory.asset";
         private const string EnemyPrefabPath = "Assets/_Game/Prefabs/Shade.prefab";
         private const string TowerPrefabPath = "Assets/_Game/Prefabs/TestTower.prefab";
 
@@ -68,10 +70,11 @@ namespace Veilward.Editor
                 {
                     var references = RequireReferences(
                         menus[0],
-                        new[] { "scenario", "newGameButton", "continueButton", "statusText", "retryButton" },
+                        new[] { "scenario", "newGameButton", "continueButton", "statusText", "retryButton", "observatoryScenario", "observatoryButton" },
                         errors);
                     RequireAssetPath(references["scenario"], ConfigPath, "Main Menu scenario", errors);
                     RequireProductionContent(references["scenario"], errors);
+                    RequireAssetPath(references["observatoryScenario"], ObservatoryConfigPath, "Main Menu Observatory scenario", errors);
                 }
 
                 var canvases = FindComponents<Canvas>(roots);
@@ -340,7 +343,8 @@ namespace Veilward.Editor
                 new[]
                 {
                     "scenario", "enemyPrefab", "towerPrefab", "hudText", "worldCamera", "attackBeamMaterial",
-                    "pauseController", "placementController", "checkpointController", "enemyInspector", "elementChoice", "abilityController", "bossHud", "sealHeart", "mainMenuButton", "reactionSummaryText", "reactionEffectMaterial"
+                    "pauseController", "placementController", "checkpointController", "enemyInspector", "elementChoice", "abilityController", "bossHud", "sealHeart", "mainMenuButton", "reactionSummaryText", "reactionEffectMaterial",
+                    "observatoryScenario", "observatoryEnvironment"
                 },
                 errors);
             RequireAssetPath(references["scenario"], ConfigPath, "scenario", errors);
@@ -367,6 +371,23 @@ namespace Veilward.Editor
                 catch (Exception exception)
                 {
                     errors.Add($"Battle scenario cannot create a simulation: {exception.GetType().Name}: {exception.Message}");
+                }
+            }
+
+            RequireAssetPath(references["observatoryScenario"], ObservatoryConfigPath, "Observatory scenario", errors);
+            RequireAssetPath(references["observatoryEnvironment"], BattleEnvironmentBuilder.ObservatoryPrefabPath,
+                "Observatory environment", errors);
+            if (references["observatoryScenario"] is BattleScenarioConfig observatory)
+            {
+                try
+                {
+                    if (observatory.ScenarioContentId != WaveCheckpointCompatibility.ObservatoryContentId)
+                        errors.Add("Observatory scenario requires its versioned content ID.");
+                    observatory.CreateSimulation();
+                }
+                catch (ArgumentException exception)
+                {
+                    errors.Add($"Observatory scenario cannot create a simulation: {exception.Message}");
                 }
             }
 

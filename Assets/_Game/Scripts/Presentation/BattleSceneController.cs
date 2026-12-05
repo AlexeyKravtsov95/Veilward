@@ -20,8 +20,10 @@ namespace Veilward.Presentation
 
         [SerializeField] private BattleScenarioConfig scenario;
         [SerializeField] private BattleScenarioConfig bridgeScenario;
+        [SerializeField] private BattleScenarioConfig observatoryScenario;
         [SerializeField] private GameObject sanctuaryEnvironment;
         [SerializeField] private GameObject bridgeEnvironment;
+        [SerializeField] private GameObject observatoryEnvironment;
         [SerializeField] private Transform enemyPrefab;
         [SerializeField] private Transform bossPrefab;
         [SerializeField] private Transform inkShadePrefab;
@@ -86,8 +88,11 @@ namespace Veilward.Presentation
         private WaveCheckpointStore _sessionStore;
         private bool _campaignUnlockAttempted;
 
-        internal bool OffersNextMission => _sessionStore != null && bridgeScenario != null &&
-            scenario != bridgeScenario && _simulation?.State.Phase == BattlePhase.Victory;
+        private BattleScenarioConfig NextScenario =>
+            scenario == observatoryScenario ? null : scenario == bridgeScenario ? observatoryScenario : bridgeScenario;
+
+        internal bool OffersNextMission => _sessionStore != null && NextScenario != null &&
+            _simulation?.State.Phase == BattlePhase.Victory;
         internal bool CampaignSaveFailed { get; private set; }
         internal bool NextMissionResetFailed { get; private set; }
         private float _accumulator;
@@ -170,15 +175,9 @@ namespace Veilward.Presentation
             var session = BattleSessionContext.Consume();
             _sessionStore = session?.Store;
             if (WaveCheckpointCompatibility.IsBridgeContent(session?.ScenarioContentId))
-            {
-                if (bridgeScenario == null || bridgeEnvironment == null || sanctuaryEnvironment == null)
-                    throw new InvalidOperationException("Bridge mission requires its scenario and both environment references.");
-                scenario = bridgeScenario;
-                sanctuaryEnvironment.SetActive(false);
-                var environment = Instantiate(bridgeEnvironment);
-                sealHeart = environment.GetComponentInChildren<SealHeartView>();
-                spawnPortal = environment.GetComponentInChildren<SpawnPortalView>();
-            }
+                SelectMission(bridgeScenario, bridgeEnvironment);
+            else if (session?.ScenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId)
+                SelectMission(observatoryScenario, observatoryEnvironment);
             WaveCheckpointEnvelope checkpoint = null;
             if (session?.Checkpoint != null &&
                 !WaveCheckpointCompatibility.TryNormalize(session.Checkpoint, scenario.ScenarioContentId, out checkpoint, out var error))
@@ -285,6 +284,17 @@ namespace Veilward.Presentation
             UpdateHud();
         }
 
+        private void SelectMission(BattleScenarioConfig selectedScenario, GameObject environmentPrefab)
+        {
+            if (selectedScenario == null || environmentPrefab == null || sanctuaryEnvironment == null)
+                throw new InvalidOperationException("The selected mission requires its scenario and environment references.");
+            scenario = selectedScenario;
+            sanctuaryEnvironment.SetActive(false);
+            var environment = Instantiate(environmentPrefab);
+            sealHeart = environment.GetComponentInChildren<SealHeartView>();
+            spawnPortal = environment.GetComponentInChildren<SpawnPortalView>();
+        }
+
         private bool _leaving;
         public void RetryBattle()
         {
@@ -300,7 +310,7 @@ namespace Veilward.Presentation
             if (CampaignSaveFailed) return;
 
             NextMissionResetFailed = !_sessionStore.Delete(out _);
-            if (!NextMissionResetFailed) StartFreshBattle(bridgeScenario);
+            if (!NextMissionResetFailed) StartFreshBattle(NextScenario);
         }
 
         private void StartFreshBattle(BattleScenarioConfig selectedScenario)
@@ -314,7 +324,8 @@ namespace Veilward.Presentation
         private void SaveCampaignProgress()
         {
             _campaignUnlockAttempted = true;
-            CampaignSaveFailed = !new CampaignProgressStore(_sessionStore.RootDirectory).TryUnlockBridge();
+            var progress = new CampaignProgressStore(_sessionStore.RootDirectory);
+            CampaignSaveFailed = !(scenario == bridgeScenario ? progress.TryUnlockObservatory() : progress.TryUnlockBridge());
         }
 
         private void ObserveBattleProgress()

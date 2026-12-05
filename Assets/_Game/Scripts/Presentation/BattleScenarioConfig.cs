@@ -98,14 +98,15 @@ namespace Veilward.Presentation
 
         private ElementUnlockRules CreateProgressionRules()
         {
-            var bridge = WaveCheckpointCompatibility.IsBridgeContent(scenarioContentId);
-            if ((!bridge && scenarioContentId != WaveCheckpointCompatibility.NativeContentId &&
+            var customMap = WaveCheckpointCompatibility.IsBridgeContent(scenarioContentId) ||
+                scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId;
+            if ((!customMap && scenarioContentId != WaveCheckpointCompatibility.NativeContentId &&
                  !WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId)) || progression == null ||
-                progression.rulesId != "wave-unlocks-v1" || waves == null || waves.Length != (bridge ? 6 : 8) ||
+                progression.rulesId != "wave-unlocks-v1" || waves == null || waves.Length != (customMap ? 6 : 8) ||
                 progression.startingOptions == null || progression.startingOptions.Length != 2 ||
                 progression.startingOptions[0] != ElementKind.Flame || progression.startingOptions[1] != ElementKind.Gale ||
-                progression.choiceWaves == null || progression.choiceWaves.Length != (bridge ? 1 : 2) ||
-                progression.choiceWaves[0] != 3 || (!bridge && progression.choiceWaves[1] != 6))
+                progression.choiceWaves == null || progression.choiceWaves.Length != (customMap ? 1 : 2) ||
+                progression.choiceWaves[0] != 3 || (!customMap && progression.choiceWaves[1] != 6))
                 throw new ArgumentException("Mission wave count or element choice schedule is incompatible.");
             return new ElementUnlockRules(progression.startingOptions, progression.choiceWaves);
         }
@@ -238,6 +239,7 @@ namespace Veilward.Presentation
 
             return normalized.scenarioContentId == WaveCheckpointCompatibility.NativeContentId ||
                    WaveCheckpointCompatibility.IsBridgeContent(normalized.scenarioContentId) ||
+                   normalized.scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId ||
                    WaveCheckpointCompatibility.IsAbilityBossContent(normalized.scenarioContentId)
                 ? CreateSimulationCore(null, historical: false, CreateProgressionRules())
                 : CreateSimulationCore(null, historical: false);
@@ -330,23 +332,24 @@ namespace Veilward.Presentation
             ElementUnlockRules rules = null)
         {
             var final = WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId);
-            var bridge = WaveCheckpointCompatibility.IsBridgeContent(scenarioContentId);
+            var customMap = WaveCheckpointCompatibility.IsBridgeContent(scenarioContentId) ||
+                scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId;
             var armoredBridge = scenarioContentId == WaveCheckpointCompatibility.BridgeContentId;
             if (final) ValidateFinalMission();
             var shared = sharedScenario != null ? sharedScenario : this;
-            if (bridge && (shared == this || buildCells == null || buildCells.Length == 0 ||
+            if (customMap && (shared == this || buildCells == null || buildCells.Length == 0 ||
                            boss == null || boss.id != "rift-warden" || abilityRulesId != "rift-seal-v1"))
-                throw new ArgumentException("Bridge mission requires shared catalogs, build cells, Warden and Rift Seal.");
+                throw new ArgumentException("This mission requires shared catalogs, build cells, Warden and Rift Seal.");
             EnemyDefinition armoredEnemy = null;
-            if (armoredBridge)
+            if (armoredBridge) GetHistoricalBridge();
+            if (armoredBridge || scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId)
             {
-                GetHistoricalBridge();
                 if (armoredShade == null || armoredShade.id != ArmoredShadeId || armoredShade.armor <= 0 ||
                     armoredShade.speed >= shared.speed)
-                    throw new ArgumentException("Bridge v2 requires a slower Shade with armor.");
+                    throw new ArgumentException("This mission requires a slower Shade with armor.");
                 armoredEnemy = armoredShade.Create();
             }
-            var terrain = bridge ? this : shared;
+            var terrain = customMap ? this : shared;
             // Даже historical override сначала проверяет production data, без fallback на Empty.
             var productionReactions = CreateReactionCatalog(shared);
             reactionCatalog = reactionCatalog ?? productionReactions;
@@ -363,12 +366,12 @@ namespace Veilward.Presentation
                 terrain.gridHeight,
                 new GridCoordinate(terrain.gridOrigin.x, terrain.gridOrigin.y),
                 terrain.cellSize,
-                bridge ? Array.ConvertAll(buildCells, cell => new GridCoordinate(cell.x, cell.y)) : null);
+                customMap ? Array.ConvertAll(buildCells, cell => new GridCoordinate(cell.x, cell.y)) : null);
             var path = new PathDefinition(gridPoints);
-            if (bridge)
+            if (customMap)
                 foreach (var point in gridPoints)
                     if (!map.TryGetCoordinate(new PathPosition(point.X, point.Y), out _))
-                        throw new ArgumentException("Bridge waypoints must be inside the grid.");
+                        throw new ArgumentException("Mission waypoints must be inside the grid.");
             var enemy = new EnemyDefinition(
                 new EnemyDefinitionId(shared.enemyId),
                 shared.maxHealth,
@@ -436,13 +439,13 @@ namespace Veilward.Presentation
             for (var index = 0; index < waves.Length; index++)
             {
                 var settings = waves[index] ?? throw new ArgumentException("Missing wave settings.");
-                var waveEnemy = (bridge || scenarioContentId == WaveCheckpointCompatibility.ProductionAbilityBossContentId) &&
+                var waveEnemy = (customMap || scenarioContentId == WaveCheckpointCompatibility.ProductionAbilityBossContentId) &&
                     settings.enemySpeedOverride > 0
                     ? new EnemyDefinition(enemy.Id, enemy.MaxHealth, settings.enemySpeedOverride, enemy.LeakDamage, enemy.Reward, enemy.Armor)
                     : enemy;
                 if (settings.groups != null && settings.groups.Length > 0)
                 {
-                    if (!final && !bridge) throw new ArgumentException("Historical content cannot contain multi-group waves.");
+                    if (!final && !customMap) throw new ArgumentException("Historical content cannot contain multi-group waves.");
                     var groups = new WaveSpawnGroup[settings.groups.Length];
                     for (var g = 0; g < groups.Length; g++)
                     {
@@ -471,7 +474,7 @@ namespace Veilward.Presentation
                 terrain.baseHealth,
                 terrain.startingGold,
                 waveCompletionBonus,
-                reactionCatalog, rules, final || bridge ? AbilityDefinition.RiftSeal : null);
+                reactionCatalog, rules, final || customMap ? AbilityDefinition.RiftSeal : null);
         }
 
         private static TowerCatalog CreateTowerCatalog(

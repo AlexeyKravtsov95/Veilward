@@ -8,6 +8,7 @@ namespace Veilward.Infrastructure
         public const string ProductionAbilityBossContentId = "eight-wave-ability-boss-v3";
         public const string LegacyBridgeContentId = "bridge-between-islands-v1";
         public const string BridgeContentId = "bridge-between-islands-v2";
+        public const string ObservatoryContentId = "observatory-v1";
         public static bool IsBridgeContent(string id) => id == LegacyBridgeContentId || id == BridgeContentId;
         public const string BalancedAbilityBossContentId = "eight-wave-ability-boss-v2";
         public static bool IsAbilityBossContent(string id) =>
@@ -23,7 +24,7 @@ namespace Veilward.Infrastructure
                 (requestedId == BalancedAbilityBossContentId || requestedId == ProductionAbilityBossContentId)) ||
             (savedId == BalancedAbilityBossContentId && requestedId == ProductionAbilityBossContentId);
 
-        public static bool IsProductionContent(string id) => IsAbilityBossContent(id) || IsBridgeContent(id) || id == NativeContentId ||
+        public static bool IsProductionContent(string id) => IsAbilityBossContent(id) || IsBridgeContent(id) || id == ObservatoryContentId || id == NativeContentId ||
             id == LegacyEightWaveContentId || id == LegacySingleWaveContentId;
 
         public static bool TryNormalize(WaveCheckpointEnvelope source, string requestedScenarioContentId,
@@ -46,7 +47,8 @@ namespace Veilward.Infrastructure
             var historicalBoss = IsEarlierBossContent(id, requestedScenarioContentId);
             var historicalBridge = id == LegacyBridgeContentId && requestedScenarioContentId == BridgeContentId;
             if (id != requestedScenarioContentId && !eightWave && !historicalBoss && !historicalBridge) return false;
-            var usesAbility = id == SyntheticAbilityContentId || IsAbilityBossContent(id) || IsBridgeContent(id);
+            var usesAbility = id == SyntheticAbilityContentId || IsAbilityBossContent(id) || IsBridgeContent(id) ||
+                id == ObservatoryContentId;
             var native = id == NativeContentId || usesAbility;
             if (native && source.schemaVersion < (usesAbility ? 4 : 3)) return false;
             var progression = source.state.elementProgression;
