@@ -25,9 +25,9 @@ namespace Veilward.Tests.PlayMode
 
         private string _directory;
         private WaveCheckpointStore _store;
-        private bool _hadMaster, _hadMusic, _hadMute;
-        private float _prevMaster, _prevMusic;
-        private int _prevMute;
+        private bool _hadMaster, _hadMusic, _hadMute, _hadSfx, _hadMuteAll;
+        private float _prevMaster, _prevMusic, _prevSfx;
+        private int _prevMute, _prevMuteAll;
 
         [SetUp]
         public void SetUp()
@@ -35,9 +35,13 @@ namespace Veilward.Tests.PlayMode
             _hadMaster = PlayerPrefs.HasKey(AudioPreferences.MasterKey);
             _hadMusic = PlayerPrefs.HasKey(AudioPreferences.MusicKey);
             _hadMute = PlayerPrefs.HasKey(AudioPreferences.MuteKey);
+            _hadSfx = PlayerPrefs.HasKey(AudioPreferences.SfxKey);
+            _hadMuteAll = PlayerPrefs.HasKey(AudioPreferences.MuteAllKey);
             _prevMaster = PlayerPrefs.GetFloat(AudioPreferences.MasterKey, AudioPreferences.DefaultMaster);
             _prevMusic = PlayerPrefs.GetFloat(AudioPreferences.MusicKey, AudioPreferences.DefaultMusic);
             _prevMute = PlayerPrefs.GetInt(AudioPreferences.MuteKey, 0);
+            _prevSfx = PlayerPrefs.GetFloat(AudioPreferences.SfxKey, AudioPreferences.DefaultSfx);
+            _prevMuteAll = PlayerPrefs.GetInt(AudioPreferences.MuteAllKey, 0);
 
             new AudioPreferences(1f, AudioPreferences.DefaultMusic, false).Save();
 
@@ -67,12 +71,132 @@ namespace Veilward.Tests.PlayMode
             else PlayerPrefs.DeleteKey(AudioPreferences.MusicKey);
             if (_hadMute) PlayerPrefs.SetInt(AudioPreferences.MuteKey, _prevMute);
             else PlayerPrefs.DeleteKey(AudioPreferences.MuteKey);
+            if (_hadSfx) PlayerPrefs.SetFloat(AudioPreferences.SfxKey, _prevSfx);
+            else PlayerPrefs.DeleteKey(AudioPreferences.SfxKey);
+            if (_hadMuteAll) PlayerPrefs.SetInt(AudioPreferences.MuteAllKey, _prevMuteAll);
+            else PlayerPrefs.DeleteKey(AudioPreferences.MuteAllKey);
             PlayerPrefs.Save();
 
             if (Directory.Exists(_directory))
             {
                 Directory.Delete(_directory, true);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator Audio49_GameplayUsesConfirmedCommandsAndDoesNotReplayAfterPauseOrContinue()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            Find<Button>("New Game Button").onClick.Invoke();
+            yield return new WaitUntil(
+                () => Object.FindFirstObjectByType<BattleSceneController>()?.Simulation != null);
+
+            var owner = VeilwardMusicPlayer.Instance;
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            var voices = owner.transform.Find("SFX Voices").GetComponents<AudioSource>();
+            var command = voices[GameplaySound.UiVoice];
+            var flame = new TowerDefinitionId("flame");
+            Assert.That(battle.PlaceTower(flame, FirstCell).Success, Is.False);
+            Assert.That(command.clip, Is.Null);
+
+            Assert.That(battle.GetComponent<ElementChoiceController>().SelectOption("flame"), Is.True);
+            Find<Button>("Confirm Element Button").onClick.Invoke();
+            Assert.That(battle.PlaceTower(flame, FirstCell).Success, Is.True);
+            Assert.That(command.clip.name, Is.EqualTo("Build"));
+            Assert.That(battle.PlaceTower(flame, FirstCell).Success, Is.False);
+            Assert.That(command.clip.name, Is.EqualTo("Build"));
+            var tower = battle.Simulation.State.Towers.Single().Id;
+            Assert.That(battle.UpgradeTower(tower).Success, Is.False, "Gold is earned by completing the wave.");
+            Assert.That(command.clip.name, Is.EqualTo("Build"));
+
+            Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            Assert.That(voices.Any(voice => voice.clip != null && voice.clip.name == "WaveStart"), Is.True);
+            Assert.That(battle.StartWave(), Is.Not.EqualTo(WaveTransitionResult.Started));
+            var sim = battle.Simulation;
+            for (var tick = 0; tick < 5000 && sim.State.Phase == BattlePhase.Combat; tick++) sim.Step();
+            yield return null;
+            Assert.That(sim.State.Phase, Is.EqualTo(BattlePhase.WaveComplete));
+            Assert.That(voices.Any(voice => voice.clip != null && voice.clip.name == "WaveEnd"), Is.True);
+            Assert.That(battle.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+            Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            for (var tick = 0; tick < 5000 && sim.State.Phase == BattlePhase.Combat; tick++) sim.Step();
+            yield return null;
+            Assert.That(sim.State.Phase, Is.EqualTo(BattlePhase.WaveComplete));
+            Assert.That(battle.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+            Assert.That(battle.UpgradeTower(tower).Success, Is.True);
+            Assert.That(command.clip.name, Is.EqualTo("Upgrade"));
+            Assert.That(battle.SellTower(tower).Success, Is.True);
+            Assert.That(command.clip.name, Is.EqualTo("Sell"));
+            Assert.That(battle.SellTower(tower).Success, Is.False);
+            Assert.That(command.clip.name, Is.EqualTo("Sell"));
+
+            Assert.That(battle.PlaceTower(flame, FirstCell).Success, Is.True);
+            Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            Find<Button>("Pause Button").onClick.Invoke();
+            Assert.That(voices.All(voice => voice.clip == null), Is.True);
+            owner.OnApplicationPause(true);
+            Find<Slider>("Pause SFX Slider").value = .43f;
+            Assert.That(command.clip, Is.Null);
+            owner.OnApplicationPause(false);
+            Assert.That(owner.IsGameplayPaused, Is.True);
+            Find<Slider>("Pause Master Slider").value = .79f;
+            Assert.That(command.clip.name, Is.EqualTo("Select"));
+            Find<Button>("Pause Mute All Button").onClick.Invoke();
+            Assert.That(voices.All(voice => voice.clip == null), Is.True);
+            Assert.That(owner.ActiveSource.mute, Is.True);
+            Assert.That(owner.Catalog.SfxGroup.audioMixer.GetFloat(VeilwardMusicCatalog.MasterVolumeParameter, out var master), Is.True);
+            Assert.That(master, Is.EqualTo(AudioPreferences.MinimumDecibels).Within(.05f));
+            Find<Button>("Pause Mute All Button").onClick.Invoke();
+            Assert.That(owner.Preferences.Master, Is.EqualTo(.79f));
+            Assert.That(owner.Preferences.Sfx, Is.EqualTo(.43f));
+            Assert.That(owner.Catalog.SfxGroup.audioMixer.GetFloat(VeilwardMusicCatalog.SfxVolumeParameter, out var sfx), Is.True);
+            Assert.That(sfx, Is.EqualTo(AudioPreferences.ToDecibels(.43f)).Within(.05f));
+
+            Find<Button>("Main Menu Button").onClick.Invoke();
+            yield return new WaitUntil(() => Object.FindFirstObjectByType<MainMenuController>() != null);
+            Assert.That(voices.All(voice => voice.clip == null), Is.True);
+            Find<Button>("Continue Button").onClick.Invoke();
+            yield return new WaitUntil(() => Object.FindFirstObjectByType<BattleSceneController>()?.Simulation != null);
+            Assert.That(VeilwardMusicPlayer.Instance, Is.SameAs(owner));
+            Assert.That(voices.All(voice => voice.clip == null), Is.True);
+            Assert.That(AudioPreferences.Load().Sfx, Is.EqualTo(.43f));
+        }
+
+        [UnityTest]
+        public IEnumerator Audio49_VoiceLimitProtectsCriticalCuesAndIgnoresSimulationTimeScale()
+        {
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+            var owner = VeilwardMusicPlayer.Instance;
+            var voices = owner.transform.Find("SFX Voices").GetComponents<AudioSource>();
+            Assert.That(voices.Length, Is.EqualTo(GameplaySound.VoiceCount));
+            Assert.That(voices.All(voice => voice.outputAudioMixerGroup == owner.Catalog.SfxGroup), Is.True);
+            owner.OnApplicationFocus(true);
+            owner.PlayEffect(SoundCue.FlameShot);
+            owner.PlayEffect(SoundCue.FlameShot, alternate: true);
+            Assert.That(voices.Count(voice => voice.clip != null), Is.EqualTo(1));
+            Assert.That(voices[0].clip.name, Is.EqualTo("FlameShot1"));
+            owner.PlayEffect(SoundCue.TideShot);
+            owner.PlayEffect(SoundCue.GaleShot);
+            owner.PlayEffect(SoundCue.StoneShot);
+            owner.PlayEffect(SoundCue.SteamShot);
+            Assert.That(voices.Count(voice => voice.clip != null), Is.EqualTo(GameplaySound.CombatVoiceCount));
+
+            Time.timeScale = 2f;
+            owner.PlayEffect(SoundCue.StormChain);
+            owner.PlayEffect(SoundCue.SealCast);
+            owner.PlayEffect(SoundCue.BossSpawn);
+            owner.PlayEffect(SoundCue.Victory);
+            var active = voices.Where(voice => voice.clip != null).Select(voice => voice.clip.name).ToArray();
+            Assert.That(active, Has.Length.EqualTo(7));
+            Assert.That(active, Does.Contain("StormChain").And.Contain("SealCast").And.Contain("BossSpawn").And.Contain("Victory"));
+            Assert.That(voices.All(voice => voice.pitch == 1f && !voice.loop), Is.True);
+            owner.OnApplicationFocus(false);
+            Assert.That(voices.All(voice => voice.clip == null), Is.True);
+            owner.PlayEffect(SoundCue.Defeat);
+            owner.OnApplicationFocus(true);
+            Assert.That(voices.All(voice => voice.clip == null), Is.True);
         }
 
         [UnityTest]
@@ -791,8 +915,11 @@ namespace Veilward.Tests.PlayMode
             Assert.That(owners.Length, Is.EqualTo(1), "Must maintain strictly one VeilwardMusicPlayer owner.");
             Assert.That(owners[0].CurrentTrack, Is.EqualTo(expectedTrack));
             Assert.That(owners[0].SourceCount, Is.LessThanOrEqualTo(VeilwardMusicPlayer.MaxMusicSources));
+            var effects = owners[0].transform.Find("SFX Voices").GetComponents<AudioSource>();
+            Assert.That(effects.Length, Is.EqualTo(GameplaySound.VoiceCount));
+            Assert.That(effects.All(source => source.outputAudioMixerGroup == owners[0].Catalog.SfxGroup), Is.True);
             var allSources = Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            Assert.That(allSources.Length, Is.LessThanOrEqualTo(VeilwardMusicPlayer.MaxMusicSources),
+            CollectionAssert.AreEquivalent(effects.Concat(owners[0].GetComponents<AudioSource>()), allSources,
                 "No zombie or duplicate AudioSources may exist.");
         }
 

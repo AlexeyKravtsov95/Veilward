@@ -457,7 +457,7 @@ namespace Veilward.Editor
             diagnostics.gameObject.SetActive(false);
 
             var pauseOverlay = Modal(canvas, "Pause Overlay", out var pauseSafe);
-            var pauseCard = Dialogue("Pause Dialog", pauseSafe, 416, 324);
+            var pauseCard = Dialogue("Pause Dialog", pauseSafe, 556, 360);
             BindLocalizedLabel(DisplayLabel("Paused Label", pauseCard, Top, 0, -14, 270, 52, "", 49, PaperText), "pause.title");
             var resume = LocalizedAction("Resume Button", pauseCard, "action.resume", TopLeft, 16, -74, 186, Primary, fontSize: 20);
             ButtonIcon(resume, VeilwardGlyph.Flame, Gilt, 30, 14);
@@ -499,10 +499,9 @@ namespace Veilward.Editor
 
         private static void BuildTutorialUi(BattlePlayerHud hud, RectTransform pauseCard)
         {
-            pauseCard.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 360);
             var reactions = LocalizedAction("Reactions Button", pauseCard, "tutorial.reactions",
-                TopLeft, 16, -242, 186, Secondary, fontSize: 17);
-            var tutorial = Action("Tutorial Action Button", pauseCard, "", TopRight, -16, -242, 186, Secondary, fontSize: 17);
+                TopLeft, 16, -242, 123, Secondary, fontSize: 17);
+            var tutorial = Action("Tutorial Action Button", pauseCard, "", TopRight, -16, -242, 123, Secondary, fontSize: 17);
 
             var help = Dialogue("Reactions Dialog", (RectTransform)pauseCard.parent, 428, 288);
             BindLocalizedLabel(DisplayLabel("Reactions Title", help, Top, 0, -15, 350, 42,

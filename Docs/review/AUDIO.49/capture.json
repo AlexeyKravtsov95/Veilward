@@ -1,0 +1,844 @@
+{
+  "frameRate": 24,
+  "width": 1024,
+  "height": 576,
+  "frames": 1152,
+  "sampleRate": 48000,
+  "channels": 2,
+  "bufferLength": 1024,
+  "bufferCount": 4,
+  "quality": "Mobile",
+  "samples": 4603904,
+  "peak": 0.757733166,
+  "marks": [
+    {
+      "label": "menu-music",
+      "frame": 0,
+      "frameCount": 1182,
+      "scene": "MainMenu",
+      "tick": null,
+      "dspTime": 636.3306666666666
+    },
+    {
+      "label": "menu-audio",
+      "frame": 24,
+      "frameCount": 1206,
+      "scene": "MainMenu",
+      "tick": null,
+      "dspTime": 637.2266666666667
+    },
+    {
+      "label": "mute-all",
+      "frame": 43,
+      "frameCount": 1224,
+      "scene": "MainMenu",
+      "tick": null,
+      "dspTime": 637.9946666666667
+    },
+    {
+      "label": "unmute-all",
+      "frame": 71,
+      "frameCount": 1253,
+      "scene": "MainMenu",
+      "tick": null,
+      "dspTime": 639.1466666666666
+    },
+    {
+      "label": "ordinary-build",
+      "frame": 121,
+      "frameCount": 1302,
+      "scene": "Battle",
+      "tick": 0,
+      "dspTime": 641.1733333333333
+    },
+    {
+      "label": "Build",
+      "frame": 122,
+      "frameCount": 1303,
+      "scene": "Battle",
+      "tick": 0,
+      "dspTime": 641.216
+    },
+    {
+      "label": "ordinary-wave",
+      "frame": 146,
+      "frameCount": 1328,
+      "scene": "Battle",
+      "tick": 0,
+      "dspTime": 642.1973333333333
+    },
+    {
+      "label": "WaveStart",
+      "frame": 147,
+      "frameCount": 1328,
+      "scene": "Battle",
+      "tick": 0,
+      "dspTime": 642.24
+    },
+    {
+      "label": "FlameShot2",
+      "frame": 148,
+      "frameCount": 1329,
+      "scene": "Battle",
+      "tick": 1,
+      "dspTime": 642.2826666666666
+    },
+    {
+      "label": "SealHit",
+      "frame": 188,
+      "frameCount": 1369,
+      "scene": "Battle",
+      "tick": 51,
+      "dspTime": 643.904
+    },
+    {
+      "label": "SealCast",
+      "frame": 188,
+      "frameCount": 1369,
+      "scene": "Battle",
+      "tick": 51,
+      "dspTime": 643.904
+    },
+    {
+      "label": "ordinary-seal",
+      "frame": 188,
+      "frameCount": 1370,
+      "scene": "Battle",
+      "tick": 52,
+      "dspTime": 643.904
+    },
+    {
+      "label": "FlameShot1",
+      "frame": 215,
+      "frameCount": 1396,
+      "scene": "Battle",
+      "tick": 85,
+      "dspTime": 644.992
+    },
+    {
+      "label": "pause",
+      "frame": 218,
+      "frameCount": 1400,
+      "scene": "Battle",
+      "tick": 90,
+      "dspTime": 645.12
+    },
+    {
+      "label": "sfx-preview",
+      "frame": 246,
+      "frameCount": 1428,
+      "scene": "Battle",
+      "tick": 90,
+      "dspTime": 646.2506666666667
+    },
+    {
+      "label": "Select",
+      "frame": 247,
+      "frameCount": 1428,
+      "scene": "Battle",
+      "tick": 90,
+      "dspTime": 646.2933333333333
+    },
+    {
+      "label": "resume",
+      "frame": 276,
+      "frameCount": 1458,
+      "scene": "Battle",
+      "tick": 90,
+      "dspTime": 647.488
+    },
+    {
+      "label": "ordinary-wave-end",
+      "frame": 562,
+      "frameCount": 1744,
+      "scene": "Battle",
+      "tick": 445,
+      "dspTime": 659.1146666666667
+    },
+    {
+      "label": "WaveEnd",
+      "frame": 563,
+      "frameCount": 1744,
+      "scene": "Battle",
+      "tick": 445,
+      "dspTime": 659.1573333333333
+    },
+    {
+      "label": "continue-wave-two",
+      "frame": 609,
+      "frameCount": 1791,
+      "scene": "Battle",
+      "tick": 445,
+      "dspTime": 661.0133333333333
+    },
+    {
+      "label": "dense-setup",
+      "frame": 632,
+      "frameCount": 1814,
+      "scene": "Battle",
+      "tick": 0,
+      "dspTime": 661.952
+    },
+    {
+      "label": "dense-upgrade",
+      "frame": 645,
+      "frameCount": 1827,
+      "scene": "Battle",
+      "tick": 0,
+      "dspTime": 662.4853333333333
+    },
+    {
+      "label": "Upgrade",
+      "frame": 646,
+      "frameCount": 1827,
+      "scene": "Battle",
+      "tick": 0,
+      "dspTime": 662.528
+    },
+    {
+      "label": "dense-sell",
+      "frame": 664,
+      "frameCount": 1846,
+      "scene": "Battle",
+      "tick": 0,
+      "dspTime": 663.2533333333333
+    },
+    {
+      "label": "Sell",
+      "frame": 665,
+      "frameCount": 1846,
+      "scene": "Battle",
+      "tick": 0,
+      "dspTime": 663.296
+    },
+    {
+      "label": "dense-wave-max-levels",
+      "frame": 690,
+      "frameCount": 1872,
+      "scene": "Battle",
+      "tick": 0,
+      "dspTime": 664.32
+    },
+    {
+      "label": "SteamBurst",
+      "frame": 692,
+      "frameCount": 1873,
+      "scene": "Battle",
+      "tick": 1,
+      "dspTime": 664.4053333333334
+    },
+    {
+      "label": "TideShot1",
+      "frame": 692,
+      "frameCount": 1873,
+      "scene": "Battle",
+      "tick": 1,
+      "dspTime": 664.4053333333334
+    },
+    {
+      "label": "GaleShot2",
+      "frame": 692,
+      "frameCount": 1873,
+      "scene": "Battle",
+      "tick": 1,
+      "dspTime": 664.4053333333334
+    },
+    {
+      "label": "SteamShot2",
+      "frame": 692,
+      "frameCount": 1873,
+      "scene": "Battle",
+      "tick": 1,
+      "dspTime": 664.4053333333334
+    },
+    {
+      "label": "StormShot1",
+      "frame": 708,
+      "frameCount": 1889,
+      "scene": "Battle",
+      "tick": 21,
+      "dspTime": 665.0453333333334
+    },
+    {
+      "label": "StoneShot2",
+      "frame": 711,
+      "frameCount": 1892,
+      "scene": "Battle",
+      "tick": 25,
+      "dspTime": 665.1733333333333
+    },
+    {
+      "label": "StormChain",
+      "frame": 716,
+      "frameCount": 1897,
+      "scene": "Battle",
+      "tick": 31,
+      "dspTime": 665.3653333333333
+    },
+    {
+      "label": "SteamShot1",
+      "frame": 753,
+      "frameCount": 1934,
+      "scene": "Battle",
+      "tick": 77,
+      "dspTime": 666.88
+    },
+    {
+      "label": "TideShot2",
+      "frame": 783,
+      "frameCount": 1964,
+      "scene": "Battle",
+      "tick": 115,
+      "dspTime": 668.096
+    },
+    {
+      "label": "BossSpawn",
+      "frame": 783,
+      "frameCount": 1964,
+      "scene": "Battle",
+      "tick": 115,
+      "dspTime": 668.096
+    },
+    {
+      "label": "GaleShot1",
+      "frame": 788,
+      "frameCount": 1969,
+      "scene": "Battle",
+      "tick": 121,
+      "dspTime": 668.3093333333334
+    },
+    {
+      "label": "dense-2x",
+      "frame": 822,
+      "frameCount": 2004,
+      "scene": "Battle",
+      "tick": 165,
+      "dspTime": 669.6746666666667
+    },
+    {
+      "label": "dense-seal",
+      "frame": 847,
+      "frameCount": 2029,
+      "scene": "Battle",
+      "tick": 227,
+      "dspTime": 670.6986666666667
+    },
+    {
+      "label": "StoneShot1",
+      "frame": 863,
+      "frameCount": 2044,
+      "scene": "Battle",
+      "tick": 265,
+      "dspTime": 671.36
+    },
+    {
+      "label": "synthetic-terminal-seal",
+      "frame": 922,
+      "frameCount": 2104,
+      "scene": "Battle",
+      "tick": 0,
+      "dspTime": 673.7493333333333
+    },
+    {
+      "label": "BossDeath",
+      "frame": 939,
+      "frameCount": 2120,
+      "scene": "Battle",
+      "tick": 18,
+      "dspTime": 674.432
+    },
+    {
+      "label": "Victory",
+      "frame": 939,
+      "frameCount": 2120,
+      "scene": "Battle",
+      "tick": 18,
+      "dspTime": 674.432
+    },
+    {
+      "label": "synthetic-terminal-seal-victory",
+      "frame": 939,
+      "frameCount": 2121,
+      "scene": "Battle",
+      "tick": 18,
+      "dspTime": 674.432
+    },
+    {
+      "label": "synthetic-boss-leak",
+      "frame": 1004,
+      "frameCount": 2186,
+      "scene": "Battle",
+      "tick": 0,
+      "dspTime": 677.0773333333333
+    },
+    {
+      "label": "synthetic-leak-defeat",
+      "frame": 1090,
+      "frameCount": 2272,
+      "scene": "Battle",
+      "tick": 106,
+      "dspTime": 680.576
+    },
+    {
+      "label": "BossLeak",
+      "frame": 1091,
+      "frameCount": 2272,
+      "scene": "Battle",
+      "tick": 106,
+      "dspTime": 680.6186666666666
+    },
+    {
+      "label": "Defeat",
+      "frame": 1091,
+      "frameCount": 2272,
+      "scene": "Battle",
+      "tick": 106,
+      "dspTime": 680.6186666666666
+    }
+  ],
+  "activeVoices": {
+    "menu-music": 0,
+    "menu-audio": 0,
+    "mute-all": 0,
+    "unmute-all": 0,
+    "ordinary-build": 1,
+    "ordinary-wave": 2,
+    "ordinary-seal": 2,
+    "pause": 0,
+    "sfx-preview": 1,
+    "resume": 1,
+    "ordinary-wave-end": 1,
+    "continue-wave-two": 0,
+    "dense-setup": 1,
+    "dense-upgrade": 1,
+    "dense-sell": 1,
+    "dense-wave-max-levels": 5,
+    "dense-2x": 4,
+    "dense-seal": 4,
+    "synthetic-terminal-seal": 4,
+    "synthetic-terminal-seal-victory": 4,
+    "synthetic-boss-leak": 2,
+    "synthetic-leak-defeat": 2
+  },
+  "budgetAtPeak": {
+    "menu-music": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 1,
+      "musicPlaying": true
+    },
+    "menu-audio": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 1,
+      "musicPlaying": true
+    },
+    "mute-all": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 1,
+      "musicPlaying": true
+    },
+    "unmute-all": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 1,
+      "musicPlaying": true
+    },
+    "ordinary-build": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 2,
+      "musicPlaying": true
+    },
+    "ordinary-wave": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 1,
+      "musicPlaying": true
+    },
+    "ordinary-seal": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 1,
+      "musicPlaying": true
+    },
+    "pause": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 1,
+      "musicPlaying": false
+    },
+    "sfx-preview": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 1,
+      "musicPlaying": false
+    },
+    "resume": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 1,
+      "musicPlaying": true
+    },
+    "ordinary-wave-end": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 1,
+      "musicPlaying": true
+    },
+    "continue-wave-two": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 2,
+      "musicPlaying": true
+    },
+    "dense-setup": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 2,
+      "musicPlaying": true
+    },
+    "dense-upgrade": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 1,
+      "musicPlaying": true
+    },
+    "dense-sell": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 1,
+      "musicPlaying": true
+    },
+    "dense-wave-max-levels": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 1,
+      "musicPlaying": true
+    },
+    "dense-2x": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 1,
+      "musicPlaying": true
+    },
+    "dense-seal": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 1,
+      "musicPlaying": true
+    },
+    "synthetic-terminal-seal": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 1,
+      "musicPlaying": true
+    },
+    "synthetic-terminal-seal-victory": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 1,
+      "musicPlaying": true
+    },
+    "synthetic-boss-leak": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 1,
+      "musicPlaying": true
+    },
+    "synthetic-leak-defeat": {
+      "musicSources": 2,
+      "sfxSources": 8,
+      "registeredClips": 29,
+      "loadedSfx": 27,
+      "streamingReady": 1,
+      "musicPlaying": true
+    }
+  },
+  "errors": [],
+  "masterLevels": {
+    "samplePeakDbfs": -2.41,
+    "rmsDbfs": -19.8,
+    "clippedSamples": 0,
+    "encodedTruePeakDbtp": -2.4
+  },
+  "windows": {
+    "ordinary": {
+      "samplePeakDbfs": -6.17,
+      "rmsDbfs": -21.36,
+      "clippedSamples": 0
+    },
+    "dense": {
+      "samplePeakDbfs": -2.41,
+      "rmsDbfs": -17.6,
+      "clippedSamples": 0
+    },
+    "muted": {
+      "samplePeakDbfs": -240.0,
+      "rmsDbfs": -240.0,
+      "clippedSamples": 0
+    },
+    "paused": {
+      "samplePeakDbfs": -240.0,
+      "rmsDbfs": -240.0,
+      "clippedSamples": 0
+    }
+  },
+  "reviewTimestamps": {
+    "menu-music": 0.0,
+    "menu-audio": 1.0,
+    "mute-all": 1.792,
+    "unmute-all": 2.958,
+    "ordinary-build": 5.042,
+    "Build": 5.083,
+    "ordinary-wave": 6.083,
+    "WaveStart": 6.125,
+    "FlameShot2": 6.167,
+    "SealHit": 7.833,
+    "SealCast": 7.833,
+    "ordinary-seal": 7.833,
+    "FlameShot1": 8.958,
+    "pause": 9.083,
+    "sfx-preview": 10.25,
+    "Select": 10.292,
+    "resume": 11.5,
+    "ordinary-wave-end": 23.417,
+    "WaveEnd": 23.458,
+    "continue-wave-two": 25.375,
+    "dense-setup": 26.333,
+    "dense-upgrade": 26.875,
+    "Upgrade": 26.917,
+    "dense-sell": 27.667,
+    "Sell": 27.708,
+    "dense-wave-max-levels": 28.75,
+    "SteamBurst": 28.833,
+    "TideShot1": 28.833,
+    "GaleShot2": 28.833,
+    "SteamShot2": 28.833,
+    "StormShot1": 29.5,
+    "StoneShot2": 29.625,
+    "StormChain": 29.833,
+    "SteamShot1": 31.375,
+    "TideShot2": 32.625,
+    "BossSpawn": 32.625,
+    "GaleShot1": 32.833,
+    "dense-2x": 34.25,
+    "dense-seal": 35.292,
+    "StoneShot1": 35.958,
+    "synthetic-terminal-seal": 38.417,
+    "BossDeath": 39.125,
+    "Victory": 39.125,
+    "synthetic-terminal-seal-victory": 39.125,
+    "synthetic-boss-leak": 41.833,
+    "synthetic-leak-defeat": 45.417,
+    "BossLeak": 45.458,
+    "Defeat": 45.458
+  },
+  "catalogTimestamps": {
+    "FlameShot1": 0.0,
+    "TideShot1": 0.54,
+    "GaleShot1": 1.1,
+    "StoneShot1": 1.69,
+    "SteamShot1": 2.188,
+    "StormShot1": 2.768,
+    "SteamBurst": 3.225,
+    "StormChain": 3.935,
+    "SealCast": 4.499,
+    "SealHit": 5.599,
+    "BossSpawn": 6.209,
+    "BossDeath": 7.739,
+    "BossLeak": 8.959,
+    "WaveStart": 10.499,
+    "WaveEnd": 11.329,
+    "Victory": 12.479,
+    "Defeat": 14.979,
+    "Build": 17.469,
+    "Upgrade": 18.131,
+    "Sell": 19.101,
+    "Select": 19.831
+  },
+  "clips": {
+    "BossDeath": {
+      "durationSeconds": 0.92,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "20bd1a31584c0d1618ddb902172a5e5b2db30444db0452a88adcd00bff237758"
+    },
+    "BossLeak": {
+      "durationSeconds": 1.24,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "66ec791e051e7b425d6f53d928147001d3e42064fcdb80aa8aa75a7f3640388b"
+    },
+    "BossSpawn": {
+      "durationSeconds": 1.23,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "5f30b3f18ff7c9e4fd6333f68a770b515cd1d6850a6a1d87ee3c5185cbd481c7"
+    },
+    "Build": {
+      "durationSeconds": 0.362,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "1ddbf1b7a70b43b454edf4603173741e09bfe41063a384caa7c7ecfff6837d4f"
+    },
+    "Defeat": {
+      "durationSeconds": 2.19,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "edc9925b83eab403997b9246b351b88caa20ab52cc08e3bfcf1d930400db983b"
+    },
+    "FlameShot1": {
+      "durationSeconds": 0.24,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "6b745e324bc674d7f4bf090731f205bcf0010a7d7bdf8ae6dd37bb0f03fc7ee3"
+    },
+    "FlameShot2": {
+      "durationSeconds": 0.24,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "68623a9f110a4ec73e9d27b6327edfe2c1bf71bfe221be1e2c97def28002a6ed"
+    },
+    "GaleShot1": {
+      "durationSeconds": 0.29,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "e92ff1b57e692be1e80a2728e0944ad3fdb766ca403b0daa73b6ae0c524145bd"
+    },
+    "GaleShot2": {
+      "durationSeconds": 0.29,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "154ceec7f3a8c6538ac70a15d5b1b0b334e440c28d91744c82fa68ce0e10e472"
+    },
+    "SealCast": {
+      "durationSeconds": 0.8,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "237e71d0a33cbc8fbe05be4adcd9c0b9df8a4a78f18481a3538cfbc8599fce8f"
+    },
+    "SealHit": {
+      "durationSeconds": 0.31,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "e478af2bd4b3e5d135dea01b090829c0cec9663ff5d9c1f2e30843b7c424d8b2"
+    },
+    "Select": {
+      "durationSeconds": 0.15,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "4d851f6b7316d185129887f67cace597cbca117ff11d8799e014a2140fdddd40"
+    },
+    "Sell": {
+      "durationSeconds": 0.43,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "5d62a549b558f6c90939a3f8c51ac318232ef34320501c8a4f3a281aa723d452"
+    },
+    "SteamBurst": {
+      "durationSeconds": 0.41,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "8e535eaf3c531c286ee33f6e77c84f2ff94e3612152215d45e6f6ca471c82cc7"
+    },
+    "SteamShot1": {
+      "durationSeconds": 0.28,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "c2ae260f7725d5b5b1034760f5a6ba467f0611d6a5238bbfdb52e699fd5fd0ad"
+    },
+    "SteamShot2": {
+      "durationSeconds": 0.28,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "8dadc8f92943a06cf7fa057bb5e1e08a4112054b7832e27902bf00cfd978f99a"
+    },
+    "StoneShot1": {
+      "durationSeconds": 0.198,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "1b43b210cca02e676e163367307014847a42c738b28b49b3f083aaebc0aa7edb"
+    },
+    "StoneShot2": {
+      "durationSeconds": 0.198,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "736e7ebdcafd35ba031861afecaf3e5a0750a7954a87c672dc47e5b27a1d3deb"
+    },
+    "StormChain": {
+      "durationSeconds": 0.264,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "7d55254c1ef2a556366848b8e11575fb357589c8d1059560007969900e6154ba"
+    },
+    "StormShot1": {
+      "durationSeconds": 0.157,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "5b76ec8a11d185ae5eb3ab73c2a29f151868be0f678c07fab39b15df43a6ac5c"
+    },
+    "StormShot2": {
+      "durationSeconds": 0.157,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "bca554843d4f4aad217e4702e373ef262f0e685856b5a30f480c31c25b0cd9fd"
+    },
+    "TideShot1": {
+      "durationSeconds": 0.26,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "23e0110c38881f418e6178bec085f40814b5ff619d836b1ace7371426f55076a"
+    },
+    "TideShot2": {
+      "durationSeconds": 0.26,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "c66876bb431cde19d47a667aa8fa2c48b287f3febbc8f042f38644ec2ce34b03"
+    },
+    "Upgrade": {
+      "durationSeconds": 0.67,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "7723cd9806c12f2def4aaec4206ec381da9350fe88c05ff94e8fd3a9a741e726"
+    },
+    "Victory": {
+      "durationSeconds": 2.2,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "5d5927e05b005ad685c449cfa259ac3af46cf7abd1542273020bcb2604046604"
+    },
+    "WaveEnd": {
+      "durationSeconds": 0.85,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "5984cac025e222435c470faa793f4dad9d0e881ca75283cfad32bca2bbb00737"
+    },
+    "WaveStart": {
+      "durationSeconds": 0.53,
+      "sourcePeakDbfs": -4.44,
+      "sha256": "2e84f907852f9f14f399f553928276f5ea8b89f605cc89630b174b65a9165676"
+    }
+  },
+  "mediaSha256": {
+    "unity-game-audio.mp4": "c4c4b42462bc5d3bed6143b373240e1364bda75643d7fca93e26bb7cfec1a67c",
+    "catalog.m4a": "8ffd17b66353ad0b5fcf7adcf7c0953d2c3f00fc829cb7d4d8b93291f93e74bc"
+  }
+}

@@ -38,8 +38,8 @@ namespace Veilward.Tests.EditMode
         public void RegLoc01_RejectsEmptyOrDuplicateEntries(string json) =>
             Assert.Throws<FormatException>(() => UiStrings.Parse(json));
 
-        [TestCase("MainMenu", 8)]
-        [TestCase("Battle", 27)]
+        [TestCase("MainMenu", 10)]
+        [TestCase("Battle", 29)]
         public void RegLoc01_ProductionSceneLabelsResolveTheirKeys(string sceneName, int expectedBindings)
         {
             var scene = EditorSceneManager.OpenPreviewScene($"Assets/_Game/Scenes/{sceneName}.unity");

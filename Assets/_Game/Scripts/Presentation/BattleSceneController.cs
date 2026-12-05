@@ -275,6 +275,7 @@ namespace Veilward.Presentation
                 spawnPortal.Face(worldCamera);
                 spawnPortal.ResetVisuals();
             }
+            _observedSoundPhase = _simulation.State.Phase;
             // Синхронный Cast может завершить волну в кадре без fixed Step.
             ObserveBattleProgress();
             SynchronizeViews();
@@ -292,6 +293,22 @@ namespace Veilward.Presentation
             var environment = Instantiate(environmentPrefab);
             sealHeart = environment.GetComponentInChildren<SealHeartView>();
             spawnPortal = environment.GetComponentInChildren<SpawnPortalView>();
+        }
+
+        private BattlePhase _observedSoundPhase;
+
+        private void ObserveSoundPhase()
+        {
+            var phase = _simulation.State.Phase;
+            if (phase == _observedSoundPhase) return;
+            _observedSoundPhase = phase;
+            switch (phase)
+            {
+                case BattlePhase.Combat: VeilwardMusicPlayer.Instance?.PlayEffect(SoundCue.WaveStart); break;
+                case BattlePhase.WaveComplete: VeilwardMusicPlayer.Instance?.PlayEffect(SoundCue.WaveEnd); break;
+                case BattlePhase.Victory: VeilwardMusicPlayer.Instance?.PlayEffect(SoundCue.Victory); break;
+                case BattlePhase.Defeat: VeilwardMusicPlayer.Instance?.PlayEffect(SoundCue.Defeat); break;
+            }
         }
 
         private bool _leaving;
@@ -330,6 +347,7 @@ namespace Veilward.Presentation
         private void ObserveBattleProgress()
         {
             if (_leaving) return;
+            ObserveSoundPhase();
             // Сохраняем прежний чекпойнт при сбое записи открытия или очистки слота.
             if (!_campaignUnlockAttempted && OffersNextMission) SaveCampaignProgress();
             if (!CampaignSaveFailed && !NextMissionResetFailed && checkpointController != null)
@@ -367,6 +385,7 @@ namespace Veilward.Presentation
             }
 
             var result = _simulation.PlaceTower(new PlaceTowerCommand(definitionId, coordinate));
+            if (result.Success) VeilwardMusicPlayer.Instance?.PlayEffect(SoundCue.Build);
             if (result.Success && checkpointController != null)
             {
                 checkpointController.SaveCurrentState();
@@ -390,6 +409,7 @@ namespace Veilward.Presentation
             }
 
             var result = _simulation.UpgradeTower(towerId);
+            if (result.Success) VeilwardMusicPlayer.Instance?.PlayEffect(SoundCue.Upgrade);
             if (result.Success && checkpointController != null)
             {
                 checkpointController.SaveCurrentState();
@@ -415,6 +435,7 @@ namespace Veilward.Presentation
             var result = _simulation.SellTower(towerId);
             if (result.Success)
             {
+                VeilwardMusicPlayer.Instance?.PlayEffect(SoundCue.Sell);
                 if (checkpointController != null)
                 {
                     checkpointController.SaveCurrentState();
@@ -459,6 +480,7 @@ namespace Veilward.Presentation
             var result = _simulation.StartWave();
             if (result == WaveTransitionResult.Started)
             {
+                ObserveSoundPhase();
                 if (spawnPortal != null) spawnPortal.TriggerWaveActivation();
             }
             if (checkpointController != null)
@@ -600,6 +622,7 @@ namespace Veilward.Presentation
         {
             try
             {
+                var audio = VeilwardMusicPlayer.Instance;
                 var reactions = _simulation.ReactionEvents;
                 var damages = _simulation.DamageEvents;
                 // До очистки streams: lethal и leak видны даже при нескольких Steps/frame.
@@ -621,6 +644,9 @@ namespace Veilward.Presentation
                         continue;
                     }
                     var i = ri++;
+                    if (audio != null && worldCamera != null &&
+                        BattleSoundEvents.TryReactionCue(reactions[i], damages, out var cue, out var hitPosition))
+                        audio.PlayEffect(cue, BattleSoundEvents.Pan(worldCamera, hitPosition));
                     if (openingFoxBanner != null) openingFoxBanner.ObserveReaction(reactions[i]);
                     Presentation.Consume(reactions[i], damages);
                     var effect = _reactionPool[_nextReactionEffect];
@@ -642,6 +668,9 @@ namespace Veilward.Presentation
                         basicKind != BasicShotKind.None || hybridKind != HybridShotKind.None))
                     {
                         var source = GetCellCenter(attacker.Coordinate) + Vector3.up * .85f;
+                        if (audio != null && worldCamera != null &&
+                            BattleSoundEvents.TryAttackCue(attack, attacker.Definition.Id, damages, out var cue, out var alternate))
+                            audio.PlayEffect(cue, BattleSoundEvents.Pan(worldCamera, source), alternate);
                         if (_towerViews.TryGetValue(attacker.Id, out var towerView) && towerView != null &&
                             towerView.TryGetComponent<FlameModelBinding>(out var binding) && binding.Level == attacker.Level)
                         {
@@ -695,6 +724,10 @@ namespace Veilward.Presentation
 
         private void PlayAbilityCast(AbilityCastEvent cast, IReadOnlyList<DamageResolvedEvent> damages)
         {
+            var audio = VeilwardMusicPlayer.Instance;
+            if (audio != null && worldCamera != null)
+                audio.PlayEffect(SoundCue.SealCast, BattleSoundEvents.Pan(worldCamera, cast.Center));
+            var heardHit = false;
             _abilityPool[_nextAbilityCast]?.Play(cast);
             _nextAbilityCast = (_nextAbilityCast + 1) % AbilityEffectView.CastCapacity;
             for (var i = 0; i < damages.Count; i++)
@@ -705,6 +738,11 @@ namespace Veilward.Presentation
                     hit.AppliedHpLoss <= 0)
                     continue;
 
+                if (!heardHit && audio != null && worldCamera != null)
+                {
+                    heardHit = true;
+                    audio.PlayEffect(SoundCue.SealHit, BattleSoundEvents.Pan(worldCamera, hit.TargetPosition));
+                }
                 _abilityPool[AbilityEffectView.CastCapacity + _nextAbilityHit]?.Play(cast, hit);
                 _nextAbilityHit = (_nextAbilityHit + 1) % AbilityEffectView.HitCapacity;
             }
@@ -747,6 +785,8 @@ namespace Veilward.Presentation
 
         public void ResetPresentation()
         {
+            if (_simulation != null) _observedSoundPhase = _simulation.State.Phase;
+            VeilwardMusicPlayer.Instance?.ClearEffects();
             BattleSpeed = 1;
             _flameProjectiles?.Clear();
             _basicProjectiles?.Clear();
@@ -1021,6 +1061,15 @@ namespace Veilward.Presentation
                 if (slot == null || cue.Order < slot.Order) slot = cue;
             }
             slot?.Play(kind, enemyId, position, forward, ++_bossCueOrder);
+            var audio = VeilwardMusicPlayer.Instance;
+            if (audio == null || worldCamera == null) return;
+            var pan = BattleSoundEvents.Pan(worldCamera, position);
+            switch (kind)
+            {
+                case BossCueKind.Spawn: audio.PlayEffect(SoundCue.BossSpawn, pan); break;
+                case BossCueKind.Death: audio.PlayEffect(SoundCue.BossDeath, pan); break;
+                case BossCueKind.Leak: audio.PlayEffect(SoundCue.BossLeak, pan); break;
+            }
         }
 
         public Transform SelectEnemyPrefab(EnemyDefinitionId id)
