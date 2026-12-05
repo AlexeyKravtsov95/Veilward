@@ -10,6 +10,8 @@ namespace Veilward.Presentation
     public sealed class MainMenuController : MonoBehaviour
     {
         private const string BattleSceneName = "Battle";
+        public const string LockedBridgeLabel = "Bridge Between Islands\n<size=16>Win Sanctuary to unlock</size>";
+        private const string UnlockedBridgeLabel = "New Game\nBridge Between Islands";
 
         [SerializeField] private BattleScenarioConfig scenario;
         [SerializeField] private BattleScenarioConfig bridgeScenario;
@@ -68,6 +70,7 @@ namespace Veilward.Presentation
         {
             ValidateReferences();
             EnsureStore();
+            RefreshBridgeAccess();
             _availableCheckpoint = null;
             ShowRetry(false);
             var loaded = _store.TryLoadForMenu(
@@ -153,7 +156,21 @@ namespace Veilward.Presentation
 
         public void StartNewGame() => StartNewGame(scenario);
 
-        private void StartBridge() => StartNewGame(bridgeScenario);
+        private void StartBridge()
+        {
+            if (!_leaving && RefreshBridgeAccess()) StartNewGame(bridgeScenario);
+        }
+
+        private bool RefreshBridgeAccess()
+        {
+            if (bridgeButton == null) return false;
+            var unlocked = bridgeScenario != null && new CampaignProgressStore(_store.RootDirectory).IsBridgeUnlocked;
+            bridgeButton.interactable = unlocked;
+            var label = bridgeButton.GetComponentInChildren<UnityEngine.UI.Text>();
+            if (label != null) label.text =
+                unlocked ? UnlockedBridgeLabel : LockedBridgeLabel;
+            return unlocked;
+        }
 
         private void StartNewGame(BattleScenarioConfig selectedScenario)
         {

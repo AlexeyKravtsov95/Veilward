@@ -84,6 +84,12 @@ namespace Veilward.Presentation
         private readonly List<AttackBeamView> _attackBeams = new List<AttackBeamView>();
         private BattleSimulation _simulation;
         private WaveCheckpointStore _sessionStore;
+        private bool _campaignUnlockAttempted;
+
+        internal bool OffersNextMission => _sessionStore != null && bridgeScenario != null &&
+            scenario != bridgeScenario && _simulation?.State.Phase == BattlePhase.Victory;
+        internal bool CampaignSaveFailed { get; private set; }
+        internal bool NextMissionResetFailed { get; private set; }
         private float _accumulator;
         private bool _skipNextDelta;
         private int _observedBaseHealth;
@@ -272,7 +278,7 @@ namespace Veilward.Presentation
                 openingFoxBanner.ConfigureSession(checkpoint == null);
             }
             // Синхронный Cast может завершить волну в кадре без fixed Step.
-            if (checkpointController != null) checkpointController.ObserveCommandCompletion();
+            ObserveBattleProgress();
             SynchronizeViews();
             if (bossHud != null) bossHud.Refresh();
             if (openingFoxBanner != null) openingFoxBanner.Refresh();
@@ -284,10 +290,40 @@ namespace Veilward.Presentation
         {
             if (_leaving || IsPaused || _simulation?.State.Phase is not (BattlePhase.Victory or BattlePhase.Defeat))
                 return;
+            StartFreshBattle(scenario);
+        }
+
+        public void StartNextMission()
+        {
+            if (_leaving || IsPaused || !OffersNextMission) return;
+            if (!_campaignUnlockAttempted || CampaignSaveFailed) SaveCampaignProgress();
+            if (CampaignSaveFailed) return;
+
+            NextMissionResetFailed = !_sessionStore.Delete(out _);
+            if (!NextMissionResetFailed) StartFreshBattle(bridgeScenario);
+        }
+
+        private void StartFreshBattle(BattleScenarioConfig selectedScenario)
+        {
             _leaving = true;
-            if (_sessionStore != null) BattleSessionContext.SetNewGame(_sessionStore, scenario.ScenarioContentId);
+            if (_sessionStore != null) BattleSessionContext.SetNewGame(_sessionStore, selectedScenario.ScenarioContentId);
             var scene = gameObject.scene;
             UnityEngine.SceneManagement.SceneManager.LoadScene(scene.buildIndex);
+        }
+
+        private void SaveCampaignProgress()
+        {
+            _campaignUnlockAttempted = true;
+            CampaignSaveFailed = !new CampaignProgressStore(_sessionStore.RootDirectory).TryUnlockBridge();
+        }
+
+        private void ObserveBattleProgress()
+        {
+            if (_leaving) return;
+            // Сохраняем прежний чекпойнт при сбое записи открытия или очистки слота.
+            if (!_campaignUnlockAttempted && OffersNextMission) SaveCampaignProgress();
+            if (!CampaignSaveFailed && !NextMissionResetFailed && checkpointController != null)
+                checkpointController.ObservePhaseTransition();
         }
 
         public void ReturnToMenu()
@@ -456,7 +492,7 @@ namespace Veilward.Presentation
             if (result.Succeeded)
             {
                 try { ProcessAttackEvents(); }
-                finally { if (checkpointController != null) checkpointController.ObserveCommandCompletion(); }
+                finally { ObserveBattleProgress(); }
             }
             return result;
         }
@@ -496,7 +532,7 @@ namespace Veilward.Presentation
                 if (bossHud != null) bossHud.Refresh();
                 _simulation.Step();
                 ProcessAttackEvents();
-                if (checkpointController != null) checkpointController.ObservePhaseTransition();
+                ObserveBattleProgress();
             }
 
             if (remaining > 0f) AdvancePresentation(remaining);
@@ -533,7 +569,7 @@ namespace Veilward.Presentation
 
             // UI callbacks публикуют intent; все накопленные Steps этого кадра уже выполнены.
             if (abilityController != null) { abilityController.Refresh(); abilityController.DispatchIntent(); }
-            if (checkpointController != null) checkpointController.ObserveCommandCompletion();
+            ObserveBattleProgress();
             SynchronizeViews();
             if (bossHud != null) bossHud.Refresh();
             if (openingFoxBanner != null) openingFoxBanner.Refresh();

@@ -115,6 +115,25 @@ namespace Veilward.Tests.EditMode
         }
 
         [Test]
+        public void CampaignProgress_IndependentFromCheckpointReset_AndIncompleteWriteDoesNotUnlock()
+        {
+            var path = Path.Combine(_root, "campaign-progress-v1");
+            File.WriteAllText(path + ".tmp", "bridge-between-islands");
+            var progress = new CampaignProgressStore(_root);
+            Assert.That(progress.IsBridgeUnlocked, Is.False);
+
+            Save(BattlePhase.Preparation);
+            var checkpointBytes = File.ReadAllBytes(_store.PrimaryPath);
+            Assert.That(progress.TryUnlockBridge(), Is.True);
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(checkpointBytes));
+            var menu = CreateMenu();
+            Assert.That(menu.PrepareNewGameSession(), Is.True);
+
+            Assert.That(File.Exists(_store.PrimaryPath), Is.False);
+            Assert.That(new CampaignProgressStore(_root).IsBridgeUnlocked, Is.True);
+        }
+
+        [Test]
         public void NewGame_DeletesSlotAndCreatesFreshSession()
         {
             var menu = CreateMenu();

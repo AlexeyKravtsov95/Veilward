@@ -1,0 +1,84 @@
+{
+    "schemaVersion": 4,
+    "scenarioContentId": "bridge-between-islands-v2",
+    "state": {
+        "phase": 0,
+        "waveIndex": 4,
+        "tick": 2293,
+        "baseHealth": 10,
+        "gold": 184,
+        "kills": 24,
+        "nextEnemyId": 26,
+        "nextTowerId": 6,
+        "towers": [
+            {
+                "towerId": 1,
+                "towerTypeId": "gale",
+                "x": 2,
+                "y": 1,
+                "level": 1,
+                "investedGold": 80,
+                "nextAttackTick": 2292
+            },
+            {
+                "towerId": 2,
+                "towerTypeId": "gale",
+                "x": 4,
+                "y": 1,
+                "level": 1,
+                "investedGold": 80,
+                "nextAttackTick": 2300
+            },
+            {
+                "towerId": 3,
+                "towerTypeId": "gale",
+                "x": 3,
+                "y": -1,
+                "level": 1,
+                "investedGold": 80,
+                "nextAttackTick": 2226
+            },
+            {
+                "towerId": 4,
+                "towerTypeId": "gale",
+                "x": 5,
+                "y": 1,
+                "level": 1,
+                "investedGold": 80,
+                "nextAttackTick": 2293
+            },
+            {
+                "towerId": 5,
+                "towerTypeId": "stone",
+                "x": -2,
+                "y": -1,
+                "level": 1,
+                "investedGold": 90,
+                "nextAttackTick": 2103
+            }
+        ],
+        "elementProgression": {
+            "rulesId": "wave-unlocks-v1",
+            "startResonanceId": "gale",
+            "unlockedElementIds": [
+                "gale",
+                "stone"
+            ],
+            "choicesEarned": 1,
+            "choicesSpent": 1,
+            "spentChoices": [
+                {
+                    "choiceId": "after-wave-3",
+                    "elementId": "stone"
+                }
+            ],
+            "pendingChoiceId": "none"
+        },
+        "ability": {
+            "rulesId": "rift-seal-v1",
+            "abilityId": "rift-seal",
+            "cooldownRemainingTicks": 0,
+            "nextCastSequence": 1
+        }
+    }
+}

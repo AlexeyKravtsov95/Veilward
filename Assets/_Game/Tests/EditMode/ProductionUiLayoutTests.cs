@@ -149,6 +149,7 @@ namespace Veilward.Tests.EditMode
 
                 VerifyTargets(battle, logicalScale, "Stats Panel", "Phase Plate", "Start Wave Button", "Pause Button", "Save Warning");
                 VerifyTargets(battle, logicalScale, "Stats Panel", "Phase Plate", "Next Wave Button", "Pause Button", "Boss Panel", "Save Warning");
+                var resultTargets = new[] { "Result Title", "Result Details", "Result Save Status", "Result Menu Button", "Retry Battle Button" };
                 var phases = new[]
                 {
                     new[] { "Build Stats", "Confirm Button", "Cancel Button" }.Concat(slots).ToArray(),
@@ -157,10 +158,12 @@ namespace Veilward.Tests.EditMode
                     new[] { "Ability Status", "Confirm Ability Button", "Cancel Ability Button" },
                     new[] { "Sell Confirmation Label", "Confirm Sell Button", "Cancel Sell Button" },
                     new[] { "Choice Title", "Choice Help", "flame", "tide", "gale", "stone", "Choice Menu Button", "Cancel Element Button", "Confirm Element Button" },
-                    new[] { "Result Title", "Result Details", "Result Save Status", "Result Menu Button", "Retry Battle Button" },
+                    resultTargets,
                     new[] { "Paused Label", "Resume Button", "Main Menu Button", "Pause Save Status" },
                 };
                 foreach (var phase in phases) VerifyTargets(battle, logicalScale, phase);
+                battle.GetComponentInParent<BattlePlayerHud>().SetNextMissionVisible(true);
+                VerifyTargets(battle, logicalScale, resultTargets.Append("Next Mission Button").ToArray());
 
                 var drawer = Find(battle, "Placement Panel");
                 drawer.anchorMin = drawer.anchorMax = drawer.pivot = new Vector2(.5f, 0);
