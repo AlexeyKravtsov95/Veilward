@@ -19,6 +19,45 @@ namespace Veilward.Tests.EditMode
         private static readonly MethodInfo ApplySafeAreaMethod = typeof(BattleHudSafeArea).GetMethod(
             "ApplySafeArea", BindingFlags.Instance | BindingFlags.NonPublic);
 
+        [Test]
+        public void BridgeArt_PrefabReferencesDryGrassAndUsesSanctuaryFlagstoneScale()
+        {
+            var bridge = AssetDatabase.LoadAssetAtPath<GameObject>(
+                BattleEnvironmentBuilder.BattlefieldPrefabsFolder + "P_Environment_BridgeBetweenIslands.prefab");
+            Assert.That(bridge, Is.Not.Null);
+            foreach (var child in bridge.GetComponentsInChildren<Transform>(true))
+                Assert.That(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(child.gameObject),
+                    Is.Zero, child.name);
+            foreach (var filter in bridge.GetComponentsInChildren<MeshFilter>(true))
+                Assert.That(filter.sharedMesh, Is.Not.Null, filter.name);
+            foreach (var renderer in bridge.GetComponentsInChildren<Renderer>(true))
+                Assert.That(renderer.sharedMaterial, Is.Not.Null, renderer.name);
+
+            var grassPath = BattleEnvironmentBuilder.BattlefieldTexturesFolder + "BridgeIslandGrass.png";
+            foreach (var island in new[] { "Gate Island", "Heart Island" })
+            {
+                var plateau = bridge.transform.Find($"{island}/{island} Terrain/{island} Plateau");
+                Assert.That(plateau, Is.Not.Null, island);
+                var material = plateau.GetComponent<MeshRenderer>().sharedMaterial;
+                Assert.That(AssetDatabase.GetAssetPath(material.GetTexture("_BaseMap")), Is.EqualTo(grassPath));
+            }
+            var importer = (TextureImporter)AssetImporter.GetAtPath(grassPath);
+            Assert.That(importer.mipmapEnabled, Is.True);
+            Assert.That(importer.filterMode, Is.EqualTo(FilterMode.Trilinear));
+
+            var road = bridge.transform.Find("Route");
+            var materialPath = AssetDatabase.GetAssetPath(road.GetComponent<MeshRenderer>().sharedMaterial);
+            Assert.That(materialPath, Is.EqualTo(BattleEnvironmentBuilder.BattlefieldMaterialsFolder + "MAT_Battle_RoadFlagstone.mat"));
+            var sanctuary = AssetDatabase.LoadAssetAtPath<Mesh>(
+                BattleEnvironmentBuilder.BattlefieldModelsFolder + "SanctuaryRoute.asset");
+            var bridgeRoad = road.GetComponent<MeshFilter>().sharedMesh;
+            Assert.That(RepeatsPerUnit(bridgeRoad), Is.EqualTo(RepeatsPerUnit(sanctuary)).Within(.0001f));
+
+            // Первая пара центральных вершин в двух соседних рядах поперечного профиля.
+            static float RepeatsPerUnit(Mesh mesh) =>
+                (mesh.uv[7].x - mesh.uv[2].x) / Vector3.Distance(mesh.vertices[7], mesh.vertices[2]);
+        }
+
         [TestCase(1600, 720, 5.45f)]
         [TestCase(1600, 900, 5.45f)]
         [TestCase(1136, 640, 5.45f)]

@@ -32,6 +32,9 @@ namespace Veilward.Editor
         public const float CameraBaseOrthoSize = BattleCameraFraming.DefaultOrthoSize;
         public const float CameraReferenceMinAspect = BattleCameraFraming.DefaultReferenceMinAspect;
         public const float RoadSurfaceY = BuildCellOverlay.IslandSurfaceY + 0.012f;
+        private const string BridgeRouteMeshName = "BridgeRoute";
+        private const float RoadHalfWidth = .48f;
+        private const float RoadTextureRepeatsPerUnit = .48f;
 
         public static readonly string[] ModelNames =
         {
@@ -211,47 +214,31 @@ namespace Veilward.Editor
         {
             EnsureBattlefieldAssetsExist();
             var simulation = config.CreateSimulation();
+            ConfigureBattlefieldTexture("BridgeIslandGrass", TextureWrapMode.Clamp, 1024, false);
+            var grass = EnsureUnlitMaterial("MAT_Bridge_IslandGrass", LoadTex("BridgeIslandGrass"),
+                transparent: false, renderQueue: (int)RenderQueue.Geometry);
+            SaveMeshAsset(BridgeRouteMeshName, CreateBridgeRouteMesh(simulation.Path.Points));
+            var route = LoadMesh(BridgeRouteMeshName);
             var root = new GameObject("Bridge Between Islands Environment");
             try
             {
                 var camRot = camera.transform.rotation;
                 CreateBattleBackdrop(root.transform, camRot);
-                CreateBridgeIsland("Gate Island", root.transform, new Vector3(-4.25f, 0f, -.55f), .61f, 0f);
-                CreateBridgeIsland("Heart Island", root.transform, new Vector3(4.25f, 0f, .55f), .67f, 180f);
-
-                var route = Child("Route", root.transform);
-                var stone = LoadMat("MAT_Battle_RoadFlagstone");
-                var quad = LoadMesh("SanctuaryBackdropQuad");
-                var points = simulation.Path.Points;
-                for (var index = 0; index < points.Count - 1; index++)
-                {
-                    var a = new Vector3(points[index].X, RoadSurfaceY, points[index].Y);
-                    var b = new Vector3(points[index + 1].X, RoadSurfaceY, points[index + 1].Y);
-                    // Два каменных подхода продолжают дорогу до настила над пропастью.
-                    if (index == 2)
-                    {
-                        CreateBridgeRoad("West Landing", route, quad, stone, a, new Vector3(-1.85f, RoadSurfaceY, 0f));
-                        CreateBridgeRoad("East Landing", route, quad, stone, new Vector3(1.85f, RoadSurfaceY, 0f), b);
-                    }
-                    else
-                        CreateBridgeRoad($"Stone Path {index + 1}", route, quad, stone, a, b);
-                }
+                CreateBridgeIsland("Gate Island", root.transform, new Vector3(-4.25f, 0f, -.55f), .61f, 0f, grass);
+                CreateBridgeIsland("Heart Island", root.transform, new Vector3(4.25f, 0f, .55f), .67f, 180f, grass);
+                CreateStaticMesh("Route", root.transform, route,
+                    LoadMat("MAT_Battle_RoadFlagstone"), receiveShadows: false);
 
                 var deck = Child("Bridge", root.transform);
                 var cliff = LoadMat("MAT_Battle_IslandCliff");
-                BridgeBlock("Deck", deck, cliff, new Vector3(0, RoadSurfaceY - .15f, 0), new Vector3(3.96f, .30f, 1.26f));
-                for (var i = 0; i < 9; i++)
-                {
-                    var plank = CreateStaticMesh($"Deck course {i + 1}", deck, quad, stone, receiveShadows: false).transform;
-                    plank.localPosition = new Vector3((i - 4) * .43f, RoadSurfaceY + .007f, 0);
-                    plank.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                    plank.localScale = new Vector3(.426f, 1.22f, 1f);
-                }
+                BridgeBlock("Deck", deck, cliff, new Vector3(0, RoadSurfaceY - .16f, 0), new Vector3(3.96f, .30f, 1.26f));
                 foreach (var side in new[] { -.65f, .65f })
                 {
-                    BridgeBlock("Parapet", deck, cliff, new Vector3(0, .08f, side), new Vector3(3.94f, .13f, .11f));
-                    foreach (var x in new[] { -1.9f, -.98f, .98f, 1.9f })
-                        BridgeBlock("Post", deck, cliff, new Vector3(x, .02f, side), new Vector3(.14f, .33f, .14f));
+                    var sideName = side < 0f ? "South" : "North";
+                    BridgeBlock($"{sideName} Parapet", deck, cliff, new Vector3(0, .08f, side), new Vector3(3.94f, .13f, .11f));
+                    var posts = new[] { -1.9f, -.98f, .98f, 1.9f };
+                    for (var i = 0; i < posts.Length; i++)
+                        BridgeBlock($"{sideName} Post {i + 1}", deck, cliff, new Vector3(posts[i], .02f, side), new Vector3(.14f, .33f, .14f));
                 }
 
                 var sockets = Child("Build Pads", root.transform);
@@ -277,31 +264,27 @@ namespace Veilward.Editor
                     new Vector3(-6.48f, BuildCellOverlay.IslandSurfaceY, 1.48f), camRot, 1.35f, false);
                 PlaceDecorSprite("Heart Sakura", root.transform, sakura, shrine,
                     new Vector3(6.52f, BuildCellOverlay.IslandSurfaceY, -.65f), camRot, 1.35f, true);
-                CreateRouteLandmarks(simulation, root.transform, camRot);
+                CreateRouteLandmarks(simulation, root.transform, camRot, spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
                 if (PrefabUtility.SaveAsPrefabAsset(root, BridgePrefabPath) == null)
                     throw new InvalidOperationException("Failed to save bridge environment.");
+                EditorUtility.SetDirty(route);
+                AssetDatabase.SaveAssetIfDirty(route);
+                AssetDatabase.SaveAssetIfDirty(grass);
+                EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(grass));
             }
             finally { Object.DestroyImmediate(root); }
         }
 
-        private static void CreateBridgeIsland(string name, Transform parent, Vector3 center, float depth, float rotation)
+        private static void CreateBridgeIsland(string name, Transform parent, Vector3 center, float depth, float rotation, Material grass)
         {
             var island = Child(name, parent);
             island.localPosition = center;
             island.localRotation = Quaternion.Euler(0f, rotation, 0f);
-            var mesh = Child("Island terrain", island);
+            var mesh = Child($"{name} Terrain", island);
             mesh.localScale = new Vector3(.365f, .86f, depth);
             mesh.localPosition = new Vector3(.5f * .365f, .14f * BuildCellOverlay.IslandSurfaceY, .5f * depth);
-            CreateStaticMesh("Plateau", mesh, LoadMesh("SanctuaryIslandTop"), LoadMat("MAT_Battle_IslandTop"), false);
-            CreateStaticMesh("Cliff", mesh, LoadMesh("SanctuaryIslandCliff"), LoadMat("MAT_Battle_IslandCliff"), false);
-        }
-
-        private static void CreateBridgeRoad(string name, Transform parent, Mesh quad, Material material, Vector3 a, Vector3 b)
-        {
-            var road = CreateStaticMesh(name, parent, quad, material, false).transform;
-            road.localPosition = (a + b) * .5f;
-            road.localRotation = Quaternion.Euler(90f, a.x == b.x ? 90f : 0f, 0f);
-            road.localScale = new Vector3(Vector3.Distance(a, b) + .77f, .88f, 1f);
+            CreateStaticMesh($"{name} Plateau", mesh, LoadMesh("SanctuaryIslandTop"), grass, false);
+            CreateStaticMesh($"{name} Cliff", mesh, LoadMesh("SanctuaryIslandCliff"), LoadMat("MAT_Battle_IslandCliff"), false);
         }
 
         private static void BridgeBlock(string name, Transform parent, Material material, Vector3 position, Vector3 scale)
@@ -318,21 +301,20 @@ namespace Veilward.Editor
             renderer.receiveShadows = false;
         }
 
-        private static void CreateRouteLandmarks(BattleSimulation simulation, Transform parent, Quaternion camRot)
+        private static void CreateRouteLandmarks(BattleSimulation simulation, Transform parent, Quaternion camRot,
+            Vector3? spawnBillboardPosition = null)
         {
             var start = simulation.Path.GetPosition(0f);
             var spawnPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SpawnGatePrefabPath);
             var spawn = Instance(spawnPrefab, new Vector3(start.X, 0f, start.Y), parent);
             spawn.name = "Spawn Entrance";
             var portalView = spawn.GetComponent<SpawnPortalView>();
-            if (portalView != null && portalView.BillboardTransform != null)
+            var spawnBillboard = portalView != null ? portalView.BillboardTransform : null;
+            if (spawnBillboard == null) spawnBillboard = spawn.Find("Billboard");
+            if (spawnBillboard != null)
             {
-                portalView.BillboardTransform.rotation = camRot;
-            }
-            else
-            {
-                var spawnBillboard = spawn.Find("Billboard");
-                if (spawnBillboard != null) spawnBillboard.rotation = camRot;
+                spawnBillboard.rotation = camRot;
+                if (spawnBillboardPosition.HasValue) spawnBillboard.localPosition = spawnBillboardPosition.Value;
             }
 
             var end = simulation.Path.GetPosition(simulation.Path.TotalLength);
@@ -812,7 +794,6 @@ namespace Veilward.Editor
             // Непрерывная сглаженная каменная кладка со швами вразбежку по точному Domain-маршруту (-5,-2) -> (0,-2) -> (0,2) -> (5,2).
             // Радиус 0.74u, 16 дуговых сегментов и 5-колоночное поперечное разбиение обеспечивают плавную кладку
             // на обоих поворотах без растянутых полос и заломов UV.
-            var mesh = new Mesh { name = "SanctuaryRoute" };
             var centerPts = new List<Vector2>();
             const float radius = 0.74f;
             const int arcSegs = 16;
@@ -836,9 +817,38 @@ namespace Veilward.Editor
 
             centerPts.Add(new Vector2(5.05f, 2f));
 
-            const float half = 0.48f;
-            const float yTop = RoadSurfaceY;
-            const float uvPerUnit = 0.48f;
+            return CreateFlagstoneStrip("SanctuaryRoute", centerPts);
+        }
+
+        private static Mesh CreateBridgeRouteMesh(IReadOnlyList<GridCoordinate> waypoints)
+        {
+            const float radius = .74f;
+            const int arcSegments = 16;
+            var first = waypoints[0];
+            var centers = new List<Vector2> { new Vector2(first.X, first.Y) };
+            for (var i = 1; i < waypoints.Count - 1; i++)
+            {
+                var previous = waypoints[i - 1];
+                var corner = waypoints[i];
+                var next = waypoints[i + 1];
+                var incoming = new Vector2(corner.X - previous.X, corner.Y - previous.Y).normalized;
+                var outgoing = new Vector2(next.X - corner.X, next.Y - corner.Y).normalized;
+                // На карте «Моста» все повороты прямые. Дуга остаётся внутри ширины игровой дороги.
+                var center = new Vector2(corner.X, corner.Y) + radius * (outgoing - incoming);
+                for (var segment = 0; segment <= arcSegments; segment++)
+                {
+                    var angle = segment * (Mathf.PI * .5f / arcSegments);
+                    centers.Add(center + radius * (incoming * Mathf.Sin(angle) - outgoing * Mathf.Cos(angle)));
+                }
+            }
+            var last = waypoints[waypoints.Count - 1];
+            centers.Add(new Vector2(last.X, last.Y));
+            return CreateFlagstoneStrip(BridgeRouteMeshName, centers);
+        }
+
+        private static Mesh CreateFlagstoneStrip(string name, IReadOnlyList<Vector2> centerPts)
+        {
+            var mesh = new Mesh { name = name };
             // Сверху вниз (+half -> -half), чтобы обход (a, d, e) / (a, e, b) гарантированно давал нормаль +Y.
             var crossV = new[] { 1f, 0.88f, 0.50f, 0.12f, 0f };
             var cols = crossV.Length;
@@ -865,18 +875,18 @@ namespace Veilward.Editor
                 for (var c = 0; c < cols; c++)
                 {
                     var v = crossV[c];
-                    var offset = Mathf.Lerp(-half, half, v);
+                    var offset = Mathf.Lerp(-RoadHalfWidth, RoadHalfWidth, v);
                     var p = centerPts[i] + leftN * offset;
-                    var u = accDist * uvPerUnit;
+                    var u = accDist * RoadTextureRepeatsPerUnit;
                     // На старте в проёме портала (-5,-2) срезаем кромку дороги строго по углу сланцевого порога,
                     // чтобы кладка и бордюр начинались ровно под порогом без зазоров и без выхода за ворота.
                     if (i == 0)
                     {
                         var slantDx = -(v - 0.5f) * 0.150f;
                         p.x += slantDx;
-                        u += slantDx * uvPerUnit;
+                        u += slantDx * RoadTextureRepeatsPerUnit;
                     }
-                    verts.Add(new Vector3(p.x, yTop, p.y));
+                    verts.Add(new Vector3(p.x, RoadSurfaceY, p.y));
                     uvs.Add(new Vector2(u, v));
                 }
             }

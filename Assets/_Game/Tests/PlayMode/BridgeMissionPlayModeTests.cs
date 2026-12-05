@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -738,6 +739,78 @@ namespace Veilward.Tests.PlayMode
             Assert.That(Find<Button>("Retry Battle Button").interactable, Is.True);
         }
 
+        [UnityTest]
+        public IEnumerator BridgeArt_MatchesRouteThroughTheGateAndAcrossBothLandings()
+        {
+            yield return StartMission(bridge: true);
+            var battle = Battle;
+            var path = battle.Simulation.Path;
+            var environment = battle.SpawnPortal.transform.parent;
+            var route = environment.Find("Route");
+            Assert.That(route, Is.Not.Null);
+            var road = route.GetComponent<MeshFilter>().sharedMesh;
+            Assert.That(road, Is.Not.Null);
+            var roadHeight = route.TransformPoint(road.bounds.center).y;
+            var start = path.GetPosition(0f);
+            var camera = Camera.main;
+            var roadStart = camera.WorldToScreenPoint(new Vector3(start.X, roadHeight, start.Y));
+            var opening = camera.WorldToScreenPoint(battle.SpawnPortal.BillboardTransform.position);
+            Assert.That(Vector2.Distance(roadStart, opening), Is.LessThan(.5f), "Ось дороги в проёме");
+
+            // Прямые участки, вершины поворотов и оба подхода покрывают маршрут симуляции.
+            var surface = route.gameObject.AddComponent<MeshCollider>();
+            surface.sharedMesh = road;
+            for (var sample = 1; sample < path.TotalLength * 20; sample++)
+            {
+                var point = path.GetPosition(sample / 20f);
+                var ray = new Ray(new Vector3(point.X, roadHeight + .5f, point.Y), Vector3.down);
+                Assert.That(surface.Raycast(ray, out _, 1f), Is.True, $"Дорога над {point.X}, {point.Y}");
+            }
+            Object.Destroy(surface);
+
+            var grid = battle.Simulation.Grid;
+            var map = grid.Map;
+            var buildable = new List<Vector3>();
+            for (var y = map.Origin.Y; y < map.Origin.Y + map.Height; y++)
+            for (var x = map.Origin.X; x < map.Origin.X + map.Width; x++)
+                if (grid.GetState(new GridCoordinate(x, y)) == GridCellState.Available)
+                    buildable.Add(new Vector3(x, BuildCellOverlay.IslandSurfaceY, y));
+            Assert.That(environment.Find("Build Pads").Cast<Transform>().Select(pad => pad.position),
+                Is.EquivalentTo(buildable));
+
+            Choose(battle, "flame");
+            battle.OpeningFoxBanner.Dismiss();
+            yield return null;
+            var evidence = Environment.GetEnvironmentVariable("VEILWARD_BRIDGE_ART_CAPTURE_DIR");
+            yield return CaptureGameView(evidence, "board");
+
+            StartCombat(battle);
+            for (var tick = 1; tick <= 36; tick++)
+            {
+                battle.AdvanceFrame(StepSeconds);
+                yield return null;
+                if (tick == 1 || tick == 20)
+                {
+                    Assert.That(battle.SpawnPortal.SpawnPulseCount, Is.EqualTo(1));
+                    var shade = battle.Simulation.State.Enemies.Single();
+                    Assert.That(shade.Definition.Id.Value, Is.EqualTo("shade"));
+                    Assert.That(shade.DistanceAlongPath, Is.InRange(tick == 1 ? 0f : .48f, tick == 1 ? .06f : 1.5f));
+                    var point = path.GetPosition(shade.DistanceAlongPath);
+                    var view = battle.GetComponentInChildren<EnemyStatusView>().transform.position;
+                    Assert.That(view.x, Is.EqualTo(point.X).Within(.0001f));
+                    Assert.That(view.z, Is.EqualTo(point.Y).Within(.0001f));
+                }
+                yield return CaptureGameView(evidence, $"shade-{tick:00}");
+            }
+
+            if (string.IsNullOrEmpty(evidence)) yield break;
+            yield return StartMission(bridge: false);
+            Choose(Battle, "flame");
+            Battle.OpeningFoxBanner.Dismiss();
+            yield return null;
+            yield return CaptureGameView(evidence, "sanctuary");
+        }
+
         private static IEnumerator CaptureMixedWave()
         {
             if (Environment.GetEnvironmentVariable("VEILWARD_ARMORED_SHADE_CAPTURE") != "1") yield break;
@@ -751,9 +824,11 @@ namespace Veilward.Tests.PlayMode
             Object.Destroy(image);
         }
 
-        private static IEnumerator CaptureCampaign(string name)
+        private static IEnumerator CaptureCampaign(string name) =>
+            CaptureGameView(Environment.GetEnvironmentVariable("VEILWARD_CAMP_CAPTURE_DIR"), name);
+
+        private static IEnumerator CaptureGameView(string output, string name)
         {
-            var output = Environment.GetEnvironmentVariable("VEILWARD_CAMP_CAPTURE_DIR");
             if (string.IsNullOrEmpty(output)) yield break;
             yield return new WaitForEndOfFrame();
             var image = ScreenCapture.CaptureScreenshotAsTexture();
