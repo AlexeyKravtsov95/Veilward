@@ -123,6 +123,13 @@ namespace Veilward.Tests.EditMode
                 BattlePlayerHud.PositionSaveWarning(warning, belowStrip: false, warnOnLeft: false, modal: false, openingFoxVisible: false);
                 VerifyTargets(battleRoot, battleLogicalScale, "Stats Panel", "Phase Plate", "Next Wave Button",
                     "Battle Speed Button", "Pause Button", "Boss Panel", "Save Warning");
+                var fox = Find(battleRoot, "Opening Fox Panel");
+                OpeningFoxBannerController.PositionBanner(fox, onRight: true);
+                VerifyTargets(battleRoot, battleLogicalScale, "Boss Panel", "Opening Fox Panel",
+                    "Battle Speed Button", "Start Wave Button", "Pause Button");
+                VerifyTargets(battleRoot, battleLogicalScale, "Inspect Warden", "Opening Fox Dismiss",
+                    "Battle Speed Button", "Start Wave Button", "Pause Button");
+                OpeningFoxBannerController.PositionBanner(fox, onRight: false);
                 var phases = new[]
                 {
                     new[] { "Build Stats", "Confirm Button", "Cancel Button" }.Concat(slots).ToArray(),

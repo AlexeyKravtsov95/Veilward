@@ -275,8 +275,22 @@ namespace Veilward.Tests.PlayMode
             Assert.That(Find<Text>("Boss Notice").text, Does.Contain("Rift Warden"));
             var fox = Find<RectTransform>("Opening Fox Panel");
             var boss = Find<RectTransform>("Boss Panel");
-            Assert.That(fox.position.x - fox.rect.width * fox.lossyScale.x,
-                Is.GreaterThan(boss.position.x + boss.rect.width * boss.lossyScale.x));
+            yield return Capture("04-warden-x1");
+            AssertSpeed(1, available: true);
+            Click(Speed);
+            yield return null;
+            AssertSpeed(2, available: true);
+            AssertHint("tutorial.warden");
+            var speedBounds = ScreenBounds((RectTransform)Speed.transform);
+            Assert.That(ScreenBounds(fox).Overlaps(ScreenBounds(boss)), Is.False);
+            Assert.That(speedBounds.Overlaps(ScreenBounds(fox)), Is.False);
+            Assert.That(speedBounds.Overlaps(ScreenBounds(Find<RectTransform>("Opening Fox Dismiss"))), Is.False);
+            yield return Capture("05-warden-x2");
+
+            Click(Speed);
+            yield return null;
+            AssertSpeed(1, available: true);
+            AssertHint("tutorial.warden");
         }
 
         private static IEnumerator NewGame()
@@ -385,6 +399,15 @@ namespace Veilward.Tests.PlayMode
             Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single(view => view.name == name);
 
         private static string Label(Button button) => button.GetComponentInChildren<Text>().text;
+
+        private static Rect ScreenBounds(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            var min = RectTransformUtility.WorldToScreenPoint(null, corners[0]);
+            var max = RectTransformUtility.WorldToScreenPoint(null, corners[2]);
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
 
         private static void Click(Button button)
         {

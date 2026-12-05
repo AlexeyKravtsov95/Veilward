@@ -121,13 +121,8 @@ namespace Veilward.Presentation
             var state = battle.Simulation?.State;
             var hint = state == null ? null : HintFor(state);
             var onRight = _guiding && state != null && state.WaveIndex + 1 == state.WaveCount;
-            if (onRight != _onRight)
-            {
-                _onRight = onRight;
-                var rect = (RectTransform)panel.transform;
-                rect.anchorMin = rect.anchorMax = rect.pivot = onRight ? Vector2.one : Vector2.up;
-                rect.anchoredPosition = new Vector2(onRight ? -10 : 10, -60);
-            }
+            if (onRight || _onRight) PositionBanner((RectTransform)panel.transform, onRight);
+            _onRight = onRight;
             if (_shownHint != hint)
             {
                 _shownHint = hint;
@@ -142,6 +137,26 @@ namespace Veilward.Presentation
             var topDrawerOpen = placement != null && placement.ShowsBuildDrawer && placement.BuildDrawerAtTop;
             panel.SetActive(hint != null && hint != _dismissedHint && !battle.IsPaused &&
                 battle.ActiveModalOwner == BattleInputOwner.None && !topDrawerOpen);
+        }
+
+        internal static void PositionBanner(RectTransform banner, bool onRight)
+        {
+            // Справа оставляем 8 единиц до кнопки скорости: отступ 10 и кнопка шириной 64.
+            const float rightInset = 82;
+            // Панель босса начинается в 10 единицах от левого края и занимает 246.
+            const float bossRightEdge = 256;
+            var anchor = onRight ? Vector2.one : Vector2.up;
+            if (banner.pivot != anchor)
+                banner.anchorMin = banner.anchorMax = banner.pivot = anchor;
+
+            var position = new Vector2(10, -60);
+            if (onRight)
+            {
+                var safeWidth = ((RectTransform)banner.parent).rect.width;
+                var fitsBesideBoss = safeWidth >= bossRightEdge + 8 + banner.rect.width + rightInset;
+                position = new Vector2(-rightInset, fitsBesideBoss ? -72 : -128);
+            }
+            if (banner.anchoredPosition != position) banner.anchoredPosition = position;
         }
 
         private string HintFor(BattleState state)
