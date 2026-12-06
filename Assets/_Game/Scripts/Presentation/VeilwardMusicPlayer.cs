@@ -24,6 +24,7 @@ namespace Veilward.Presentation
         private readonly AudioSource[] _sources = new AudioSource[MaxMusicSources];
         private readonly float[] _sourceGains = new float[MaxMusicSources];
         private AudioPreferences _preferences;
+        private GameplaySound _effects;
         private int _activeIndex;
         private int _fadingOutIndex = -1;
         private MusicTrack _currentTrack;
@@ -78,6 +79,7 @@ namespace Veilward.Presentation
             }
 
             EnsureSources();
+            EnsureEffects();
             _preferences = AudioPreferences.Load();
             _mixerReady = false;
             _mixerDirty = true;
@@ -98,6 +100,7 @@ namespace Veilward.Presentation
         {
             if (_instance != this) return;
             AudioSettings.OnAudioConfigurationChanged -= HandleAudioConfigurationChanged;
+            ClearEffects();
         }
 
         private void Start()
@@ -121,6 +124,7 @@ namespace Veilward.Presentation
             }
 
             EnforceSourceInvariants();
+            _effects?.Advance(Time.unscaledTimeAsDouble, Time.unscaledDeltaTime);
 
             if (IsEffectivelyPaused)
             {
@@ -183,6 +187,7 @@ namespace Veilward.Presentation
         public void SetPreferences(AudioPreferences value, bool save = false)
         {
             _preferences = value;
+            if (ShouldMuteEffects()) ClearEffects();
             _mixerDirty = true;
             ApplySourceMuteAndVolumes();
             if (_mixerReady)
@@ -203,10 +208,30 @@ namespace Veilward.Presentation
             _preferences.Save();
         }
 
+        internal void PlayEffect(SoundCue cue, float pan = 0f, bool alternate = false, bool restartHeart = false)
+        {
+            if (_effects == null || !isActiveAndEnabled || ShouldMuteEffects() || _applicationPaused || !_hasFocus ||
+                (_gameplayPaused && cue != SoundCue.Select)) return;
+
+            _effects.Play(cue, catalog.ClipFor(cue, alternate), pan, Time.unscaledTimeAsDouble, restartHeart);
+        }
+
+        internal void ClearEffects() => _effects?.Stop();
+
+        private void EnsureEffects()
+        {
+            if (_effects == null && catalog != null && catalog.SfxGroup != null)
+                _effects = new GameplaySound(transform, catalog.SfxGroup);
+        }
+
+        private bool ShouldMuteEffects() =>
+            _preferences.AllMuted || _preferences.Master <= .0001f || _preferences.Sfx <= .0001f;
+
         public void SetGameplayPaused(bool paused)
         {
             if (_gameplayPaused == paused) return;
             _gameplayPaused = paused;
+            if (paused) ClearEffects();
             SynchronizePauseState();
         }
 
@@ -218,12 +243,14 @@ namespace Veilward.Presentation
         public void OnApplicationPause(bool paused)
         {
             _applicationPaused = paused;
+            if (paused) ClearEffects();
             SynchronizePauseState();
         }
 
         public void OnApplicationFocus(bool focused)
         {
             _hasFocus = focused;
+            if (!focused) ClearEffects();
             SynchronizePauseState();
         }
 
@@ -233,6 +260,7 @@ namespace Veilward.Presentation
         private void HandleAudioConfigurationChanged(bool deviceWasChanged)
         {
             if (_instance != this) return;
+            ClearEffects();
             _mixerDirty = true;
             ApplySourceMuteAndVolumes();
             if (_mixerReady)
@@ -296,7 +324,10 @@ namespace Veilward.Presentation
             {
                 catalog = incomingCatalog;
                 EnsureSources();
+                EnsureEffects();
             }
+
+            ClearEffects();
 
             // Leaving a paused or terminal Battle scene releases gameplay pause and clears the ducking
             // target, while keeping the current effective gain continuous across the crossfade.
@@ -537,24 +568,26 @@ namespace Veilward.Presentation
             }
 
             var mixer = catalog.MusicGroup.audioMixer;
-            // Music Mute scopes strictly to the Music bus and music sources; MasterVolume stays
-            // independent so future SFX routing under Master/SFX is never muted by Music Mute.
             var masterOk = mixer.SetFloat(
                 VeilwardMusicCatalog.MasterVolumeParameter,
-                AudioPreferences.ToDecibels(_preferences.Master));
+                AudioPreferences.ToDecibels(_preferences.AllMuted ? 0f : _preferences.Master));
             var musicLinear = ShouldMuteMusic() ? 0f : _preferences.Music;
             var musicOk = mixer.SetFloat(
                 VeilwardMusicCatalog.MusicVolumeParameter,
                 AudioPreferences.ToDecibels(musicLinear));
 
-            _mixerDirty = !(masterOk && musicOk);
+            var sfxOk = mixer.SetFloat(
+                VeilwardMusicCatalog.SfxVolumeParameter,
+                AudioPreferences.ToDecibels(_preferences.Sfx));
+
+            _mixerDirty = !(masterOk && musicOk && sfxOk);
             if (_mixerDirty)
             {
                 if (!_loggedMixerApplyFailure)
                 {
                     _loggedMixerApplyFailure = true;
                     Debug.LogWarning(
-                        $"VeilwardMusicPlayer: AudioMixer.SetFloat failed (MasterVolume={masterOk}, MusicVolume={musicOk}).");
+                        $"VeilwardMusicPlayer: AudioMixer.SetFloat failed (MasterVolume={masterOk}, MusicVolume={musicOk}, SfxVolume={sfxOk}).");
                 }
             }
             else
@@ -612,7 +645,8 @@ namespace Veilward.Presentation
             }
         }
 
-        private bool ShouldMuteMusic() => _preferences.Muted || _preferences.Music <= 0.0001f;
+        private bool ShouldMuteMusic() => _preferences.AllMuted || _preferences.Master <= .0001f ||
+            _preferences.Muted || _preferences.Music <= .0001f;
 
         private static void StopSource(AudioSource source)
         {

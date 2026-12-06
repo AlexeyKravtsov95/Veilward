@@ -282,10 +282,13 @@ namespace Veilward.Editor
             }
             else
             {
-                var required = requireModalPanel
-                    ? new[] { "overlay", "underlyingActions", "openButton", "closeButton", "volumeSlider", "volumeValueText", "muteButton", "muteButtonLabel" }
-                    : new[] { "volumeSlider", "volumeValueText", "muteButton", "muteButtonLabel" };
-                var refs = RequireReferences(panels[0], required, errors);
+                var required = new List<string>
+                {
+                    "volumeSlider", "volumeValueText", "muteButton", "muteButtonLabel",
+                    "masterSlider", "masterValue", "sfxSlider", "sfxValue", "muteAllButton", "muteAllLabel"
+                };
+                if (requireModalPanel) required.AddRange(new[] { "overlay", "underlyingActions", "openButton", "closeButton" });
+                var refs = RequireReferences(panels[0], required.ToArray(), errors);
                 if (requireModalPanel && refs["overlay"] is GameObject modal)
                 {
                     if (modal.activeSelf) errors.Add($"{sceneLabel} Music Settings Overlay must start hidden.");
@@ -309,6 +312,30 @@ namespace Veilward.Editor
 
             ValidateImportedMusicClip(catalog.MenuMusic, BattleSceneBuilder.MenuMusicPath, "menuMusic", errors);
             ValidateImportedMusicClip(catalog.BattleMusic, BattleSceneBuilder.BattleMusicPath, "battleMusic", errors);
+            if (catalog.SfxGroup == null || catalog.SfxGroup.name != "SFX" ||
+                catalog.MusicGroup == null || catalog.SfxGroup.audioMixer != catalog.MusicGroup.audioMixer)
+                errors.Add("VeilwardMusicCatalog is missing its Master/SFX group.");
+
+            foreach (SoundCue cue in System.Enum.GetValues(typeof(SoundCue)))
+            {
+                var shot = cue <= SoundCue.StormShot;
+                ValidateImportedEffect(catalog.ClipFor(cue, false), BattleSceneBuilder.SfxPath(cue, shot ? "1" : ""), errors);
+                if (shot) ValidateImportedEffect(catalog.ClipFor(cue, true), BattleSceneBuilder.SfxPath(cue, "2"), errors);
+            }
+
+        }
+
+        private static void ValidateImportedEffect(AudioClip clip, string expectedPath, List<string> errors)
+        {
+            RequireAssetPath(clip, expectedPath, "SFX clip", errors);
+            var importer = AssetImporter.GetAtPath(expectedPath) as AudioImporter;
+            if (importer == null) return;
+            var settings = importer.defaultSampleSettings;
+            if (!settings.preloadAudioData || settings.loadType != AudioClipLoadType.DecompressOnLoad ||
+                settings.compressionFormat != AudioCompressionFormat.ADPCM ||
+                settings.sampleRateSetting != AudioSampleRateSetting.OverrideSampleRate ||
+                settings.sampleRateOverride != 32000 || !importer.forceToMono)
+                errors.Add($"Unexpected SFX import settings for {expectedPath}.");
         }
 
         private static void ValidateImportedMusicClip(AudioClip clip, string expectedPath, string label, List<string> errors)

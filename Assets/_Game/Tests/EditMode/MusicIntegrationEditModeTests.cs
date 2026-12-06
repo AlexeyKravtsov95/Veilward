@@ -83,22 +83,33 @@ namespace Veilward.Tests.EditMode
             var hadMaster = PlayerPrefs.HasKey(AudioPreferences.MasterKey);
             var hadMusic = PlayerPrefs.HasKey(AudioPreferences.MusicKey);
             var hadMute = PlayerPrefs.HasKey(AudioPreferences.MuteKey);
+            var hadSfx = PlayerPrefs.HasKey(AudioPreferences.SfxKey);
+            var hadMuteAll = PlayerPrefs.HasKey(AudioPreferences.MuteAllKey);
             var prevMaster = PlayerPrefs.GetFloat(AudioPreferences.MasterKey, AudioPreferences.DefaultMaster);
             var prevMusic = PlayerPrefs.GetFloat(AudioPreferences.MusicKey, AudioPreferences.DefaultMusic);
             var prevMute = PlayerPrefs.GetInt(AudioPreferences.MuteKey, 0);
+            var prevSfx = PlayerPrefs.GetFloat(AudioPreferences.SfxKey, AudioPreferences.DefaultSfx);
+            var prevMuteAll = PlayerPrefs.GetInt(AudioPreferences.MuteAllKey, 0);
 
             try
             {
                 PlayerPrefs.DeleteKey(AudioPreferences.MasterKey);
                 PlayerPrefs.DeleteKey(AudioPreferences.MusicKey);
                 PlayerPrefs.DeleteKey(AudioPreferences.MuteKey);
+                PlayerPrefs.DeleteKey(AudioPreferences.SfxKey);
+                PlayerPrefs.DeleteKey(AudioPreferences.MuteAllKey);
 
                 var defaults = AudioPreferences.Load();
+                Assert.That(defaults.Sfx, Is.EqualTo(AudioPreferences.DefaultSfx));
+                Assert.That(defaults.AllMuted, Is.False);
                 Assert.That(defaults.Master, Is.EqualTo(AudioPreferences.DefaultMaster).Within(0.0001f));
                 Assert.That(defaults.Music, Is.EqualTo(AudioPreferences.DefaultMusic).Within(0.0001f));
                 Assert.That(defaults.Muted, Is.False);
 
-                var sanitized = new AudioPreferences(float.NaN, float.PositiveInfinity, false);
+                var sanitized = new AudioPreferences(float.NaN, float.PositiveInfinity, false, float.NaN);
+                Assert.That(sanitized.Sfx, Is.EqualTo(AudioPreferences.DefaultSfx));
+                Assert.That(sanitized.WithSfx(-2f).Sfx, Is.Zero);
+                Assert.That(sanitized.WithSfx(3f).Sfx, Is.EqualTo(1f));
                 Assert.That(sanitized.Master, Is.EqualTo(AudioPreferences.DefaultMaster).Within(0.0001f));
                 Assert.That(sanitized.Music, Is.EqualTo(AudioPreferences.DefaultMusic).Within(0.0001f));
 
@@ -115,13 +126,15 @@ namespace Veilward.Tests.EditMode
                 Assert.That(AudioPreferences.ToDecibels(1f), Is.EqualTo(0f).Within(0.001f));
                 Assert.That(AudioPreferences.ToDecibels(0.5f), Is.EqualTo(-6.0206f).Within(0.01f));
 
-                var chosen = new AudioPreferences(1f, 0.43f, false);
+                var chosen = new AudioPreferences(1f, 0.43f, false, 0.31f).WithAllMuted(true);
                 var muted = chosen.WithMuted(true);
                 Assert.That(muted.Muted, Is.True);
                 Assert.That(muted.Music, Is.EqualTo(0.43f).Within(0.0001f));
                 muted.Save();
 
                 var reloaded = AudioPreferences.Load();
+                Assert.That(reloaded.AllMuted, Is.True);
+                Assert.That(reloaded.WithAllMuted(false).Sfx, Is.EqualTo(0.31f));
                 Assert.That(reloaded.Muted, Is.True);
                 Assert.That(reloaded.Music, Is.EqualTo(0.43f).Within(0.0001f));
 
@@ -147,6 +160,8 @@ namespace Veilward.Tests.EditMode
                 RestorePref(AudioPreferences.MasterKey, hadMaster, prevMaster);
                 RestorePref(AudioPreferences.MusicKey, hadMusic, prevMusic);
                 RestorePrefInt(AudioPreferences.MuteKey, hadMute, prevMute);
+                RestorePref(AudioPreferences.SfxKey, hadSfx, prevSfx);
+                RestorePrefInt(AudioPreferences.MuteAllKey, hadMuteAll, prevMuteAll);
                 PlayerPrefs.Save();
             }
         }
@@ -167,7 +182,8 @@ namespace Veilward.Tests.EditMode
                 var (menuRoot, menuScale) = SimulateScreen(area, screen);
                 var menuLogical = menuScale / dpr;
                 VerifyNoOverlapInSafeArea(menuRoot, menuLogical, "Continue Button", "New Game Button", "Status Text", "Retry Load Button", "Music Button");
-                VerifyNoOverlapInSafeArea(menuRoot, menuLogical, "Music Title", "Music Volume Label", "Music Volume Value", "Music Volume Slider", "Music Mute Button", "Music Close Button");
+                VerifyNoOverlapInSafeArea(menuRoot, menuLogical, "Music Title", "Music Volume Label", "Music Volume Value", "Music Volume Slider", "Music Mute Button", "Music Close Button",
+                    "Master Label", "Master Value", "Master Slider", "SFX Label", "SFX Value", "SFX Slider", "Mute All Button");
                 AssertNoTechnicalAudioStrings(menuRoot);
 
                 EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
@@ -176,7 +192,9 @@ namespace Veilward.Tests.EditMode
                 VerifyNoOverlapInSafeArea(battleRoot, battleLogical,
                     "Paused Label", "Resume Button", "Main Menu Button",
                     "Pause Music Label", "Pause Music Value", "Pause Music Slider", "Pause Mute Button",
-                    "Pause Save Status");
+                    "Pause Master Label", "Pause Master Value", "Pause Master Slider",
+                    "Pause SFX Label", "Pause SFX Value", "Pause SFX Slider", "Pause Mute All Button",
+                    "Pause Save Status", "Reactions Button", "Tutorial Action Button");
                 AssertNoTechnicalAudioStrings(battleRoot);
             }
             finally
@@ -211,7 +229,6 @@ namespace Veilward.Tests.EditMode
                 Assert.That(t, Does.Not.Contain("MasterVolume"), label.name);
                 Assert.That(t, Does.Not.Contain("MusicVolume"), label.name);
                 Assert.That(t, Does.Not.Contain("dB"), label.name);
-                Assert.That(t, Does.Not.Contain("SFX"), label.name);
             }
         }
 

@@ -37,9 +37,9 @@ public sealed class RecordMusicEvidence : MonoBehaviour
     private MethodInfo _prepareGameView;
     private WaveCheckpointStore _store;
 
-    private bool _hadMaster, _hadMusic, _hadMute;
-    private float _prevMaster, _prevMusic;
-    private int _prevMute;
+    private bool _hadMaster, _hadMusic, _hadMute, _hadSfx, _hadMuteAll;
+    private float _prevMaster, _prevMusic, _prevSfx;
+    private int _prevMute, _prevMuteAll;
     private int _oldCaptureFramerate;
     private int _frames;
     private long _videoSamples;
@@ -71,9 +71,13 @@ public sealed class RecordMusicEvidence : MonoBehaviour
         rec._hadMaster = PlayerPrefs.HasKey(AudioPreferences.MasterKey);
         rec._hadMusic = PlayerPrefs.HasKey(AudioPreferences.MusicKey);
         rec._hadMute = PlayerPrefs.HasKey(AudioPreferences.MuteKey);
+        rec._hadSfx = PlayerPrefs.HasKey(AudioPreferences.SfxKey);
+        rec._hadMuteAll = PlayerPrefs.HasKey(AudioPreferences.MuteAllKey);
         rec._prevMaster = PlayerPrefs.GetFloat(AudioPreferences.MasterKey, AudioPreferences.DefaultMaster);
         rec._prevMusic = PlayerPrefs.GetFloat(AudioPreferences.MusicKey, AudioPreferences.DefaultMusic);
         rec._prevMute = PlayerPrefs.GetInt(AudioPreferences.MuteKey, 0);
+        rec._prevSfx = PlayerPrefs.GetFloat(AudioPreferences.SfxKey, AudioPreferences.DefaultSfx);
+        rec._prevMuteAll = PlayerPrefs.GetInt(AudioPreferences.MuteAllKey, 0);
         new AudioPreferences(1f, 0.78f, false).Save();
 
         rec._oldCaptureFramerate = Time.captureFramerate;
@@ -717,6 +721,10 @@ public sealed class RecordMusicEvidence : MonoBehaviour
         else PlayerPrefs.DeleteKey(AudioPreferences.MusicKey);
         if (_hadMute) PlayerPrefs.SetInt(AudioPreferences.MuteKey, _prevMute);
         else PlayerPrefs.DeleteKey(AudioPreferences.MuteKey);
+        if (_hadSfx) PlayerPrefs.SetFloat(AudioPreferences.SfxKey, _prevSfx);
+        else PlayerPrefs.DeleteKey(AudioPreferences.SfxKey);
+        if (_hadMuteAll) PlayerPrefs.SetInt(AudioPreferences.MuteAllKey, _prevMuteAll);
+        else PlayerPrefs.DeleteKey(AudioPreferences.MuteAllKey);
         PlayerPrefs.Save();
     }
 
