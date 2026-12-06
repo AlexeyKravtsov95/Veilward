@@ -58,6 +58,7 @@ public sealed class RecordGameplayAudio : MonoBehaviour
 
     public static string ComparisonBefore() => StartRecorder(false, "before");
     public static string ComparisonAfter() => StartRecorder(false, "after");
+    public static string ComparisonTimbres() => StartRecorder(false, "timbres");
 
     private static string StartRecorder(bool beforeUi, string comparison = null)
     {

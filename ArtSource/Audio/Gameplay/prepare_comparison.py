@@ -16,7 +16,7 @@ def cue_is_present(capture, stage, cue):
     return any(m["stage"] == stage and m["label"] == cue for m in capture["marks"])
 
 
-def prepare(version):
+def prepare(version, video_name=None):
     directory = CAPTURE_ROOT / f"mix-{version}"
     capture = json.loads((directory / "manifest.json").read_text())
     assert capture["frames"] > 0 and not capture["errors"], capture["errors"]
@@ -33,7 +33,7 @@ def prepare(version):
     assert len(leaks) == 4 and (leaks[-1]["before"], leaks[-1]["after"]) == (20, 0)
     assert cue_is_present(capture, "synthetic-leak-defeat", "Defeat")
     for stage in ("comparison-shade", "synthetic-leak-defeat"):
-        assert cue_is_present(capture, stage, "HeartDamage") == (version == "after"), (version, stage)
+        assert cue_is_present(capture, stage, "HeartDamage") == (version != "before"), (version, stage)
     for stage in ("comparison-seal-1x", "comparison-seal-2x", "synthetic-terminal-seal"):
         assert cue_is_present(capture, stage, "SealCast") and cue_is_present(capture, stage, "SealHit")
 
@@ -66,7 +66,7 @@ def prepare(version):
     inputs = "".join(f"[vc{i}][ac{i}]" for i in range(len(sections)))
     filters.append(f"{inputs}concat=n={len(sections)}:v=1:a=1[outv][outa]")
 
-    video = REVIEW / f"heart-seal-{version}.mp4"
+    video = REVIEW / (video_name or f"heart-seal-{version}.mp4")
     ffmpeg("-loglevel", "error", "-y", "-framerate", fps, "-i", directory / "frames/%05d.png",
            "-f", "f32le", "-ar", rate, "-ac", channels, "-i", raw_audio,
            "-filter_complex", ";".join(filters), "-map", "[outv]", "-map", "[outa]",
