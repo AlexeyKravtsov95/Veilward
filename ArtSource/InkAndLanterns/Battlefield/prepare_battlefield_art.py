@@ -522,15 +522,8 @@ def build_island_cliff() -> Image.Image:
     cliff = ImageEnhance.Contrast(cliff).enhance(1.08)
     cliff = ImageEnhance.Color(cliff).enhance(1.04)
 
-    # Верхнее кольцо меша берёт v=1. Мох плавно открывает рисунок скалы на первом уступе.
-    lip_depth = 128
+    blend_cliff_moss(cliff)
     cp = cliff.load()
-    for y in range(lip_depth):
-        t = y / lip_depth
-        weight = t * t * (3.0 - 2.0 * t)
-        for x in range(cliff.width):
-            cp[x, y] = tuple(round(base + (channel - base) * weight)
-                             for base, channel in zip(ISLAND_RIM_COLOR, cp[x, y]))
     for y in range(1024 - 64, 1024):
         t = (y - (1024 - 64)) / 64.0
         shade = 1.0 - 0.36 * (t * t)
@@ -538,6 +531,37 @@ def build_island_cliff() -> Image.Image:
             r, g, b = cp[x, y]
             cp[x, y] = (int(r * shade), int(g * shade), int(b * (shade + 0.04 * t)))
     return cliff
+
+
+def smooth_weight(position: float) -> float:
+    t = min(1.0, max(0.0, position))
+    return t * t * (3.0 - 2.0 * t)
+
+
+def blend_cliff_moss(cliff: Image.Image) -> None:
+    """Смягчает только светлые мазки верхушек мха, сохраняя тёмный силуэт выступов."""
+    lip_depth = 268
+    grain = meadow_grain(cliff.width).load()
+    pixels = cliff.load()
+    rim_r, rim_g, rim_b = ISLAND_RIM_COLOR
+    for y in range(lip_depth):
+        art_weight = smooth_weight(y / 128)
+        crest_strength = 0.96 * (1.0 - smooth_weight((y - 190) / (lip_depth - 190)))
+        grain_weight = 0.7 * (1.0 - smooth_weight(y / 196))
+        for x in range(cliff.width):
+            r, g, b = pixels[x, y]
+            # Тёплая подсветка на выступах имеет более выраженный зелёный канал, чем камень.
+            moss = smooth_weight((g - b - 8) / 16)
+            brightness = (r - rim_r + 2 * (g - rim_g) + b - rim_b) / 4
+            excess = max(0.0, brightness - 2.0)
+            highlight = excess / (4.0 + excess)
+            weight = art_weight * (1.0 - crest_strength * moss * highlight)
+            gr, gg, gb = grain[x, y]
+            pixels[x, y] = (
+                round(rim_r + (r - rim_r) * weight + (gr - 128) * grain_weight),
+                round(rim_g + (g - rim_g) * weight + (gg - 128) * grain_weight),
+                round(rim_b + (b - rim_b) * weight + (gb - 128) * grain_weight),
+            )
 
 
 def build_spawn_threshold() -> Image.Image:
@@ -675,16 +699,19 @@ def build_sanctuary_stairs() -> Image.Image:
     return enhance_sprite_contrast(canvas, contrast=1.05, saturation=1.05, ink_radius=0)
 
 
-def plateau_meadow(size: int, color: tuple[int, int, int]) -> Image.Image:
+def meadow_grain(size: int) -> Image.Image:
     # Из эскиза берём зерно кисти. Крупные мазки затенения не масштабируются на всю карту.
     ref = Image.open(REF_2A / "concept_a_environment_master.jpg").convert("RGB")
     sample = ref.crop((820, 322, 1110, 472))
     grain = ImageChops.subtract(sample, sample.filter(ImageFilter.GaussianBlur(radius=6)), scale=1.5, offset=128)
-    grain = grain.resize((size, size), Image.Resampling.BICUBIC)
-    return ImageChops.add(Image.new("RGB", (size, size), color), grain, offset=-128).convert("RGBA")
+    return grain.resize((size, size), Image.Resampling.BICUBIC)
 
 
-def blend_plateau_rim(grass: Image.Image) -> Image.Image:
+def plateau_meadow(grain: Image.Image, color: tuple[int, int, int]) -> Image.Image:
+    return ImageChops.add(Image.new("RGB", grain.size, color), grain, offset=-128).convert("RGBA")
+
+
+def blend_plateau_rim(grass: Image.Image, moss: Image.Image) -> Image.Image:
     """Сводит оба покрытия к цвету скалы у общего контура, оставляя живую фактуру в центре."""
     size = grass.width
     meadow = Image.new("L", grass.size)
@@ -692,13 +719,13 @@ def blend_plateau_rim(grass: Image.Image) -> Image.Image:
                for x, z in island_rim_polygon()]
     ImageDraw.Draw(meadow).polygon(contour, fill=255)
     meadow = meadow.filter(ImageFilter.GaussianBlur(radius=size * 0.024))
-    return Image.composite(grass.convert("RGB"), Image.new("RGB", grass.size, ISLAND_RIM_COLOR), meadow)
+    return Image.composite(grass.convert("RGB"), moss.convert("RGB"), meadow)
 
 
 def build_island_grass_top() -> Image.Image:
     """Рисованный луг Святилища со светлыми полянами и контактной тенью дороги."""
     size = 2048
-    img = plateau_meadow(size, ISLAND_RIM_COLOR)
+    moss = plateau_meadow(meadow_grain(size), ISLAND_RIM_COLOR)
 
     # 2. Large sculpted painterly light/shadow & moss sweeps (bold, calm hand-painted forms)
     forms = Image.new("RGBA", (size, size), (0, 0, 0, 0))
@@ -726,7 +753,7 @@ def build_island_grass_top() -> Image.Image:
     ], (114, 148, 100, 62))
 
     forms = forms.filter(ImageFilter.GaussianBlur(radius=56.0))
-    img = Image.alpha_composite(img, forms)
+    img = Image.alpha_composite(moss, forms)
 
     # 3. Short, crisp contact shadow strictly under the stone curb edges (ZERO wide muddy dark halo!)
     #    Starts directly at the Torii portal threshold (-5.00,-2.0) leaving clean meadow turf behind the gate across (-6,-2)!
@@ -748,13 +775,15 @@ def build_island_grass_top() -> Image.Image:
     shoulder = shoulder.filter(ImageFilter.GaussianBlur(radius=5.0))
     img = Image.alpha_composite(img, shoulder)
 
-    return blend_plateau_rim(img)
+    return blend_plateau_rim(img, moss)
 
 
 def build_bridge_grass_top() -> Image.Image:
     """Dry meadow with fine grass strokes, reused by Bridge and Observatory."""
     size = 1024
-    canvas = plateau_meadow(size, (99, 132, 96))
+    grain = meadow_grain(size)
+    canvas = plateau_meadow(grain, (99, 132, 96))
+    moss = plateau_meadow(grain, ISLAND_RIM_COLOR)
 
     blades = Image.new("RGBA", (size, size))
     draw = ImageDraw.Draw(blades)
@@ -764,7 +793,7 @@ def build_bridge_grass_top() -> Image.Image:
         height = rng.randint(2, 6)
         tone = rng.choice([(153, 163, 99, 85), (177, 174, 108, 72), (64, 95, 70, 68)])
         draw.line([(x - 2, y - height + 1), (x, y), (x + 2, y - height)], fill=tone)
-    return blend_plateau_rim(Image.alpha_composite(canvas, blades))
+    return blend_plateau_rim(Image.alpha_composite(canvas, blades), moss)
 
 
 def build_calm_b_backdrops():
