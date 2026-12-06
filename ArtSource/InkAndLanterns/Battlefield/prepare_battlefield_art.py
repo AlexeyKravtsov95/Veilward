@@ -6,8 +6,7 @@ project masters in Masters/ and References/ART_REWORK_2/:
 - Calm Concept B 3-layer backdrop (misty karst mountains, rolling mid clouds,
   deep lower cloud sea) + under-cliff cloud skirt catching both waterfalls.
 - Hand-painted large-form jade-moss island plateau (`BattleIslandTop.png`, 2048x2048)
-  with calm sunlit meadow sweeps, broad rim moss banks, painted mossy-earth road
-  shoulders (`обочины`), grounded shadows, and sculpted asymmetric perimeter.
+  with calm sunlit meadow sweeps, road contact shadow and a gradual transition to cliff moss.
 - Non-repeating asymmetric panoramic terraced cliff facade (`BattleIslandCliff.png`,
   2048x1024 from `AsymmetricTerracedCliff.jpg`) with massive left-center rock bastion,
   recessed stratified center wall, sweeping right terrace ledges, and moss overhang.
@@ -25,6 +24,7 @@ project masters in Masters/ and References/ART_REWORK_2/:
   and 2-layer orbiting golden runic halo ring (back arc behind + front arc in front).
 """
 
+import argparse
 from collections import deque
 import hashlib
 import json
@@ -45,6 +45,7 @@ MANIFEST_PATH = ROOT / "battlefield_hashes.json"
 # Exact UV bounds matching BattleEnvironmentBuilder.CreateIslandTopMesh()
 ISLAND_MIN_X, ISLAND_MAX_X = -8.4, 7.4
 ISLAND_MIN_Z, ISLAND_MAX_Z = -6.3, 4.8
+ISLAND_RIM_COLOR = (86, 126, 97)
 
 
 def sha256_file(path: Path) -> str:
@@ -509,7 +510,7 @@ def build_road_flagstone() -> Image.Image:
 def build_island_cliff() -> Image.Image:
     """Non-repeating panoramic asymmetric terraced rock cliff facade (`AsymmetricTerracedCliff.jpg`, 2048x1024).
     Maps cleanly u=0..1 ONCE across the visible front/side cliff with massive asymmetric rock bastions,
-    overhanging jade-moss lip matching BattleIslandTop (86,126,97), and a crisp readable dark-slate lower keel
+    a moss lip shared with both plateau textures, and a crisp readable dark-slate lower keel
     (NO washed-out bright haze hiding the bottom rock silhouette!).
     """
     master = Image.open(MASTERS / "AsymmetricTerracedCliff.jpg").convert("RGB")
@@ -521,19 +522,15 @@ def build_island_cliff() -> Image.Image:
     cliff = ImageEnhance.Contrast(cliff).enhance(1.08)
     cliff = ImageEnhance.Color(cliff).enhance(1.04)
 
-    # Guarantee the very top 36px blends smoothly into the exact jade-moss tone (86, 126, 97) of BattleIslandTop
-    # and add subtle grounded dark-slate keel shading along the very bottom 44px so the lower rock contour pops!
+    # Верхнее кольцо меша берёт v=1. Мох плавно открывает рисунок скалы на первом уступе.
+    lip_depth = 128
     cp = cliff.load()
-    target = (86, 126, 97)
-    for y in range(36):
-        t = (y / 36.0) ** 1.5
-        for x in range(2048):
-            r, g, b = cp[x, y]
-            cp[x, y] = (
-                int(target[0] * (1.0 - t) + r * t),
-                int(target[1] * (1.0 - t) + g * t),
-                int(target[2] * (1.0 - t) + b * t),
-            )
+    for y in range(lip_depth):
+        t = y / lip_depth
+        weight = t * t * (3.0 - 2.0 * t)
+        for x in range(cliff.width):
+            cp[x, y] = tuple(round(base + (channel - base) * weight)
+                             for base, channel in zip(ISLAND_RIM_COLOR, cp[x, y]))
     for y in range(1024 - 64, 1024):
         t = (y - (1024 - 64)) / 64.0
         shade = 1.0 - 0.36 * (t * t)
@@ -678,24 +675,30 @@ def build_sanctuary_stairs() -> Image.Image:
     return enhance_sprite_contrast(canvas, contrast=1.05, saturation=1.05, ink_radius=0)
 
 
-def build_island_grass_top() -> Image.Image:
-    """Hand-painted LARGE-FORM jade-moss island plateau (2048x2048) matching Concept A's calm
-    illustrated terrain: authentic painterly brush grain sampled from Concept A's open meadow,
-    broad sunlit sage-olive zones, cool jade-moss rim cushions, smooth continuous mossy-earth
-    road shoulders (`обочины`), subtle grounded shadows, and clean open south edge for the cliff.
-    """
-    size = 2048
-
-    # 1. Base jade-moss matching AsymmetricTerracedCliff top rim (86, 126, 97)
-    base = Image.new("RGB", (size, size), (86, 126, 97))
-
-    # Sample authentic hand-painted watercolor meadow brush grain from Concept A's open right meadow
-    # (scaled smoothly once across the entire plateau — zero mirror symmetry or repeating patterns!)
+def plateau_meadow(size: int, color: tuple[int, int, int]) -> Image.Image:
+    # Из эскиза берём зерно кисти. Крупные мазки затенения не масштабируются на всю карту.
     ref = Image.open(REF_2A / "concept_a_environment_master.jpg").convert("RGB")
-    meadow_patch = ref.crop((820, 322, 1110, 472)).resize((size, size), Image.Resampling.BICUBIC)
-    meadow_patch = meadow_patch.filter(ImageFilter.GaussianBlur(radius=3.0))
-    # Blend authentic Concept A painterly brush surface gently with base jade-moss (calm & organic!)
-    img = Image.blend(base, meadow_patch, 0.52).convert("RGBA")
+    sample = ref.crop((820, 322, 1110, 472))
+    grain = ImageChops.subtract(sample, sample.filter(ImageFilter.GaussianBlur(radius=6)), scale=1.5, offset=128)
+    grain = grain.resize((size, size), Image.Resampling.BICUBIC)
+    return ImageChops.add(Image.new("RGB", (size, size), color), grain, offset=-128).convert("RGBA")
+
+
+def blend_plateau_rim(grass: Image.Image) -> Image.Image:
+    """Сводит оба покрытия к цвету скалы у общего контура, оставляя живую фактуру в центре."""
+    size = grass.width
+    meadow = Image.new("L", grass.size)
+    contour = [world_to_island_px(-0.5 + (x + 0.5) * 0.92, -0.5 + (z + 0.5) * 0.88, size)
+               for x, z in island_rim_polygon()]
+    ImageDraw.Draw(meadow).polygon(contour, fill=255)
+    meadow = meadow.filter(ImageFilter.GaussianBlur(radius=size * 0.024))
+    return Image.composite(grass.convert("RGB"), Image.new("RGB", grass.size, ISLAND_RIM_COLOR), meadow)
+
+
+def build_island_grass_top() -> Image.Image:
+    """Рисованный луг Святилища со светлыми полянами и контактной тенью дороги."""
+    size = 2048
+    img = plateau_meadow(size, ISLAND_RIM_COLOR)
 
     # 2. Large sculpted painterly light/shadow & moss sweeps (bold, calm hand-painted forms)
     forms = Image.new("RGBA", (size, size), (0, 0, 0, 0))
@@ -722,34 +725,6 @@ def build_island_grass_top() -> Image.Image:
         (-5.6, -2.8), (-2.0, -2.7), (-0.4, -3.4), (-2.0, -4.4), (-5.0, -4.2)
     ], (114, 148, 100, 62))
 
-    # Broad cool jade-moss shadow shelves along outer flanks & rim
-    draw_organic_patch([
-        (-7.8, 4.4), (-3.0, 4.6), (2.5, 4.5), (6.8, 4.2), (6.5, 3.1), (1.5, 3.5), (-3.5, 3.6), (-7.0, 2.9)
-    ], (52, 86, 72, 92))
-    draw_organic_patch([
-        (-7.8, 3.6), (-6.4, 2.6), (-6.2, -0.6), (-6.8, -4.5), (-8.0, -4.8)
-    ], (50, 84, 72, 96))
-    draw_organic_patch([
-        (5.6, 3.5), (7.2, 3.0), (7.2, -4.4), (5.2, -4.6), (5.4, -1.0)
-    ], (48, 82, 70, 98))
-    # Southern cliff moss overhang band (matches AsymmetricTerracedCliff top rim smoothly!)
-    draw_organic_patch([
-        (-7.5, -4.0), (-4.0, -4.3), (0.0, -4.2), (4.2, -4.3), (6.6, -3.9),
-        (6.8, -6.0), (0.0, -6.2), (-7.6, -6.0)
-    ], (58, 94, 74, 96))
-
-    # Broad warm moss banks atop the protruding front rock bastions
-    for wx, wz, rx_u, rz_u, col in [
-        (-3.05, -4.82, 2.15, 0.72, (108, 142, 92, 86)),
-        (2.80, -4.72, 1.75, 0.62, (104, 138, 90, 80)),
-        (-5.70, -4.45, 1.45, 0.62, (66, 102, 76, 86)),
-        (4.20, -4.45, 1.45, 0.62, (66, 102, 76, 86)),
-    ]:
-        cx, cy = world_to_island_px(wx, wz, size)
-        rx_px = rx_u / (ISLAND_MAX_X - ISLAND_MIN_X) * size
-        ry_px = rz_u / (ISLAND_MAX_Z - ISLAND_MIN_Z) * size
-        fd.ellipse([cx - rx_px, cy - ry_px, cx + rx_px, cy + ry_px], fill=col)
-
     forms = forms.filter(ImageFilter.GaussianBlur(radius=56.0))
     img = Image.alpha_composite(img, forms)
 
@@ -773,67 +748,13 @@ def build_island_grass_top() -> Image.Image:
     shoulder = shoulder.filter(ImageFilter.GaussianBlur(radius=5.0))
     img = Image.alpha_composite(img, shoulder)
 
-    # 4. Short grounded contact shadows directly beneath Torii, Seal Heart, sakura & lanterns
-    shadows = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    shd = ImageDraw.Draw(shadows)
-    contact_shadows = [
-        (-5.00, -2.00, 0.54, 0.56, (22, 36, 36, 68)),    # Torii archway
-        (4.96, 2.00, 0.88, 0.68, (22, 34, 38, 78)),      # Seal Heart dais
-        (-7.42, 2.25, 0.72, 0.42, (26, 42, 38, 60)),     # Sakura left
-        (6.48, -1.45, 0.70, 0.40, (26, 42, 38, 60)),     # Sakura right
-        (-7.05, 1.05, 0.30, 0.20, (26, 40, 36, 52)),     # Lantern West
-        (-6.98, -3.55, 0.28, 0.20, (26, 40, 36, 52)),    # Lantern SW
-        (6.08, -2.55, 0.30, 0.20, (26, 40, 36, 52)),     # Lantern East
-    ]
-    for wx, wz, rx_u, rz_u, col in contact_shadows:
-        cx, cy = world_to_island_px(wx, wz, size)
-        rx_px = rx_u / (ISLAND_MAX_X - ISLAND_MIN_X) * size
-        ry_px = rz_u / (ISLAND_MAX_Z - ISLAND_MIN_Z) * size
-        shd.ellipse([cx - rx_px, cy - ry_px, cx + rx_px, cy + ry_px], fill=col)
-    shadows = shadows.filter(ImageFilter.GaussianBlur(radius=14.0))
-    img = Image.alpha_composite(img, shadows)
-
-    # 5. Bold dark-inked mossy contour tracing the entire north/west/east rim polygon,
-    #    CLEANLY OPEN only along the southern front cliff (wz < -4.2) so the turf drapes into AsymmetricTerracedCliff!
-    rim_world = island_rim_polygon(64)
-    rim_px = [world_to_island_px(wx, wz, size) for wx, wz in rim_world]
-    inner_px = [
-        world_to_island_px(-0.5 + (wx + 0.5) * 0.980, -0.5 + (wz + 0.5) * 0.974, size)
-        for wx, wz in rim_world
-    ]
-
-    rim_shade = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    rsd = ImageDraw.Draw(rim_shade)
-    ink_rim = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    idraw = ImageDraw.Draw(ink_rim)
-    n_rim = len(rim_world)
-    for i in range(n_rim):
-        j = (i + 1) % n_rim
-        z_mid = 0.5 * (rim_world[i][1] + rim_world[j][1])
-        if z_mid < -4.05:
-            continue
-        taper = min(1.0, max(0.0, (z_mid - (-4.05)) / 0.95))
-        rsd.line([rim_px[i], rim_px[j]], fill=(40, 64, 52, int(148 * taper)), width=42)
-        idraw.line([rim_px[i], rim_px[j]], fill=(26, 34, 42, int(236 * taper)), width=14)
-        idraw.line([inner_px[i], inner_px[j]], fill=(132, 166, 110, int(92 * taper)), width=9)
-
-    img = Image.alpha_composite(img, rim_shade.filter(ImageFilter.GaussianBlur(radius=12.0)))
-    img = Image.alpha_composite(img, ink_rim.filter(ImageFilter.GaussianBlur(radius=1.2)))
-    return img.convert("RGB")
+    return blend_plateau_rim(img)
 
 
 def build_bridge_grass_top() -> Image.Image:
-    """Dry meadow with a mossy rim, mapped to the reused plateau UVs."""
+    """Dry meadow with fine grass strokes, reused by Bridge and Observatory."""
     size = 1024
-    ref = Image.open(REF_2A / "concept_a_environment_master.jpg").convert("RGB")
-    meadow = ref.crop((820, 322, 1110, 472)).resize((size, size), Image.Resampling.BICUBIC)
-    canvas = Image.blend(Image.new("RGB", (size, size), (109, 136, 91)), meadow, 0.30).convert("RGBA")
-
-    rim = Image.new("RGBA", (size, size), (73, 104, 80, 120))
-    contour = [world_to_island_px(-0.5 + (x + 0.5) * 0.95, -0.5 + (z + 0.5) * 0.94, size)
-               for x, z in island_rim_polygon(64)]
-    ImageDraw.Draw(rim).polygon(contour, fill=(73, 104, 80, 0))
-    canvas = Image.alpha_composite(canvas, rim.filter(ImageFilter.GaussianBlur(radius=12)))
+    canvas = plateau_meadow(size, (99, 132, 96))
 
     blades = Image.new("RGBA", (size, size))
     draw = ImageDraw.Draw(blades)
@@ -843,7 +764,7 @@ def build_bridge_grass_top() -> Image.Image:
         height = rng.randint(2, 6)
         tone = rng.choice([(153, 163, 99, 85), (177, 174, 108, 72), (64, 95, 70, 68)])
         draw.line([(x - 2, y - height + 1), (x, y), (x + 2, y - height)], fill=tone)
-    return Image.alpha_composite(canvas, blades).convert("RGB")
+    return blend_plateau_rim(Image.alpha_composite(canvas, blades))
 
 
 def build_calm_b_backdrops():
@@ -1517,10 +1438,14 @@ def extract_peripheral_rock_foliage_props() -> tuple[Image.Image, Image.Image, I
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--terrain-only", action="store_true", help="Rebuild the two plateau textures and the cliff.")
+    args = parser.parse_args()
     TEX_OUT.mkdir(parents=True, exist_ok=True)
     SPR_OUT.mkdir(parents=True, exist_ok=True)
 
-    outputs = {}
+    manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8")) if args.terrain_only else {}
+    outputs = manifest.setdefault("outputs", {})
 
     def save_png(img: Image.Image, path: Path):
         img.save(path, format="PNG", optimize=True)
@@ -1531,6 +1456,14 @@ def main():
             "sha256": sha256_file(path),
         }
 
+    save_png(build_island_grass_top(), TEX_OUT / "BattleIslandTop.png")
+    save_png(build_bridge_grass_top(), TEX_OUT / "BridgeIslandGrass.png")
+    save_png(build_island_cliff(), TEX_OUT / "BattleIslandCliff.png")
+    if args.terrain_only:
+        MANIFEST_PATH.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print("Prepared two plateau textures and the cliff.")
+        return
+
     # 1. Textures (Calm B backdrop + under-cliff cloud skirt + Large-form Concept A island top,
     #    non-repeating asymmetric terraced cliff facade, broad curbed sandstone road, Torii stone threshold)
     sky, clouds, mist, skirt = build_calm_b_backdrops()
@@ -1538,9 +1471,6 @@ def main():
     save_png(clouds, TEX_OUT / "BattleBackdropClouds.png")
     save_png(mist, TEX_OUT / "BattleBackdropMist.png")
     save_png(skirt, TEX_OUT / "BattleCloudSkirt.png")
-    save_png(build_island_grass_top(), TEX_OUT / "BattleIslandTop.png")
-    save_png(build_bridge_grass_top(), TEX_OUT / "BridgeIslandGrass.png")
-    save_png(build_island_cliff(), TEX_OUT / "BattleIslandCliff.png")
     save_png(build_road_flagstone(), TEX_OUT / "BattleRoadFlagstone.png")
     save_png(build_waterfall_ribbon(), TEX_OUT / "BattleWaterfall.png")
     save_png(build_spawn_threshold(), TEX_OUT / "BattleSpawnThreshold.png")

@@ -58,6 +58,19 @@ namespace Veilward.Tests.EditMode
                 (mesh.uv[7].x - mesh.uv[2].x) / Vector3.Distance(mesh.vertices[7], mesh.vertices[2]);
         }
 
+        [Test]
+        public void IslandCliff_MeetsPlateauAtMatchedTextureEdge()
+        {
+            var top = AssetDatabase.LoadAssetAtPath<Mesh>(
+                BattleEnvironmentBuilder.BattlefieldModelsFolder + "SanctuaryIslandTop.asset");
+            var cliff = AssetDatabase.LoadAssetAtPath<Mesh>(
+                BattleEnvironmentBuilder.BattlefieldModelsFolder + "SanctuaryIslandCliff.asset");
+            var topRim = top.vertices.Skip(1).ToArray();
+            Assert.That(cliff.vertices.Take(topRim.Length + 1), Is.EqualTo(topRim.Append(topRim[0])));
+            Assert.That(cliff.uv.Take(topRim.Length + 1).Select(uv => uv.y), Is.All.EqualTo(1f));
+            Assert.That(top.uv.All(uv => uv.x > 0f && uv.x < 1f && uv.y > 0f && uv.y < 1f), Is.True);
+        }
+
         [TestCase(1600, 720, 5.45f)]
         [TestCase(1600, 900, 5.45f)]
         [TestCase(1136, 640, 5.45f)]

@@ -178,13 +178,13 @@
     "Assets/_Game/Art/Textures/Battlefield/BattleIslandCliff.png": {
       "height": 1024,
       "mode": "RGB",
-      "sha256": "d15bf3c86f2b3965d42f7ddffebeddac1e818c9609772fd18f100e64a7cf515c",
+      "sha256": "bc28ca5f7e2d2765dcf7a55e80130671e6dd16168b6ba3c6e221b2d26dd5a6ec",
       "width": 2048
     },
     "Assets/_Game/Art/Textures/Battlefield/BattleIslandTop.png": {
       "height": 2048,
       "mode": "RGB",
-      "sha256": "7ae52d9bb13483940bbd1ae995e6e323b4cd46958ac0bb1196014d86e09699f4",
+      "sha256": "525249e0d85e22809228eea82302b9bc011ffd3e8c877dc3a763cdb0f09d145b",
       "width": 2048
     },
     "Assets/_Game/Art/Textures/Battlefield/BattleRoadFlagstone.png": {
@@ -214,7 +214,7 @@
     "Assets/_Game/Art/Textures/Battlefield/BridgeIslandGrass.png": {
       "height": 1024,
       "mode": "RGB",
-      "sha256": "5e43213fa2fc00dedd374b1f7e1790d46c7ef78feb8197b42d88918f10374bf6",
+      "sha256": "456561f8642c473009f526507395e3b9d4d6dc05baeb830108f941c7b2f3f5cc",
       "width": 1024
     }
   }

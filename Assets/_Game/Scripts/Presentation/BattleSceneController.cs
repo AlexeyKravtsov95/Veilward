@@ -263,10 +263,6 @@ namespace Veilward.Presentation
             _observedBaseHealth = _simulation.State.BaseHealth;
             if (sealHeart != null)
             {
-                var path = _simulation.Path;
-                sealHeart.InitializeApproach(worldCamera, sealMaterial,
-                    path.GetPosition(Mathf.Max(0, path.TotalLength - 1.10f)),
-                    path.GetPosition(Mathf.Max(0, path.TotalLength - .36f)));
                 sealHeart.Face(worldCamera);
                 sealHeart.ResetVisuals();
             }
