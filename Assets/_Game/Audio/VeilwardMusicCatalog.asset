@@ -38,6 +38,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 48cb64383c71e4d73833cc3e816ef242, type: 3}
   - {fileID: 8300000, guid: 11396ee2c53b44301bc1f7963a22ba6c, type: 3}
   - {fileID: 8300000, guid: 5ecb9241535d74ac69e2846cb521e1b1, type: 3}
+  - {fileID: 8300000, guid: efc490478cc24064942e97ba266625e0, type: 3}
   alternateShots:
   - {fileID: 8300000, guid: 020e97eee97714aa885fa5e063a1bbdc, type: 3}
   - {fileID: 8300000, guid: 466efc4de96e9499f96ee7843f86c2d4, type: 3}

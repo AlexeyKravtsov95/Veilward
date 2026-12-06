@@ -43,7 +43,11 @@ public sealed class RecordGameplayAudio : MonoBehaviour
     private bool _started;
     private bool _finished;
     private string _stage = "menu-loop";
-    private bool _beforeUi;
+    private string _root;
+    private bool _comparison;
+    private BattleSimulation _observedSimulation;
+    private int _observedHealth;
+    private readonly List<object> _heartLosses = new List<object>();
     private const string Baseline = "TestResults/audio49/before";
 
     private BattleSceneController Battle => FindFirstObjectByType<BattleSceneController>();
@@ -52,23 +56,28 @@ public sealed class RecordGameplayAudio : MonoBehaviour
     public static string Begin() => StartRecorder(false);
     public static string Before() => StartRecorder(true);
 
-    private static string StartRecorder(bool beforeUi)
+    public static string ComparisonBefore() => StartRecorder(false, "before");
+    public static string ComparisonAfter() => StartRecorder(false, "after");
+
+    private static string StartRecorder(bool beforeUi, string comparison = null)
     {
-        if (!EditorApplication.isPlaying || (!beforeUi && Directory.Exists(Root)))
+        var root = beforeUi ? Baseline : comparison == null ? Root : "TestResults/audio49/mix-" + comparison;
+        if (!EditorApplication.isPlaying || (!beforeUi && Directory.Exists(root)))
             throw new InvalidOperationException("Use a new capture directory and a running Editor Play Mode.");
-        Directory.CreateDirectory(beforeUi ? Baseline : Root + "/frames");
+        Directory.CreateDirectory(beforeUi ? root : root + "/frames");
         var host = new GameObject("Gameplay audio evidence recorder");
         DontDestroyOnLoad(host);
         var recorder = host.AddComponent<RecordGameplayAudio>();
-        recorder._beforeUi = beforeUi;
-        recorder._store = new WaveCheckpointStore(Path.GetFullPath((beforeUi ? Baseline : Root) + "/saves"));
+        recorder._root = root;
+        recorder._comparison = comparison != null;
+        recorder._store = new WaveCheckpointStore(Path.GetFullPath(root + "/saves"));
         MainMenuController.CheckpointStoreFactory = () => recorder._store;
         recorder._had = Levels.Concat(Mutes).Select(key => PlayerPrefs.HasKey(Prefix + key)).ToArray();
         recorder._before = Levels.Select(key => PlayerPrefs.GetFloat(Prefix + key)).ToArray();
         recorder._mutes = Mutes.Select(key => PlayerPrefs.GetInt(Prefix + key)).ToArray();
         foreach (var key in Levels.Concat(Mutes)) PlayerPrefs.DeleteKey(Prefix + key);
         recorder._oldRate = Time.captureFramerate;
-        if (!beforeUi) recorder._audio = new BinaryWriter(File.Create(Root + "/mix.f32"));
+        if (!beforeUi) recorder._audio = new BinaryWriter(File.Create(root + "/mix.f32"));
         var pipeline = AppDomain.CurrentDomain.GetAssemblies()
             .Select(assembly => assembly.GetType("Unity.Pipeline.Editor.Commands.Capture.CaptureCommands"))
             .First(type => type != null);
@@ -76,8 +85,9 @@ public sealed class RecordGameplayAudio : MonoBehaviour
         recorder._capture = pipeline.GetMethod("EncodeScreenToPng", flags);
         recorder._prepare = pipeline.GetMethod("PrepareGameView", flags);
         Application.logMessageReceived += recorder.TrackErrors;
-        recorder.StartCoroutine(beforeUi ? recorder.RecordBaseline() : recorder.Run());
-        return beforeUi ? Baseline : Root;
+        recorder.StartCoroutine(beforeUi ? recorder.RecordBaseline() :
+            recorder._comparison ? recorder.CompareMix() : recorder.Run());
+        return root;
     }
 
     private IEnumerator RecordBaseline()
@@ -101,17 +111,14 @@ public sealed class RecordGameplayAudio : MonoBehaviour
         yield return SceneManager.LoadSceneAsync("MainMenu");
         yield return WaitUntil(() => Music() != null);
         Owner.SetPreferences(new AudioPreferences(1f, AudioPreferences.DefaultMusic, false));
-        Time.captureFramerate = FrameRate;
-        _started = AudioRenderer.Start();
-        Need(_started, "Unity failed to start master output capture.");
-        StartCoroutine(RecordFrames());
+        StartCapture();
 
         Mark("menu-music");
         yield return Hold(1.0f);
         Click("Music Button");
         Mark("menu-audio");
         yield return Hold(.75f);
-        Screenshot(Root + "/menu.png");
+        Screenshot(_root + "/menu.png");
         Click("Mute All Button");
         Mark("mute-all");
         yield return Hold(1.2f);
@@ -125,7 +132,7 @@ public sealed class RecordGameplayAudio : MonoBehaviour
 
         Click("Pause Button");
         yield return new WaitForEndOfFrame();
-        Screenshot(Root + "/pause.png");
+        Screenshot(_root + "/pause.png");
         Click("Resume Button");
         var battle = Battle;
         var sim = battle.Simulation;
@@ -172,6 +179,68 @@ public sealed class RecordGameplayAudio : MonoBehaviour
         yield return TerminalSeal();
         yield return LeakDefeat();
         Finish();
+    }
+
+    private void StartCapture()
+    {
+        Time.captureFramerate = FrameRate;
+        _started = AudioRenderer.Start();
+        Need(_started, "Unity failed to start master output capture.");
+        StartCoroutine(RecordFrames());
+    }
+
+    private IEnumerator CompareMix()
+    {
+        yield return SceneManager.LoadSceneAsync("Battle");
+        yield return WaitUntil(() => Battle != null && Battle.Simulation != null);
+        Owner.SetPreferences(new AudioPreferences(1f, 1f, false, 1f));
+        StartCapture();
+        yield return ComparisonBattle(true, false);
+        yield return SceneManager.LoadSceneAsync("Battle");
+        yield return WaitUntil(() => Battle != null && Battle.Simulation != null);
+        yield return ComparisonBattle(false, false);
+        yield return SceneManager.LoadSceneAsync("Battle");
+        yield return WaitUntil(() => Battle != null && Battle.Simulation != null);
+        yield return ComparisonBattle(false, true);
+        yield return TerminalSeal();
+        yield return LeakDefeat();
+        Finish();
+    }
+
+    private IEnumerator ComparisonBattle(bool leaks, bool fast)
+    {
+        Mark(leaks ? "comparison-shade" : fast ? "comparison-seal-2x" : "comparison-seal-1x");
+        var battle = Battle;
+        var production = battle.Simulation;
+        var shade = new EnemyDefinition(new EnemyDefinitionId("shade"), 1800, .55f, 1, 0, 5);
+        var slow = new WaveSpawnGroup(shade, 15, 0, 8);
+        var fastShade = new EnemyDefinition(shade.Id, 1800, 4f, 1, 0, 5);
+        var fastGroup = new WaveSpawnGroup(fastShade, 3, 0, 8);
+        var wave = new WaveDefinition(leaks ? new[] { fastGroup, slow } : new[] { slow });
+        var sim = new BattleSimulation(production.Grid.Map, production.Path, new[] { wave }, production.TowerCatalog,
+            20, 1200, 20, production.ReactionCatalog, null, AbilityDefinition.RiftSeal);
+        SetFixture(battle, sim, "editor-audio-comparison");
+        var families = new[] { "flame", "tide", "gale", "stone", "steam", "storm" };
+        var cells = new[] { new GridCoordinate(-5, -1), new GridCoordinate(-4, -1), new GridCoordinate(-3, -1),
+            new GridCoordinate(-2, -1), new GridCoordinate(-5, 0), new GridCoordinate(-4, 0) };
+        for (var i = 0; i < families.Length; i++)
+            Need(battle.PlaceTower(new TowerDefinitionId(families[i]), cells[i]).Success, "Place six comparison towers.");
+        yield return Hold(.55f);
+        if (fast) Need(battle.TryToggleBattleSpeed(), "Switch comparison battle to 2x.");
+        Click("Start Wave Button");
+        if (leaks)
+        {
+            yield return WaitUntil(() => sim.State.BaseHealth == 17, 15);
+            Mark("comparison-shades-leaked", false);
+        }
+        else
+        {
+            yield return WaitUntil(() => sim.WaveElapsedTicks >= 110, 10);
+            Need(sim.State.Enemies.Count >= 6, "The Seal comparison is a dense battle.");
+            yield return CastAtFirstEnemy();
+            Mark(fast ? "comparison-accepted-2x" : "comparison-accepted-1x", false);
+        }
+        yield return Hold(1.7f);
     }
 
     private IEnumerator CastAtFirstEnemy()
@@ -297,7 +366,7 @@ public sealed class RecordGameplayAudio : MonoBehaviour
                 _samples += frame.Length;
             }
 
-            Screenshot($"{Root}/frames/{_frames:D05}.png");
+            Screenshot($"{_root}/frames/{_frames:D05}.png");
             _frames++;
 
             var music = Music();
@@ -305,7 +374,19 @@ public sealed class RecordGameplayAudio : MonoBehaviour
             var voices = Owner.GetComponentsInChildren<AudioSource>()
                 .Where(source => !source.loop && source.isPlaying && source.clip != null).ToArray();
             foreach (var source in voices)
-                if (source.isPlaying && !source.mute && _observedClips.Add(source.clip.name)) Mark(source.clip.name, false);
+            {
+                var clip = source.clip.name;
+                if (!source.mute && _observedClips.Add(_comparison ? _stage + "/" + clip : clip))
+                    Mark(clip, false);
+            }
+            if (_comparison && Battle?.Simulation is BattleSimulation battle)
+            {
+                var health = battle.State.BaseHealth;
+                if (ReferenceEquals(battle, _observedSimulation) && health < _observedHealth)
+                    _heartLosses.Add(new { stage = _stage, frame = _frames, before = _observedHealth, after = health });
+                _observedHealth = health;
+                _observedSimulation = battle;
+            }
             if (!_maximumVoices.TryGetValue(_stage, out var previous) || voices.Length > previous)
             {
                 _maximumVoices[_stage] = voices.Length;
@@ -338,7 +419,7 @@ public sealed class RecordGameplayAudio : MonoBehaviour
     private void Mark(string label, bool stage = true)
     {
         if (stage) _stage = label;
-        _marks.Add(new { label, frame = _frames, UnityEngine.Time.frameCount, scene = SceneManager.GetActiveScene().name,
+        _marks.Add(new { label, stage = _stage, frame = _frames, UnityEngine.Time.frameCount, scene = SceneManager.GetActiveScene().name,
             tick = Battle?.Simulation?.State.Tick, dspTime = AudioSettings.dspTime });
     }
 
@@ -353,14 +434,14 @@ public sealed class RecordGameplayAudio : MonoBehaviour
         _finished = true;
         _audio?.Flush();
         AudioSettings.GetDSPBufferSize(out var bufferLength, out var bufferCount);
-        File.WriteAllText((_beforeUi ? Baseline : Root) + "/manifest.json", JsonConvert.SerializeObject(new
+        File.WriteAllText(_root + "/manifest.json", JsonConvert.SerializeObject(new
         {
             frameRate = FrameRate, width = Width, height = Height, frames = _frames, sampleRate = AudioSettings.outputSampleRate,
             channels = AudioSettings.speakerMode == AudioSpeakerMode.Mono ? 1 : 2,
             bufferLength, bufferCount,
             quality = QualitySettings.names[QualitySettings.GetQualityLevel()],
             samples = _samples, peak = _peak, marks = _marks, activeVoices = _maximumVoices,
-            budgetAtPeak = _budgetAtPeak, errors = _errors
+            budgetAtPeak = _budgetAtPeak, heartLosses = _heartLosses, errors = _errors
         }, Formatting.Indented));
         Destroy(gameObject);
     }

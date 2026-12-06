@@ -1,0 +1,1614 @@
+{
+  "before": {
+    "sections": {
+      "shadeLeaks": {
+        "start": 0.0,
+        "events": [
+          0.708,
+          0.875,
+          0.958
+        ],
+        "end": 1.792,
+        "samplePeakDbfs": -6.69,
+        "rmsDbfs": -18.66,
+        "clippedSamples": 0
+      },
+      "wardenDefeat": {
+        "start": 1.792,
+        "events": [
+          2.5
+        ],
+        "end": 4.042,
+        "samplePeakDbfs": -5.63,
+        "rmsDbfs": -20.01,
+        "clippedSamples": 0
+      },
+      "denseSeal1x": {
+        "start": 4.042,
+        "events": [
+          4.75
+        ],
+        "end": 5.917,
+        "samplePeakDbfs": -4.91,
+        "rmsDbfs": -17.52,
+        "clippedSamples": 0
+      },
+      "denseSeal2x": {
+        "start": 5.917,
+        "events": [
+          6.625
+        ],
+        "end": 7.792,
+        "samplePeakDbfs": -2.77,
+        "rmsDbfs": -16.33,
+        "clippedSamples": 0
+      },
+      "sealVictory": {
+        "start": 7.792,
+        "events": [
+          8.5
+        ],
+        "end": 10.042,
+        "samplePeakDbfs": -4.55,
+        "rmsDbfs": -17.84,
+        "clippedSamples": 0
+      }
+    },
+    "fullMaster": {
+      "samplePeakDbfs": -2.77,
+      "rmsDbfs": -18.19,
+      "clippedSamples": 0,
+      "encodedTruePeakDbtp": -2.8
+    },
+    "unity": {
+      "frameRate": 24,
+      "width": 1024,
+      "height": 576,
+      "frames": 634,
+      "sampleRate": 48000,
+      "channels": 2,
+      "bufferLength": 1024,
+      "bufferCount": 4,
+      "quality": "Mobile",
+      "samples": 2531328,
+      "peak": 0.7271806,
+      "marks": [
+        {
+          "label": "comparison-shade",
+          "stage": "comparison-shade",
+          "frame": 0,
+          "frameCount": 1940,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 75.456
+        },
+        {
+          "label": "Build",
+          "stage": "comparison-shade",
+          "frame": 1,
+          "frameCount": 1940,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 75.456
+        },
+        {
+          "label": "WaveStart",
+          "stage": "comparison-shade",
+          "frame": 14,
+          "frameCount": 1953,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 75.94666666666667
+        },
+        {
+          "label": "SteamBurst",
+          "stage": "comparison-shade",
+          "frame": 15,
+          "frameCount": 1954,
+          "scene": "Battle",
+          "tick": 2,
+          "dspTime": 75.98933333333333
+        },
+        {
+          "label": "StormChain",
+          "stage": "comparison-shade",
+          "frame": 15,
+          "frameCount": 1954,
+          "scene": "Battle",
+          "tick": 2,
+          "dspTime": 75.98933333333333
+        },
+        {
+          "label": "FlameShot2",
+          "stage": "comparison-shade",
+          "frame": 15,
+          "frameCount": 1954,
+          "scene": "Battle",
+          "tick": 2,
+          "dspTime": 75.98933333333333
+        },
+        {
+          "label": "TideShot1",
+          "stage": "comparison-shade",
+          "frame": 15,
+          "frameCount": 1954,
+          "scene": "Battle",
+          "tick": 2,
+          "dspTime": 75.98933333333333
+        },
+        {
+          "label": "GaleShot2",
+          "stage": "comparison-shade",
+          "frame": 31,
+          "frameCount": 1970,
+          "scene": "Battle",
+          "tick": 22,
+          "dspTime": 76.65066666666667
+        },
+        {
+          "label": "StormShot1",
+          "stage": "comparison-shade",
+          "frame": 31,
+          "frameCount": 1970,
+          "scene": "Battle",
+          "tick": 22,
+          "dspTime": 76.65066666666667
+        },
+        {
+          "label": "SteamShot1",
+          "stage": "comparison-shade",
+          "frame": 45,
+          "frameCount": 1984,
+          "scene": "Battle",
+          "tick": 39,
+          "dspTime": 77.20533333333333
+        },
+        {
+          "label": "FlameShot1",
+          "stage": "comparison-shade",
+          "frame": 63,
+          "frameCount": 2002,
+          "scene": "Battle",
+          "tick": 62,
+          "dspTime": 77.952
+        },
+        {
+          "label": "StormShot2",
+          "stage": "comparison-shade",
+          "frame": 63,
+          "frameCount": 2002,
+          "scene": "Battle",
+          "tick": 62,
+          "dspTime": 77.952
+        },
+        {
+          "label": "GaleShot1",
+          "stage": "comparison-shade",
+          "frame": 71,
+          "frameCount": 2010,
+          "scene": "Battle",
+          "tick": 72,
+          "dspTime": 78.272
+        },
+        {
+          "label": "TideShot2",
+          "stage": "comparison-shade",
+          "frame": 75,
+          "frameCount": 2014,
+          "scene": "Battle",
+          "tick": 77,
+          "dspTime": 78.42133333333334
+        },
+        {
+          "label": "comparison-shades-leaked",
+          "stage": "comparison-shade",
+          "frame": 112,
+          "frameCount": 2052,
+          "scene": "Battle",
+          "tick": 124,
+          "dspTime": 79.936
+        },
+        {
+          "label": "comparison-seal-1x",
+          "stage": "comparison-seal-1x",
+          "frame": 156,
+          "frameCount": 2096,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 81.728
+        },
+        {
+          "label": "Build",
+          "stage": "comparison-seal-1x",
+          "frame": 157,
+          "frameCount": 2096,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 81.77066666666667
+        },
+        {
+          "label": "WaveStart",
+          "stage": "comparison-seal-1x",
+          "frame": 170,
+          "frameCount": 2109,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 82.304
+        },
+        {
+          "label": "SteamBurst",
+          "stage": "comparison-seal-1x",
+          "frame": 171,
+          "frameCount": 2110,
+          "scene": "Battle",
+          "tick": 2,
+          "dspTime": 82.32533333333333
+        },
+        {
+          "label": "FlameShot2",
+          "stage": "comparison-seal-1x",
+          "frame": 171,
+          "frameCount": 2110,
+          "scene": "Battle",
+          "tick": 2,
+          "dspTime": 82.32533333333333
+        },
+        {
+          "label": "TideShot1",
+          "stage": "comparison-seal-1x",
+          "frame": 171,
+          "frameCount": 2110,
+          "scene": "Battle",
+          "tick": 2,
+          "dspTime": 82.32533333333333
+        },
+        {
+          "label": "GaleShot2",
+          "stage": "comparison-seal-1x",
+          "frame": 171,
+          "frameCount": 2110,
+          "scene": "Battle",
+          "tick": 2,
+          "dspTime": 82.32533333333333
+        },
+        {
+          "label": "StormChain",
+          "stage": "comparison-seal-1x",
+          "frame": 179,
+          "frameCount": 2118,
+          "scene": "Battle",
+          "tick": 12,
+          "dspTime": 82.66666666666667
+        },
+        {
+          "label": "StormShot1",
+          "stage": "comparison-seal-1x",
+          "frame": 187,
+          "frameCount": 2126,
+          "scene": "Battle",
+          "tick": 22,
+          "dspTime": 82.98666666666666
+        },
+        {
+          "label": "TideShot2",
+          "stage": "comparison-seal-1x",
+          "frame": 201,
+          "frameCount": 2140,
+          "scene": "Battle",
+          "tick": 39,
+          "dspTime": 83.56266666666667
+        },
+        {
+          "label": "SteamShot1",
+          "stage": "comparison-seal-1x",
+          "frame": 201,
+          "frameCount": 2140,
+          "scene": "Battle",
+          "tick": 39,
+          "dspTime": 83.56266666666667
+        },
+        {
+          "label": "StoneShot1",
+          "stage": "comparison-seal-1x",
+          "frame": 208,
+          "frameCount": 2147,
+          "scene": "Battle",
+          "tick": 48,
+          "dspTime": 83.84
+        },
+        {
+          "label": "FlameShot1",
+          "stage": "comparison-seal-1x",
+          "frame": 219,
+          "frameCount": 2158,
+          "scene": "Battle",
+          "tick": 62,
+          "dspTime": 84.288
+        },
+        {
+          "label": "GaleShot1",
+          "stage": "comparison-seal-1x",
+          "frame": 219,
+          "frameCount": 2158,
+          "scene": "Battle",
+          "tick": 62,
+          "dspTime": 84.288
+        },
+        {
+          "label": "StormShot2",
+          "stage": "comparison-seal-1x",
+          "frame": 219,
+          "frameCount": 2158,
+          "scene": "Battle",
+          "tick": 62,
+          "dspTime": 84.288
+        },
+        {
+          "label": "SteamShot2",
+          "stage": "comparison-seal-1x",
+          "frame": 231,
+          "frameCount": 2170,
+          "scene": "Battle",
+          "tick": 77,
+          "dspTime": 84.77866666666667
+        },
+        {
+          "label": "StoneShot2",
+          "stage": "comparison-seal-1x",
+          "frame": 256,
+          "frameCount": 2195,
+          "scene": "Battle",
+          "tick": 108,
+          "dspTime": 85.80266666666667
+        },
+        {
+          "label": "SealHit",
+          "stage": "comparison-seal-1x",
+          "frame": 258,
+          "frameCount": 2197,
+          "scene": "Battle",
+          "tick": 110,
+          "dspTime": 85.86666666666666
+        },
+        {
+          "label": "SealCast",
+          "stage": "comparison-seal-1x",
+          "frame": 258,
+          "frameCount": 2197,
+          "scene": "Battle",
+          "tick": 110,
+          "dspTime": 85.86666666666666
+        },
+        {
+          "label": "comparison-accepted-1x",
+          "stage": "comparison-seal-1x",
+          "frame": 258,
+          "frameCount": 2198,
+          "scene": "Battle",
+          "tick": 112,
+          "dspTime": 85.86666666666666
+        },
+        {
+          "label": "comparison-seal-2x",
+          "stage": "comparison-seal-2x",
+          "frame": 302,
+          "frameCount": 2242,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 87.65866666666666
+        },
+        {
+          "label": "Build",
+          "stage": "comparison-seal-2x",
+          "frame": 303,
+          "frameCount": 2242,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 87.70133333333334
+        },
+        {
+          "label": "WaveStart",
+          "stage": "comparison-seal-2x",
+          "frame": 316,
+          "frameCount": 2255,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 88.23466666666667
+        },
+        {
+          "label": "SteamBurst",
+          "stage": "comparison-seal-2x",
+          "frame": 317,
+          "frameCount": 2256,
+          "scene": "Battle",
+          "tick": 3,
+          "dspTime": 88.27733333333333
+        },
+        {
+          "label": "FlameShot2",
+          "stage": "comparison-seal-2x",
+          "frame": 317,
+          "frameCount": 2256,
+          "scene": "Battle",
+          "tick": 3,
+          "dspTime": 88.27733333333333
+        },
+        {
+          "label": "TideShot1",
+          "stage": "comparison-seal-2x",
+          "frame": 317,
+          "frameCount": 2256,
+          "scene": "Battle",
+          "tick": 3,
+          "dspTime": 88.27733333333333
+        },
+        {
+          "label": "GaleShot2",
+          "stage": "comparison-seal-2x",
+          "frame": 317,
+          "frameCount": 2256,
+          "scene": "Battle",
+          "tick": 3,
+          "dspTime": 88.27733333333333
+        },
+        {
+          "label": "StormChain",
+          "stage": "comparison-seal-2x",
+          "frame": 321,
+          "frameCount": 2260,
+          "scene": "Battle",
+          "tick": 13,
+          "dspTime": 88.42666666666666
+        },
+        {
+          "label": "TideShot2",
+          "stage": "comparison-seal-2x",
+          "frame": 332,
+          "frameCount": 2271,
+          "scene": "Battle",
+          "tick": 40,
+          "dspTime": 88.87466666666667
+        },
+        {
+          "label": "StoneShot1",
+          "stage": "comparison-seal-2x",
+          "frame": 335,
+          "frameCount": 2274,
+          "scene": "Battle",
+          "tick": 48,
+          "dspTime": 89.00266666666667
+        },
+        {
+          "label": "GaleShot1",
+          "stage": "comparison-seal-2x",
+          "frame": 337,
+          "frameCount": 2276,
+          "scene": "Battle",
+          "tick": 53,
+          "dspTime": 89.088
+        },
+        {
+          "label": "FlameShot1",
+          "stage": "comparison-seal-2x",
+          "frame": 341,
+          "frameCount": 2280,
+          "scene": "Battle",
+          "tick": 63,
+          "dspTime": 89.25866666666667
+        },
+        {
+          "label": "StoneShot2",
+          "stage": "comparison-seal-2x",
+          "frame": 359,
+          "frameCount": 2298,
+          "scene": "Battle",
+          "tick": 108,
+          "dspTime": 89.984
+        },
+        {
+          "label": "SealHit",
+          "stage": "comparison-seal-2x",
+          "frame": 360,
+          "frameCount": 2299,
+          "scene": "Battle",
+          "tick": 110,
+          "dspTime": 90.02666666666667
+        },
+        {
+          "label": "SealCast",
+          "stage": "comparison-seal-2x",
+          "frame": 360,
+          "frameCount": 2299,
+          "scene": "Battle",
+          "tick": 110,
+          "dspTime": 90.02666666666667
+        },
+        {
+          "label": "comparison-accepted-2x",
+          "stage": "comparison-seal-2x",
+          "frame": 360,
+          "frameCount": 2300,
+          "scene": "Battle",
+          "tick": 113,
+          "dspTime": 90.02666666666667
+        },
+        {
+          "label": "StormShot2",
+          "stage": "comparison-seal-2x",
+          "frame": 373,
+          "frameCount": 2312,
+          "scene": "Battle",
+          "tick": 143,
+          "dspTime": 90.56
+        },
+        {
+          "label": "synthetic-terminal-seal",
+          "stage": "synthetic-terminal-seal",
+          "frame": 404,
+          "frameCount": 2344,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 91.81866666666667
+        },
+        {
+          "label": "BossSpawn",
+          "stage": "synthetic-terminal-seal",
+          "frame": 406,
+          "frameCount": 2345,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 91.88266666666667
+        },
+        {
+          "label": "WaveStart",
+          "stage": "synthetic-terminal-seal",
+          "frame": 406,
+          "frameCount": 2345,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 91.88266666666667
+        },
+        {
+          "label": "SealHit",
+          "stage": "synthetic-terminal-seal",
+          "frame": 421,
+          "frameCount": 2360,
+          "scene": "Battle",
+          "tick": 18,
+          "dspTime": 92.50133333333333
+        },
+        {
+          "label": "SealCast",
+          "stage": "synthetic-terminal-seal",
+          "frame": 421,
+          "frameCount": 2360,
+          "scene": "Battle",
+          "tick": 18,
+          "dspTime": 92.50133333333333
+        },
+        {
+          "label": "BossDeath",
+          "stage": "synthetic-terminal-seal",
+          "frame": 421,
+          "frameCount": 2360,
+          "scene": "Battle",
+          "tick": 18,
+          "dspTime": 92.50133333333333
+        },
+        {
+          "label": "Victory",
+          "stage": "synthetic-terminal-seal",
+          "frame": 421,
+          "frameCount": 2360,
+          "scene": "Battle",
+          "tick": 18,
+          "dspTime": 92.50133333333333
+        },
+        {
+          "label": "synthetic-terminal-seal-victory",
+          "stage": "synthetic-terminal-seal-victory",
+          "frame": 421,
+          "frameCount": 2361,
+          "scene": "Battle",
+          "tick": 18,
+          "dspTime": 92.50133333333333
+        },
+        {
+          "label": "SealHit",
+          "stage": "synthetic-terminal-seal-victory",
+          "frame": 422,
+          "frameCount": 2361,
+          "scene": "Battle",
+          "tick": 18,
+          "dspTime": 92.544
+        },
+        {
+          "label": "SealCast",
+          "stage": "synthetic-terminal-seal-victory",
+          "frame": 422,
+          "frameCount": 2361,
+          "scene": "Battle",
+          "tick": 18,
+          "dspTime": 92.544
+        },
+        {
+          "label": "BossDeath",
+          "stage": "synthetic-terminal-seal-victory",
+          "frame": 422,
+          "frameCount": 2361,
+          "scene": "Battle",
+          "tick": 18,
+          "dspTime": 92.544
+        },
+        {
+          "label": "Victory",
+          "stage": "synthetic-terminal-seal-victory",
+          "frame": 422,
+          "frameCount": 2361,
+          "scene": "Battle",
+          "tick": 18,
+          "dspTime": 92.544
+        },
+        {
+          "label": "synthetic-boss-leak",
+          "stage": "synthetic-boss-leak",
+          "frame": 486,
+          "frameCount": 2426,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 95.14666666666666
+        },
+        {
+          "label": "BossSpawn",
+          "stage": "synthetic-boss-leak",
+          "frame": 488,
+          "frameCount": 2427,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 95.232
+        },
+        {
+          "label": "WaveStart",
+          "stage": "synthetic-boss-leak",
+          "frame": 488,
+          "frameCount": 2427,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 95.232
+        },
+        {
+          "label": "synthetic-leak-defeat",
+          "stage": "synthetic-leak-defeat",
+          "frame": 572,
+          "frameCount": 2512,
+          "scene": "Battle",
+          "tick": 106,
+          "dspTime": 98.64533333333334
+        },
+        {
+          "label": "BossLeak",
+          "stage": "synthetic-leak-defeat",
+          "frame": 573,
+          "frameCount": 2512,
+          "scene": "Battle",
+          "tick": 106,
+          "dspTime": 98.688
+        },
+        {
+          "label": "Defeat",
+          "stage": "synthetic-leak-defeat",
+          "frame": 573,
+          "frameCount": 2512,
+          "scene": "Battle",
+          "tick": 106,
+          "dspTime": 98.688
+        }
+      ],
+      "activeVoices": {
+        "comparison-shade": 5,
+        "comparison-seal-1x": 5,
+        "comparison-seal-2x": 5,
+        "synthetic-terminal-seal": 4,
+        "synthetic-terminal-seal-victory": 4,
+        "synthetic-boss-leak": 2,
+        "synthetic-leak-defeat": 2
+      },
+      "budgetAtPeak": {
+        "comparison-shade": {
+          "musicSources": 2,
+          "sfxSources": 8,
+          "registeredClips": 29,
+          "loadedSfx": 27,
+          "streamingReady": 1,
+          "musicPlaying": true
+        },
+        "comparison-seal-1x": {
+          "musicSources": 2,
+          "sfxSources": 8,
+          "registeredClips": 29,
+          "loadedSfx": 27,
+          "streamingReady": 1,
+          "musicPlaying": true
+        },
+        "comparison-seal-2x": {
+          "musicSources": 2,
+          "sfxSources": 8,
+          "registeredClips": 29,
+          "loadedSfx": 27,
+          "streamingReady": 1,
+          "musicPlaying": true
+        },
+        "synthetic-terminal-seal": {
+          "musicSources": 2,
+          "sfxSources": 8,
+          "registeredClips": 29,
+          "loadedSfx": 27,
+          "streamingReady": 1,
+          "musicPlaying": true
+        },
+        "synthetic-terminal-seal-victory": {
+          "musicSources": 2,
+          "sfxSources": 8,
+          "registeredClips": 29,
+          "loadedSfx": 27,
+          "streamingReady": 1,
+          "musicPlaying": true
+        },
+        "synthetic-boss-leak": {
+          "musicSources": 2,
+          "sfxSources": 8,
+          "registeredClips": 29,
+          "loadedSfx": 27,
+          "streamingReady": 1,
+          "musicPlaying": true
+        },
+        "synthetic-leak-defeat": {
+          "musicSources": 2,
+          "sfxSources": 8,
+          "registeredClips": 29,
+          "loadedSfx": 27,
+          "streamingReady": 1,
+          "musicPlaying": true
+        }
+      },
+      "heartLosses": [
+        {
+          "stage": "comparison-shade",
+          "frame": 107,
+          "before": 20,
+          "after": 19
+        },
+        {
+          "stage": "comparison-shade",
+          "frame": 111,
+          "before": 19,
+          "after": 18
+        },
+        {
+          "stage": "comparison-shade",
+          "frame": 113,
+          "before": 18,
+          "after": 17
+        },
+        {
+          "stage": "synthetic-leak-defeat",
+          "frame": 573,
+          "before": 20,
+          "after": 0
+        }
+      ],
+      "errors": []
+    }
+  },
+  "after": {
+    "sections": {
+      "shadeLeaks": {
+        "start": 0.0,
+        "events": [
+          0.708,
+          0.875,
+          0.958
+        ],
+        "end": 1.792,
+        "samplePeakDbfs": -3.8,
+        "rmsDbfs": -18.3,
+        "clippedSamples": 0
+      },
+      "wardenDefeat": {
+        "start": 1.792,
+        "events": [
+          2.5
+        ],
+        "end": 4.042,
+        "samplePeakDbfs": -5.37,
+        "rmsDbfs": -19.81,
+        "clippedSamples": 0
+      },
+      "denseSeal1x": {
+        "start": 4.042,
+        "events": [
+          4.75
+        ],
+        "end": 5.917,
+        "samplePeakDbfs": -4.62,
+        "rmsDbfs": -17.62,
+        "clippedSamples": 0
+      },
+      "denseSeal2x": {
+        "start": 5.917,
+        "events": [
+          6.625
+        ],
+        "end": 7.792,
+        "samplePeakDbfs": -3.02,
+        "rmsDbfs": -16.47,
+        "clippedSamples": 0
+      },
+      "sealVictory": {
+        "start": 7.792,
+        "events": [
+          8.5
+        ],
+        "end": 10.042,
+        "samplePeakDbfs": -4.21,
+        "rmsDbfs": -17.65,
+        "clippedSamples": 0
+      }
+    },
+    "fullMaster": {
+      "samplePeakDbfs": -3.02,
+      "rmsDbfs": -18.16,
+      "clippedSamples": 0,
+      "encodedTruePeakDbtp": -3.1
+    },
+    "unity": {
+      "frameRate": 24,
+      "width": 1024,
+      "height": 576,
+      "frames": 634,
+      "sampleRate": 48000,
+      "channels": 2,
+      "bufferLength": 1024,
+      "bufferCount": 4,
+      "quality": "Mobile",
+      "samples": 2531328,
+      "peak": 0.7066908,
+      "marks": [
+        {
+          "label": "comparison-shade",
+          "stage": "comparison-shade",
+          "frame": 0,
+          "frameCount": 1988,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 255.12533333333334
+        },
+        {
+          "label": "Build",
+          "stage": "comparison-shade",
+          "frame": 1,
+          "frameCount": 1988,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 255.12533333333334
+        },
+        {
+          "label": "WaveStart",
+          "stage": "comparison-shade",
+          "frame": 14,
+          "frameCount": 2001,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 255.616
+        },
+        {
+          "label": "SteamBurst",
+          "stage": "comparison-shade",
+          "frame": 15,
+          "frameCount": 2002,
+          "scene": "Battle",
+          "tick": 2,
+          "dspTime": 255.65866666666668
+        },
+        {
+          "label": "StormChain",
+          "stage": "comparison-shade",
+          "frame": 15,
+          "frameCount": 2002,
+          "scene": "Battle",
+          "tick": 2,
+          "dspTime": 255.65866666666668
+        },
+        {
+          "label": "FlameShot2",
+          "stage": "comparison-shade",
+          "frame": 15,
+          "frameCount": 2002,
+          "scene": "Battle",
+          "tick": 2,
+          "dspTime": 255.65866666666668
+        },
+        {
+          "label": "TideShot1",
+          "stage": "comparison-shade",
+          "frame": 15,
+          "frameCount": 2002,
+          "scene": "Battle",
+          "tick": 2,
+          "dspTime": 255.65866666666668
+        },
+        {
+          "label": "GaleShot2",
+          "stage": "comparison-shade",
+          "frame": 31,
+          "frameCount": 2018,
+          "scene": "Battle",
+          "tick": 22,
+          "dspTime": 256.32
+        },
+        {
+          "label": "StormShot1",
+          "stage": "comparison-shade",
+          "frame": 31,
+          "frameCount": 2018,
+          "scene": "Battle",
+          "tick": 22,
+          "dspTime": 256.32
+        },
+        {
+          "label": "SteamShot1",
+          "stage": "comparison-shade",
+          "frame": 45,
+          "frameCount": 2032,
+          "scene": "Battle",
+          "tick": 39,
+          "dspTime": 256.87466666666666
+        },
+        {
+          "label": "FlameShot1",
+          "stage": "comparison-shade",
+          "frame": 63,
+          "frameCount": 2050,
+          "scene": "Battle",
+          "tick": 62,
+          "dspTime": 257.6213333333333
+        },
+        {
+          "label": "StormShot2",
+          "stage": "comparison-shade",
+          "frame": 63,
+          "frameCount": 2050,
+          "scene": "Battle",
+          "tick": 62,
+          "dspTime": 257.6213333333333
+        },
+        {
+          "label": "GaleShot1",
+          "stage": "comparison-shade",
+          "frame": 71,
+          "frameCount": 2058,
+          "scene": "Battle",
+          "tick": 72,
+          "dspTime": 257.9413333333333
+        },
+        {
+          "label": "TideShot2",
+          "stage": "comparison-shade",
+          "frame": 75,
+          "frameCount": 2062,
+          "scene": "Battle",
+          "tick": 77,
+          "dspTime": 258.09066666666666
+        },
+        {
+          "label": "HeartDamage",
+          "stage": "comparison-shade",
+          "frame": 107,
+          "frameCount": 2094,
+          "scene": "Battle",
+          "tick": 117,
+          "dspTime": 259.392
+        },
+        {
+          "label": "comparison-shades-leaked",
+          "stage": "comparison-shade",
+          "frame": 112,
+          "frameCount": 2100,
+          "scene": "Battle",
+          "tick": 124,
+          "dspTime": 259.6053333333333
+        },
+        {
+          "label": "comparison-seal-1x",
+          "stage": "comparison-seal-1x",
+          "frame": 156,
+          "frameCount": 2144,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 261.39733333333334
+        },
+        {
+          "label": "Build",
+          "stage": "comparison-seal-1x",
+          "frame": 157,
+          "frameCount": 2144,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 261.44
+        },
+        {
+          "label": "WaveStart",
+          "stage": "comparison-seal-1x",
+          "frame": 170,
+          "frameCount": 2157,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 261.97333333333336
+        },
+        {
+          "label": "SteamBurst",
+          "stage": "comparison-seal-1x",
+          "frame": 171,
+          "frameCount": 2158,
+          "scene": "Battle",
+          "tick": 2,
+          "dspTime": 261.99466666666666
+        },
+        {
+          "label": "FlameShot2",
+          "stage": "comparison-seal-1x",
+          "frame": 171,
+          "frameCount": 2158,
+          "scene": "Battle",
+          "tick": 2,
+          "dspTime": 261.99466666666666
+        },
+        {
+          "label": "TideShot1",
+          "stage": "comparison-seal-1x",
+          "frame": 171,
+          "frameCount": 2158,
+          "scene": "Battle",
+          "tick": 2,
+          "dspTime": 261.99466666666666
+        },
+        {
+          "label": "GaleShot2",
+          "stage": "comparison-seal-1x",
+          "frame": 171,
+          "frameCount": 2158,
+          "scene": "Battle",
+          "tick": 2,
+          "dspTime": 261.99466666666666
+        },
+        {
+          "label": "StormChain",
+          "stage": "comparison-seal-1x",
+          "frame": 179,
+          "frameCount": 2166,
+          "scene": "Battle",
+          "tick": 12,
+          "dspTime": 262.336
+        },
+        {
+          "label": "StormShot1",
+          "stage": "comparison-seal-1x",
+          "frame": 187,
+          "frameCount": 2174,
+          "scene": "Battle",
+          "tick": 22,
+          "dspTime": 262.656
+        },
+        {
+          "label": "TideShot2",
+          "stage": "comparison-seal-1x",
+          "frame": 201,
+          "frameCount": 2188,
+          "scene": "Battle",
+          "tick": 39,
+          "dspTime": 263.232
+        },
+        {
+          "label": "SteamShot1",
+          "stage": "comparison-seal-1x",
+          "frame": 201,
+          "frameCount": 2188,
+          "scene": "Battle",
+          "tick": 39,
+          "dspTime": 263.232
+        },
+        {
+          "label": "StoneShot1",
+          "stage": "comparison-seal-1x",
+          "frame": 208,
+          "frameCount": 2195,
+          "scene": "Battle",
+          "tick": 48,
+          "dspTime": 263.50933333333336
+        },
+        {
+          "label": "FlameShot1",
+          "stage": "comparison-seal-1x",
+          "frame": 219,
+          "frameCount": 2206,
+          "scene": "Battle",
+          "tick": 62,
+          "dspTime": 263.95733333333334
+        },
+        {
+          "label": "GaleShot1",
+          "stage": "comparison-seal-1x",
+          "frame": 219,
+          "frameCount": 2206,
+          "scene": "Battle",
+          "tick": 62,
+          "dspTime": 263.95733333333334
+        },
+        {
+          "label": "StormShot2",
+          "stage": "comparison-seal-1x",
+          "frame": 219,
+          "frameCount": 2206,
+          "scene": "Battle",
+          "tick": 62,
+          "dspTime": 263.95733333333334
+        },
+        {
+          "label": "SteamShot2",
+          "stage": "comparison-seal-1x",
+          "frame": 231,
+          "frameCount": 2218,
+          "scene": "Battle",
+          "tick": 77,
+          "dspTime": 264.448
+        },
+        {
+          "label": "StoneShot2",
+          "stage": "comparison-seal-1x",
+          "frame": 256,
+          "frameCount": 2243,
+          "scene": "Battle",
+          "tick": 108,
+          "dspTime": 265.472
+        },
+        {
+          "label": "SealCast",
+          "stage": "comparison-seal-1x",
+          "frame": 258,
+          "frameCount": 2245,
+          "scene": "Battle",
+          "tick": 110,
+          "dspTime": 265.536
+        },
+        {
+          "label": "SealHit",
+          "stage": "comparison-seal-1x",
+          "frame": 258,
+          "frameCount": 2245,
+          "scene": "Battle",
+          "tick": 110,
+          "dspTime": 265.536
+        },
+        {
+          "label": "comparison-accepted-1x",
+          "stage": "comparison-seal-1x",
+          "frame": 258,
+          "frameCount": 2246,
+          "scene": "Battle",
+          "tick": 112,
+          "dspTime": 265.536
+        },
+        {
+          "label": "comparison-seal-2x",
+          "stage": "comparison-seal-2x",
+          "frame": 302,
+          "frameCount": 2290,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 267.328
+        },
+        {
+          "label": "Build",
+          "stage": "comparison-seal-2x",
+          "frame": 303,
+          "frameCount": 2290,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 267.3706666666667
+        },
+        {
+          "label": "WaveStart",
+          "stage": "comparison-seal-2x",
+          "frame": 316,
+          "frameCount": 2303,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 267.904
+        },
+        {
+          "label": "SteamBurst",
+          "stage": "comparison-seal-2x",
+          "frame": 317,
+          "frameCount": 2304,
+          "scene": "Battle",
+          "tick": 3,
+          "dspTime": 267.94666666666666
+        },
+        {
+          "label": "FlameShot2",
+          "stage": "comparison-seal-2x",
+          "frame": 317,
+          "frameCount": 2304,
+          "scene": "Battle",
+          "tick": 3,
+          "dspTime": 267.94666666666666
+        },
+        {
+          "label": "TideShot1",
+          "stage": "comparison-seal-2x",
+          "frame": 317,
+          "frameCount": 2304,
+          "scene": "Battle",
+          "tick": 3,
+          "dspTime": 267.94666666666666
+        },
+        {
+          "label": "GaleShot2",
+          "stage": "comparison-seal-2x",
+          "frame": 317,
+          "frameCount": 2304,
+          "scene": "Battle",
+          "tick": 3,
+          "dspTime": 267.94666666666666
+        },
+        {
+          "label": "StormChain",
+          "stage": "comparison-seal-2x",
+          "frame": 321,
+          "frameCount": 2308,
+          "scene": "Battle",
+          "tick": 13,
+          "dspTime": 268.096
+        },
+        {
+          "label": "TideShot2",
+          "stage": "comparison-seal-2x",
+          "frame": 332,
+          "frameCount": 2319,
+          "scene": "Battle",
+          "tick": 40,
+          "dspTime": 268.544
+        },
+        {
+          "label": "GaleShot1",
+          "stage": "comparison-seal-2x",
+          "frame": 333,
+          "frameCount": 2320,
+          "scene": "Battle",
+          "tick": 43,
+          "dspTime": 268.58666666666664
+        },
+        {
+          "label": "FlameShot1",
+          "stage": "comparison-seal-2x",
+          "frame": 341,
+          "frameCount": 2328,
+          "scene": "Battle",
+          "tick": 63,
+          "dspTime": 268.928
+        },
+        {
+          "label": "StormShot2",
+          "stage": "comparison-seal-2x",
+          "frame": 341,
+          "frameCount": 2328,
+          "scene": "Battle",
+          "tick": 63,
+          "dspTime": 268.928
+        },
+        {
+          "label": "StoneShot2",
+          "stage": "comparison-seal-2x",
+          "frame": 359,
+          "frameCount": 2346,
+          "scene": "Battle",
+          "tick": 108,
+          "dspTime": 269.6533333333333
+        },
+        {
+          "label": "SealCast",
+          "stage": "comparison-seal-2x",
+          "frame": 360,
+          "frameCount": 2347,
+          "scene": "Battle",
+          "tick": 110,
+          "dspTime": 269.696
+        },
+        {
+          "label": "SealHit",
+          "stage": "comparison-seal-2x",
+          "frame": 360,
+          "frameCount": 2347,
+          "scene": "Battle",
+          "tick": 110,
+          "dspTime": 269.696
+        },
+        {
+          "label": "comparison-accepted-2x",
+          "stage": "comparison-seal-2x",
+          "frame": 360,
+          "frameCount": 2348,
+          "scene": "Battle",
+          "tick": 113,
+          "dspTime": 269.696
+        },
+        {
+          "label": "synthetic-terminal-seal",
+          "stage": "synthetic-terminal-seal",
+          "frame": 404,
+          "frameCount": 2392,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 271.488
+        },
+        {
+          "label": "BossSpawn",
+          "stage": "synthetic-terminal-seal",
+          "frame": 406,
+          "frameCount": 2393,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 271.552
+        },
+        {
+          "label": "WaveStart",
+          "stage": "synthetic-terminal-seal",
+          "frame": 406,
+          "frameCount": 2393,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 271.552
+        },
+        {
+          "label": "SealCast",
+          "stage": "synthetic-terminal-seal",
+          "frame": 421,
+          "frameCount": 2408,
+          "scene": "Battle",
+          "tick": 18,
+          "dspTime": 272.17066666666665
+        },
+        {
+          "label": "BossDeath",
+          "stage": "synthetic-terminal-seal",
+          "frame": 421,
+          "frameCount": 2408,
+          "scene": "Battle",
+          "tick": 18,
+          "dspTime": 272.17066666666665
+        },
+        {
+          "label": "Victory",
+          "stage": "synthetic-terminal-seal",
+          "frame": 421,
+          "frameCount": 2408,
+          "scene": "Battle",
+          "tick": 18,
+          "dspTime": 272.17066666666665
+        },
+        {
+          "label": "SealHit",
+          "stage": "synthetic-terminal-seal",
+          "frame": 421,
+          "frameCount": 2408,
+          "scene": "Battle",
+          "tick": 18,
+          "dspTime": 272.17066666666665
+        },
+        {
+          "label": "synthetic-terminal-seal-victory",
+          "stage": "synthetic-terminal-seal-victory",
+          "frame": 421,
+          "frameCount": 2409,
+          "scene": "Battle",
+          "tick": 18,
+          "dspTime": 272.17066666666665
+        },
+        {
+          "label": "SealCast",
+          "stage": "synthetic-terminal-seal-victory",
+          "frame": 422,
+          "frameCount": 2409,
+          "scene": "Battle",
+          "tick": 18,
+          "dspTime": 272.2133333333333
+        },
+        {
+          "label": "BossDeath",
+          "stage": "synthetic-terminal-seal-victory",
+          "frame": 422,
+          "frameCount": 2409,
+          "scene": "Battle",
+          "tick": 18,
+          "dspTime": 272.2133333333333
+        },
+        {
+          "label": "Victory",
+          "stage": "synthetic-terminal-seal-victory",
+          "frame": 422,
+          "frameCount": 2409,
+          "scene": "Battle",
+          "tick": 18,
+          "dspTime": 272.2133333333333
+        },
+        {
+          "label": "SealHit",
+          "stage": "synthetic-terminal-seal-victory",
+          "frame": 422,
+          "frameCount": 2409,
+          "scene": "Battle",
+          "tick": 18,
+          "dspTime": 272.2133333333333
+        },
+        {
+          "label": "synthetic-boss-leak",
+          "stage": "synthetic-boss-leak",
+          "frame": 486,
+          "frameCount": 2474,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 274.816
+        },
+        {
+          "label": "BossSpawn",
+          "stage": "synthetic-boss-leak",
+          "frame": 488,
+          "frameCount": 2475,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 274.90133333333335
+        },
+        {
+          "label": "WaveStart",
+          "stage": "synthetic-boss-leak",
+          "frame": 488,
+          "frameCount": 2475,
+          "scene": "Battle",
+          "tick": 0,
+          "dspTime": 274.90133333333335
+        },
+        {
+          "label": "synthetic-leak-defeat",
+          "stage": "synthetic-leak-defeat",
+          "frame": 572,
+          "frameCount": 2560,
+          "scene": "Battle",
+          "tick": 106,
+          "dspTime": 278.31466666666665
+        },
+        {
+          "label": "BossLeak",
+          "stage": "synthetic-leak-defeat",
+          "frame": 573,
+          "frameCount": 2560,
+          "scene": "Battle",
+          "tick": 106,
+          "dspTime": 278.3573333333333
+        },
+        {
+          "label": "Defeat",
+          "stage": "synthetic-leak-defeat",
+          "frame": 573,
+          "frameCount": 2560,
+          "scene": "Battle",
+          "tick": 106,
+          "dspTime": 278.3573333333333
+        },
+        {
+          "label": "HeartDamage",
+          "stage": "synthetic-leak-defeat",
+          "frame": 573,
+          "frameCount": 2560,
+          "scene": "Battle",
+          "tick": 106,
+          "dspTime": 278.3573333333333
+        }
+      ],
+      "activeVoices": {
+        "comparison-shade": 5,
+        "comparison-seal-1x": 5,
+        "comparison-seal-2x": 5,
+        "synthetic-terminal-seal": 4,
+        "synthetic-terminal-seal-victory": 4,
+        "synthetic-boss-leak": 2,
+        "synthetic-leak-defeat": 3
+      },
+      "budgetAtPeak": {
+        "comparison-shade": {
+          "musicSources": 2,
+          "sfxSources": 10,
+          "registeredClips": 30,
+          "loadedSfx": 28,
+          "streamingReady": 1,
+          "musicPlaying": true
+        },
+        "comparison-seal-1x": {
+          "musicSources": 2,
+          "sfxSources": 10,
+          "registeredClips": 30,
+          "loadedSfx": 28,
+          "streamingReady": 1,
+          "musicPlaying": true
+        },
+        "comparison-seal-2x": {
+          "musicSources": 2,
+          "sfxSources": 10,
+          "registeredClips": 30,
+          "loadedSfx": 28,
+          "streamingReady": 1,
+          "musicPlaying": true
+        },
+        "synthetic-terminal-seal": {
+          "musicSources": 2,
+          "sfxSources": 10,
+          "registeredClips": 30,
+          "loadedSfx": 28,
+          "streamingReady": 1,
+          "musicPlaying": true
+        },
+        "synthetic-terminal-seal-victory": {
+          "musicSources": 2,
+          "sfxSources": 10,
+          "registeredClips": 30,
+          "loadedSfx": 28,
+          "streamingReady": 1,
+          "musicPlaying": true
+        },
+        "synthetic-boss-leak": {
+          "musicSources": 2,
+          "sfxSources": 10,
+          "registeredClips": 30,
+          "loadedSfx": 28,
+          "streamingReady": 1,
+          "musicPlaying": true
+        },
+        "synthetic-leak-defeat": {
+          "musicSources": 2,
+          "sfxSources": 10,
+          "registeredClips": 30,
+          "loadedSfx": 28,
+          "streamingReady": 1,
+          "musicPlaying": true
+        }
+      },
+      "heartLosses": [
+        {
+          "stage": "comparison-shade",
+          "frame": 107,
+          "before": 20,
+          "after": 19
+        },
+        {
+          "stage": "comparison-shade",
+          "frame": 111,
+          "before": 19,
+          "after": 18
+        },
+        {
+          "stage": "comparison-shade",
+          "frame": 113,
+          "before": 18,
+          "after": 17
+        },
+        {
+          "stage": "synthetic-leak-defeat",
+          "frame": 573,
+          "before": 20,
+          "after": 0
+        }
+      ],
+      "errors": []
+    }
+  },
+  "authoredHitOnsetSeconds": 0.12502
+}

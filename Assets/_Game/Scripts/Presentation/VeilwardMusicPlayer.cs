@@ -124,6 +124,7 @@ namespace Veilward.Presentation
             }
 
             EnforceSourceInvariants();
+            _effects?.Advance(Time.unscaledTimeAsDouble, Time.unscaledDeltaTime);
 
             if (IsEffectivelyPaused)
             {
@@ -207,12 +208,12 @@ namespace Veilward.Presentation
             _preferences.Save();
         }
 
-        internal void PlayEffect(SoundCue cue, float pan = 0f, bool alternate = false)
+        internal void PlayEffect(SoundCue cue, float pan = 0f, bool alternate = false, bool restartHeart = false)
         {
             if (_effects == null || !isActiveAndEnabled || ShouldMuteEffects() || _applicationPaused || !_hasFocus ||
                 (_gameplayPaused && cue != SoundCue.Select)) return;
 
-            _effects.Play(cue, catalog.ClipFor(cue, alternate), pan, Time.unscaledTimeAsDouble);
+            _effects.Play(cue, catalog.ClipFor(cue, alternate), pan, Time.unscaledTimeAsDouble, restartHeart);
         }
 
         internal void ClearEffects() => _effects?.Stop();

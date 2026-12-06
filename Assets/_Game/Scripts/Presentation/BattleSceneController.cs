@@ -715,11 +715,13 @@ namespace Veilward.Presentation
         private void ObserveBaseHealthLoss()
         {
             var currentHealth = _simulation.State.BaseHealth;
-            if (currentHealth < _observedBaseHealth && sealHeart != null)
-            {
-                sealHeart.TriggerLeakPulse();
-            }
+            var lostHealth = currentHealth < _observedBaseHealth;
             _observedBaseHealth = currentHealth;
+            if (!lostHealth) return;
+
+            if (sealHeart != null) sealHeart.TriggerLeakPulse();
+            // При смертельной утечке атака Сердца слышна даже сразу после предыдущего удара.
+            VeilwardMusicPlayer.Instance?.PlayEffect(SoundCue.HeartDamage, restartHeart: currentHealth == 0);
         }
 
         private void PlayAbilityCast(AbilityCastEvent cast, IReadOnlyList<DamageResolvedEvent> damages)
