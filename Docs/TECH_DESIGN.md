@@ -377,3 +377,7 @@ EightWaveAbilityBoss использует shared TestWave и отдельный 
 ### ART.3e — пятое семейство в прежнем model binding
 
 `FlameModelBinding` сохраняет class/meta GUID, `levels/fallbackRenderers/tideLevels/galeLevels/stoneLevels` и добавляет optional `steamLevels`. Выбор пяти семейств идёт по authoritative definitionId+level, старый child синхронно inactive до deferred Destroy; fallback STORM/legacy/unknown/missing-level остаётся у одного owner. `SteamModelBuilder` wire-ит прежнюю цепочку builders без повторного авторинга четырёх принятых семейств. ShotSource — только future presentation anchor; Domain/Infrastructure/config/schema4/content/цены и intrinsic contracts неизменны. STEAM не получает Burn/Wet: пустой basic payload и intrinsic Steam/AoE из catalog. [Контракт, tests и evidence](ART3E_STEAM_LEVELS.md). Device Deferred53/54/55; приёмка/merge отдельно.
+
+### #126 — версия каталога для улучшений башен
+
+`BattleScenarioConfig.NewGameContentId` связывает новый забег с существующим ресурсом карты и версией каталога. `TowerUpgradeBalanceV1` меняет два радиуса Flame при создании доменных `TowerDefinition` для Святилища v4, Моста v3 и Обсерватории v2. Быстрый путь тика, подсказка и кольцо получают параметры из одной доменной дефиниции. `Continue` выбирает каталог по ID файла, а `Retry` и `Next Mission` создают новый забег с текущей версией. Schema 4 и exact-ID live restore сохранены. [Спецификация и замеры](review/BALANCE.1-upgrades/README.md).

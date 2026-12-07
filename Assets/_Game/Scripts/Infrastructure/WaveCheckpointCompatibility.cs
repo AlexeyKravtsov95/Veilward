@@ -9,10 +9,35 @@ namespace Veilward.Infrastructure
         public const string LegacyBridgeContentId = "bridge-between-islands-v1";
         public const string BridgeContentId = "bridge-between-islands-v2";
         public const string ObservatoryContentId = "observatory-v1";
-        public static bool IsBridgeContent(string id) => id == LegacyBridgeContentId || id == BridgeContentId;
+        public const string SanctuaryTowerUpgradeContentId = "eight-wave-ability-boss-v4";
+        public const string BridgeTowerUpgradeContentId = "bridge-between-islands-v3";
+        public const string ObservatoryTowerUpgradeContentId = "observatory-v2";
+
+        public static bool IsBridgeContent(string id) =>
+            id == LegacyBridgeContentId || id == BridgeContentId || id == BridgeTowerUpgradeContentId;
+        public static bool IsObservatoryContent(string id) =>
+            id == ObservatoryContentId || id == ObservatoryTowerUpgradeContentId;
+        public static bool IsSanctuaryWithTutorial(string id) =>
+            id == ProductionAbilityBossContentId || id == SanctuaryTowerUpgradeContentId;
+
+        internal static string WithTowerUpgrades(string id) => id switch
+        {
+            ProductionAbilityBossContentId => SanctuaryTowerUpgradeContentId,
+            BridgeContentId => BridgeTowerUpgradeContentId,
+            ObservatoryContentId => ObservatoryTowerUpgradeContentId,
+            _ => id
+        };
+
+        private static string BeforeTowerUpgrades(string id) => id switch
+        {
+            SanctuaryTowerUpgradeContentId => ProductionAbilityBossContentId,
+            BridgeTowerUpgradeContentId => BridgeContentId,
+            ObservatoryTowerUpgradeContentId => ObservatoryContentId,
+            _ => id
+        };
         public const string BalancedAbilityBossContentId = "eight-wave-ability-boss-v2";
         public static bool IsAbilityBossContent(string id) =>
-            id == AbilityBossContentId || id == BalancedAbilityBossContentId || id == ProductionAbilityBossContentId;
+            id == AbilityBossContentId || id == BalancedAbilityBossContentId || IsSanctuaryWithTutorial(id);
         public const string AbilityBossContentId = "eight-wave-ability-boss-v1";
         public const string NativeContentId = "eight-wave-unlocks-v1";
         public const string LegacyEightWaveContentId = "eight-wave-v1";
@@ -24,7 +49,7 @@ namespace Veilward.Infrastructure
                 (requestedId == BalancedAbilityBossContentId || requestedId == ProductionAbilityBossContentId)) ||
             (savedId == BalancedAbilityBossContentId && requestedId == ProductionAbilityBossContentId);
 
-        public static bool IsProductionContent(string id) => IsAbilityBossContent(id) || IsBridgeContent(id) || id == ObservatoryContentId || id == NativeContentId ||
+        public static bool IsProductionContent(string id) => IsAbilityBossContent(id) || IsBridgeContent(id) || IsObservatoryContent(id) || id == NativeContentId ||
             id == LegacyEightWaveContentId || id == LegacySingleWaveContentId;
 
         public static bool TryNormalize(WaveCheckpointEnvelope source, string requestedScenarioContentId,
@@ -44,11 +69,13 @@ namespace Veilward.Infrastructure
             if (!IsProductionContent(id) && !synthetic) return false;
             var eightWave = (id == NativeContentId || id == LegacyEightWaveContentId) &&
                 (IsAbilityBossContent(requestedScenarioContentId) || requestedScenarioContentId == NativeContentId || requestedScenarioContentId == LegacyEightWaveContentId);
-            var historicalBoss = IsEarlierBossContent(id, requestedScenarioContentId);
-            var historicalBridge = id == LegacyBridgeContentId && requestedScenarioContentId == BridgeContentId;
-            if (id != requestedScenarioContentId && !eightWave && !historicalBoss && !historicalBridge) return false;
+            var priorRulesId = BeforeTowerUpgrades(requestedScenarioContentId);
+            var historicalBoss = IsEarlierBossContent(id, priorRulesId);
+            var historicalBridge = id == LegacyBridgeContentId && priorRulesId == BridgeContentId;
+            if (id != requestedScenarioContentId && id != priorRulesId && !eightWave && !historicalBoss && !historicalBridge)
+                return false;
             var usesAbility = id == SyntheticAbilityContentId || IsAbilityBossContent(id) || IsBridgeContent(id) ||
-                id == ObservatoryContentId;
+                IsObservatoryContent(id);
             var native = id == NativeContentId || usesAbility;
             if (native && source.schemaVersion < (usesAbility ? 4 : 3)) return false;
             var progression = source.state.elementProgression;

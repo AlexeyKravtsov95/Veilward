@@ -66,7 +66,7 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Balance1_NewGameUsesOpeningBalanceAndWritesV3()
+        public IEnumerator Balance1_NewGameUsesOpeningBalanceAndWritesCurrentVersion()
         {
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
@@ -78,7 +78,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(Battle.Simulation.Waves[3].Enemy.Speed, Is.EqualTo(1.2f));
             Assert.That(Battle.Simulation.Waves[4].Enemy.Speed, Is.EqualTo(1.5f));
             var save = new WaveCheckpointStore(root);
-            Assert.That(File.ReadAllText(save.PrimaryPath), Does.Contain(WaveCheckpointCompatibility.ProductionAbilityBossContentId));
+            Assert.That(File.ReadAllText(save.PrimaryPath), Does.Contain(WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId));
         }
 
         [UnityTest] public IEnumerator RegBattle213_VisualWideNaturalFlame(){yield return Natural("flame",false,1600,900);}

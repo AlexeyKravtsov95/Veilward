@@ -94,11 +94,11 @@ namespace Veilward.Tests.PlayMode
             var battle = Object.FindFirstObjectByType<BattleSceneController>();
             battle.enabled = false;
             var config = (BattleScenarioConfig)typeof(BattleSceneController).GetField("scenario", InstanceMethods).GetValue(battle);
-            var run = new AbilityBossTrace.Run(config.CreateSimulation(), BossMissionScript.Load("gale"));
+            var run = new AbilityBossTrace.Run(config.CreateSessionSimulation(config.NewGameContentId), BossMissionScript.Load("gale"));
             WaveCheckpointEnvelope earned = null;
             run.stable = (r, stage) =>
             {
-                if (stage == "preparation" && r.sim.State.WaveIndex == 7) earned = AbilityBossTrace.Envelope(r.sim, config.ScenarioContentId);
+                if (stage == "preparation" && r.sim.State.WaveIndex == 7) earned = AbilityBossTrace.Envelope(r.sim, config.NewGameContentId);
             };
             run.Play();
             Assert.That(earned, Is.Not.Null);
@@ -662,7 +662,7 @@ namespace Veilward.Tests.PlayMode
             var checkpoint = WaveCheckpointJson.Serialize(new WaveCheckpointEnvelope
             {
                 schemaVersion = WaveCheckpointStore.CurrentSchemaVersion,
-                scenarioContentId = WaveCheckpointCompatibility.ProductionAbilityBossContentId,
+                scenarioContentId = WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId,
                 state = sim.ExportCheckpoint()
             });
             Directory.Delete(_store.TempPath);

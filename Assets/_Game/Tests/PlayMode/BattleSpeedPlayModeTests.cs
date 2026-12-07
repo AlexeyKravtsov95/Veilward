@@ -175,7 +175,7 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator V3Replay_SamePerTickStateCommandsAndCheckpointBytes()
+        public IEnumerator CurrentReplay_SamePerTickStateCommandsAndCheckpointBytes()
         {
             var script = JsonUtility.FromJson<BossMissionScript>(
                 File.ReadAllText("Docs/review/BALANCE.1/inputs/flame-experienced.commands.json"));
@@ -189,7 +189,7 @@ namespace Veilward.Tests.PlayMode
                 var simulation = battle.Simulation;
                 Assert.That(simulation.AbilityState.RulesId, Is.EqualTo("rift-seal-v1"));
                 Assert.That(File.ReadAllText(_store.PrimaryPath),
-                    Does.Contain(WaveCheckpointCompatibility.ProductionAbilityBossContentId));
+                    Does.Contain(WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId));
                 Choose(script.start);
                 yield return SkipTutorialIfLocked();
                 // Каждый прогон получает одинаковую начальную фазу clock. Дальше дробный остаток живёт через смену скорости.

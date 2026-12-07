@@ -177,13 +177,13 @@ namespace Veilward.Presentation
             _sessionStore = session?.Store;
             if (WaveCheckpointCompatibility.IsBridgeContent(session?.ScenarioContentId))
                 SelectMission(bridgeScenario, bridgeEnvironment);
-            else if (session?.ScenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId)
+            else if (WaveCheckpointCompatibility.IsObservatoryContent(session?.ScenarioContentId))
                 SelectMission(observatoryScenario, observatoryEnvironment);
             WaveCheckpointEnvelope checkpoint = null;
             if (session?.Checkpoint != null &&
-                !WaveCheckpointCompatibility.TryNormalize(session.Checkpoint, scenario.ScenarioContentId, out checkpoint, out var error))
+                !WaveCheckpointCompatibility.TryNormalize(session.Checkpoint, scenario.NewGameContentId, out checkpoint, out var error))
                 throw new InvalidOperationException("Battle session checkpoint is incompatible.");
-            _simulation = checkpoint == null ? scenario.CreateSessionSimulation(session?.ScenarioContentId ?? scenario.ScenarioContentId) : scenario.CreateSimulationForCheckpoint(checkpoint);
+            _simulation = checkpoint == null ? scenario.CreateSessionSimulation(session?.ScenarioContentId ?? scenario.NewGameContentId) : scenario.CreateSimulationForCheckpoint(checkpoint);
             if (openingFoxBanner != null)
                 openingFoxBanner.ConfigureSession(_sessionStore, session?.ScenarioContentId, checkpoint != null);
             if (_flameProjectiles == null)
@@ -240,7 +240,7 @@ namespace Veilward.Presentation
                 checkpointController.Configure(
                     session?.Store,
                     _simulation,
-                    checkpoint?.scenarioContentId ?? session?.ScenarioContentId ?? scenario.ScenarioContentId,
+                    checkpoint?.scenarioContentId ?? session?.ScenarioContentId ?? scenario.NewGameContentId,
                     scenario.CreateSimulationForCheckpoint);
                 if (session != null)
                 {
@@ -328,7 +328,7 @@ namespace Veilward.Presentation
         private void StartFreshBattle(BattleScenarioConfig selectedScenario)
         {
             _leaving = true;
-            if (_sessionStore != null) BattleSessionContext.SetNewGame(_sessionStore, selectedScenario.ScenarioContentId);
+            if (_sessionStore != null) BattleSessionContext.SetNewGame(_sessionStore, selectedScenario.NewGameContentId);
             var scene = gameObject.scene;
             UnityEngine.SceneManagement.SceneManager.LoadScene(scene.buildIndex);
         }

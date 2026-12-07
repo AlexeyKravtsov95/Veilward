@@ -70,7 +70,7 @@ namespace Veilward.Tests.PlayMode
         {
             if (start == "gale") UseObservatoryRestartProfile();
             yield return StartMission(bridge: true);
-            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.BridgeContentId));
+            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId));
             var battle = Battle;
             var simulation = battle.Simulation;
             Assert.That(simulation.Path.TotalLength, Is.EqualTo(14));
@@ -303,7 +303,7 @@ namespace Veilward.Tests.PlayMode
             yield return null;
 
             simulation = Battle.Simulation;
-            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.BridgeContentId));
+            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId));
             Assert.That(simulation.State.WaveIndex, Is.Zero);
             Assert.That(simulation.State.BaseHealth, Is.EqualTo(12));
             Assert.That(simulation.State.Gold, Is.EqualTo(170));
@@ -681,7 +681,7 @@ namespace Veilward.Tests.PlayMode
 
         private void AssertFreshObservatory()
         {
-            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.ObservatoryContentId));
+            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId));
             Assert.That(Battle.Simulation.State.WaveIndex, Is.Zero);
             Assert.That(Battle.Simulation.State.Towers, Is.Empty);
             Assert.That(Battle.SpawnPortal.transform.position.x, Is.EqualTo(-6));
@@ -708,7 +708,7 @@ namespace Veilward.Tests.PlayMode
 
         private void AssertFreshBridge()
         {
-            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.BridgeContentId));
+            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId));
             Assert.That(Battle.Simulation.Path.TotalLength, Is.EqualTo(14));
             Assert.That(Battle.Simulation.State.WaveIndex, Is.Zero);
             Assert.That(Battle.Simulation.State.Gold, Is.EqualTo(170));
@@ -860,8 +860,8 @@ namespace Veilward.Tests.PlayMode
             Assert.That(Battle.Simulation.State.Towers, Is.Empty);
             Assert.That(Battle.Simulation.State.ElementProgression.PendingChoiceId, Is.EqualTo("start-resonance"));
             Assert.That(Envelope.scenarioContentId, Is.EqualTo(bridge
-                ? WaveCheckpointCompatibility.BridgeContentId
-                : WaveCheckpointCompatibility.ProductionAbilityBossContentId));
+                ? WaveCheckpointCompatibility.BridgeTowerUpgradeContentId
+                : WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId));
 
             Battle.ReturnToMenu();
             yield return null;

@@ -81,7 +81,7 @@ namespace Veilward.Presentation
             _availableCheckpoint = null;
             ShowRetry(false);
             var loaded = _store.TryLoadForMenu(
-                id => ScenarioFor(id).ScenarioContentId,
+                id => ScenarioFor(id).NewGameContentId,
                 envelope => ScenarioFor(envelope.scenarioContentId).CreateSimulationForCheckpoint(envelope),
                 out var result);
             if (loaded)
@@ -97,7 +97,7 @@ namespace Veilward.Presentation
                         : UiStrings.Format("campaign.save.available", wave);
                     if (WaveCheckpointCompatibility.IsBridgeContent(result.Envelope.scenarioContentId))
                         statusText.text = UiStrings.Format("campaign.save.mission", UiStrings.Get("mission.bridge"), statusText.text);
-                    else if (result.Envelope.scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId)
+                    else if (WaveCheckpointCompatibility.IsObservatoryContent(result.Envelope.scenarioContentId))
                         statusText.text = UiStrings.Format("campaign.save.mission", UiStrings.Get("mission.observatory"), statusText.text);
                     if (result.Envelope.state.elementProgression.rulesId == "legacy-all-open-v1")
                         statusText.text = UiStrings.Format("campaign.save.earlier_rules", statusText.text);
@@ -132,7 +132,7 @@ namespace Veilward.Presentation
 
         private BattleScenarioConfig ScenarioFor(string contentId)
         {
-            if (contentId == WaveCheckpointCompatibility.ObservatoryContentId) return observatoryScenario ?? scenario;
+            if (WaveCheckpointCompatibility.IsObservatoryContent(contentId)) return observatoryScenario ?? scenario;
             return WaveCheckpointCompatibility.IsBridgeContent(contentId) ? bridgeScenario ?? scenario : scenario;
         }
 
@@ -150,7 +150,7 @@ namespace Veilward.Presentation
             _availableCheckpoint = null;
             continueButton.interactable = false;
             ShowRetry(false);
-            BattleSessionContext.SetNewGame(_store, selectedScenario.ScenarioContentId);
+            BattleSessionContext.SetNewGame(_store, selectedScenario.NewGameContentId);
             return true;
         }
 

@@ -73,7 +73,7 @@ namespace Veilward.Tests.PlayMode
         {
             yield return StartProduction();
             var s = Battle.Simulation;
-            var safe = new WaveCheckpointEnvelope { schemaVersion = WaveCheckpointStore.CurrentSchemaVersion, scenarioContentId = WaveCheckpointCompatibility.ProductionAbilityBossContentId, state = s.ExportCheckpoint() };
+            var safe = new WaveCheckpointEnvelope { schemaVersion = WaveCheckpointStore.CurrentSchemaVersion, scenarioContentId = WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId, state = s.ExportCheckpoint() };
             var pool = Battle.FlameProjectiles; var renderers = Battle.GetComponentsInChildren<LineRenderer>(true).Count(l => l.name == "Fire head layer");
             Battle.StartWave(); yield return WaitForShot();
             var checkpoint = Battle.GetComponent<BattleCheckpointController>();
