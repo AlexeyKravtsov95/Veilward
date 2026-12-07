@@ -108,7 +108,7 @@
 
 ## VERIFIED
 
-- Исходники `703b5666cfc50bd34e6df240caafb226b7650551`. Static **38/38**, проектные проверки версии, packages, `.meta`, GUID и Assembly Definitions, `git diff --check`. [Static](reports/static.log).
+- Исходники `703b5666cfc50bd34e6df240caafb226b7650551`. Static **38/38**, проектные проверки версии, packages, `.meta`, GUID и Assembly Definitions, `git diff --check`. [Static](reports/static.txt).
 - Полные **EditMode 1463/1463**, **PlayMode 182/182**. В каждом отчёте 0 failed, skipped и inconclusive. Проверки скриптов квитанций экспорта — **34/34**. [EditMode](reports/EditMode.xml.gz) · [PlayMode](reports/PlayMode.xml.gz).
 - Четыре опытных Flame/Gale маршрута выиграли без утечек и с 20 HP. Контроли новичка проиграли на W5. Контроли REG214 сохранили Victory, положительный урон всех четырёх источников реакций и убийства Печатью. 20 сопоставимых прогонов выполнены по два раза, полные трассы совпали в каждой паре. [Покомандные результаты](replays.md).
 - Continue по безопасным файлам Святилища v3, Моста v2 и Обсерватории v1 восстанавливает Flame L2 с радиусом 3,0. Чтение сохраняет байты. Повторная запись сохраняет ID и прежний primary как backup. Continue новой Обсерватории восстанавливает 3,4. Исторические конфиги, goldens и настройки сборки побайтно совпали с базой.
