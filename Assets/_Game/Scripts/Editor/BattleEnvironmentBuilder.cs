@@ -242,8 +242,6 @@ namespace Veilward.Editor
                         TerraceBlock($"{sideName} Post {i + 1}", deck, cliff, new Vector3(posts[i], .02f, side), new Vector3(.14f, .33f, .14f));
                 }
 
-                CreateMissionBuildPads(simulation, root.transform);
-
                 var shrine = LoadShrineMaterial();
                 var lantern = LoadSprite("PropStoneLantern");
                 PlaceDecorSprite("West Lantern", root.transform, lantern, shrine,
@@ -309,8 +307,6 @@ namespace Veilward.Editor
                     marker.localPosition = new Vector3(position.x, RoadSurfaceY + .003f, position.y);
                     marker.localRotation = Quaternion.Euler(0f, heading, 0f);
                 }
-                CreateMissionBuildPads(simulation, root.transform);
-
                 // Кольца обсерватории стоят за западным краем дорожного разворота.
                 var instrument = Child("Armillary", root.transform);
                 instrument.localPosition = new Vector3(-5.12f, 0f, 2.45f);
@@ -354,7 +350,7 @@ namespace Veilward.Editor
 
         private static Mesh CreateObservatoryTerrace()
         {
-            // Верхний уровень лежит под отметками площадок, которые рисует Battle.
+            // Верхний уровень лежит под контекстной разметкой строительства.
             var outline = new[]
             {
                 new Vector2(-2.08f, -.64f), new Vector2(-1.81f, -.97f), new Vector2(1.81f, -.97f),
@@ -428,21 +424,6 @@ namespace Veilward.Editor
             var mesh = new Mesh { name = "ObservatoryRing", vertices = vertices, triangles = triangles };
             mesh.RecalculateNormals();
             return mesh;
-        }
-
-        private static void CreateMissionBuildPads(BattleSimulation simulation, Transform parent)
-        {
-            var sockets = Child("Build Pads", parent);
-            var socket = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath("Environment_BuildSocket"));
-            var map = simulation.Grid.Map;
-            for (var y = map.Origin.Y; y < map.Origin.Y + map.Height; y++)
-            for (var x = map.Origin.X; x < map.Origin.X + map.Width; x++)
-                if (simulation.Grid.GetState(new GridCoordinate(x, y)) == GridCellState.Available)
-                {
-                    var pad = Instance(socket, new Vector3(x, BuildCellOverlay.IslandSurfaceY, y), sockets);
-                    pad.name = $"Build Pad ({x}, {y})";
-                    pad.localScale = new Vector3(.78f, .32f, .78f);
-                }
         }
 
         private static void CreateBridgeIsland(string name, Transform parent, Vector3 center, float depth, float rotation, Material grass)
@@ -888,7 +869,8 @@ namespace Veilward.Editor
             var mesh = new Mesh { name = "SanctuaryIslandCliff" };
             var rings = new (float y, float scale, float frontJut, float v)[]
             {
-                (BuildCellOverlay.IslandSurfaceY, 1.000f, 0.00f, 0.968f),
+                // Верхний ряд текстуры скалы совпадает по тону с краем плато.
+                (BuildCellOverlay.IslandSurfaceY, 1.000f, 0.00f, 1.000f),
                 (BuildCellOverlay.IslandSurfaceY - 0.24f, 0.996f, 0.05f, 0.850f),
                 (-0.74f, 0.986f, 0.60f, 0.640f),  // Крупный верхний асимметричный каменный бастион
                 (-1.26f, 0.966f, 0.52f, 0.420f),  // Вертикальный скальный фасад верхнего уступа

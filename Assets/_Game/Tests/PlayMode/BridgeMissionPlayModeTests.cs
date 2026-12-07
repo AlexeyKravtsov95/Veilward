@@ -1003,16 +1003,6 @@ namespace Veilward.Tests.PlayMode
             }
             Object.Destroy(surface);
 
-            var grid = battle.Simulation.Grid;
-            var map = grid.Map;
-            var buildable = new List<Vector3>();
-            for (var y = map.Origin.Y; y < map.Origin.Y + map.Height; y++)
-            for (var x = map.Origin.X; x < map.Origin.X + map.Width; x++)
-                if (grid.GetState(new GridCoordinate(x, y)) == GridCellState.Available)
-                    buildable.Add(new Vector3(x, BuildCellOverlay.IslandSurfaceY, y));
-            Assert.That(environment.Find("Build Pads").Cast<Transform>().Select(pad => pad.position),
-                Is.EquivalentTo(buildable));
-
             Choose(battle, "flame");
             battle.OpeningFoxBanner.Dismiss();
             yield return null;
