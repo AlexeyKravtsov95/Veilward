@@ -37,6 +37,43 @@ namespace Veilward.Tests.EditMode
         }
 
         [Test]
+        public void PaintedProps_UseLocalFbxAndLeaveConstructionPlanesClear()
+        {
+            var observatory = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Observatory.prefab");
+            foreach (var (node, part, resolution) in new[] { ("Armillary", "Armillary", 512), ("Central Terrace", "Terrace", 1024) })
+            {
+                var prop = observatory.transform.Find(node);
+                Assert.That(prop, Is.Not.Null, node);
+                Assert.That(prop.GetComponentInChildren<Collider>(), Is.Null, node);
+                var mesh = prop.GetComponent<MeshFilter>().sharedMesh;
+                Assert.That(AssetDatabase.GetAssetPath(mesh), Does.EndWith($"/Environment_Observatory{part}.fbx"));
+                Assert.That(mesh.subMeshCount, Is.EqualTo(1));
+                Assert.That(mesh.GetIndexCount(0) / 3, Is.InRange(1u, 10000u));
+                var renderer = prop.GetComponent<MeshRenderer>();
+                Assert.That(renderer.sharedMaterials.Length, Is.EqualTo(1));
+                var texture = renderer.sharedMaterial.mainTexture;
+                Assert.That(texture.width, Is.EqualTo(resolution));
+                Assert.That(texture.name, Is.EqualTo($"Environment_Observatory{part}_BaseColor_{resolution}"));
+            }
+
+            var deck = observatory.transform.Find("Central Terrace").GetComponent<Renderer>().bounds;
+            Assert.That(deck.max.y, Is.EqualTo(-.064f).Within(.0001f));
+            Assert.That(deck.max.y, Is.LessThan(BuildCellOverlay.MarkY));
+            var map = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath).CreateSimulation().Grid.Map;
+            foreach (var cell in new[] { new GridCoordinate(-1, 0), new GridCoordinate(0, -1),
+                         new GridCoordinate(1, 0), new GridCoordinate(2, -1) })
+            {
+                var center = map.GetCellCenter(cell);
+                Assert.That(deck.Contains(new Vector3(center.X, deck.center.y, center.Y)), Is.True, cell.ToString());
+            }
+
+            var instrument = observatory.transform.Find("Armillary").GetComponent<Renderer>().bounds;
+            Assert.That(instrument.min.y, Is.LessThan(BuildCellOverlay.IslandSurfaceY));
+            Assert.That(instrument.size.y, Is.InRange(1.7f, 2f));
+            Assert.That(instrument.max.x, Is.LessThan(-3.48f));
+        }
+
+        [Test]
         public void MixedWaves_UseFastShadeArmorAndWarden()
         {
             var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath);
