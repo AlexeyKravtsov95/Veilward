@@ -21,7 +21,11 @@ Unity 6000.3.28f1, macOS 27.0.1 arm64, Apple M4 Pro / Metal, Mobile RP. Полн
 - Графический сценарий проверил старт из меню, выбор и строительство через синтетическое касание Input System на `(-1,0)`, Continue из прерванного боя. Сохранение вернуло нужную карту, башню в центре клетки, золото и HP начала волны. Проверено попадание в штатной проекции всех клеток трёх карт и показ меток по legal build mask.
 - Маршрут, центры 15 легальных клеток и интервалы покрытия совпали с `main` после #154. При радиусах 3,0 и 3,4 Flame покрывает соответственно 10,536631 и 15,698252 м пути. У L2 сохраняется окно на дальней прямой. [Байты и интервалы](main-contract.txt).
 - Два вызова `Rebuild Observatory Mission` дали одинаковые SHA-256 префаба, затронутых материалов и настроек импорта. Оба Blender-мастера открываются и находят свои атласы по относительному пути. При повторном экспорте в отдельную папку совпали геометрия, UV, нормали и трансформации. Проверены габариты, импорт, один материал на меш, ссылки и отсутствие коллайдеров у декора. Служебные перезаписи сцен, общих материалов и Mobile RP от Unity возвращены к байтам базы. [Контрольные суммы пересборки](rebuild.sha256).
-- Static **38/38**, EditMode **1464/1464**, PlayMode **183/183**. В обоих финальных отчётах Unity 0 failed, skipped и inconclusive. `IosBuild.ValidateProject` завершился с кодом 0. Первый полный PlayMode со съёмкой дал 177/183. Шесть сценариев из обучения и музыки прошли при отдельном повторе 6/6 и в полном повторе без записи кадров. [Отчёт и результаты первого прогона](gates.txt).
+- Static **38/38**, EditMode **1464/1464**, PlayMode **183/183**. В обоих финальных отчётах Unity 0 failed, skipped и inconclusive. `IosBuild.ValidateProject` завершился с кодом 0. В двух ранних полных прогонах были сбои касаний, звука и VFX. Целевой визуальный прогон после доработки прошёл 1/1. Финальный полный PlayMode запущен с целью iOS. [Отчёт и результаты первого прогона](gates.txt).
+
+## Независимое ревью
+
+Каменные швы отведены от свободных меток. Повторный просмотр штатной камеры подтвердил читаемость. [Замеры до и после доработки и решение ревью](review.md).
 
 ## Сквозной прогон кампании
 
@@ -45,7 +49,7 @@ unity run "$PWD" --log-file "$results/project-validation.log" --no-tail -- \
   -nographics -executeMethod Veilward.Editor.IosBuild.ValidateProject
 "$unity_editor" -batchmode -nographics -projectPath "$PWD" -runTests -testPlatform EditMode \
   -testResults "$results/EditMode.xml" -logFile "$results/EditMode.log"
-"$unity_editor" -projectPath "$PWD" -runTests -testPlatform PlayMode \
+"$unity_editor" -projectPath "$PWD" -buildTarget iOS -runTests -testPlatform PlayMode \
   -testResults "$results/PlayMode.xml" -logFile "$results/PlayMode.log" -screen-width 1600 -screen-height 900
 python3 Scripts/verify_unity_test_results.py "$results/EditMode.xml"
 python3 Scripts/verify_unity_test_results.py "$results/PlayMode.xml"
@@ -53,7 +57,7 @@ python3 Scripts/verify_unity_test_results.py "$results/PlayMode.xml"
 git diff --check
 ```
 
-Контрольный набор «до» снят с изменением только тестового сценария касания и Continue. Для контроля «до» использовался фильтр `Veilward.Tests.PlayMode.MissionVisualPlayModeTests`. Для записи «после» первый полный PlayMode запущен с `VEILWARD_MAP59_CAPTURE_DIR`, `VEILWARD_MAP59_VIDEO_DIR` и `VEILWARD_OBSERVATORY_CAPTURE_DIR`. Continue «Обсерватории» проверяется в середине боя. На контрольном маршруте прорыв одновременно завершает волну, после чего Continue штатно открывает WaveComplete.
+Контрольный набор «до» снят с изменением только тестового сценария касания и Continue. Для контроля «до» использовался фильтр `Veilward.Tests.PlayMode.MissionVisualPlayModeTests`. Финальный набор «после» снят после доработки по ревью тем же фильтром с `VEILWARD_MAP59_CAPTURE_DIR` и `VEILWARD_MAP59_VIDEO_DIR`. Continue «Обсерватории» проверяется в середине боя. На контрольном маршруте прорыв одновременно завершает волну, после чего Continue штатно открывает WaveComplete.
 
 ## NOT VERIFIED / BLOCKED
 

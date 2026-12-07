@@ -1,7 +1,7 @@
 Визуальный контроль базы — Passed (total=1 passed=1 failed=0 skipped=0 inconclusive=0)
   CampaignMaps_ShowContextualBuildAndHeartPulse: Passed
 
-Полный EditMode — Passed (total=1464 passed=1464 failed=0 skipped=0 inconclusive=0)
+Полный EditMode после доработки настила — Passed (total=1464 passed=1464 failed=0 skipped=0 inconclusive=0)
   PaintedProps_UseLocalFbxAndLeaveConstructionPlanesClear: Passed
   Observatory_UpgradeExtendsBothTerracePassesAndOpensFarRoad: Passed
 
@@ -18,12 +18,34 @@
 
 Повтор шести упавших сценариев — Passed (total=6 passed=6 failed=0 skipped=0 inconclusive=0)
 
-Полный PlayMode без съёмки — Passed (total=183 passed=183 failed=0 skipped=0 inconclusive=0)
+Полный PlayMode до доработки настила, без съёмки — Passed (total=183 passed=183 failed=0 skipped=0 inconclusive=0)
   Campaign_NewGameToObservatoryVictory: Passed
   CampaignMaps_ShowContextualBuildAndHeartPulse: Passed
   UpgradeBalance_TerraceTooltipRingAndFirstHitAgree: Passed
 
-Static — 38/38; Unity version, packages, .meta, GUID and Assembly Definitions PASS.
+Визуальный PlayMode после доработки настила — Passed (total=1 passed=1 failed=0 skipped=0 inconclusive=0)
+  CampaignMaps_ShowContextualBuildAndHeartPulse: Passed
+
+Первый полный PlayMode после доработки настила — Failed(Child) (total=183 passed=176 failed=7 skipped=0 inconclusive=0)
+  Campaign_NewGameToObservatoryVictory: Passed
+  Vfx1C03_ProductionUpdateMovesBothAttacksAndFreezesGeometryThenFileContinueClearsIt: Failed — Expected: equivalent to < Steam, Storm > But was: <empty>
+  CampaignMaps_ShowContextualBuildAndHeartPulse: Failed — sanctuary Expected: True But was: False
+  UpgradeBalance_TerraceTooltipRingAndFirstHitAgree: Passed
+  ContinueSkipAndReplay_KeepSaveEconomyAndCampaign: Failed — Touch at (785.88, 400.96) for (-1, -1) Expected: True But was: False
+  ExistingCheckpointWithoutTutorialMarker_ContinuesAtNormalSpeedWithToggleAvailable: Failed — Touch at (785.88, 400.96) for (-1, -1) Expected: True But was: False
+  FlameFirstRun_TriggersSteamAndUnlocksSpeed: Failed — Touch at (785.88, 400.96) for (-1, -1) Expected: True But was: False
+  GaleFirstRun_TriggersStormAndUnlocksSpeed: Failed — Touch at (785.88, 400.96) for (-1, -1) Expected: True But was: False
+  LateTips_ExplainTheSecondChoiceAndWardenAtTheirOwnWaves: Failed — Touch at (785.88, 400.96) for (-1, -1) Expected: True But was: False
+
+Повторный полный PlayMode после доработки настила, цель iOS — Passed (total=183 passed=183 failed=0 skipped=0 inconclusive=0)
+  Campaign_NewGameToObservatoryVictory: Passed
+  CampaignMaps_ShowContextualBuildAndHeartPulse: Passed
+  UpgradeBalance_TerraceTooltipRingAndFirstHitAgree: Passed
+
+Сквозной прогон после доработки настила — Passed (total=1 passed=1 failed=0 skipped=0 inconclusive=0)
+  Campaign_NewGameToObservatoryVictory: Passed
+
+Static — 38/38. Unity version, packages, .meta, GUID and Assembly Definitions PASS.
 Rebuild Observatory Mission — два запуска с кодом 0 и одинаковыми SHA-256.
 IosBuild.ValidateProject — exit 0.
 Повторный экспорт Blender — матрицы, вершины, грани, UV и нормали совпали.

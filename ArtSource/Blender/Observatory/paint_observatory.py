@@ -31,15 +31,20 @@ def paint_terrace():
     atlas = Image.new("RGB", SIZE, (66, 75, 74))
     field = Image.new("RGB", SIZE, (60, 73, 73))
     brush = ImageDraw.Draw(field)
-    rows = (2, 73, 139, 205, 275, 344, 386)
+    # Два широких ряда оставляют спокойную каменную поверхность под тремя
+    # свободными метками. Поперечные швы проходят между проекциями меток.
+    rows = (2, 57, 139, 205, 249, 333, 386)
     palette = ((93, 107, 108), (88, 101, 103), (101, 111, 107),
                (87, 102, 106), (94, 109, 111), (101, 110, 106))
     for row, (lower, upper) in enumerate(zip(rows, rows[1:])):
+        mark_course = row in (1, 4)
         joints = [-160 + (row % 2) * 78] + [
             n * 157 + (row % 2) * 78 + rng.randint(-23, 23) for n in range(7)
         ] + [1150]
         for left, right in zip(joints, joints[1:]):
             color = rng.choice(palette)
+            if mark_course:
+                color = tint(color, -32)
             skew = rng.randint(-9, 9)
             mid = (left + right) // 2
             bump = rng.randint(-3, 5)
@@ -47,9 +52,9 @@ def paint_terrace():
                     (right - 6, lower + 4), (right + skew - 3, upper - 7),
                     (right + skew - 9, upper - 3), (left + skew + 5, upper - 3))
             brush.polygon(poly, fill=color)
-            brush.line(poly[:3], fill=tint(color, 18), width=3)
-            brush.line(poly[2:5], fill=tint(color, -22), width=4)
-            brush.line((poly[-1], poly[0]), fill=tint(color, 14), width=3)
+            brush.line(poly[:3], fill=tint(color, 12 if mark_course else 18), width=3)
+            brush.line(poly[2:5], fill=tint(color, -18), width=4)
+            brush.line((poly[-1], poly[0]), fill=tint(color, 12), width=3)
             for _ in range(13):
                 x = rng.randint(left + 15, max(left + 15, right - 28))
                 y = rng.randint(lower + 10, upper - 12)

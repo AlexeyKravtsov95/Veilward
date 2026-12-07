@@ -1,6 +1,7 @@
-PR #155 / fd5a1206794bae897151e0894ed30982ef13db5e
+PR #155 / повтор с финальным настилом
+SHA-256 Environment_ObservatoryTerrace_BaseColor_1024.png — e65936115a8272e5021a91734c664bd27d96cdac5ada63b08e89f0fe67e2fc9c
 Сценарий Veilward.Tests.PlayMode.BridgeMissionPlayModeTests.Campaign_NewGameToObservatoryVictory
-UTC 2026-12-07 14:07:16Z → 2026-12-07 14:07:19Z
+UTC 2026-12-07 14:17:48Z → 2026-12-07 14:17:51Z
 PASS 1/1, failed=0 skipped=0 inconclusive=0
 CAMPAIGN Sanctuary Victory waves=8 heart=20 gold=135 kills=68
 BRIDGE gale wave=1 ticks=558 spent=160 kills=4 shadeLeaks=0 armoredLeaks=0 heart=12->12 gold=10->98 sealTick=0
