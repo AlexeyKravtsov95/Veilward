@@ -50,26 +50,100 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator FlameStart_WinsWithSteamAndASecondLineOfFlame() =>
-            WinBridge("flame", "tide", new[]
+        public IEnumerator FlameStart_WinsWithSteamAndASecondLineOfFlame()
+        {
+            yield return StartMission(bridge: true);
+            yield return PlayBridge(new[]
             {
                 (1, "flame", 2, 1), (1, "flame", 4, 1), (2, "flame", 3, -1), (3, "flame", 5, 1),
                 (4, "steam", -2, -1), (4, "tide", 5, 3), (5, "flame", -4, -1)
-            }, new[] { 12, 11, 9, 9, 5, 5 }, new[] { 3, 1 });
+            }, "flame", "tide", new[] { 12, 11, 9, 9, 5, 5 }, new[] { 3, 1 });
+            yield return RetryAndCheck(bridge: true);
+        }
 
         [UnityTest]
-        public IEnumerator GaleStart_WinsWithStoneOnBothIslands() =>
-            WinBridge("gale", "stone", new[]
+        public IEnumerator GaleStart_WinsWithStoneOnBothIslands()
+        {
+            UseObservatoryRestartProfile();
+            yield return StartMission(bridge: true);
+            yield return PlayBridgeWithGale();
+            yield return CaptureObservatoryCampaign("bridge-next-mission");
+            yield return OpenNextMission();
+            AssertFreshObservatory();
+        }
+
+        [UnityTest]
+        public IEnumerator Campaign_NewGameToObservatoryVictory()
+        {
+            var output = Environment.GetEnvironmentVariable("VEILWARD_FULL_CAMPAIGN_CAPTURE_DIR");
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            AssertLockedBridge(menu);
+            Assert.That(menu.ObservatoryButton.interactable, Is.False);
+            Assert.That(menu.ContinueButton.interactable, Is.False);
+            yield return CaptureGameView(output, "01-main-menu");
+
+            menu.NewGameButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId));
+            PlaySanctuaryToVictory();
+            yield return null;
+            AssertResult("Victory");
+            Assert.That(Campaign.IsBridgeUnlocked, Is.True);
+            Assert.That(Campaign.IsObservatoryUnlocked, Is.False);
+            RecordCampaignVictory("Sanctuary");
+            yield return CaptureGameView(output, "02-sanctuary-victory");
+            yield return OpenNextMission();
+            AssertFreshBridge();
+
+            yield return PlayBridgeWithGale();
+            RecordCampaignVictory("Bridge");
+            yield return CaptureGameView(output, "03-bridge-victory");
+            yield return OpenNextMission();
+            AssertFreshObservatory();
+
+            yield return ObservatoryMissionPlayModeTests.PlayTerraceFromPreparation(_store);
+            AssertResult("Victory");
+            Assert.That(Envelope.state.phase, Is.EqualTo(BattlePhase.Victory));
+            RecordCampaignVictory("Observatory");
+            yield return CaptureGameView(output, "04-observatory-victory");
+
+            Battle.ReturnToMenu();
+            yield return null;
+            yield return null;
+            menu = Object.FindFirstObjectByType<MainMenuController>();
+            Assert.That(menu.BridgeButton.interactable && menu.ObservatoryButton.interactable, Is.True);
+            Assert.That(menu.ContinueButton.interactable, Is.False);
+            yield return CaptureGameView(output, "05-campaign-complete-menu");
+        }
+
+        private static void RecordCampaignVictory(string mission)
+        {
+            var state = Battle.Simulation.State;
+            TestContext.WriteLine($"CAMPAIGN {mission} {state.Phase} waves={state.WaveCount} " +
+                $"heart={state.BaseHealth} gold={state.Gold} kills={state.Kills}");
+        }
+
+        private static IEnumerator OpenNextMission()
+        {
+            Assert.That(NextMissionButton.gameObject.activeInHierarchy, Is.True);
+            NextMissionButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+        }
+
+        private IEnumerator PlayBridgeWithGale() =>
+            PlayBridge(new[]
             {
                 (1, "gale", 2, 1), (1, "gale", 4, 1), (2, "gale", 3, -1), (3, "gale", 5, 1),
                 (4, "stone", -2, -1), (5, "stone", 4, 3)
-            }, new[] { 12, 12, 12, 10, 7, 7 }, new[] { 7, 3 });
+            }, "gale", "stone", new[] { 12, 12, 12, 10, 7, 7 }, new[] { 7, 3 });
 
-        private IEnumerator WinBridge(string start, string after3, (int Wave, string Type, int X, int Y)[] placements,
+        private IEnumerator PlayBridge((int Wave, string Type, int X, int Y)[] placements, string start, string after3,
             int[] expectedHeart, int[] controlHeart)
         {
-            if (start == "gale") UseObservatoryRestartProfile();
-            yield return StartMission(bridge: true);
             Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId));
             var battle = Battle;
             var simulation = battle.Simulation;
@@ -157,18 +231,6 @@ namespace Veilward.Tests.PlayMode
             AssertResult("Victory");
             Assert.That(Campaign.IsObservatoryUnlocked, Is.True);
             Assert.That(NextMissionButton.gameObject.activeInHierarchy, Is.True);
-            if (start == "gale")
-            {
-                yield return CaptureObservatoryCampaign("bridge-next-mission");
-                NextMissionButton.onClick.Invoke();
-                yield return null;
-                yield return null;
-                AssertFreshObservatory();
-            }
-            else
-            {
-                yield return RetryAndCheck(bridge: true);
-            }
         }
 
         private static void AssertArmoredShadeView(BattleSceneController battle)

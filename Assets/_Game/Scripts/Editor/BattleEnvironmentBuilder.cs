@@ -269,15 +269,13 @@ namespace Veilward.Editor
             EnsureBattlefieldAssetsExist();
             var simulation = config.CreateSimulation();
             SaveMeshAsset("ObservatoryRoute", CreateRoundedRouteMesh("ObservatoryRoute", simulation.Path.Points));
-            SaveMeshAsset("ObservatoryRing", CreateObservatoryRing());
-            SaveMeshAsset("ObservatoryTerrace", CreateObservatoryTerrace());
             SaveMeshAsset("ObservatoryChevron", CreateObservatoryChevron());
             var route = LoadMesh("ObservatoryRoute");
-            var ring = LoadMesh("ObservatoryRing");
-            var terraceMesh = LoadMesh("ObservatoryTerrace");
             var chevronMesh = LoadMesh("ObservatoryChevron");
-            var slate = ObservatoryMaterial("Slate", new Color(.22f, .29f, .32f));
-            var brass = ObservatoryMaterial("Brass", new Color(.74f, .53f, .29f));
+            var (terraceMesh, terraceMaterial) = ImportObservatoryProp("Terrace", 1024);
+            var (armillaryMesh, armillaryMaterial) = ImportObservatoryProp("Armillary", 512);
+            var brass = EnsureUnlitMaterial("MAT_Observatory_Brass", null, false, (int)RenderQueue.Geometry);
+            brass.SetColor("_BaseColor", new Color(.74f, .53f, .29f));
             var root = new GameObject("Observatory Environment");
             try
             {
@@ -290,12 +288,8 @@ namespace Veilward.Editor
                 CreateStaticMesh("Cliff", island, LoadMesh("SanctuaryIslandCliff"), LoadMat("MAT_Battle_IslandCliff"), false);
                 CreateStaticMesh("Route", root.transform, route, LoadMat("MAT_Battle_RoadFlagstone"), false);
 
-                var terrace = CreateStaticMesh("Central Terrace", root.transform, terraceMesh, slate, false).transform;
+                var terrace = CreateStaticMesh("Central Terrace", root.transform, terraceMesh, terraceMaterial, false).transform;
                 terrace.localPosition = new Vector3(.5f, 0f, -.47f);
-                TerraceBlock("South Brass Border", terrace, brass, new Vector3(0f, -.068f, -.86f),
-                    new Vector3(3.55f, .013f, .028f));
-                TerraceBlock("North Brass Border", terrace, brass, new Vector3(0f, -.068f, .86f),
-                    new Vector3(3.55f, .013f, .028f));
                 foreach (var (name, position, heading) in new[]
                          {
                              ("Spur Chevron", new Vector2(-2.2f, -2f), 0f),
@@ -308,19 +302,8 @@ namespace Veilward.Editor
                     marker.localRotation = Quaternion.Euler(0f, heading, 0f);
                 }
                 // Кольца обсерватории стоят за западным краем дорожного разворота.
-                var instrument = Child("Armillary", root.transform);
+                var instrument = CreateStaticMesh("Armillary", root.transform, armillaryMesh, armillaryMaterial, false).transform;
                 instrument.localPosition = new Vector3(-5.12f, 0f, 2.45f);
-                TerraceBlock("Plinth", instrument, slate, new Vector3(0f, .015f, 0f), new Vector3(1.43f, .16f, 1.26f));
-                TerraceBlock("Foot", instrument, brass, new Vector3(0f, .11f, 0f), new Vector3(.72f, .08f, .72f));
-                TerraceBlock("Pedestal", instrument, slate, new Vector3(0f, .33f, 0f), new Vector3(.25f, .42f, .25f));
-                var outer = CreateStaticMesh("Meridian", instrument, ring, brass, false).transform;
-                outer.localPosition = new Vector3(0f, 1.06f, 0f);
-                outer.localRotation = Quaternion.Euler(12f, -23f, 0f);
-                var inner = CreateStaticMesh("Equator", instrument, ring, brass, false).transform;
-                inner.localPosition = outer.localPosition;
-                inner.localScale = Vector3.one * .86f;
-                inner.localRotation = Quaternion.Euler(63f, 19f, 28f);
-                TerraceBlock("Polestar", instrument, brass, outer.localPosition, Vector3.one * .15f);
 
                 var shrine = LoadShrineMaterial();
                 var lantern = LoadSprite("PropStoneLantern");
@@ -333,48 +316,45 @@ namespace Veilward.Editor
                     spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
                 if (PrefabUtility.SaveAsPrefabAsset(root, ObservatoryPrefabPath) == null)
                     throw new InvalidOperationException("Failed to save Observatory environment.");
-                foreach (var asset in new Object[] { route, ring, terraceMesh, chevronMesh, slate, brass })
+                foreach (var asset in new Object[] { route, chevronMesh, brass, terraceMaterial, armillaryMaterial })
                     AssetDatabase.SaveAssetIfDirty(asset);
-                foreach (var material in new[] { slate, brass })
+                foreach (var material in new[] { brass, terraceMaterial, armillaryMaterial })
                     EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(material));
             }
             finally { Object.DestroyImmediate(root); }
         }
 
-        private static Material ObservatoryMaterial(string name, Color color)
+        private static (Mesh, Material) ImportObservatoryProp(string part, int textureSize)
         {
-            var material = EnsureUnlitMaterial("MAT_Observatory_" + name, null, false, (int)RenderQueue.Geometry);
-            material.SetColor("_BaseColor", color);
-            return material;
-        }
+            var name = "Environment_Observatory" + part;
+            var modelPath = BattlefieldModelsFolder + name + ".fbx";
+            if (!(AssetImporter.GetAtPath(modelPath) is ModelImporter importer))
+                throw new InvalidOperationException("Missing Observatory source model: " + modelPath);
+            importer.globalScale = 1f;
+            importer.useFileScale = true;
+            importer.bakeAxisConversion = true;
+            importer.isReadable = false;
+            importer.importAnimation = false;
+            importer.importCameras = false;
+            importer.importLights = false;
+            importer.addCollider = false;
+            importer.importNormals = ModelImporterNormals.Import;
+            importer.importTangents = ModelImporterTangents.None;
+            importer.materialImportMode = ModelImporterMaterialImportMode.None;
+            importer.SaveAndReimport();
 
-        private static Mesh CreateObservatoryTerrace()
-        {
-            // Верхний уровень лежит под контекстной разметкой строительства.
-            var outline = new[]
-            {
-                new Vector2(-2.08f, -.64f), new Vector2(-1.81f, -.97f), new Vector2(1.81f, -.97f),
-                new Vector2(2.08f, -.64f), new Vector2(2.08f, .64f), new Vector2(1.81f, .97f),
-                new Vector2(-1.81f, .97f), new Vector2(-2.08f, .64f)
-            };
-            var vertices = new List<Vector3> { new Vector3(0f, -.064f, 0f) };
-            var triangles = new List<int>();
-            foreach (var point in outline) vertices.Add(new Vector3(point.x * .98f, -.064f, point.y * .95f));
-            foreach (var point in outline) vertices.Add(new Vector3(point.x, -.114f, point.y));
-            for (var i = 0; i < outline.Length; i++)
-            {
-                var top = 1 + i;
-                var next = 1 + (i + 1) % outline.Length;
-                var bottom = top + outline.Length;
-                var bottomNext = next + outline.Length;
-                triangles.AddRange(new[] { 0, next, top, top, next, bottomNext, top, bottomNext, bottom });
-            }
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            var mesh = model != null ? model.GetComponentInChildren<MeshFilter>()?.sharedMesh : null;
+            if (mesh == null)
+                throw new InvalidOperationException("Missing imported Observatory mesh: " + modelPath);
 
-            var mesh = new Mesh { name = "ObservatoryTerrace" };
-            mesh.SetVertices(vertices);
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateNormals();
-            return mesh;
+            var textureName = name + "_BaseColor_" + textureSize;
+            ConfigureBattlefieldTexture(textureName, TextureWrapMode.Clamp, textureSize, alpha: false);
+            var material = EnsureUnlitMaterial("MAT_Observatory_" + part, LoadTex(textureName), false, (int)RenderQueue.Geometry);
+            EnemyModelBuilder.NormalizeSerializedWhitespace(modelPath + ".meta");
+            EnemyModelBuilder.NormalizeSerializedWhitespace(BattlefieldTexturesFolder + textureName + ".png.meta");
+            EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(material) + ".meta");
+            return (mesh, material);
         }
 
         private static Mesh CreateObservatoryChevron()
@@ -389,39 +369,6 @@ namespace Veilward.Editor
                 },
                 triangles = new[] { 0, 5, 1, 1, 5, 2, 2, 5, 3, 3, 5, 4 }
             };
-            mesh.RecalculateNormals();
-            return mesh;
-        }
-
-        private static Mesh CreateObservatoryRing()
-        {
-            const int segments = 48;
-            const int sides = 6;
-            var vertices = new Vector3[segments * sides];
-            var triangles = new int[segments * sides * 6];
-            for (var segment = 0; segment < segments; segment++)
-            {
-                var angle = segment * (2f * Mathf.PI / segments);
-                var radial = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
-                for (var side = 0; side < sides; side++)
-                {
-                    var profile = side * (2f * Mathf.PI / sides);
-                    var index = segment * sides + side;
-                    var next = ((segment + 1) % segments) * sides;
-                    var nextSide = (side + 1) % sides;
-                    vertices[index] = radial * (.54f + .035f * Mathf.Cos(profile)) +
-                                      Vector3.forward * (.035f * Mathf.Sin(profile));
-                    var triangle = index * 6;
-                    triangles[triangle] = index;
-                    triangles[triangle + 1] = next + side;
-                    triangles[triangle + 2] = next + nextSide;
-                    triangles[triangle + 3] = index;
-                    triangles[triangle + 4] = next + nextSide;
-                    triangles[triangle + 5] = segment * sides + nextSide;
-                }
-            }
-
-            var mesh = new Mesh { name = "ObservatoryRing", vertices = vertices, triangles = triangles };
             mesh.RecalculateNormals();
             return mesh;
         }

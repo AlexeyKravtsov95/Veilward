@@ -22,8 +22,10 @@ namespace Veilward.Tests.PlayMode
         private float _previousTimeScale;
         private CampaignProgressStore Progress => new CampaignProgressStore(_store.RootDirectory);
         private static BattleSceneController Battle => Object.FindFirstObjectByType<BattleSceneController>();
-        private WaveCheckpointEnvelope Envelope =>
-            WaveCheckpointJson.Deserialize(File.ReadAllText(_store.PrimaryPath));
+        private WaveCheckpointEnvelope Envelope => ReadEnvelope(_store);
+
+        private static WaveCheckpointEnvelope ReadEnvelope(WaveCheckpointStore store) =>
+            WaveCheckpointJson.Deserialize(File.ReadAllText(store.PrimaryPath));
 
         [SetUp]
         public void SetUp()
@@ -164,8 +166,15 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Terrace_WinsAndContinuesFromPreparation() =>
-            PlayToVictory("terrace", "flame", "tide", new[]
+        public IEnumerator Terrace_WinsAndContinuesFromPreparation()
+        {
+            yield return OpenObservatory();
+            yield return PlayTerraceFromPreparation(_store);
+            yield return RetryAndAssertFresh();
+        }
+
+        internal static IEnumerator PlayTerraceFromPreparation(WaveCheckpointStore store) =>
+            PlayToVictory(store, "terrace", "flame", "tide", new[]
             {
                 (1, "flame", -1, 0), (1, "flame", 2, -1), (2, "flame", 1, 0), (3, "flame", 0, -1),
                 (4, "steam", -1, 2), (4, "tide", 1, 2), (5, "steam", 3, 2),
@@ -173,18 +182,21 @@ namespace Veilward.Tests.PlayMode
             }, 14f);
 
         [UnityTest]
-        public IEnumerator Perimeter_WinsWithDistributedDefense() =>
-            PlayToVictory("distributed", "gale", "stone", new[]
+        public IEnumerator Perimeter_WinsWithDistributedDefense()
+        {
+            yield return OpenObservatory();
+            yield return PlayToVictory(_store, "distributed", "gale", "stone", new[]
             {
                 (1, "gale", -5, -1), (1, "gale", 4, -1), (2, "gale", -4, 0), (3, "gale", 3, 4),
                 (4, "stone", 4, 0), (4, "stone", 1, 2), (5, "stone", 0, 4),
                 (6, "stone", -2, -3), (6, "stone", 3, 2)
             }, 15f);
+            yield return RetryAndAssertFresh();
+        }
 
-        private IEnumerator PlayToVictory(string layout, string start, string second,
+        private static IEnumerator PlayToVictory(WaveCheckpointStore store, string layout, string start, string second,
             (int Wave, string Tower, int X, int Y)[] placements, float sealDistance)
         {
-            yield return OpenObservatory();
             Choose(start);
             Battle.OpeningFoxBanner.Dismiss();
 
@@ -201,7 +213,7 @@ namespace Veilward.Tests.PlayMode
                 if (wave == 3 && layout == "terrace")
                 {
                     var checkpoint = sim.ExportCheckpoint();
-                    var bytes = File.ReadAllBytes(_store.PrimaryPath);
+                    var bytes = File.ReadAllBytes(store.PrimaryPath);
                     Battle.ReturnToMenu();
                     yield return null;
                     yield return null;
@@ -211,7 +223,7 @@ namespace Veilward.Tests.PlayMode
                     menu.ContinueButton.onClick.Invoke();
                     yield return null;
                     yield return null;
-                    Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(bytes));
+                    Assert.That(File.ReadAllBytes(store.PrimaryPath), Is.EqualTo(bytes));
                     sim = Battle.Simulation;
                     CollectionAssert.AreEqual(checkpoint.towers.Select(t => (t.x, t.y, t.towerTypeId)),
                         sim.ExportCheckpoint().towers.Select(t => (t.x, t.y, t.towerTypeId)));
@@ -226,7 +238,7 @@ namespace Veilward.Tests.PlayMode
 
                 if (wave == 1) yield return Capture(layout + "-preparation");
 
-                if (wave == 6) ReportFinalWaveWithoutSeal(layout, Envelope);
+                if (wave == 6) ReportFinalWaveWithoutSeal(layout, ReadEnvelope(store));
 
                 var initialGold = sim.State.Gold;
                 var initialKills = sim.State.Kills;
@@ -291,6 +303,10 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             Assert.That(FindButton("Next Mission Button").gameObject.activeInHierarchy, Is.False);
             yield return Capture(layout + "-victory");
+        }
+
+        private IEnumerator RetryAndAssertFresh()
+        {
             FindButton("Retry Battle Button").onClick.Invoke();
             yield return null;
             yield return null;

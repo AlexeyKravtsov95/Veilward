@@ -60,6 +60,18 @@ namespace Veilward.Tests.EditMode
             Assert.That(start[4].Length, Is.Zero);
             Assert.That(upgrade[4].Length, Is.GreaterThan(3d));
 
+            // OBS59-03: окна по сегментам маршрута с main после #154, в метрах от ворот.
+            Assert.That(levels[0].Range, Is.EqualTo(3f));
+            Assert.That(levels[1].Range, Is.EqualTo(3.4f));
+            Assert.That(start.Select(span => span.Start),
+                Is.EqualTo(new[] { 2.763932, 0, 13.171573, 18, 0 }).Within(.00001));
+            Assert.That(start.Select(span => span.End),
+                Is.EqualTo(new[] { 7.236068, 0, 18, 19.236068, 0 }).Within(.00001));
+            Assert.That(upgrade.Select(span => span.Start),
+                Is.EqualTo(new[] { 2.250454, 0, 12.750385, 18, 20.4 }).Within(.00001));
+            Assert.That(upgrade.Select(span => span.End),
+                Is.EqualTo(new[] { 7.749546, 0, 18, 19.749546, 23.6 }).Within(.00001));
+
             var center = sim.Grid.Map.GetCellCenter(cell);
             var definition = sim.Waves[0].Schedule[0].Enemy;
             var justOutside = new EnemyState(new EnemyId(1), definition, definition.MaxHealth, (float)upgrade[4].End + .01f);

@@ -1,0 +1,34 @@
+Визуальный контроль базы — Passed (total=1 passed=1 failed=0 skipped=0 inconclusive=0)
+  CampaignMaps_ShowContextualBuildAndHeartPulse: Passed
+
+Полный EditMode — Passed (total=1464 passed=1464 failed=0 skipped=0 inconclusive=0)
+  PaintedProps_UseLocalFbxAndLeaveConstructionPlanesClear: Passed
+  Observatory_UpgradeExtendsBothTerracePassesAndOpensFarRoad: Passed
+
+Первый полный PlayMode со съёмкой — Failed(Child) (total=183 passed=177 failed=6 skipped=0 inconclusive=0)
+  Campaign_NewGameToObservatoryVictory: Passed
+  CampaignMaps_ShowContextualBuildAndHeartPulse: Passed
+  Ar1b03_InterruptedCrossfadeRapidReversalsAndPauseResumePreserveGainContinuity: Failed — Expected: False But was: True
+  UpgradeBalance_TerraceTooltipRingAndFirstHitAgree: Passed
+  ContinueSkipAndReplay_KeepSaveEconomyAndCampaign: Failed — Touch at (785.88, 400.96) for (-1, -1) Expected: True But was: False
+  ExistingCheckpointWithoutTutorialMarker_ContinuesAtNormalSpeedWithToggleAvailable: Failed — Touch at (785.88, 400.96) for (-1, -1) Expected: True But was: False
+  FlameFirstRun_TriggersSteamAndUnlocksSpeed: Failed — Touch at (785.88, 400.96) for (-1, -1) Expected: True But was: False
+  GaleFirstRun_TriggersStormAndUnlocksSpeed: Failed — Touch at (785.88, 400.96) for (-1, -1) Expected: True But was: False
+  LateTips_ExplainTheSecondChoiceAndWardenAtTheirOwnWaves: Failed — Touch at (785.88, 400.96) for (-1, -1) Expected: True But was: False
+
+Повтор шести упавших сценариев — Passed (total=6 passed=6 failed=0 skipped=0 inconclusive=0)
+
+Полный PlayMode без съёмки — Passed (total=183 passed=183 failed=0 skipped=0 inconclusive=0)
+  Campaign_NewGameToObservatoryVictory: Passed
+  CampaignMaps_ShowContextualBuildAndHeartPulse: Passed
+  UpgradeBalance_TerraceTooltipRingAndFirstHitAgree: Passed
+
+Static — 38/38; Unity version, packages, .meta, GUID and Assembly Definitions PASS.
+Rebuild Observatory Mission — два запуска с кодом 0 и одинаковыми SHA-256.
+IosBuild.ValidateProject — exit 0.
+Повторный экспорт Blender — матрицы, вершины, грани, UV и нормали совпали.
+  Environment_ObservatoryArmillary: 82df9d7415419d6430541d295267b157edae00eb6fd3f7c04e63a8d706895224
+  Environment_ObservatoryTerrace: 56c8c4e0ccbcca98c7caadce57f0d88f26c7db9b84b4f05ae292f206c8192376
+Повторная генерация BaseColor — оба PNG совпали побайтно с Pillow 12.3.0.
+У GUID удалённых локальных мешей и материала нет потребителей.
+git diff --check and git diff --cached --check — PASS.

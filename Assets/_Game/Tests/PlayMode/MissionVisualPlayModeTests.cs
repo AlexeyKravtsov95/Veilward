@@ -44,7 +44,7 @@ namespace Veilward.Tests.PlayMode
                          {
                              ("sanctuary", new GridCoordinate(-4, -1)),
                              ("bridge", new GridCoordinate(-4, -1)),
-                             ("observatory", new GridCoordinate(-4, 0))
+                             ("observatory", new GridCoordinate(-1, 0))
                          })
                 {
                     yield return SceneManager.LoadSceneAsync("MainMenu");
@@ -115,6 +115,25 @@ namespace Veilward.Tests.PlayMode
                     battle.AdvanceFrame(0);
                     for (var tick = 0; tick < 20; tick++) battle.AdvanceFrame(StepSeconds);
                     yield return Capture(output, name + "-combat");
+                    if (name == "observatory")
+                    {
+                        if (!string.IsNullOrEmpty(video))
+                        {
+                            for (var frame = 0; frame < 60; frame++)
+                            {
+                                yield return Capture(video, $"observatory-combat-{frame:00}");
+                                battle.AdvanceFrame(StepSeconds);
+                                battle.AdvanceFrame(StepSeconds);
+                            }
+                        }
+                        // На террасе FLAME держит врагов до последнего прорыва, когда волна уже завершается.
+                        yield return VerifyContinue(store, environmentName, cell, health, gold);
+                        battle = Object.FindFirstObjectByType<BattleSceneController>();
+                        simulation = battle.Simulation;
+                        Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                        battle.FreezePresentationClock();
+                        battle.AdvanceFrame(0);
+                    }
                     for (var tick = 0; tick < 1800 && simulation.State.Phase == BattlePhase.Combat &&
                          simulation.State.BaseHealth == health; tick++)
                         battle.AdvanceFrame(StepSeconds);
@@ -129,24 +148,8 @@ namespace Veilward.Tests.PlayMode
                         yield return Capture(video, $"{name}-{tick:00}");
                     }
 
-                    battle.ReturnToMenu();
-                    yield return null;
-                    yield return null;
-                    menu = Object.FindFirstObjectByType<MainMenuController>();
-                    Assert.That(menu.ContinueButton.interactable, Is.True, name);
-                    menu.ContinueButton.onClick.Invoke();
-                    yield return null;
-                    yield return null;
-                    battle = Object.FindFirstObjectByType<BattleSceneController>();
-                    Assert.That(battle.SealHeart.transform.parent.name, Is.EqualTo(environmentName));
-                    var restored = battle.Simulation.State;
-                    Assert.That(restored.Phase, Is.EqualTo(BattlePhase.Preparation), name);
-                    Assert.That(restored.BaseHealth, Is.EqualTo(health), name);
-                    Assert.That(restored.Gold, Is.EqualTo(gold), name);
-                    Assert.That(restored.Towers.Single().Coordinate, Is.EqualTo(cell));
-                    Assert.That(battle.SealHeart.IsLeakPulseActive, Is.False, name);
-                    Assert.That(Object.FindFirstObjectByType<BuildCellOverlay>(FindObjectsInactive.Include)
-                        .isActiveAndEnabled, Is.False, name);
+                    if (name != "observatory")
+                        yield return VerifyContinue(store, environmentName, cell, health, gold);
                 }
             }
             finally
@@ -158,6 +161,30 @@ namespace Veilward.Tests.PlayMode
                 MainMenuController.CheckpointStoreFactory = null;
                 if (Directory.Exists(store.RootDirectory)) Directory.Delete(store.RootDirectory, true);
             }
+        }
+
+        private static IEnumerator VerifyContinue(WaveCheckpointStore store, string environmentName,
+            GridCoordinate cell, int health, int gold)
+        {
+            Assert.That(File.Exists(store.PrimaryPath), Is.True);
+            Object.FindFirstObjectByType<BattleSceneController>().ReturnToMenu();
+            yield return null;
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            Assert.That(menu.ContinueButton.interactable, Is.True, environmentName);
+            menu.ContinueButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            Assert.That(battle.SealHeart.transform.parent.name, Is.EqualTo(environmentName));
+            var restored = battle.Simulation.State;
+            Assert.That(restored.Phase, Is.EqualTo(BattlePhase.Preparation), environmentName);
+            Assert.That(restored.BaseHealth, Is.EqualTo(health), environmentName);
+            Assert.That(restored.Gold, Is.EqualTo(gold), environmentName);
+            Assert.That(restored.Towers.Single().Coordinate, Is.EqualTo(cell));
+            Assert.That(battle.SealHeart.IsLeakPulseActive, Is.False, environmentName);
+            Assert.That(Object.FindFirstObjectByType<BuildCellOverlay>(FindObjectsInactive.Include)
+                .isActiveAndEnabled, Is.False, environmentName);
         }
 
         private static IEnumerator VerifyBuildMask(BattleSceneController battle, BattlePlacementController placement,

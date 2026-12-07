@@ -1,0 +1,12 @@
+Base: 88689518b4c37ac9d0001901ad2209373e229de9
+89537ef1e3e087ce4ad7215cd8f1ded557b97962f6b0b52479fad5f720dbb713 Assets/_Game/Configs/Observatory.asset
+819c1e9fa7b9437aff263ad6e157a653980eb90b69d60bf295a8fe3c074d6796 Assets/_Game/Art/Models/Battlefield/ObservatoryRoute.asset
+2abe787649d60d3596e5ebf43a99cf0c2839851a1dcf20b7cf604dc781eac9ec Assets/_Game/Art/Models/Battlefield/ObservatoryChevron.asset
+9e21bd14822cf9b631b7ae1723228670584e42be273efb71160dd838d4ac8979 Assets/_Game/Prefabs/Battlefield/P_Environment_BridgeBetweenIslands.prefab
+229ddcf31c82fa9c6fc5827f659df3b557b20c18ffe3026972a437aac3df8fb3 Assets/_Game/Scenes/Battle.unity
+368c10b088910a661380faff7535822dec8c12c32d0f693e9a0533080c3055c6 Assets/_Game/Scenes/MainMenu.unity
+Route: (-6,-2) -> (3,-2) -> (3,1) -> (-3,1) -> (-3,3) -> (5,3)
+Build centers (x,z): (-5,-1) (-4,-3) (-4,0) (-2,-3) (-1,0) (0,-1) (1,0) (2,-1) (4,-1) (4,0) (-1,2) (1,2) (3,2) (0,4) (3,4)
+Flame L1 (-1,0) radius=3 covered=10.536631 segment spans=2.763932:7.236068;0.000000:0.000000;13.171573:18.000000;18.000000:19.236068;0.000000:0.000000
+Flame L2 (-1,0) radius=3.4 covered=15.698252 segment spans=2.250454:7.749546;0.000000:0.000000;12.750385:18.000000;18.000000:19.749546;20.400000:23.600000
+PASS: file bytes, route, build centers and coverage match.
