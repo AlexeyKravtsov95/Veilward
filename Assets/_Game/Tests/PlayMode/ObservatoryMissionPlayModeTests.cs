@@ -45,6 +45,125 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator UpgradeBalance_TerraceTooltipRingAndFirstHitAgree()
+        {
+            yield return OpenObservatory();
+            Choose("flame");
+            var cell = new GridCoordinate(-1, 0);
+            Assert.That(Battle.PlaceTower(new TowerDefinitionId("flame"), cell).Success, Is.True);
+            var placement = Battle.GetComponent<BattlePlacementController>();
+            Assert.That(placement.TrySelectCell(cell), Is.True);
+            var config = Resources.FindObjectsOfTypeAll<BattleScenarioConfig>()
+                .Single(c => c.ScenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId);
+            var l1 = FirstDirectHit(config, Envelope);
+            AssertRange(placement, 3f);
+            yield return Capture("flame-l1");
+
+            Assert.That(placement.UpgradeSelectedTower().Success, Is.True);
+            Assert.That(Battle.Simulation.State.Gold, Is.Zero);
+            Assert.That(placement.UpgradeSelectedTower().FailureReason, Is.EqualTo(TowerOperationFailureReason.InsufficientGold));
+            var l2 = FirstDirectHit(config, Envelope);
+            AssertRange(placement, 3.4f);
+            yield return Capture("flame-l2");
+            Assert.That(l2.Tick, Is.LessThan(l1.Tick));
+            Assert.That(l1.TargetPosition.Y, Is.EqualTo(-2));
+            Assert.That(l2.TargetPosition.Y, Is.EqualTo(-2));
+            Assert.That(l1.TargetPosition.X, Is.InRange(-3.24f, -3.2f));
+            Assert.That(l2.TargetPosition.X, Is.InRange(-3.75f, -3.71f));
+            Debug.Log(FormattableString.Invariant(
+                $"UPGRADE-04 first direct hit: L1 t{l1.Tick} ({l1.TargetPosition.X:F4},-2), L2 t{l2.Tick} ({l2.TargetPosition.X:F4},-2)"));
+
+            var bytes = File.ReadAllBytes(_store.PrimaryPath);
+            Battle.ReturnToMenu();
+            yield return null;
+            yield return null;
+            Object.FindFirstObjectByType<MainMenuController>().ContinueButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(bytes));
+            placement = Battle.GetComponent<BattlePlacementController>();
+            Assert.That(placement.TrySelectCell(cell), Is.True);
+            AssertRange(placement, 3.4f);
+        }
+
+        private static void AssertRange(BattlePlacementController placement, float radius)
+        {
+            Assert.That(placement.TowerStatsText.text, Does.Contain(TowerDisplay.CoreStats(Battle.Simulation.State.Towers.Single().Definition)));
+            Assert.That(placement.TowerStatsText.text, Does.Contain(radius.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)));
+            var ring = GameObject.Find("Range Preview").GetComponent<LineRenderer>();
+            Assert.That(ring.positionCount, Is.GreaterThan(2));
+            for (var point = 0; point < ring.positionCount; point++)
+                Assert.That(ring.GetPosition(point).magnitude, Is.EqualTo(radius).Within(.0001f));
+        }
+
+        private static DamageResolvedEvent FirstDirectHit(BattleScenarioConfig config, WaveCheckpointEnvelope checkpoint)
+        {
+            var sim = config.CreateSimulationForCheckpoint(checkpoint);
+            sim.RestoreCheckpoint(checkpoint.state);
+            Assert.That(sim.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            for (var step = 0; step < 300; step++)
+            {
+                sim.Step();
+                foreach (var hit in sim.DamageEvents)
+                    if (hit.Origin == DamageOrigin.Direct) return hit;
+            }
+            throw new InvalidOperationException("Flame did not hit the first wave.");
+        }
+
+        [UnityTest]
+        public IEnumerator UpgradeBalance_ContinuePreservesPreviousCatalog(
+            [Values(WaveCheckpointCompatibility.ProductionAbilityBossContentId,
+                    WaveCheckpointCompatibility.BridgeContentId,
+                    WaveCheckpointCompatibility.ObservatoryContentId)] string contentId)
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var config = Resources.FindObjectsOfTypeAll<BattleScenarioConfig>().Single(c => c.ScenarioContentId == contentId);
+            var old = config.CreateSimulation();
+            var cell = contentId == WaveCheckpointCompatibility.ObservatoryContentId
+                ? new GridCoordinate(-1, 0) : new GridCoordinate(-2, -1);
+            var flame = new TowerDefinitionId("flame");
+            Assert.That(old.ChooseElement(new ChooseElementCommand("start-resonance", "flame")).Success, Is.True);
+            var tower = old.PlaceTower(new PlaceTowerCommand(flame, cell));
+            Assert.That(tower.Success, Is.True);
+            if (old.State.Gold < 105)
+            {
+                Assert.That(old.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                // Первая волна приносит бонус и не требует полной зачистки для этого checkpoint.
+                while (old.State.Phase == BattlePhase.Combat && old.WaveElapsedTicks < 1000) old.Step();
+                Assert.That(old.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+            }
+            var id = old.State.Towers.Single().Id;
+            Assert.That(old.UpgradeTower(id).Success, Is.True);
+            var envelope = new WaveCheckpointEnvelope
+            {
+                schemaVersion = WaveCheckpointStore.CurrentSchemaVersion,
+                scenarioContentId = contentId,
+                state = old.ExportCheckpoint()
+            };
+            Assert.That(_store.TrySave(envelope, old.TryValidateCheckpoint, out var error), Is.True, error);
+            var bytes = File.ReadAllBytes(_store.PrimaryPath);
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            menu.RefreshCheckpointStatus();
+            Assert.That(menu.ContinueButton.interactable, Is.True);
+            menu.ContinueButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.That(Battle.Simulation.Path.Points, Is.EqualTo(old.Path.Points));
+            Assert.That(Battle.Simulation.State.Towers.Single().Level, Is.EqualTo(2));
+            Assert.That(Battle.Simulation.State.Gold, Is.EqualTo(old.State.Gold));
+            Assert.That(Battle.Simulation.State.BaseHealth, Is.EqualTo(old.State.BaseHealth));
+            Assert.That(Battle.Simulation.State.WaveIndex, Is.EqualTo(old.State.WaveIndex));
+            Assert.That(Battle.Simulation.State.Towers.Single().Definition.Range, Is.EqualTo(3f));
+            Assert.That(Battle.Simulation.TowerCatalog.Get(flame).Levels[2].Range, Is.EqualTo(3.2f));
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(bytes));
+            var checkpoint = Battle.GetComponent<BattleCheckpointController>();
+            Assert.That(checkpoint.SaveCurrentState(), Is.True);
+            Assert.That(Envelope.scenarioContentId, Is.EqualTo(contentId));
+            Assert.That(File.ReadAllBytes(_store.BackupPath), Is.EqualTo(bytes));
+        }
+
+        [UnityTest]
         public IEnumerator Terrace_WinsAndContinuesFromPreparation() =>
             PlayToVictory("terrace", "flame", "tide", new[]
             {
@@ -290,7 +409,7 @@ namespace Veilward.Tests.PlayMode
 
         private void AssertFresh()
         {
-            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.ObservatoryContentId));
+            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId));
             var battle = Battle;
             var state = battle.Simulation.State;
             Assert.That(state.Phase, Is.EqualTo(BattlePhase.Preparation));

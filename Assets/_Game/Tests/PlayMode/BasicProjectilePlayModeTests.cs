@@ -25,10 +25,10 @@ namespace Veilward.Tests.PlayMode
             Veilward.Application.BattleSessionContext.Clear();
             yield return SceneManager.LoadSceneAsync("Battle"); yield return null;
             var config = UnityEditor.AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/EightWaveAbilityBossV3.asset");
-            var run = new AbilityBossTrace.Run(config.CreateSimulation(), BossMissionScript.Load("gale"));
+            var run = new AbilityBossTrace.Run(config.CreateSessionSimulation(config.NewGameContentId), BossMissionScript.Load("gale"));
             run.stable = (r, stage) =>
             {
-                if (stage == "preparation" && r.sim.State.WaveIndex == 6) _earned = AbilityBossTrace.Envelope(r.sim, config.ScenarioContentId);
+                if (stage == "preparation" && r.sim.State.WaveIndex == 6) _earned = AbilityBossTrace.Envelope(r.sim, config.NewGameContentId);
             };
             run.Play(); Assert.That(_earned, Is.Not.Null, "Earned GALE→STONE→TIDE, no resource grants");
             Battle.GetComponent<BattleCheckpointController>().RestoreCheckpoint(_earned);

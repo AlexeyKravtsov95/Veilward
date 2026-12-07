@@ -190,6 +190,7 @@ namespace Veilward.Presentation
         }
 
         public string ScenarioContentId => scenarioContentId;
+        public string NewGameContentId => WaveCheckpointCompatibility.WithTowerUpgrades(scenarioContentId);
 
         public static BattleScenarioConfig CreateDefault()
         {
@@ -207,6 +208,8 @@ namespace Veilward.Presentation
         internal BattleSimulation CreateSessionSimulation(string contentId)
         {
             if (contentId == scenarioContentId) return CreateSimulation();
+            if (contentId == NewGameContentId)
+                return CreateSimulationCore(null, historical: false, CreateProgressionRules(), TowerUpgradeBalance.Load());
             if (WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId))
             {
                 ValidateFinalMission();
@@ -221,10 +224,12 @@ namespace Veilward.Presentation
         public BattleSimulation CreateSimulationForCheckpoint(WaveCheckpointEnvelope normalized)
         {
             var requestedId = ScenarioContentId == WaveCheckpointCompatibility.LegacyEightWaveContentId
-                ? WaveCheckpointCompatibility.NativeContentId : ScenarioContentId;
+                ? WaveCheckpointCompatibility.NativeContentId : NewGameContentId;
             if (normalized == null || normalized.schemaVersion != WaveCheckpointStore.CurrentSchemaVersion ||
                 !WaveCheckpointCompatibility.TryNormalize(normalized, requestedId, out _, out var error))
                 throw new ArgumentException("Checkpoint is incompatible with this scenario.", nameof(normalized));
+            if (normalized.scenarioContentId != scenarioContentId && normalized.scenarioContentId == NewGameContentId)
+                return CreateSessionSimulation(NewGameContentId);
             if (normalized.scenarioContentId != scenarioContentId &&
                 WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId))
             {
@@ -329,7 +334,7 @@ namespace Veilward.Presentation
         }
 
         private BattleSimulation CreateSimulationCore(ReactionCatalog reactionCatalog, bool historical,
-            ElementUnlockRules rules = null)
+            ElementUnlockRules rules = null, TowerUpgradeBalance upgradeBalance = null)
         {
             var final = WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId);
             var customMap = WaveCheckpointCompatibility.IsBridgeContent(scenarioContentId) ||
@@ -400,7 +405,7 @@ namespace Veilward.Presentation
                     upgrade.damage);
             }
 
-            var towerCatalog = CreateTowerCatalog(shared, towerLevels);
+            var towerCatalog = CreateTowerCatalog(shared, towerLevels, upgradeBalance);
             if (historical)
             {
                 // Только явный test path Empty выбирает прежние objects из уже validated каталога.
@@ -479,7 +484,7 @@ namespace Veilward.Presentation
 
         private static TowerCatalog CreateTowerCatalog(
             BattleScenarioConfig shared,
-            IReadOnlyList<TowerDefinition> legacyLevels)
+            IReadOnlyList<TowerDefinition> legacyLevels, TowerUpgradeBalance upgradeBalance)
         {
             var requiredIds = new[] { "flame", "tide", "gale", "stone", "steam", "storm" };
             var requirements = new[]
@@ -535,8 +540,10 @@ namespace Veilward.Presentation
                         }
                         statusDefinition = new StatusEffectDefinition(status.kind, status.power, status.durationTicks, status.damageIntervalTicks);
                     }
+                    var range = upgradeBalance != null && settings.id == "flame"
+                        ? upgradeBalance.FlameRange(index, level.range) : level.range;
                     levels[index] = new TowerDefinition(new TowerDefinitionId(settings.id), level.price,
-                        level.range, level.fireRate, level.damage, statusDefinition, level.armorPenetration, intrinsic);
+                        range, level.fireRate, level.damage, statusDefinition, level.armorPenetration, intrinsic);
                 }
                 var id = new TowerDefinitionId(settings.id);
                 archetypes.Add(new TowerArchetypeDefinition(id, true, levels,

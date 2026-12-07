@@ -54,7 +54,7 @@ namespace Veilward.Presentation
 
         internal void ConfigureSession(WaveCheckpointStore store, string contentId, bool continuing)
         {
-            if (store == null || contentId != WaveCheckpointCompatibility.ProductionAbilityBossContentId)
+            if (store == null || !WaveCheckpointCompatibility.IsSanctuaryWithTutorial(contentId))
             {
                 _legacyIntro = !continuing;
                 return;

@@ -390,7 +390,7 @@ namespace Veilward.Editor
                     if (serialized.FindProperty("towerArchetypes").arraySize != 0 ||
                         serialized.FindProperty("reactions").arraySize != 0)
                         errors.Add("EightWave must use the shared tower/reaction catalog without local copies.");
-                    var simulation = config.CreateSimulation();
+                    var simulation = config.CreateSessionSimulation(config.NewGameContentId);
                     if (simulation == null)
                     {
                         errors.Add("Battle scenario returned a null simulation.");
@@ -411,9 +411,9 @@ namespace Veilward.Editor
                 {
                     if (observatory.ScenarioContentId != WaveCheckpointCompatibility.ObservatoryContentId)
                         errors.Add("Observatory scenario requires its versioned content ID.");
-                    observatory.CreateSimulation();
+                    observatory.CreateSessionSimulation(observatory.NewGameContentId);
                 }
-                catch (ArgumentException exception)
+                catch (Exception exception) when (exception is ArgumentException || exception is InvalidOperationException)
                 {
                     errors.Add($"Observatory scenario cannot create a simulation: {exception.Message}");
                 }

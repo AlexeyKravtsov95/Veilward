@@ -63,8 +63,9 @@ namespace Veilward.Infrastructure
             var eightWave = WaveCheckpointCompatibility.IsAbilityBossContent(envelope.scenarioContentId) ||
                 envelope.scenarioContentId == WaveCheckpointCompatibility.NativeContentId ||
                 envelope.scenarioContentId == WaveCheckpointCompatibility.LegacyEightWaveContentId;
-            var requestedId = simulationFactory != null && eightWave
-                ? WaveCheckpointCompatibility.ProductionAbilityBossContentId : envelope.scenarioContentId;
+            var requestedId = simulationFactory == null ? envelope.scenarioContentId : eightWave
+                ? WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId
+                : WaveCheckpointCompatibility.WithTowerUpgrades(envelope.scenarioContentId);
             try
             {
                 Directory.CreateDirectory(RootDirectory);

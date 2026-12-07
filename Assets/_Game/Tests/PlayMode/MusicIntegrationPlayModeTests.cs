@@ -243,7 +243,7 @@ namespace Veilward.Tests.PlayMode
             var battle = Object.FindFirstObjectByType<BattleSceneController>();
             Assert.That(battle.GetComponent<ElementChoiceController>().SelectOption("flame"), Is.True);
             Find<Button>("Confirm Element Button").onClick.Invoke();
-            var checkpoint = AbilityBossTrace.Envelope(battle.Simulation, WaveCheckpointCompatibility.ProductionAbilityBossContentId);
+            var checkpoint = AbilityBossTrace.Envelope(battle.Simulation, WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId);
             checkpoint.state.baseHealth -= 3;
             var controller = battle.GetComponent<BattleCheckpointController>();
             controller.RestoreCheckpoint(checkpoint);

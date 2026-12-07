@@ -16,7 +16,7 @@ namespace Veilward.Editor
     {
         public const string ExpectedUnityVersion = "6000.3.28f1";
         public const string ExpectedApplicationId = "com.veilward.spiritdefense";
-        public const string ExpectedContentId = "eight-wave-ability-boss-v3";
+        public const string ExpectedContentId = "eight-wave-ability-boss-v4";
         public const string ExpectedScenarioPath = "Assets/_Game/Configs/EightWaveAbilityBossV3.asset";
         public const AndroidSdkVersions ExpectedMinSdk = AndroidSdkVersions.AndroidApiLevel29;
         public const AndroidSdkVersions ExpectedTargetSdk = AndroidSdkVersions.AndroidApiLevel36;
@@ -52,9 +52,9 @@ namespace Veilward.Editor
                 throw new InvalidOperationException("Enabled scenes must be Bootstrap, MainMenu, Battle in that order.");
 
             var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ExpectedScenarioPath);
-            if (config == null || config.ScenarioContentId != ExpectedContentId)
-                throw new InvalidOperationException("Production content v3 required.");
-            config.CreateSimulation();
+            if (config == null || config.NewGameContentId != ExpectedContentId)
+                throw new InvalidOperationException("Production content v4 required.");
+            config.CreateSessionSimulation(config.NewGameContentId);
 
             var errors = BattleAssetValidator.ValidateSavedMainMenu()
                 .Concat(BattleAssetValidator.ValidateSavedBattle())
