@@ -84,7 +84,7 @@ namespace Veilward.Presentation
                 return;
             }
 
-            // Anchor у отрисованной HP-полосы, включая её смещение и линию-связку в плотной группе.
+            // Anchor у отрисованной HP-полосы, включая её смещение в плотной группе.
             badgeRoot.position = barPosition + camera.transform.up * .23f - camera.transform.forward * .035f;
             var local = badgeRoot.rect;
             if (badges.VisibleCount == 1) local.xMax = 0;

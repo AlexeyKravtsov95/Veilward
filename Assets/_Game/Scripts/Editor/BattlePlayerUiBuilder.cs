@@ -34,10 +34,10 @@ namespace Veilward.Editor
         private const string Primary = "CoralButton";
         private const string Secondary = "PaperButton";
         private const string Option = "DarkButton";
-        private const float FirstElementIconSlotWidth = 40f;
-        private const float FirstElementIconSlotHeight = 36f;
-        private const float FirstElementLabelWidth = 80f;
-        private const float FirstElementLabelHeight = 20f;
+        private const float ElementIconSlotWidth = 40f;
+        private const float ElementIconSlotHeight = 36f;
+        private const float ElementLabelWidth = 80f;
+        private const float ElementLabelHeight = 20f;
         // Единая геометрия левого слота иконки и центрированной текстовой области кнопок Continue / New Game (#134).
         private const float MainMenuIconSlotInset = 21f;
         private const float MainMenuIconSlotSize = 38f;
@@ -355,14 +355,10 @@ namespace Veilward.Editor
             layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             layout.constraintCount = 6;
             var template = Action("Catalog Button Template", catalog, "", Center, 0, 0, 60, Option, 62, 11);
-            ButtonIcon(template, VeilwardGlyph.Flame, Gilt, 36, 4, top: true);
-            var catalogName = template.GetComponentInChildren<Text>();
-            SetRect(catalogName.rectTransform, Top, new Vector2(0, -43), new Vector2(56, 15));
-            var selection = template.gameObject.AddComponent<Outline>();
-            selection.effectColor = Gilt;
-            selection.effectDistance = new Vector2(1.5f, -1.5f);
-            selection.enabled = false;
-            Icon("Lock Badge", template.transform, TopRight, -2, -2, 18, VeilwardGlyph.Lock, Gilt).gameObject.SetActive(false);
+            Icon("Symbol", template.transform, Center, 0, 0, 26, VeilwardGlyph.Flame, Gilt);
+            Icon("Lock Badge", template.transform, Center, 0, 0, 12, VeilwardGlyph.Lock, Gilt).gameObject.SetActive(false);
+            LayoutCatalogCard(template);
+            AddCardSelection(template);
             template.gameObject.SetActive(false);
             Image("Catalog Divider", build, Left, 387, 0, 1, 53, new Color32(164, 120, 93, 150), false);
             var buildStats = Label("Build Stats", build, Left, 395, 0, 169, 74, "", 12, Stone);
@@ -421,13 +417,12 @@ namespace Veilward.Editor
             var ids = new[] { "flame", "tide", "gale", "stone" };
             var glyphs = new[] { VeilwardGlyph.Flame, VeilwardGlyph.Tide, VeilwardGlyph.Gale, VeilwardGlyph.Stone };
             var options = new Button[ids.Length];
-            var firstOptions = new (Text firstLabel, Text milestoneLabel)[ids.Length];
             for (var i = 0; i < ids.Length; i++)
             {
                 options[i] = Action(ids[i], choiceRow, "", Center, 0, 0, 96, Option, 76, 14);
-                ButtonIcon(options[i], glyphs[i], Gilt, 34, 4, top: true);
-                if (glyphs[i] == VeilwardGlyph.Flame || glyphs[i] == VeilwardGlyph.Gale)
-                    firstOptions[i] = AddFirstElementContent(options[i], glyphs[i]);
+                Icon("Symbol", options[i].transform, Center, 0, 0, 34, glyphs[i], Gilt);
+                LayoutElementCard(options[i]);
+                AddCardSelection(options[i]);
             }
             var choiceMenu = LocalizedAction("Choice Menu Button", choice, "action.main_menu", Vector2.zero, 15, 12, 124, Secondary);
             var cancelChoice = LocalizedAction("Cancel Element Button", choice, "action.clear", Bottom, 0, 12, 96, Secondary);
@@ -485,7 +480,7 @@ namespace Veilward.Editor
                 AbilityBegin = abilityBegin, AbilityConfirm = abilityConfirm, AbilityCancel = abilityCancel,
                 AbilityPanel = ability.gameObject, AbilityStatus = abilityStatus, AbilityFeedback = feedback,
                 ChoicePanel = choiceOverlay.gameObject, ChoiceSafeArea = choiceSafe, ChoiceTitle = choiceTitle,
-                ProgressionSummary = choiceHelp, ChoiceOptions = options, FirstElementOptions = firstOptions, ConfirmChoice = confirmChoice,
+                ProgressionSummary = choiceHelp, ChoiceOptions = options, ConfirmChoice = confirmChoice,
                 CancelChoice = cancelChoice, RetrySave = retrySave, MainMenuButton = menu,
                 InspectorPanel = inspector.gameObject, InspectorText = inspectorText, CloseInspectorButton = closeInspector,
                 ReactionSummaryText = reaction, StatsText = diagnosticStats, SaveStatusText = saveDiagnostics,
@@ -680,40 +675,46 @@ namespace Veilward.Editor
             Stretch(label.rectTransform, new Vector2(size + inset + 4, 4), new Vector2(-9, -4));
         }
 
-        private static void ButtonIcon(Button button, VeilwardGlyph glyph, Color color, float size, float inset, bool top = false)
+        private static void ButtonIcon(Button button, VeilwardGlyph glyph, Color color, float size, float inset)
         {
+            Icon("Symbol", button.transform, Left, inset, 0, size, glyph, color);
             var label = button.GetComponentInChildren<Text>();
-            if (top)
-            {
-                Icon("Symbol", button.transform, Top, 0, -inset, size, glyph, color);
-                Stretch(label.rectTransform, new Vector2(1, 2), new Vector2(-1, -size - inset - 5));
-            }
-            else
-            {
-                Icon("Symbol", button.transform, Left, inset, 0, size, glyph, color);
-                Stretch(label.rectTransform, new Vector2(size + inset + 4, 2), new Vector2(-8, -2));
-            }
+            Stretch(label.rectTransform, new Vector2(size + inset + 4, 2), new Vector2(-8, -2));
         }
 
-        private static (Text firstLabel, Text milestoneLabel) AddFirstElementContent(Button button, VeilwardGlyph glyph)
+        private static void LayoutCatalogCard(Button button)
         {
-            var milestoneLabel = button.GetComponentInChildren<Text>(true);
-            var milestoneIcon = button.GetComponentInChildren<VeilwardUiGlyph>(true);
-            var milestoneContent = Rect("Milestone Content", button.transform, Center, 0, 0, 0, 0);
-            Stretch(milestoneContent);
-            milestoneLabel.transform.SetParent(milestoneContent, false);
-            milestoneIcon.transform.SetParent(milestoneContent, false);
+            var label = button.GetComponentInChildren<Text>(true);
+            var glyph = (RectTransform)button.transform.Find("Symbol");
+            var lockBadge = (RectTransform)button.transform.Find("Lock Badge");
+            SetRect(glyph, Center, new Vector2(0, 6), new Vector2(26, 26));
+            SetRect(label.rectTransform, Center, new Vector2(0, -16), new Vector2(48, 14));
+            SetRect(lockBadge, Center, new Vector2(19.5f, 17), new Vector2(12, 12));
+            Bind(button, ("face", null));
+        }
 
-            var firstContent = Rect("First Element Content", button.transform, Center, 0, 0,
-                FirstElementLabelWidth, FirstElementIconSlotHeight + FirstElementLabelHeight);
-            var slot = Rect("Icon Slot", firstContent, Center, 0, FirstElementLabelHeight * .5f,
-                FirstElementIconSlotWidth, FirstElementIconSlotHeight);
-            // Tight UV обрезают прозрачные поля атласа: обе иконки в центре слота имеют видимую высоту около 30 единиц.
-            Icon("Symbol", slot, Center, 0, 0, 34, glyph, Gilt);
-            var firstLabel = Label("Label", firstContent, Center, 0, -FirstElementIconSlotHeight * .5f,
-                FirstElementLabelWidth, FirstElementLabelHeight, "", 14, Stone, TextAnchor.MiddleCenter, true);
-            milestoneContent.gameObject.SetActive(false);
-            return (firstLabel, milestoneLabel);
+        private static void LayoutElementCard(Button button)
+        {
+            var label = button.GetComponentInChildren<Text>(true);
+            var glyph = button.GetComponentInChildren<VeilwardUiGlyph>(true).rectTransform;
+            var content = Rect("Element Content", button.transform, Center, 0, 0,
+                ElementLabelWidth, ElementIconSlotHeight + ElementLabelHeight);
+            var slot = Rect("Icon Slot", content, Center, 0, ElementLabelHeight * .5f,
+                ElementIconSlotWidth, ElementIconSlotHeight);
+            glyph.SetParent(slot, false);
+            SetRect(glyph, Center, Vector2.zero, new Vector2(34, 34));
+            label.rectTransform.SetParent(content, false);
+            SetRect(label.rectTransform, Center, new Vector2(0, -ElementIconSlotHeight * .5f),
+                new Vector2(ElementLabelWidth, ElementLabelHeight));
+            Bind(button, ("face", null));
+        }
+
+        private static void AddCardSelection(Button button)
+        {
+            var selection = button.gameObject.AddComponent<Outline>();
+            selection.effectColor = Gilt;
+            selection.effectDistance = new Vector2(1.5f, -1.5f);
+            selection.enabled = false;
         }
 
         private static VeilwardUiGlyph Icon(string name, Transform parent, Vector2 anchor, float x, float y, float size,

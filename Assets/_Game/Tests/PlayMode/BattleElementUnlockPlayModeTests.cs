@@ -53,7 +53,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(Battle.Simulation.State.ElementProgression.PendingChoiceId, Is.EqualTo("start-resonance"));
             var cards = Choice.OptionButtons.Where(button => button.gameObject.activeInHierarchy).ToArray();
             Assert.That(cards.Select(card => card.name), Is.EqualTo(new[] { "flame", "gale" }));
-            var contents = cards.Select(card => (RectTransform)card.transform.Find("First Element Content")).ToArray();
+            var contents = cards.Select(card => (RectTransform)card.transform.Find("Element Content")).ToArray();
             foreach (var content in contents)
             {
                 Assert.That(content.gameObject.activeInHierarchy, Is.True);

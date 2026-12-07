@@ -83,7 +83,6 @@
     {"key": "choice.help.tide", "value": "Tide slows advancing enemies."},
     {"key": "choice.milestone.help", "value": "Wave {0} cleared. Choose one element."},
     {"key": "choice.milestone.title", "value": "Unlock an element"},
-    {"key": "choice.selected", "value": "{0}\nSelected"},
     {"key": "common.detail_pair", "value": "{0} · {1}"},
     {"key": "common.detail_separator", "value": " · "},
     {"key": "common.plus_list_separator", "value": " + "},

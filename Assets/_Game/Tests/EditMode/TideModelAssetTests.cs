@@ -61,7 +61,7 @@ namespace Veilward.Tests.EditMode
                     }
                     Assert.That(Vector3.Distance(health.AnchorPosition, enemy.transform.TransformPoint(anchor)), Is.LessThan(.00001f));
                     Assert.That(Vector3.Distance(health.BarPosition, health.AnchorPosition), Is.LessThan(.00001f));
-                    Assert.That(health.LeaderVisible, Is.False);
+                    Assert.That(enemy.GetComponentsInChildren<LineRenderer>(true).Any(line => line.name == "HP anchor link"), Is.False);
                     Assert.That(fill.localScale.x / background.localScale.x, Is.EqualTo(.6f).Within(.00001));
                     Assert.That(fill.localPosition.x, Is.EqualTo(-.18f).Within(.00001));
                     Assert.That(enemy.GetComponentsInChildren<MeshFilter>(true).Length, Is.EqualTo(13), "disabled legacy capsule, four animated sources/cues and two HP sources/cues");
