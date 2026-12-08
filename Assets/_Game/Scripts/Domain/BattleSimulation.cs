@@ -25,6 +25,15 @@ namespace Veilward.Domain
         private int _nextSpawnIndex;
         private long _waveStartTick;
 
+        public int VictoryStars => RateResult(State.Phase, State.BaseHealth, _initialBaseHealth);
+
+        internal static int RateResult(BattlePhase phase, int remainingHealth, int startingHealth)
+        {
+            if (phase != BattlePhase.Victory) return 0;
+            if (remainingHealth == startingHealth) return 3;
+            return (long)remainingHealth * 2 >= startingHealth ? 2 : 1;
+        }
+
         public BattleSimulation(PathDefinition path, WaveDefinition wave, int baseHealth)
             : this(
                 new GridMapDefinition(1, 1, new GridCoordinate(0, 0), 1f),

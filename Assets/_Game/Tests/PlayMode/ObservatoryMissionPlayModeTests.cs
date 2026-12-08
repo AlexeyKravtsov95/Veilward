@@ -219,7 +219,8 @@ namespace Veilward.Tests.PlayMode
                     yield return null;
                     var menu = Object.FindFirstObjectByType<MainMenuController>();
                     Assert.That(menu.ContinueButton.interactable, Is.True);
-                    Assert.That(menu.StatusText.text, Does.Contain("Observatory").And.Contain("wave 3"));
+                    Assert.That(menu.StatusText.text, Is.EqualTo(UiStrings.Format("campaign.save.mission",
+                        UiStrings.Get("mission.observatory"), UiStrings.Format("campaign.save.available", 3))));
                     menu.ContinueButton.onClick.Invoke();
                     yield return null;
                     yield return null;

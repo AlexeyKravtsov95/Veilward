@@ -8,6 +8,7 @@ namespace Veilward.Infrastructure
     {
         private const string BridgeUnlock = "bridge-between-islands";
         private const string ObservatoryUnlock = "observatory";
+        private static readonly object RecordLock = new object();
         private readonly string _rootDirectory;
 
         public CampaignProgressStore(string rootDirectory)
@@ -24,28 +25,70 @@ namespace Veilward.Infrastructure
         // Победа из импортированного слота сначала восстанавливает право переиграть Мост.
         public bool TryUnlockObservatory() => TryUnlockBridge() && TryUnlock(ObservatoryPath, ObservatoryUnlock);
 
+        public int GetBestStars(string contentId)
+        {
+            if (!WaveCheckpointCompatibility.IsProductionContent(contentId)) return 0;
+            try { return ReadStars(RecordPath(contentId)); }
+            catch (Exception exception) when (IsStorageError(exception)) { return 0; }
+        }
+
+        public bool TryRecordVictory(string contentId, int stars)
+        {
+            if (!WaveCheckpointCompatibility.IsProductionContent(contentId) || stars is < 1 or > 3) return false;
+            var path = RecordPath(contentId);
+            lock (RecordLock)
+            {
+                try
+                {
+                    if (ReadStars(path) >= stars) return true;
+                    return TryWrite(path, stars.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                }
+                catch (Exception exception) when (IsStorageError(exception)) { return false; }
+            }
+        }
+
+        // Идентификатор контента однозначно задаёт миссию и версию её баланса.
+        private string RecordPath(string contentId) => Path.Combine(_rootDirectory, "campaign-stars-v1-" + contentId);
+
+        private static int ReadStars(string path)
+        {
+            try
+            {
+                return File.ReadAllText(path) switch
+                {
+                    "1" => 1,
+                    "2" => 2,
+                    "3" => 3,
+                    _ => 0
+                };
+            }
+            catch (FileNotFoundException) { return 0; }
+            catch (DirectoryNotFoundException) { return 0; }
+        }
+
         private static bool IsUnlocked(string path, string marker)
         {
             try { return File.ReadAllText(path) == marker; }
             catch (Exception exception) when (IsStorageError(exception)) { return false; }
         }
 
-        private static bool TryUnlock(string path, string marker)
-        {
-            if (IsUnlocked(path, marker)) return true;
+        private static bool TryUnlock(string path, string marker) =>
+            IsUnlocked(path, marker) || TryWrite(path, marker) || IsUnlocked(path, marker);
 
+        private static bool TryWrite(string path, string value)
+        {
             var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 var writer = new FileWaveCheckpointWriter();
-                writer.WriteTemporary(temporary, marker);
+                writer.WriteTemporary(temporary, value);
                 writer.Commit(temporary, path, null);
                 return true;
             }
             catch (Exception exception) when (IsStorageError(exception))
             {
-                return IsUnlocked(path, marker);
+                return false;
             }
             finally
             {

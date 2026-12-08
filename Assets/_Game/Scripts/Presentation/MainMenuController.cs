@@ -40,13 +40,13 @@ namespace Veilward.Presentation
             if (observatoryButton != null) observatoryButton.onClick.AddListener(StartObservatory);
             continueButton.onClick.AddListener(Continue);
             if (retryButton != null) retryButton.onClick.AddListener(RefreshCheckpointStatus);
-            UiStrings.LanguageChanged += RefreshLanguage;
-            RefreshLanguage();
+            UiStrings.LanguageChanged += RefreshCheckpointStatus;
+            RefreshCheckpointStatus();
         }
 
         private void OnDestroy()
         {
-            UiStrings.LanguageChanged -= RefreshLanguage;
+            UiStrings.LanguageChanged -= RefreshCheckpointStatus;
             if (newGameButton != null)
             {
                 newGameButton.onClick.RemoveListener(StartNewGame);
@@ -59,12 +59,6 @@ namespace Veilward.Presentation
             if (retryButton != null) retryButton.onClick.RemoveListener(RefreshCheckpointStatus);
             if (bridgeButton != null) bridgeButton.onClick.RemoveListener(StartBridge);
             if (observatoryButton != null) observatoryButton.onClick.RemoveListener(StartObservatory);
-        }
-
-        private void RefreshLanguage()
-        {
-            SetButtonText(newGameButton, UiStrings.Format("campaign.mission.available", UiStrings.Get("mission.sanctuary")));
-            RefreshCheckpointStatus();
         }
 
         public void ConfigureStore(WaveCheckpointStore store)
@@ -81,9 +75,10 @@ namespace Veilward.Presentation
             ValidateReferences();
             EnsureStore();
             var progress = new CampaignProgressStore(_store.RootDirectory);
-            SetMissionAccess(bridgeButton, bridgeScenario != null && progress.IsBridgeUnlocked,
+            SetMissionAccess(newGameButton, scenario, progress, true, "mission.sanctuary");
+            SetMissionAccess(bridgeButton, bridgeScenario, progress, progress.IsBridgeUnlocked,
                 "mission.bridge", "mission.sanctuary");
-            SetMissionAccess(observatoryButton, observatoryScenario != null && progress.IsObservatoryUnlocked,
+            SetMissionAccess(observatoryButton, observatoryScenario, progress, progress.IsObservatoryUnlocked,
                 "mission.observatory", "mission.bridge");
             _availableCheckpoint = null;
             ShowRetry(false);
@@ -187,15 +182,22 @@ namespace Veilward.Presentation
                 StartNewGame(observatoryScenario);
         }
 
-        private static void SetMissionAccess(UnityEngine.UI.Button button, bool unlocked,
-            string missionKey, string prerequisiteKey)
+        private static void SetMissionAccess(UnityEngine.UI.Button button, BattleScenarioConfig config,
+            CampaignProgressStore progress, bool unlocked, string missionKey, string prerequisiteKey = null)
         {
             if (button == null) return;
-            button.interactable = unlocked;
+            button.interactable = unlocked && config != null;
             var mission = UiStrings.Get(missionKey);
-            SetButtonText(button, unlocked
-                ? UiStrings.Format("campaign.mission.available", mission)
-                : UiStrings.Format("campaign.mission.locked", mission, UiStrings.Get(prerequisiteKey)));
+            if (!button.interactable)
+            {
+                SetButtonText(button, UiStrings.Format("campaign.mission.locked", mission, UiStrings.Get(prerequisiteKey)));
+                return;
+            }
+
+            var best = progress.GetBestStars(config.NewGameContentId);
+            SetButtonText(button, best > 0
+                ? UiStrings.Format("campaign.mission.best", mission, best)
+                : UiStrings.Format("campaign.mission.available", mission));
         }
 
         private static void SetButtonText(UnityEngine.UI.Button button, string value)
