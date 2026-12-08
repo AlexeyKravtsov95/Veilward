@@ -43,13 +43,19 @@ Unity 6000.3.28f1, macOS 27.0.1 arm64, Apple M4 Pro, Metal. Использова
 - Язык хранится отдельной настройкой. Тесты с английскими ожиданиями изолируют её на время прогона и восстанавливают прежнее значение. PlayMode проверяет обе кнопки в настройках, обновление заголовков и статуса сохранения, загрузку через `Bootstrap` и проверку ширины коротких кнопок.
 - Правки сцен внесены через Unity Editor в существующие объекты. Сохранены 267 исходных локальных ID в `MainMenu` и 939 в `Battle`. Для пересборки UI используется `VEILWARD → Rebuild Player UI`. Статическая проверка покрывает `.meta`, GUID и список пакетов.
 
+### Независимое ревью
+
+GPT-6 проверил `f910ba0`, включая переключение языка, загрузку старого сохранения, ссылки Unity и парные кадры. Блокирующих замечаний по коду нет.
+
+В русских карточках башен у кнопок «Строить» и «Отмена» тесные боковые поля. В уведомлении Печати Разрыва за экраном победы на 20:9 и 4:3 последнее число переносится отдельно. [Карточка 4:3](frames/4x3-ru-tower.webp) · [Результат 20:9](frames/20x9-ru-result.webp).
+
 ### Команды и результаты
 
 | Проверка | Результат |
 | --- | --- |
 | Статические проверки | 38/38, проверка версии, пакетов, `.meta` и GUID прошла |
 | EditMode | 1467/1467, 0 failed, skipped и inconclusive |
-| Регрессия языка и Continue в PlayMode | 1/1 в полном оконном прогоне |
+| PlayMode | 190/190, 0 failed, skipped и inconclusive |
 | `git diff --check origin/main` | PASS |
 
 ```bash
@@ -61,12 +67,13 @@ unity command 'test run' --caller plugin --skill unity-pipeline --timeout 600 \
 
 unity_editor=/Applications/Unity/Hub/Editor/6000.3.28f1/Unity.app/Contents/MacOS/Unity
 caffeinate -dis "$unity_editor" -projectPath "$PWD" -runTests -testPlatform PlayMode \
-  -testResults "$PWD/TestResults/LOC.RU/PlayMode.xml" \
-  -logFile "$PWD/TestResults/LOC.RU/PlayMode.log" -screen-width 1600 -screen-height 900
-python3 Scripts/verify_unity_test_results.py TestResults/LOC.RU/PlayMode.xml
+  -testResults "$PWD/TestResults/LOC.RU/PlayMode-retry.xml" \
+  -logFile "$PWD/TestResults/LOC.RU/PlayMode-retry.log" -screen-width 1600 -screen-height 900
+python3 Scripts/verify_unity_test_results.py TestResults/LOC.RU/PlayMode-retry.xml
 ```
+
+Полный оконный прогон занял 247,63 с. Первый запуск из открытого Editor дал 189/190 с таймаутом `Vfx1C03`, а batchmode с графикой дал 187/190 на существующих графических сценариях, включая `WaitForEndOfFrame`. Первый оконный прогон дал 189/190 из-за `Disk full` при записи checkpoint. После освобождения места от собственных временных PNG оконный прогон прошёл целиком.
 
 ## NOT VERIFIED / BLOCKED
 
-- Полный оконный PlayMode прошёл 189 из 190 случаев. В `RegBattle215_ProductionFlameMenuFilesAndCombat7And8` запись во временный файл вернула `Disk full`. В более раннем запуске из открытого Editor не прошёл `Vfx1C03`, который отдельно прошёл через оконный раннер и в batchmode с графикой. Полный batchmode дал 187/190 из-за трёх графических проверок, включая `WaitForEndOfFrame`. Итоговый оконный прогон повторяется после освобождения временных файлов.
 - Применение шрифтов и размеры на физических устройствах проверяются на этапе prerelease QA. [#53](https://github.com/AlexeyKravtsov95/Veilward/issues/53) · [#55](https://github.com/AlexeyKravtsov95/Veilward/issues/55).
