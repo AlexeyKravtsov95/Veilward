@@ -545,7 +545,9 @@ namespace Veilward.Presentation
                 return;
             }
 
-            var remaining = Mathf.Min(frameSeconds, MaxFrameSeconds) * BattleSpeed;
+            var frameDelta = Mathf.Min(frameSeconds, MaxFrameSeconds);
+            AdvanceAbilityEffects(frameDelta);
+            var remaining = frameDelta * BattleSpeed;
             // Эффекты, созданные на тике, получают только оставшееся после него время кадра.
             while (_accumulator + remaining >= StepSeconds)
             {
@@ -579,10 +581,20 @@ namespace Veilward.Presentation
                 { if (_enemyTails[i] != null) RemoveEnemyVisual(_enemyTails[i].gameObject); _enemyTails.RemoveAt(i); }
             for (var i = 0; i < _reactionPool.Length; i++)
                 if (_reactionPool[i] != null) _reactionPool[i].Advance(activeDelta);
-            for (var i = 0; i < _abilityPool.Length; i++) if (_abilityPool[i] != null) _abilityPool[i].Advance(activeDelta);
             foreach (var cue in _bossCues) if (cue != null) cue.Advance(activeDelta);
             if (sealHeart != null) sealHeart.Advance(activeDelta);
             if (spawnPortal != null) spawnPortal.Advance(activeDelta);
+        }
+
+        private void AdvanceAbilityEffects(float frameDelta)
+        {
+            // Звук и искра стартуют в одном кадре независимо от числа тиков симуляции.
+            for (var i = 0; i < _abilityPool.Length; i++)
+            {
+                var hitSound = _abilityPool[i]?.Advance(frameDelta);
+                if (hitSound.HasValue && worldCamera != null)
+                    VeilwardMusicPlayer.Instance?.PlayEffect(SoundCue.SealHit, BattleSoundEvents.Pan(worldCamera, hitSound.Value));
+            }
         }
 
         private void LateUpdate()
@@ -723,9 +735,7 @@ namespace Veilward.Presentation
             var audio = VeilwardMusicPlayer.Instance;
             if (audio != null && worldCamera != null)
                 audio.PlayEffect(SoundCue.SealCast, BattleSoundEvents.Pan(worldCamera, cast.Center));
-            var heardHit = false;
-            _abilityPool[_nextAbilityCast]?.Play(cast);
-            _nextAbilityCast = (_nextAbilityCast + 1) % AbilityEffectView.CastCapacity;
+            PathPosition? firstHit = null;
             for (var i = 0; i < damages.Count; i++)
             {
                 var hit = damages[i];
@@ -734,14 +744,12 @@ namespace Veilward.Presentation
                     hit.AppliedHpLoss <= 0)
                     continue;
 
-                if (!heardHit && audio != null && worldCamera != null)
-                {
-                    heardHit = true;
-                    audio.PlayEffect(SoundCue.SealHit, BattleSoundEvents.Pan(worldCamera, hit.TargetPosition));
-                }
+                firstHit ??= hit.TargetPosition;
                 _abilityPool[AbilityEffectView.CastCapacity + _nextAbilityHit]?.Play(cast, hit);
                 _nextAbilityHit = (_nextAbilityHit + 1) % AbilityEffectView.HitCapacity;
             }
+            _abilityPool[_nextAbilityCast]?.Play(cast, hitSound: firstHit);
+            _nextAbilityCast = (_nextAbilityCast + 1) % AbilityEffectView.CastCapacity;
         }
 
         private bool TryGetTowerPosition(TowerId towerId, out Vector3 position)

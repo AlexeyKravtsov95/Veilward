@@ -693,7 +693,10 @@ namespace Veilward.Editor
             abilityLine.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             abilityLine.receiveShadows = false;
             abilityPreviewObject.SetActive(false);
-            Bind(controllerObject.GetComponent<AbilityController>(), ("preview", abilityPreviewObject.GetComponent<AbilityPreviewView>()));
+            var abilityPreview = abilityPreviewObject.GetComponent<AbilityPreviewView>();
+            Bind(abilityPreview, ("centerOverlayMaterial", AssetDatabase.LoadAssetAtPath<Material>(
+                MaterialsFolder + "/ART1/MAT_Art1_EmberCore.mat")));
+            Bind(controllerObject.GetComponent<AbilityController>(), ("preview", abilityPreview));
             Bind(placement, ("worldCamera", battleCamera), ("selectionHighlight", selection),
                 ("towerPreview", preview), ("rangePreview", rangePreview));
             Bind(controllerObject.GetComponent<EnemyInspectorController>(), ("worldCamera", battleCamera));

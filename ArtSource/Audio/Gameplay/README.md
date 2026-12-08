@@ -5,3 +5,5 @@
 `python3 ArtSource/Audio/Gameplay/render_sfx.py --out TestResults/audio49/repro` рендерит источник в отдельный каталог. WAV импортируются в Unity как mono ADPCM 32 кГц, Decompress On Load, preloaded, с отключённой нормализацией. `BattleSceneBuilder.ReimportMusicCatalog()` связывает клипы и существующую группу `Master/SFX`. Музыкальные мастера, импорт и партитуры описаны отдельно. [Музыка #121](../InkAndLanterns/README.md)
 
 `RecordGameplayAudio.cs` снимает Game View и мастер-шину Unity через `AudioRenderer`. `prepare_review.py` кодирует результат и анализирует уровни, включая полное декодирование AAC для измерения true peak. Сценарий и команды описаны в [материале для ревью](../../../Docs/review/AUDIO.49/README.md).
+
+Для #158 заново синтезированы `SealCast` и `SealHit` (Codex, 08.12.2026, тот же seed). Партитура `render_sfx.py` задаёт удар с быстрым спадом и отдельный высокий акцент. Задержка акцента 125 мс перенесена в Presentation, где он стартует вместе с искрой. После запуска генератора в отдельный каталог перенести только два `Seal*.wav` с сохранением существующих `.meta`. [Кадры и мастер-микс Unity](../../../Docs/review/RIFT-SEAL-158/README.md).

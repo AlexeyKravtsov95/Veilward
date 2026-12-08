@@ -7,14 +7,17 @@ namespace Veilward.Presentation
     {
         internal const int CastCapacity = 4;
         internal const int HitCapacity = 28;
-        private const float CastLifetime = .50f;
-        private const float HitLifetime = .34f;
+        private const float CastLifetime = .28f;
+        internal const float HitDelay = .125f;
+        private const float HitLifetime = .16f;
         private MaterialPropertyBlock _color;
         private LineRenderer _outline;
         private LineRenderer _mark;
+        private float _age;
         private float _lifetime;
+        private PathPosition? _pendingHitSound;
 
-        public float RemainingSeconds { get; private set; }
+        public float RemainingSeconds => Mathf.Max(0, _lifetime - _age);
         public AbilityCastEvent Cast { get; private set; }
         public DamageResolvedEvent? Hit { get; private set; }
         public PathPosition CapturedPosition => Hit?.TargetPosition ?? Cast.Center;
@@ -29,52 +32,67 @@ namespace Veilward.Presentation
             Clear();
         }
 
-        internal void Play(AbilityCastEvent cast, DamageResolvedEvent? hit = null)
+        internal void Play(AbilityCastEvent cast, DamageResolvedEvent? hit = null, PathPosition? hitSound = null)
         {
             Clear();
             Cast = cast;
             Hit = hit;
-            RemainingSeconds = _lifetime = hit.HasValue ? HitLifetime : CastLifetime;
-            Draw();
+            _lifetime = hit.HasValue ? HitDelay + HitLifetime : CastLifetime;
+            _pendingHitSound = hitSound;
+            if (!hit.HasValue) Draw();
             gameObject.SetActive(true);
         }
 
-        internal void Advance(float seconds)
+        internal PathPosition? Advance(float seconds)
         {
-            if (RemainingSeconds <= 0 || seconds <= 0) return;
-            RemainingSeconds -= seconds;
+            if (RemainingSeconds <= 0 || seconds <= 0) return null;
+            var before = _age;
+            _age += seconds;
+            PathPosition? sound = null;
+            if (before < HitDelay && _age >= HitDelay)
+            {
+                // Даже длинный кадр показывает искру целиком в момент запуска звука.
+                if (Hit.HasValue) _age = HitDelay;
+                sound = _pendingHitSound;
+                _pendingHitSound = null;
+            }
             if (RemainingSeconds <= 0) Clear();
-            else Draw();
+            else if (!Hit.HasValue || _age >= HitDelay) Draw();
+            return sound;
         }
 
         private void Draw()
         {
-            var progress = 1 - RemainingSeconds / _lifetime;
-            var fade = 1 - progress * .90f;
             var point = CapturedPosition;
             if (Hit.HasValue)
             {
-                var center = new Vector3(point.X, .53f + .25f * progress, point.Y);
-                var size = .36f + .16f * progress;
-                var color = Hit.Value.WasLethal ? new Color(1f, .43f, .15f) : new Color(1f, .64f, .18f);
-                HybridEffectGeometry.Style(_mark, 5, .105f * fade, color, _color);
-                _mark.SetPosition(0, center + new Vector3(-size, .19f, 0f));
-                _mark.SetPosition(1, center + new Vector3(-.08f, .02f, 0f));
-                _mark.SetPosition(2, center + new Vector3(0f, .53f, 0f));
-                _mark.SetPosition(3, center + new Vector3(.08f, .02f, 0f));
-                _mark.SetPosition(4, center + new Vector3(size, .19f, 0f));
+                var age = (_age - HitDelay) / HitLifetime;
+                var center = new Vector3(point.X, .30f + .06f * age, point.Y);
+                var size = .14f + .11f * age;
+                var color = Hit.Value.WasLethal ? new Color(1f, .77f, .46f) : AbilitySealGeometry.Ivory;
+                HybridEffectGeometry.Style(_mark, 5, .065f * (1 - age), color, _color);
+                _mark.SetPosition(0, center + new Vector3(-size, 0, -.10f));
+                _mark.SetPosition(1, center + new Vector3(-.045f, .07f, -.07f));
+                _mark.SetPosition(2, center + new Vector3(0, .22f, 0));
+                _mark.SetPosition(3, center + new Vector3(.045f, .07f, -.07f));
+                _mark.SetPosition(4, center + new Vector3(size, 0, -.10f));
                 return;
             }
 
+            var progress = _age / CastLifetime;
+            var expansion = 1 - (1 - progress) * (1 - progress);
+            var fade = (1 - progress) * (1 - progress);
             var ground = new Vector3(point.X, .24f, point.Y);
-            AbilitySealGeometry.Boundary(_outline, ground, Cast.Radius, .079f * fade, AbilitySealGeometry.Amber, _color);
-            AbilitySealGeometry.Mark(_mark, ground, Cast.Radius * (.29f + .34f * progress), .082f * fade,
-                new Color(1f, .87f, .54f), _color, true);
+            AbilitySealGeometry.Boundary(_outline, ground, Cast.Radius * Mathf.Lerp(.16f, 1, expansion),
+                .077f * fade, AbilitySealGeometry.Ivory, _color);
+            AbilitySealGeometry.Boundary(_mark, ground, Cast.Radius * Mathf.Lerp(.08f, .88f, expansion),
+                .054f * fade, AbilitySealGeometry.Jade, _color);
         }
 
         internal void Clear()
         {
-            RemainingSeconds = _lifetime = 0;
+            _age = _lifetime = 0;
+            _pendingHitSound = null;
             Cast = default;
             Hit = null;
             _color?.Clear();
@@ -86,37 +104,50 @@ namespace Veilward.Presentation
 
     internal static class AbilitySealGeometry
     {
-        internal static readonly Color Amber = new Color(1f, .69f, .28f);
+        internal static readonly Color Jade = new Color(.40f, .92f, .84f);
+        internal static readonly Color Ivory = new Color(.94f, 1f, .87f);
+        private static readonly Vector3[] Circle = CreateCircle();
 
         internal static void Boundary(LineRenderer line, Vector3 center, float radius, float width,
             Color tint, MaterialPropertyBlock color)
         {
-            const int sides = 32;
-            HybridEffectGeometry.Style(line, sides, width, tint, color);
+            HybridEffectGeometry.Style(line, Circle.Length, width, tint, color);
             line.endWidth = width;
             line.loop = true;
-            for (var i = 0; i < sides; i++)
-            {
-                var angle = i * (2 * Mathf.PI / sides);
-                line.SetPosition(i, center + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * radius);
-            }
+            for (var i = 0; i < Circle.Length; i++) line.SetPosition(i, center + Circle[i] * radius);
         }
 
-        internal static void Mark(LineRenderer line, Vector3 center, float size, float width,
-            Color tint, MaterialPropertyBlock color, bool valid)
+        private static Vector3[] CreateCircle()
         {
-            HybridEffectGeometry.Style(line, valid ? 4 : 5, width, tint, color);
-            line.endWidth = width;
-            line.loop = valid;
-            if (valid)
+            var vertices = new Vector3[64];
+            for (var i = 0; i < vertices.Length; i++)
             {
-                line.SetPosition(0, center + Vector3.forward * size);
-                line.SetPosition(1, center + Vector3.right * size);
-                line.SetPosition(2, center + Vector3.back * size);
-                line.SetPosition(3, center + Vector3.left * size);
-                return;
+                var angle = i * (2 * Mathf.PI / vertices.Length);
+                vertices[i] = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
             }
+            return vertices;
+        }
 
+        internal static void Glyph(LineRenderer line, Vector3 center, float radius, int quadrant,
+            MaterialPropertyBlock color)
+        {
+            var direction = Circle[quadrant * 16 + 8];
+            var right = new Vector3(-direction.z, 0, direction.x);
+            var root = center + direction * radius * .88f;
+            HybridEffectGeometry.Style(line, 5, .033f, Jade, color);
+            line.endWidth = line.startWidth;
+            line.SetPosition(0, root - right * (radius * .13f));
+            line.SetPosition(1, root - direction * (radius * .04f) - right * (radius * .055f));
+            line.SetPosition(2, center + direction * radius);
+            line.SetPosition(3, root - direction * (radius * .04f) + right * (radius * .055f));
+            line.SetPosition(4, root + right * (radius * .13f));
+        }
+
+        internal static void Cross(LineRenderer line, Vector3 center, float size, Color tint, MaterialPropertyBlock color)
+        {
+            HybridEffectGeometry.Style(line, 5, .042f, tint, color);
+            line.endWidth = line.startWidth;
+            line.loop = false;
             var diagonal = new Vector3(size, 0, size);
             var opposite = new Vector3(-size, 0, size);
             line.SetPosition(0, center + diagonal);
