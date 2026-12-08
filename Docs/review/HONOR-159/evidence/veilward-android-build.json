@@ -1,0 +1,30 @@
+{
+    "sourceSHA": "f7c1fd67a4196e00f2c7fe0a86c9e164840544c5",
+    "version": "0.1.0",
+    "versionCode": 315,
+    "applicationId": "com.veilward.spiritdefense.honor159",
+    "unityVersion": "6000.3.28f1",
+    "minSdk": 29,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "targetArchitectures": "ARM64",
+    "scriptingBackend": "IL2CPP",
+    "graphicsApis": [
+        "OpenGLES3"
+    ],
+    "scenes": [
+        "Assets/_Game/Scenes/Bootstrap.unity",
+        "Assets/_Game/Scenes/MainMenu.unity",
+        "Assets/_Game/Scenes/Battle.unity"
+    ],
+    "contentId": "eight-wave-ability-boss-v4",
+    "scenarioPath": "Assets/_Game/Configs/EightWaveAbilityBossV3.asset",
+    "signingMode": "debug-local",
+    "developmentBuild": false,
+    "apkFileName": "veilward-0.1.0-vc315.apk",
+    "apkSizeBytes": 66333935,
+    "apkSha256": "a69f11db1d5aded1d4494c416e652a6a08e89d1fd6643e8320cc246928834d66",
+    "warnings": 1,
+    "profile": "honor159-qa-release",
+    "purpose": "Honor Pad X8a stress test #159"
+}
