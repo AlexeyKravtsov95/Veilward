@@ -6,8 +6,6 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -17,7 +15,6 @@ using Veilward.Infrastructure;
 using Veilward.Presentation;
 using Veilward.Tests.Shared;
 using Object = UnityEngine.Object;
-using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace Veilward.Tests.PlayMode
 {
@@ -29,7 +26,7 @@ namespace Veilward.Tests.PlayMode
 
         private string _directory;
         private WaveCheckpointStore _store;
-        private Touchscreen _touchscreen;
+        private SyntheticTouchscreen _touchscreen;
         private int _touchId;
 
         private static BattleSceneController Battle => Object.FindFirstObjectByType<BattleSceneController>();
@@ -43,13 +40,13 @@ namespace Veilward.Tests.PlayMode
             _store = new WaveCheckpointStore(_directory);
             MainMenuController.CheckpointStoreFactory = () => _store;
             BattleSessionContext.Clear();
-            _touchscreen = InputSystem.AddDevice<Touchscreen>();
+            _touchscreen = new SyntheticTouchscreen();
         }
 
         [UnityTearDown]
         public IEnumerator TearDown()
         {
-            InputSystem.RemoveDevice(_touchscreen);
+            _touchscreen?.Dispose();
             MainMenuController.CheckpointStoreFactory = null;
             BattleSessionContext.Clear();
             yield return SceneManager.LoadSceneAsync("MainMenu");
@@ -293,7 +290,7 @@ namespace Veilward.Tests.PlayMode
             AssertHint("tutorial.warden");
         }
 
-        private static IEnumerator NewGame()
+        private IEnumerator NewGame()
         {
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
@@ -301,12 +298,13 @@ namespace Veilward.Tests.PlayMode
             yield return LoadedBattle();
         }
 
-        private static IEnumerator LoadedBattle()
+        private IEnumerator LoadedBattle()
         {
             yield return null;
             yield return null;
             yield return null;
             Assert.That(Battle, Is.Not.Null);
+            _touchscreen.RestoreForegroundAfterEditorFocusLoss(Battle);
         }
 
         private static IEnumerator ReturnThroughPause()
@@ -332,11 +330,7 @@ namespace Veilward.Tests.PlayMode
         private IEnumerator Build(string id, GridCoordinate cell)
         {
             var position = (Vector2)Camera.main.WorldToScreenPoint(Battle.GetCellCenter(cell));
-            InputSystem.QueueStateEvent(_touchscreen, new TouchState { touchId = ++_touchId, phase = TouchPhase.Began, position = position });
-            yield return null;
-            InputSystem.QueueStateEvent(_touchscreen, new TouchState { touchId = _touchId, phase = TouchPhase.Ended, position = position });
-            yield return null;
-            yield return null;
+            yield return _touchscreen.Tap(Battle, position, ++_touchId);
             var placement = Battle.GetComponent<BattlePlacementController>();
             Assert.That(placement.HasSelection, Is.True, $"Touch at {position} for {cell}");
             Assert.That(placement.SelectedCell, Is.EqualTo(cell));

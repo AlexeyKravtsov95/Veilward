@@ -1,0 +1,67 @@
+{
+  "base": "b5bf5526eb0997958ee5b8abc1dfbe49487aefea",
+  "approvedPilot": "a52f1bcfeb059ba61462968ecbbe05238a7e6111",
+  "atlasSha256": "af5522a717974c9e522ade4dff99814fc1ee21b5db906b8160b1fcc49de2593f",
+  "dimensions": [
+    1024,
+    512
+  ],
+  "outsideSixSpritesIdentical": true,
+  "importerAndSliceManifestByteIdentical": true,
+  "sprites": {
+    "BurnBadge": {
+      "alphaBounds": [
+        9,
+        7,
+        59,
+        65
+      ],
+      "sameAsApprovedPilot": true
+    },
+    "WetBadge": {
+      "alphaBounds": [
+        9,
+        7,
+        59,
+        65
+      ],
+      "sameAsApprovedPilot": true
+    },
+    "GustBadge": {
+      "alphaBounds": [
+        4,
+        12,
+        64,
+        64
+      ],
+      "sameAsApprovedPilot": false
+    },
+    "CrackBadge": {
+      "alphaBounds": [
+        7,
+        9,
+        61,
+        63
+      ],
+      "sameAsApprovedPilot": false
+    },
+    "SteamBadge": {
+      "alphaBounds": [
+        9,
+        8,
+        59,
+        60
+      ],
+      "sameAsApprovedPilot": false
+    },
+    "StormBadge": {
+      "alphaBounds": [
+        12,
+        7,
+        56,
+        65
+      ],
+      "sameAsApprovedPilot": false
+    }
+  }
+}

@@ -1,0 +1,27 @@
+Чистый main, фокус переключён на Scene View
+ISSUE160 CampaignMaps_ShowContextualBuildAndHeartPulse before frame=118 paused=True focus=False/False editor=PointersAndKeyboardsRespectGameViewFocus update=Dynamic enabled=False primary=None active= held= selection=False ui=Pause Master Slider,Pause Dialog,Pause Overlay
+ISSUE160 CampaignMaps_ShowContextualBuildAndHeartPulse began frame=119 paused=True focus=False/False editor=PointersAndKeyboardsRespectGameViewFocus update=Dynamic enabled=False primary=None active= held= selection=False ui=Pause Master Slider,Pause Dialog,Pause Overlay
+ISSUE160 FlameFirstRun_TriggersSteamAndUnlocksSpeed before frame=136 paused=False focus=False/False editor=PointersAndKeyboardsRespectGameViewFocus update=Dynamic enabled=False primary=None active= held= selection=False ui=
+ISSUE160 FlameFirstRun_TriggersSteamAndUnlocksSpeed began frame=137 paused=False focus=False/False editor=PointersAndKeyboardsRespectGameViewFocus update=Dynamic enabled=False primary=None active= held= selection=False ui=
+
+PR до исправления, фокус переключён на Scene View
+ISSUE160 CampaignMaps_ShowContextualBuildAndHeartPulse before frame=118 paused=True focus=False/False editor=PointersAndKeyboardsRespectGameViewFocus update=Dynamic enabled=False primary=None active= held= selection=False ui=Pause Master Slider,Pause Dialog,Pause Overlay
+ISSUE160 CampaignMaps_ShowContextualBuildAndHeartPulse began frame=119 paused=True focus=False/False editor=PointersAndKeyboardsRespectGameViewFocus update=Dynamic enabled=False primary=None active= held= selection=False ui=Pause Master Slider,Pause Dialog,Pause Overlay
+ISSUE160 FlameFirstRun_TriggersSteamAndUnlocksSpeed before frame=136 paused=False focus=False/False editor=PointersAndKeyboardsRespectGameViewFocus update=Dynamic enabled=False primary=None active= held= selection=False ui=
+ISSUE160 FlameFirstRun_TriggersSteamAndUnlocksSpeed began frame=137 paused=False focus=False/False editor=PointersAndKeyboardsRespectGameViewFocus update=Dynamic enabled=False primary=None active= held= selection=False ui=
+
+PR до исправления, Game View в фокусе
+ISSUE160 CampaignMaps_ShowContextualBuildAndHeartPulse before frame=15466 paused=False focus=True/True editor=PointersAndKeyboardsRespectGameViewFocus update=Dynamic enabled=True primary=None active= held= selection=False ui=
+ISSUE160 CampaignMaps_ShowContextualBuildAndHeartPulse began frame=15467 paused=False focus=True/True editor=PointersAndKeyboardsRespectGameViewFocus update=Dynamic enabled=True primary=Began active=1:Began held=1 selection=True ui=
+ISSUE160 CampaignMaps_ShowContextualBuildAndHeartPulse before frame=15615 paused=False focus=True/True editor=PointersAndKeyboardsRespectGameViewFocus update=Dynamic enabled=True primary=Ended active= held= selection=False ui=
+ISSUE160 CampaignMaps_ShowContextualBuildAndHeartPulse began frame=15616 paused=False focus=True/True editor=PointersAndKeyboardsRespectGameViewFocus update=Dynamic enabled=True primary=Began active=1:Began held=1 selection=True ui=
+ISSUE160 CampaignMaps_ShowContextualBuildAndHeartPulse before frame=15777 paused=False focus=True/True editor=PointersAndKeyboardsRespectGameViewFocus update=Dynamic enabled=True primary=Ended active= held= selection=False ui=
+ISSUE160 CampaignMaps_ShowContextualBuildAndHeartPulse began frame=15778 paused=False focus=True/True editor=PointersAndKeyboardsRespectGameViewFocus update=Dynamic enabled=True primary=Began active=1:Began held=1 selection=True ui=
+
+PR после исправления, фокус переключён на Scene View
+ISSUE160 fixed focus=False paused=False enabled=True primary=Began
+ISSUE160 fixed focus=False paused=False enabled=True primary=Began
+ISSUE160 fixed focus=False paused=False enabled=True primary=Began
+ISSUE160 fixed focus=False paused=False enabled=True primary=Began
+ISSUE160 fixed focus=False paused=False enabled=True primary=Began
+ISSUE160 fixed focus=False paused=False enabled=True primary=Began

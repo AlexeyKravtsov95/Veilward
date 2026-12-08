@@ -6,7 +6,7 @@ import random
 from pathlib import Path
 
 import cairosvg
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 
 HERE = Path(__file__).resolve().parent
 DESTINATION = HERE.parents[2] / "Assets/_Game/Art/UI/InkAndLanterns"
@@ -35,10 +35,13 @@ ICONS = {
     "FoxCrest": '<circle cx="27" cy="32" r="22" fill="url(#ember)" stroke="none"/><path d="M5 53C18 43 25 45 36 43C37 38 42 32 53 32L48 16Q62 20 64 29L70 34L78 38 72 45 62 48Q54 53 49 61C36 64 25 62 19 67L6 67 18 58 3 60 16 53Z" fill="url(#sand)" stroke="#512c37"/><path d="M9 56Q27 48 42 48L35 44 50 40l-4 8-10 6 10 3-9 3-13-2-14 6Z" fill="#b65b54" stroke="none"/><path d="m55 21 6 10-6-2-4-10m10 17 7 1-5 3z" fill="#b65b54" stroke="none"/><path d="m61 36 5 2-5 1zM74 38l4 1-3 3z" fill="#492831" stroke="none"/>',
 }
 
-# Small combat seals use broad, distinct contours that survive downsampling.
+# Разные контуры различимы в игровом масштабе по форме и цвету.
 BADGES = {
-    "BurnBadge": '<path d="M34 12C34 23 16 27 16 43C16 54 23 59 34 59C45 59 52 51 50 40C49 31 41 27 34 12Z" fill="url(#ember)"/><path d="M34 34C36 40 43 43 42 49C41 57 26 57 26 49C26 44 32 41 34 34Z" fill="#ffe0a3" stroke="none"/>',
-    "WetBadge": '<path d="M34 12C29 24 17 33 17 44C17 64 51 64 51 44C51 33 39 24 34 12Z" fill="url(#water)"/><path d="M26 43Q23 49 31 52" fill="none" stroke="#eff8d9" stroke-width="3"/>',
+    "BurnBadge": '<path d="M39 11C37 22 52 25 53 40C54 50 46 57 35 57C24 57 15 51 15 41'
+                 'C15 34 20 29 24 25C23 33 27 37 29 37C27 26 31 19 39 11Z" fill="url(#badge-ember)"/>'
+                 '<path d="M38 34C39 42 46 43 43 50C41 55 31 55 29 49C28 44 35 43 38 34Z" fill="#ffdf9a" stroke="none"/>',
+    "WetBadge": '<path d="M34 11C28 24 15 33 15 43C15 62 53 62 53 43C53 33 40 24 34 11Z" fill="url(#badge-water)"/>'
+                '<path d="M25 42Q22 49 30 51" fill="none" stroke="#e0faf0" stroke-width="3.5"/>',
     "GustBadge": '<path d="M12 30H37Q49 30 49 22Q49 16 43 17M11 40H49Q57 40 56 34M19 50H37Q44 50 44 55" fill="none" stroke="#bde3c9" stroke-width="5"/>',
     "CrackBadge": '<path d="M14 23 33 13 51 21 55 45 43 55 21 54 13 40Z" fill="url(#sand)"/><path d="M35 14 29 29 39 33 28 43 26 55M39 33 52 27M28 43 17 39" fill="none" stroke="#4e3748" stroke-width="4"/>',
     "SteamBadge": '<path d="M19 39C9 28 29 28 22 17M34 39C24 30 43 27 35 13M48 39C39 30 55 28 51 18M16 48Q34 53 52 48" fill="none" stroke="#f9dbba" stroke-width="5"/>',
@@ -52,6 +55,8 @@ GRADIENTS = {
     "sand": ("#fff1cd", "#d9ae93", "#82636a"),
     "gold": ("#fff1b6", "#e5a34d", "#b0663b"),
     "pool": ("#3a726d", "#23444d", "#142b40"),
+    "badge-ember": ("#ffd09b", "#f38a63", "#c84f43"),
+    "badge-water": ("#d5f3ed", "#77c9d5", "#3b83ad"),
 }
 
 # Each silhouette has its own corners. The central nine-slice region carries only a soft wash.
@@ -136,9 +141,15 @@ def render():
     for index, (name, colors) in enumerate(SURFACES.items()):
         place(name, surface(name, colors), 5 + (index % 4) * 251, 178 + (index // 4) * 130, colors[3])
     for index, (name, body) in enumerate(BADGES.items()):
-        seal = '<path d="M17 3H51L65 17V51L51 65H17L3 51V17Z" fill="#182331" stroke="#dfc4a0" stroke-width="2.5"/>'
-        body = f'{seal}<g stroke="#38263b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{body}</g>'
-        place(name, svg_image(body, 68, 68), 5 + index * 74, 438)
+        glyph = f'<g stroke="#38263b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{body}</g>'
+        artwork = svg_image(glyph, 68, 68)
+        # Тень повторяет силуэт и даёт контраст на светлой дороге.
+        mask = artwork.getchannel("A").filter(ImageFilter.GaussianBlur(2)).point(lambda alpha: alpha * .5)
+        shadow_alpha = Image.new("L", artwork.size)
+        shadow_alpha.paste(mask, (0, 2))
+        shadow = Image.new("RGBA", artwork.size, "#171625")
+        shadow.putalpha(shadow_alpha)
+        place(name, Image.alpha_composite(shadow, artwork), 5 + index * 74, 438)
 
     DESTINATION.mkdir(parents=True, exist_ok=True)
     atlas.save(DESTINATION / "InkUi.png", optimize=True)

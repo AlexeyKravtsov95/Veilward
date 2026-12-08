@@ -1,0 +1,122 @@
+{
+  "base": "248426b70c508007dafd862b1f41626867f020ea",
+  "tested": "2084cbab35e11d7e528e523e791050fcd736f9f3",
+  "unity": "6000.3.28f1",
+  "editorTarget": "Android",
+  "static": {
+    "passed": 38,
+    "total": 38,
+    "projectChecks": "PASS"
+  },
+  "unityRuns": {
+    "baseCapture": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "3bee29fe4061ed0e342d57bea5af1c50781c60881ba56a7f4fd0b897ee92f483",
+      "failures": []
+    },
+    "targetedPlayMode": {
+      "total": 26,
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "0d52c2883cf1ca18b804bf27bbbd8c21d0ed6858b6826ffe363f567a0c8bb5ef",
+      "failures": []
+    },
+    "editMode": {
+      "total": 1464,
+      "passed": 1464,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "430c7d16b467c4239540cdb35b776679227e4e812ff389cf004b30b0a4f8dce8",
+      "failures": []
+    },
+    "playMode": {
+      "total": 184,
+      "passed": 178,
+      "failed": 6,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "a8e7861b6b857e13ff552e780b875d07741b99aa2bdb5d06e4d435e197cd1de9",
+      "failures": [
+        {
+          "test": "Veilward.Tests.PlayMode.MissionVisualPlayModeTests.CampaignMaps_ShowContextualBuildAndHeartPulse",
+          "message": "sanctuary\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.ContinueSkipAndReplay_KeepSaveEconomyAndCampaign",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.ExistingCheckpointWithoutTutorialMarker_ContinuesAtNormalSpeedWithToggleAvailable",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.FlameFirstRun_TriggersSteamAndUnlocksSpeed",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.GaleFirstRun_TriggersStormAndUnlocksSpeed",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.LateTips_ExplainTheSecondChoiceAndWardenAtTheirOwnWaves",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        }
+      ]
+    },
+    "baseTargetedInput": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "14006494ac4b40ff6ef1129ef70f15c4325cfef55c9995f19add05e3a2dac7f4",
+      "failures": []
+    },
+    "basePlayMode": {
+      "total": 184,
+      "passed": 184,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "a8eda16c8daa5c809d1c5df140bdddd9521272d0e1a39247bdb53ddc025ae8b8",
+      "failures": []
+    },
+    "playModeRepeat": {
+      "total": 184,
+      "passed": 184,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "64588e1f560c8ec65ad45e34e32d76a920e95fb7f0c172a1c2e2b60f3d03e67e",
+      "failures": []
+    },
+    "clipCapture": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "059d184ec82b19d495db7684d25cbcd0045035e545234d303ce0751718a6a47a",
+      "failures": []
+    }
+  },
+  "mediaSha256": {
+    "control-main-menu-1600x720.png": "b1ce8ef63de24332f55aee1c5ec7aec9434948b1b44424d795ee840802f2b550",
+    "dense-1600x1000-after.png": "bba4e712d1deb99718068a9bc8fbf58b6aecd91bc710f7ae2f3610a3622119fc",
+    "dense-1600x1000-before.png": "a4d5e8a54a51fedea5ffeaebbaac38f7cb5c7ed52bfb33bfb8ff57bdc36f4e43",
+    "dense-1600x720-after.png": "2fb590108d51d4fffeb9443aef54722692402d01a5cc9409a51868e7ef34ddc2",
+    "dense-1600x720-before.png": "8354946a0a643a56db2e211bffc0d7fa777e3fcd1eb3a05cbe2058a4d1311b87",
+    "dense-detail-1600x1000.png": "fe90dd2807b68757cd716232f3d0adc107cc4a04d6ea24a4567935704b5fdacb",
+    "dense-detail-1600x720.png": "609edbf3842cbe7177262ae7aae3ee018ed082e1515fa583c778780aca7563db",
+    "warden-1600x1000.png": "0a8ceb843154a89fe5f3e9a45bc2115da3033ec493809e556010e1aa910e3dae",
+    "warden-1600x720.png": "dbb448e3940e40a360092a7be6d725ab51126f181b00ba3b35717a9d99d13bd6",
+    "battle-status-landscape.mp4": "9a0eb6a651efc499a33314272d170c6e22f8674fc04809b6bfc27404c1a917ef"
+  }
+}

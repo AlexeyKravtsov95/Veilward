@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -169,11 +170,56 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator DenseShadesUseProductionHealthAndStatusViews()
+        public IEnumerator SingleShadeShowsStatusAndReactionBadgesAtGameScale()
         {
             yield return SceneManager.LoadSceneAsync("Battle");
             yield return null;
             var battle = Battle;
+            StartStatusBattle(battle);
+            var simulation = battle.Simulation;
+            simulation.Step();
+            var shade = simulation.State.Enemies.Single();
+            Assert.That(shade.Definition.Id.Value, Is.EqualTo("shade"));
+            // С этой позиции пара находится на фоне светлого участка дороги.
+            typeof(EnemyState).GetMethod("Advance", InstanceMethods).Invoke(shade, new object[] { 6.25f });
+            IEnumerator CapturePair(string name, string first, string second)
+            {
+                battle.SendMessage("SynchronizeViews");
+                void VerifyPair()
+                {
+                    var view = battle.GetComponentsInChildren<EnemyStatusView>().Single();
+                    Assert.That(view.VisibleSlotCount, Is.EqualTo(2));
+                    Assert.That(view.GetComponentsInChildren<Image>().Where(image => image.enabled)
+                        .Select(image => image.sprite.name), Is.EqualTo(new[] { first, second }));
+                }
+                VerifyPair();
+                yield return CaptureStatusBadges(name, battle, VerifyPair);
+            }
+
+            var tick = simulation.State.Tick;
+            ApplyFixtureStatus(shade, StatusKind.Burn, tick, duration: 1);
+            ApplyFixtureStatus(shade, StatusKind.Wet, tick, duration: 1);
+            yield return CapturePair("single-shade", "BurnBadge", "WetBadge");
+
+            typeof(EnemyState).GetMethod("AdvanceStatusTimers", InstanceMethods).Invoke(shade, null);
+            ApplyFixtureStatus(shade, StatusKind.Gust, tick);
+            ApplyFixtureStatus(shade, StatusKind.Crack, tick);
+            yield return CapturePair("single-shade-gust-crack", "GustBadge", "CrackBadge");
+
+            foreach (var kind in new[] { ReactionKind.Steam, ReactionKind.Storm })
+            {
+                battle.Presentation.Reset();
+                var steam = kind == ReactionKind.Steam;
+                var cue = new ReactionEvent(tick, 1, kind, ReactionTriggerKind.Intrinsic, new TowerId(1), shade.Id,
+                    simulation.Path.GetPosition(shade.DistanceAlongPath), steam ? StatusKind.Burn : StatusKind.Wet,
+                    steam ? StatusKind.Wet : StatusKind.Gust, 2, 2);
+                battle.Presentation.Consume(cue, Array.Empty<DamageResolvedEvent>());
+                yield return CapturePair(steam ? "single-shade-steam" : "single-shade-storm", kind + "Badge", "GustBadge");
+            }
+        }
+
+        private static void StartStatusBattle(BattleSceneController battle)
+        {
             var pause = battle.GetComponent<BattlePauseController>();
             pause.OnApplicationPause(false);
             pause.OnApplicationFocus(true);
@@ -184,11 +230,27 @@ namespace Veilward.Tests.PlayMode
             var startingChoice = simulation.State.ElementProgression.PendingChoiceId;
             Assert.That(simulation.ChooseElement(new ChooseElementCommand(startingChoice, "flame")).Success, Is.True);
             Assert.That(simulation.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+        }
+
+        private static void ApplyFixtureStatus(EnemyState enemy, StatusKind kind, long tick, int duration = 120)
+        {
+            var status = new StatusEffectDefinition(kind, 1, duration, kind == StatusKind.Burn ? 90 : 0);
+            typeof(EnemyState).GetMethod("ApplyStatus", InstanceMethods)
+                .Invoke(enemy, new object[] { status, new TowerId(1), tick });
+        }
+
+        [UnityTest]
+        public IEnumerator DenseShadesUseProductionHealthAndStatusViews()
+        {
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+            var battle = Battle;
+            StartStatusBattle(battle);
+            var simulation = battle.Simulation;
             for (var tick = 0; tick < 160; tick++) simulation.Step();
-            var enemies = simulation.State.Enemies.ToArray();
+            var enemies = simulation.State.Enemies.OrderBy(enemy => enemy.Id.Value).ToArray();
             Assert.That(enemies.Length, Is.GreaterThanOrEqualTo(4));
             var advance = typeof(EnemyState).GetMethod("Advance", InstanceMethods);
-            var status = typeof(EnemyState).GetMethod("ApplyStatus", InstanceMethods);
             var damage = typeof(EnemyState).GetMethod("ApplyDamage", InstanceMethods);
             var distance = enemies.Max(enemy => enemy.DistanceAlongPath);
             for (var index = 0; index < enemies.Length; index++)
@@ -196,7 +258,10 @@ namespace Veilward.Tests.PlayMode
                 var enemy = enemies[index];
                 advance.Invoke(enemy, new object[] { distance + index * .35f });
                 damage.Invoke(enemy, new object[] { index + 1 });
-                status.Invoke(enemy, new object[] { new StatusEffectDefinition(StatusKind.Wet, 1, 120, 0), new TowerId(1), simulation.State.Tick });
+                ApplyFixtureStatus(enemy, StatusKind.Burn, simulation.State.Tick);
+                ApplyFixtureStatus(enemy, StatusKind.Wet, simulation.State.Tick);
+                ApplyFixtureStatus(enemy, StatusKind.Gust, simulation.State.Tick);
+                ApplyFixtureStatus(enemy, StatusKind.Crack, simulation.State.Tick);
             }
             Battle.SendMessage("SynchronizeViews");
             yield return Capture("dense-shades");
@@ -213,8 +278,99 @@ namespace Veilward.Tests.PlayMode
                     Assert.That(bounds[index].Overlaps(bounds[other]), Is.False);
             Assert.That(bars.Select(bar => bar.NormalizedHealth).OrderBy(value => value), Is.EqualTo(
                 enemies.Select(enemy => (float)enemy.Health / enemy.Definition.MaxHealth).OrderBy(value => value)));
-            Assert.That(Battle.GetComponentsInChildren<EnemyStatusView>().Count(view => view.VisibleSlotCount > 0), Is.GreaterThan(0));
+            AssertStatusPairs(battle);
+            yield return CaptureStatusBadges("dense-shades", battle, () => AssertStatusPairs(battle));
             Assert.That(Battle.GetComponentsInChildren<LineRenderer>(true).Any(line => line.name == "HP anchor link"), Is.False);
+        }
+
+        private static void AssertStatusPairs(BattleSceneController battle)
+        {
+            var camera = Camera.main;
+            var views = battle.GetComponentsInChildren<EnemyStatusView>();
+            var visible = views.Where(view => view.VisibleSlotCount > 0).ToArray();
+            Assert.That(visible.Length, Is.InRange(1, views.Length - 1), "Crowding should suppress some pairs.");
+            Assert.That(visible.Select(view => view.GetComponent<EnemyHealthBarView>())
+                .Any(bar => bar.BarPosition != bar.AnchorPosition), Is.True, "An offset HP bar must carry its visible pair.");
+            var healthBounds = battle.GetComponentsInChildren<EnemyHealthBarView>()
+                .Select(bar => bar.ScreenBounds(camera)).ToArray();
+            var badgeBounds = new List<Rect>();
+            foreach (var view in visible)
+            {
+                var badges = view.GetComponentsInChildren<Image>().Where(image => image.enabled).ToArray();
+                Assert.That(badges.Select(image => image.sprite.name), Is.EqualTo(new[] { "BurnBadge", "WetBadge" }));
+                var bar = view.GetComponent<EnemyHealthBarView>();
+                var barCenter = camera.WorldToScreenPoint(bar.BarPosition);
+                var pairCenter = camera.WorldToScreenPoint(badges[0].transform.parent.position);
+                Assert.That(pairCenter.x, Is.EqualTo(barCenter.x).Within(.02f));
+                Assert.That(pairCenter.y, Is.GreaterThan(barCenter.y));
+                foreach (var badge in badges)
+                {
+                    var corners = new Vector3[4];
+                    badge.rectTransform.GetWorldCorners(corners);
+                    var min = camera.WorldToScreenPoint(corners[0]);
+                    var max = camera.WorldToScreenPoint(corners[2]);
+                    var rect = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+                    Assert.That(healthBounds.Any(other => rect.Overlaps(other)), Is.False);
+                    Assert.That(badgeBounds.Any(other => rect.Overlaps(other)), Is.False);
+                    badgeBounds.Add(rect);
+                }
+            }
+        }
+
+        internal static IEnumerator CaptureStatusBadges(string name, BattleSceneController battle = null, Action verify = null)
+        {
+#if UNITY_EDITOR
+            var output = Environment.GetEnvironmentVariable("VEILWARD_STATUS_BADGE_CAPTURE_DIR");
+            if (!string.IsNullOrEmpty(output))
+            {
+                // Сохраняем исходный Game View и временно проверяем два landscape-профиля.
+                var editor = typeof(UnityEditor.Editor).Assembly;
+                var sizes = editor.GetType("UnityEditor.GameViewSizes");
+                var instance = typeof(UnityEditor.ScriptableSingleton<>).MakeGenericType(sizes)
+                    .GetProperty("instance").GetValue(null);
+                var group = sizes.GetMethod("GetGroup").Invoke(instance, new[] { sizes.GetProperty("currentGroupType").GetValue(instance) });
+                var groupType = group.GetType();
+                var sizeType = editor.GetType("UnityEditor.GameViewSize");
+                var fixedResolution = Enum.Parse(editor.GetType("UnityEditor.GameViewSizeType"), "FixedResolution");
+                var view = UnityEditor.EditorWindow.GetWindow(editor.GetType("UnityEditor.GameView"));
+                var selection = view.GetType().GetProperty("selectedSizeIndex", InstanceMethods | BindingFlags.Public);
+                var previous = selection.GetValue(view);
+                Directory.CreateDirectory(output);
+                foreach (var (width, height) in new[] { (1600, 720), (1600, 1000) })
+                {
+                    var index = (int)groupType.GetMethod("GetTotalCount").Invoke(group, null);
+                    var size = Activator.CreateInstance(sizeType, fixedResolution, width, height, $"#157 {width}x{height}");
+                    groupType.GetMethod("AddCustomSize").Invoke(group, new[] { size });
+                    try
+                    {
+                        selection.SetValue(view, index);
+                        view.Focus();
+                        // GameView и Canvas должны завершить смену разрешения до layout и захвата.
+                        for (var frame = 0; frame < 60 && (Screen.width != width || Screen.height != height); frame++)
+                            yield return null;
+                        Assert.That((Screen.width, Screen.height), Is.EqualTo((width, height)));
+                        yield return null;
+                        if (battle != null) battle.SendMessage("SynchronizeViews");
+                        verify?.Invoke();
+                        yield return new WaitForEndOfFrame();
+                        var image = ScreenCapture.CaptureScreenshotAsTexture();
+                        Assert.That(image, Is.Not.Null);
+                        try
+                        {
+                            Assert.That((image.width, image.height), Is.EqualTo((width, height)));
+                            File.WriteAllBytes(Path.Combine(output, $"{name}-{width}x{height}.png"), image.EncodeToPNG());
+                        }
+                        finally { Object.Destroy(image); }
+                    }
+                    finally
+                    {
+                        selection.SetValue(view, previous);
+                        groupType.GetMethod("RemoveCustomSize").Invoke(group, new object[] { index });
+                    }
+                }
+            }
+#endif
+            yield break;
         }
 
         private void Restore(BattleCheckpoint checkpoint) => Battle.GetComponent<BattleCheckpointController>().RestoreCheckpoint(

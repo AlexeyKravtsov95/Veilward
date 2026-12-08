@@ -1,0 +1,39 @@
+diff --git a/Assets/_Game/Tests/PlayMode/TecnoBattleUiPlayModeTests.cs b/Assets/_Game/Tests/PlayMode/TecnoBattleUiPlayModeTests.cs
+index 344ada3..70128f6 100644
+--- a/Assets/_Game/Tests/PlayMode/TecnoBattleUiPlayModeTests.cs
++++ b/Assets/_Game/Tests/PlayMode/TecnoBattleUiPlayModeTests.cs
+@@ -361,6 +361,34 @@ namespace Veilward.Tests.PlayMode
+                             File.WriteAllBytes(Path.Combine(output, $"{name}-{width}x{height}.png"), image.EncodeToPNG());
+                         }
+                         finally { Object.Destroy(image); }
++                        var clipOutput = Environment.GetEnvironmentVariable("VEILWARD_STATUS_BADGE_CLIP_DIR");
++                        if (!string.IsNullOrEmpty(clipOutput) && height == 1000 &&
++                            (name == "dense-shades" || name.StartsWith("warden-", StringComparison.Ordinal)))
++                        {
++                            var clip = Path.Combine(clipOutput, name);
++                            Directory.CreateDirectory(clip);
++                            var priorFramerate = Time.captureFramerate;
++                            try
++                            {
++                                Time.captureFramerate = 12;
++                                var frameCount = name == "dense-shades" ? 36 : 18;
++                                for (var frame = 0; frame < frameCount; frame++)
++                                {
++                                    yield return null;
++                                    yield return new WaitForEndOfFrame();
++                                    var still = ScreenCapture.CaptureScreenshotAsTexture();
++                                    try { File.WriteAllBytes(Path.Combine(clip, $"frame-{frame:D3}.png"), still.EncodeToPNG()); }
++                                    finally { Object.Destroy(still); }
++                                    if (name == "dense-shades" && frame < frameCount - 1)
++                                    {
++                                        battle.Simulation.Step();
++                                        battle.Simulation.Step();
++                                        battle.SendMessage("SynchronizeViews");
++                                    }
++                                }
++                            }
++                            finally { Time.captureFramerate = priorFramerate; }
++                        }
+                     }
+                     finally
+                     {
