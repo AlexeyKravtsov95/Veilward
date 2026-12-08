@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -185,7 +186,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(simulation.ChooseElement(new ChooseElementCommand(startingChoice, "flame")).Success, Is.True);
             Assert.That(simulation.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
             for (var tick = 0; tick < 160; tick++) simulation.Step();
-            var enemies = simulation.State.Enemies.ToArray();
+            var enemies = simulation.State.Enemies.OrderBy(enemy => enemy.Id.Value).ToArray();
             Assert.That(enemies.Length, Is.GreaterThanOrEqualTo(4));
             var advance = typeof(EnemyState).GetMethod("Advance", InstanceMethods);
             var status = typeof(EnemyState).GetMethod("ApplyStatus", InstanceMethods);
@@ -196,7 +197,10 @@ namespace Veilward.Tests.PlayMode
                 var enemy = enemies[index];
                 advance.Invoke(enemy, new object[] { distance + index * .35f });
                 damage.Invoke(enemy, new object[] { index + 1 });
+                status.Invoke(enemy, new object[] { new StatusEffectDefinition(StatusKind.Burn, 1, 120, 90), new TowerId(1), simulation.State.Tick });
                 status.Invoke(enemy, new object[] { new StatusEffectDefinition(StatusKind.Wet, 1, 120, 0), new TowerId(1), simulation.State.Tick });
+                status.Invoke(enemy, new object[] { new StatusEffectDefinition(StatusKind.Gust, 1, 120, 0), new TowerId(1), simulation.State.Tick });
+                status.Invoke(enemy, new object[] { new StatusEffectDefinition(StatusKind.Crack, 1, 120, 0), new TowerId(1), simulation.State.Tick });
             }
             Battle.SendMessage("SynchronizeViews");
             yield return Capture("dense-shades");
@@ -213,8 +217,99 @@ namespace Veilward.Tests.PlayMode
                     Assert.That(bounds[index].Overlaps(bounds[other]), Is.False);
             Assert.That(bars.Select(bar => bar.NormalizedHealth).OrderBy(value => value), Is.EqualTo(
                 enemies.Select(enemy => (float)enemy.Health / enemy.Definition.MaxHealth).OrderBy(value => value)));
-            Assert.That(Battle.GetComponentsInChildren<EnemyStatusView>().Count(view => view.VisibleSlotCount > 0), Is.GreaterThan(0));
+            AssertStatusPairs(battle);
+            yield return CaptureStatusBadges("dense-shades", battle, () => AssertStatusPairs(battle));
             Assert.That(Battle.GetComponentsInChildren<LineRenderer>(true).Any(line => line.name == "HP anchor link"), Is.False);
+        }
+
+        private static void AssertStatusPairs(BattleSceneController battle)
+        {
+            var camera = Camera.main;
+            var views = battle.GetComponentsInChildren<EnemyStatusView>();
+            var visible = views.Where(view => view.VisibleSlotCount > 0).ToArray();
+            Assert.That(visible.Length, Is.InRange(1, views.Length - 1), "Crowding should suppress some pairs.");
+            Assert.That(visible.Select(view => view.GetComponent<EnemyHealthBarView>())
+                .Any(bar => bar.BarPosition != bar.AnchorPosition), Is.True, "An offset HP bar must carry its visible pair.");
+            var healthBounds = battle.GetComponentsInChildren<EnemyHealthBarView>()
+                .Select(bar => bar.ScreenBounds(camera)).ToArray();
+            var badgeBounds = new List<Rect>();
+            foreach (var view in visible)
+            {
+                var badges = view.GetComponentsInChildren<Image>().Where(image => image.enabled).ToArray();
+                Assert.That(badges.Select(image => image.sprite.name), Is.EqualTo(new[] { "BurnBadge", "WetBadge" }));
+                var bar = view.GetComponent<EnemyHealthBarView>();
+                var barCenter = camera.WorldToScreenPoint(bar.BarPosition);
+                var pairCenter = camera.WorldToScreenPoint(badges[0].transform.parent.position);
+                Assert.That(pairCenter.x, Is.EqualTo(barCenter.x).Within(.02f));
+                Assert.That(pairCenter.y, Is.GreaterThan(barCenter.y));
+                foreach (var badge in badges)
+                {
+                    var corners = new Vector3[4];
+                    badge.rectTransform.GetWorldCorners(corners);
+                    var min = camera.WorldToScreenPoint(corners[0]);
+                    var max = camera.WorldToScreenPoint(corners[2]);
+                    var rect = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+                    Assert.That(healthBounds.Any(other => rect.Overlaps(other)), Is.False);
+                    Assert.That(badgeBounds.Any(other => rect.Overlaps(other)), Is.False);
+                    badgeBounds.Add(rect);
+                }
+            }
+        }
+
+        internal static IEnumerator CaptureStatusBadges(string name, BattleSceneController battle = null, Action verify = null)
+        {
+#if UNITY_EDITOR
+            var output = Environment.GetEnvironmentVariable("VEILWARD_STATUS_BADGE_CAPTURE_DIR");
+            if (!string.IsNullOrEmpty(output))
+            {
+                // Сохраняем исходный Game View и временно проверяем два landscape-профиля.
+                var editor = typeof(UnityEditor.Editor).Assembly;
+                var sizes = editor.GetType("UnityEditor.GameViewSizes");
+                var instance = typeof(UnityEditor.ScriptableSingleton<>).MakeGenericType(sizes)
+                    .GetProperty("instance").GetValue(null);
+                var group = sizes.GetMethod("GetGroup").Invoke(instance, new[] { sizes.GetProperty("currentGroupType").GetValue(instance) });
+                var groupType = group.GetType();
+                var sizeType = editor.GetType("UnityEditor.GameViewSize");
+                var fixedResolution = Enum.Parse(editor.GetType("UnityEditor.GameViewSizeType"), "FixedResolution");
+                var view = UnityEditor.EditorWindow.GetWindow(editor.GetType("UnityEditor.GameView"));
+                var selection = view.GetType().GetProperty("selectedSizeIndex", InstanceMethods | BindingFlags.Public);
+                var previous = selection.GetValue(view);
+                Directory.CreateDirectory(output);
+                foreach (var (width, height) in new[] { (1600, 720), (1600, 1000) })
+                {
+                    var index = (int)groupType.GetMethod("GetTotalCount").Invoke(group, null);
+                    var size = Activator.CreateInstance(sizeType, fixedResolution, width, height, $"#157 {width}x{height}");
+                    groupType.GetMethod("AddCustomSize").Invoke(group, new[] { size });
+                    try
+                    {
+                        selection.SetValue(view, index);
+                        view.Focus();
+                        // GameView и Canvas должны завершить смену разрешения до layout и захвата.
+                        for (var frame = 0; frame < 60 && (Screen.width != width || Screen.height != height); frame++)
+                            yield return null;
+                        Assert.That((Screen.width, Screen.height), Is.EqualTo((width, height)));
+                        yield return null;
+                        if (battle != null) battle.SendMessage("SynchronizeViews");
+                        verify?.Invoke();
+                        yield return new WaitForEndOfFrame();
+                        var image = ScreenCapture.CaptureScreenshotAsTexture();
+                        Assert.That(image, Is.Not.Null);
+                        try
+                        {
+                            Assert.That((image.width, image.height), Is.EqualTo((width, height)));
+                            File.WriteAllBytes(Path.Combine(output, $"{name}-{width}x{height}.png"), image.EncodeToPNG());
+                        }
+                        finally { Object.Destroy(image); }
+                    }
+                    finally
+                    {
+                        selection.SetValue(view, previous);
+                        groupType.GetMethod("RemoveCustomSize").Invoke(group, new object[] { index });
+                    }
+                }
+            }
+#endif
+            yield break;
         }
 
         private void Restore(BattleCheckpoint checkpoint) => Battle.GetComponent<BattleCheckpointController>().RestoreCheckpoint(

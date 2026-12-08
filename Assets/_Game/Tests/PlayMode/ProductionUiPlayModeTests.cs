@@ -56,6 +56,7 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             var newGame = Find<Button>("New Game Button");
             Assert.That(((Image)newGame.targetGraphic).sprite, Is.Not.Null, "Production actions have authored faces.");
+            yield return TecnoBattleUiPlayModeTests.CaptureStatusBadges("control-main-menu");
             Click(newGame, .84f);
             yield return null;
             yield return null;
@@ -185,6 +186,40 @@ namespace Veilward.Tests.PlayMode
             hud.Refresh();
             Assert.That(hud.BadgeOwner, Is.EqualTo(boss.Id), "Rollback reuses the same spawn ID.");
             Assert.That(hud.VisibleBadgeCount, Is.Zero);
+
+            boss = sim.State.Enemies.Single(e => e.Definition.Id.Value == BossHudController.BossId);
+            foreach (var kind in new[] { StatusKind.Burn, StatusKind.Wet, StatusKind.Gust, StatusKind.Crack })
+            {
+                var leading = kind == StatusKind.Burn || kind == StatusKind.Wet;
+                var effect = new StatusEffectDefinition(kind, 1, leading ? 1 : 120, kind == StatusKind.Burn ? 90 : 0);
+                apply.Invoke(boss, new object[] { effect, new TowerId(9), sim.State.Tick });
+            }
+            hud.Refresh();
+            Assert.That(hud.VisibleBadgeCount, Is.EqualTo(2));
+            Assert.That(first.sprite.name, Is.EqualTo("BurnBadge"));
+            Assert.That(second.sprite.name, Is.EqualTo("WetBadge"));
+            yield return TecnoBattleUiPlayModeTests.CaptureStatusBadges("warden-burn-wet", battle);
+
+            timers.Invoke(boss, null);
+            hud.Refresh();
+            Assert.That(first.sprite.name, Is.EqualTo("GustBadge"));
+            Assert.That(second.sprite.name, Is.EqualTo("CrackBadge"));
+            yield return TecnoBattleUiPlayModeTests.CaptureStatusBadges("warden-gust-crack", battle);
+
+            foreach (var kind in new[] { ReactionKind.Steam, ReactionKind.Storm })
+            {
+                battle.Presentation.Reset();
+                var steam = kind == ReactionKind.Steam;
+                var cue = new ReactionEvent(sim.State.Tick, 1, kind, ReactionTriggerKind.Intrinsic,
+                    new TowerId(9), boss.Id, sim.Path.GetPosition(boss.DistanceAlongPath),
+                    steam ? StatusKind.Burn : StatusKind.Wet, steam ? StatusKind.Wet : StatusKind.Gust, 2, 2);
+                battle.Presentation.Consume(cue, Array.Empty<DamageResolvedEvent>());
+                hud.Refresh();
+                Assert.That(hud.VisibleBadgeCount, Is.EqualTo(2));
+                Assert.That(first.sprite.name, Is.EqualTo(kind + "Badge"));
+                Assert.That(second.sprite.name, Is.EqualTo("GustBadge"));
+                yield return TecnoBattleUiPlayModeTests.CaptureStatusBadges("warden-" + kind.ToString().ToLowerInvariant(), battle);
+            }
         }
 
         [UnityTest]
