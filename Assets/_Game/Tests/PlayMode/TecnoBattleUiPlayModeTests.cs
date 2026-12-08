@@ -170,11 +170,34 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator DenseShadesUseProductionHealthAndStatusViews()
+        public IEnumerator SingleShadeShowsBurnAndWetAtGameScale()
         {
             yield return SceneManager.LoadSceneAsync("Battle");
             yield return null;
             var battle = Battle;
+            StartStatusBattle(battle);
+            var simulation = battle.Simulation;
+            simulation.Step();
+            var shade = simulation.State.Enemies.Single();
+            Assert.That(shade.Definition.Id.Value, Is.EqualTo("shade"));
+            // С этой позиции пара находится на фоне светлого участка дороги.
+            typeof(EnemyState).GetMethod("Advance", InstanceMethods).Invoke(shade, new object[] { 6.25f });
+            ApplyFixtureStatus(shade, StatusKind.Burn, simulation.State.Tick);
+            ApplyFixtureStatus(shade, StatusKind.Wet, simulation.State.Tick);
+            battle.SendMessage("SynchronizeViews");
+            void VerifyPair()
+            {
+                var view = battle.GetComponentsInChildren<EnemyStatusView>().Single();
+                Assert.That(view.VisibleSlotCount, Is.EqualTo(2));
+                Assert.That(view.GetComponentsInChildren<Image>().Where(image => image.enabled)
+                    .Select(image => image.sprite.name), Is.EqualTo(new[] { "BurnBadge", "WetBadge" }));
+            }
+            VerifyPair();
+            yield return CaptureStatusBadges("single-shade", battle, VerifyPair);
+        }
+
+        private static void StartStatusBattle(BattleSceneController battle)
+        {
             var pause = battle.GetComponent<BattlePauseController>();
             pause.OnApplicationPause(false);
             pause.OnApplicationFocus(true);
@@ -185,11 +208,27 @@ namespace Veilward.Tests.PlayMode
             var startingChoice = simulation.State.ElementProgression.PendingChoiceId;
             Assert.That(simulation.ChooseElement(new ChooseElementCommand(startingChoice, "flame")).Success, Is.True);
             Assert.That(simulation.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+        }
+
+        private static void ApplyFixtureStatus(EnemyState enemy, StatusKind kind, long tick)
+        {
+            var status = new StatusEffectDefinition(kind, 1, 120, kind == StatusKind.Burn ? 90 : 0);
+            typeof(EnemyState).GetMethod("ApplyStatus", InstanceMethods)
+                .Invoke(enemy, new object[] { status, new TowerId(1), tick });
+        }
+
+        [UnityTest]
+        public IEnumerator DenseShadesUseProductionHealthAndStatusViews()
+        {
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+            var battle = Battle;
+            StartStatusBattle(battle);
+            var simulation = battle.Simulation;
             for (var tick = 0; tick < 160; tick++) simulation.Step();
             var enemies = simulation.State.Enemies.OrderBy(enemy => enemy.Id.Value).ToArray();
             Assert.That(enemies.Length, Is.GreaterThanOrEqualTo(4));
             var advance = typeof(EnemyState).GetMethod("Advance", InstanceMethods);
-            var status = typeof(EnemyState).GetMethod("ApplyStatus", InstanceMethods);
             var damage = typeof(EnemyState).GetMethod("ApplyDamage", InstanceMethods);
             var distance = enemies.Max(enemy => enemy.DistanceAlongPath);
             for (var index = 0; index < enemies.Length; index++)
@@ -197,10 +236,10 @@ namespace Veilward.Tests.PlayMode
                 var enemy = enemies[index];
                 advance.Invoke(enemy, new object[] { distance + index * .35f });
                 damage.Invoke(enemy, new object[] { index + 1 });
-                status.Invoke(enemy, new object[] { new StatusEffectDefinition(StatusKind.Burn, 1, 120, 90), new TowerId(1), simulation.State.Tick });
-                status.Invoke(enemy, new object[] { new StatusEffectDefinition(StatusKind.Wet, 1, 120, 0), new TowerId(1), simulation.State.Tick });
-                status.Invoke(enemy, new object[] { new StatusEffectDefinition(StatusKind.Gust, 1, 120, 0), new TowerId(1), simulation.State.Tick });
-                status.Invoke(enemy, new object[] { new StatusEffectDefinition(StatusKind.Crack, 1, 120, 0), new TowerId(1), simulation.State.Tick });
+                ApplyFixtureStatus(enemy, StatusKind.Burn, simulation.State.Tick);
+                ApplyFixtureStatus(enemy, StatusKind.Wet, simulation.State.Tick);
+                ApplyFixtureStatus(enemy, StatusKind.Gust, simulation.State.Tick);
+                ApplyFixtureStatus(enemy, StatusKind.Crack, simulation.State.Tick);
             }
             Battle.SendMessage("SynchronizeViews");
             yield return Capture("dense-shades");

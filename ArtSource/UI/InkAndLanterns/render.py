@@ -6,7 +6,7 @@ import random
 from pathlib import Path
 
 import cairosvg
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 
 HERE = Path(__file__).resolve().parent
 DESTINATION = HERE.parents[2] / "Assets/_Game/Art/UI/InkAndLanterns"
@@ -148,8 +148,19 @@ def render():
     for index, (name, colors) in enumerate(SURFACES.items()):
         place(name, surface(name, colors), 5 + (index % 4) * 251, 178 + (index // 4) * 130, colors[3])
     for index, (name, body) in enumerate(BADGES.items()):
-        body = f'{BADGE_SEAL}<g stroke="#38263b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{body}</g>'
-        place(name, svg_image(body, 68, 68), 5 + index * 74, 438)
+        glyph = f'<g stroke="#38263b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{body}</g>'
+        if name in ("BurnBadge", "WetBadge"):
+            artwork = svg_image(glyph, 68, 68)
+            # Тень повторяет силуэт и даёт контраст на светлой дороге.
+            mask = artwork.getchannel("A").filter(ImageFilter.GaussianBlur(2)).point(lambda alpha: alpha * .5)
+            shadow_alpha = Image.new("L", artwork.size)
+            shadow_alpha.paste(mask, (0, 2))
+            shadow = Image.new("RGBA", artwork.size, "#171625")
+            shadow.putalpha(shadow_alpha)
+            artwork = Image.alpha_composite(shadow, artwork)
+        else:
+            artwork = svg_image(BADGE_SEAL + glyph, 68, 68)
+        place(name, artwork, 5 + index * 74, 438)
 
     DESTINATION.mkdir(parents=True, exist_ok=True)
     atlas.save(DESTINATION / "InkUi.png", optimize=True)
