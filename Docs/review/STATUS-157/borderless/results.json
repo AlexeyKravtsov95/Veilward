@@ -1,0 +1,220 @@
+{
+  "base": "b5bf5526eb0997958ee5b8abc1dfbe49487aefea",
+  "approvedPilot": "a52f1bcfeb059ba61462968ecbbe05238a7e6111",
+  "tested": "3594d72769a9fb45e3eefb0b3d3ed0834cb6b8d7",
+  "unity": "6000.3.28f1",
+  "editorTarget": "Android",
+  "static": {
+    "passed": 38,
+    "total": 38,
+    "projectChecks": "PASS"
+  },
+  "unityRuns": {
+    "targetedPlayModeWithCapture": {
+      "total": 27,
+      "passed": 27,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "b38b3817df6e6c3b478fb0a32042cd2c4c55a219b8af405898065c0932cf177a",
+      "failures": []
+    },
+    "gameViewFocusedPlayMode": {
+      "total": 185,
+      "passed": 178,
+      "failed": 7,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "70f8f5b11fcc835cf174d0029f2c3d6852a0cbb79e4790408aedb40eaf41bbd3",
+      "failures": [
+        {
+          "test": "Veilward.Tests.PlayMode.BattlefieldHybridPlayModeTests.Issue133_TowerBaseCenteredInPreviewPlacedUpgradesStraightAndSecondFamily",
+          "message": "Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.MissionVisualPlayModeTests.CampaignMaps_ShowContextualBuildAndHeartPulse",
+          "message": "sanctuary\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.ContinueSkipAndReplay_KeepSaveEconomyAndCampaign",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.ExistingCheckpointWithoutTutorialMarker_ContinuesAtNormalSpeedWithToggleAvailable",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.FlameFirstRun_TriggersSteamAndUnlocksSpeed",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.GaleFirstRun_TriggersStormAndUnlocksSpeed",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.LateTips_ExplainTheSecondChoiceAndWardenAtTheirOwnWaves",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        }
+      ]
+    },
+    "foregroundPlayMode": {
+      "total": 185,
+      "passed": 178,
+      "failed": 7,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "5fd85a30e96c43914dd6473e11895c1772b0c549ddb1e1a9e8337039b0ac114b",
+      "failures": [
+        {
+          "test": "Veilward.Tests.PlayMode.HybridProjectilePlayModeTests.Vfx1C03_ProductionUpdateMovesBothAttacksAndFreezesGeometryThenFileContinueClearsIt",
+          "message": "Expected: equivalent to < Steam, Storm >\n  But was:  <empty>"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.MissionVisualPlayModeTests.CampaignMaps_ShowContextualBuildAndHeartPulse",
+          "message": "sanctuary\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.ContinueSkipAndReplay_KeepSaveEconomyAndCampaign",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.ExistingCheckpointWithoutTutorialMarker_ContinuesAtNormalSpeedWithToggleAvailable",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.FlameFirstRun_TriggersSteamAndUnlocksSpeed",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.GaleFirstRun_TriggersStormAndUnlocksSpeed",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.LateTips_ExplainTheSecondChoiceAndWardenAtTheirOwnWaves",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        }
+      ]
+    },
+    "targetedInput": {
+      "total": 7,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "07c06b80f78fe2eb8c5174ed78b2394521eae62ca4f460f1618161794f5d8128",
+      "failures": []
+    },
+    "targetedVfx": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "f81d07e7b45d07717d2c2b2dbc67b4befcf4708836b2338ce61eebff4bd9e12f",
+      "failures": []
+    },
+    "editMode": {
+      "total": 1464,
+      "passed": 1464,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "0af641a36469aff3d2c124403f67bc3c6756e26fb4228e2ed04fba6a381c0889",
+      "failures": []
+    },
+    "pilotTargeted": {
+      "total": 27,
+      "passed": 27,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "053f348b4a3445a8c1ee8772a3ecc248af53f7a5b44e394e27cef0884b59118f",
+      "failures": []
+    },
+    "pilotPlayMode": {
+      "total": 185,
+      "passed": 179,
+      "failed": 6,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "e94cc7da82dcae14c565421fc493dd7e1db46db85132ea9ead6d69361a647099",
+      "failures": [
+        {
+          "test": "Veilward.Tests.PlayMode.MissionVisualPlayModeTests.CampaignMaps_ShowContextualBuildAndHeartPulse",
+          "message": "sanctuary\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.ContinueSkipAndReplay_KeepSaveEconomyAndCampaign",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.ExistingCheckpointWithoutTutorialMarker_ContinuesAtNormalSpeedWithToggleAvailable",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.FlameFirstRun_TriggersSteamAndUnlocksSpeed",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.GaleFirstRun_TriggersStormAndUnlocksSpeed",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.LateTips_ExplainTheSecondChoiceAndWardenAtTheirOwnWaves",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        }
+      ]
+    },
+    "pilotPlayModeRepeat": {
+      "total": 185,
+      "passed": 179,
+      "failed": 6,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "fb8d3392b5e9bf8dcc8eb4153f47ad83cd9d6059ba2869a7cd32066b5a6aafbc",
+      "failures": [
+        {
+          "test": "Veilward.Tests.PlayMode.MissionVisualPlayModeTests.CampaignMaps_ShowContextualBuildAndHeartPulse",
+          "message": "sanctuary\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.ContinueSkipAndReplay_KeepSaveEconomyAndCampaign",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.ExistingCheckpointWithoutTutorialMarker_ContinuesAtNormalSpeedWithToggleAvailable",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.FlameFirstRun_TriggersSteamAndUnlocksSpeed",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.GaleFirstRun_TriggersStormAndUnlocksSpeed",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.LateTips_ExplainTheSecondChoiceAndWardenAtTheirOwnWaves",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        }
+      ]
+    },
+    "pilotTargetedInput": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "2481b25990adb3d6f1dbfdab7ef617d1eeff75c482045fbb59ce8f8fcb7b0657",
+      "failures": []
+    }
+  },
+  "mediaSha256": {
+    "all-effects-1600x1000.png": "0b982da55c387c92c88f89c0d07857788ab2a56667b15f149ee23c9520ebd193",
+    "borderless-play-mode.mp4": "336c7a9d8f6eb353b00a580b3d6e06c929d3fec155631c00c6c95ae49e85ed80",
+    "burn-wet-pilot-1600x1000.png": "6ca692ed9c2776fdf6adbd871087b299b419f7e8aefeea5f0e35a590eb74acad",
+    "dense-shades-1600x1000.png": "20a6e8564c81f378a31c242e3b6d9e2031c9fcac40d125a8a8cbc169c215c033",
+    "single-shade-1600x1000.png": "997a3bcf8b4c93819976be3a35b0e82c5749afe12f0c1279e9aa5a1c62bf07ab",
+    "warden-burn-wet-1600x1000.png": "043bf4f93cd8a53c2a4107949f9fdd3e5179851bf6daee43d30326f19a7e4898"
+  }
+}
