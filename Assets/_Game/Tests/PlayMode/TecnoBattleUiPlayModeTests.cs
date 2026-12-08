@@ -170,7 +170,7 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator SingleShadeShowsBurnAndWetAtGameScale()
+        public IEnumerator SingleShadeShowsStatusAndReactionBadgesAtGameScale()
         {
             yield return SceneManager.LoadSceneAsync("Battle");
             yield return null;
@@ -182,18 +182,40 @@ namespace Veilward.Tests.PlayMode
             Assert.That(shade.Definition.Id.Value, Is.EqualTo("shade"));
             // С этой позиции пара находится на фоне светлого участка дороги.
             typeof(EnemyState).GetMethod("Advance", InstanceMethods).Invoke(shade, new object[] { 6.25f });
-            ApplyFixtureStatus(shade, StatusKind.Burn, simulation.State.Tick);
-            ApplyFixtureStatus(shade, StatusKind.Wet, simulation.State.Tick);
-            battle.SendMessage("SynchronizeViews");
-            void VerifyPair()
+            IEnumerator CapturePair(string name, string first, string second)
             {
-                var view = battle.GetComponentsInChildren<EnemyStatusView>().Single();
-                Assert.That(view.VisibleSlotCount, Is.EqualTo(2));
-                Assert.That(view.GetComponentsInChildren<Image>().Where(image => image.enabled)
-                    .Select(image => image.sprite.name), Is.EqualTo(new[] { "BurnBadge", "WetBadge" }));
+                battle.SendMessage("SynchronizeViews");
+                void VerifyPair()
+                {
+                    var view = battle.GetComponentsInChildren<EnemyStatusView>().Single();
+                    Assert.That(view.VisibleSlotCount, Is.EqualTo(2));
+                    Assert.That(view.GetComponentsInChildren<Image>().Where(image => image.enabled)
+                        .Select(image => image.sprite.name), Is.EqualTo(new[] { first, second }));
+                }
+                VerifyPair();
+                yield return CaptureStatusBadges(name, battle, VerifyPair);
             }
-            VerifyPair();
-            yield return CaptureStatusBadges("single-shade", battle, VerifyPair);
+
+            var tick = simulation.State.Tick;
+            ApplyFixtureStatus(shade, StatusKind.Burn, tick, duration: 1);
+            ApplyFixtureStatus(shade, StatusKind.Wet, tick, duration: 1);
+            yield return CapturePair("single-shade", "BurnBadge", "WetBadge");
+
+            typeof(EnemyState).GetMethod("AdvanceStatusTimers", InstanceMethods).Invoke(shade, null);
+            ApplyFixtureStatus(shade, StatusKind.Gust, tick);
+            ApplyFixtureStatus(shade, StatusKind.Crack, tick);
+            yield return CapturePair("single-shade-gust-crack", "GustBadge", "CrackBadge");
+
+            foreach (var kind in new[] { ReactionKind.Steam, ReactionKind.Storm })
+            {
+                battle.Presentation.Reset();
+                var steam = kind == ReactionKind.Steam;
+                var cue = new ReactionEvent(tick, 1, kind, ReactionTriggerKind.Intrinsic, new TowerId(1), shade.Id,
+                    simulation.Path.GetPosition(shade.DistanceAlongPath), steam ? StatusKind.Burn : StatusKind.Wet,
+                    steam ? StatusKind.Wet : StatusKind.Gust, 2, 2);
+                battle.Presentation.Consume(cue, Array.Empty<DamageResolvedEvent>());
+                yield return CapturePair(steam ? "single-shade-steam" : "single-shade-storm", kind + "Badge", "GustBadge");
+            }
         }
 
         private static void StartStatusBattle(BattleSceneController battle)
@@ -210,9 +232,9 @@ namespace Veilward.Tests.PlayMode
             Assert.That(simulation.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
         }
 
-        private static void ApplyFixtureStatus(EnemyState enemy, StatusKind kind, long tick)
+        private static void ApplyFixtureStatus(EnemyState enemy, StatusKind kind, long tick, int duration = 120)
         {
-            var status = new StatusEffectDefinition(kind, 1, 120, kind == StatusKind.Burn ? 90 : 0);
+            var status = new StatusEffectDefinition(kind, 1, duration, kind == StatusKind.Burn ? 90 : 0);
             typeof(EnemyState).GetMethod("ApplyStatus", InstanceMethods)
                 .Invoke(enemy, new object[] { status, new TowerId(1), tick });
         }

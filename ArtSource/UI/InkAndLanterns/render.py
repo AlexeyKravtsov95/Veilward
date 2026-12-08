@@ -35,13 +35,6 @@ ICONS = {
     "FoxCrest": '<circle cx="27" cy="32" r="22" fill="url(#ember)" stroke="none"/><path d="M5 53C18 43 25 45 36 43C37 38 42 32 53 32L48 16Q62 20 64 29L70 34L78 38 72 45 62 48Q54 53 49 61C36 64 25 62 19 67L6 67 18 58 3 60 16 53Z" fill="url(#sand)" stroke="#512c37"/><path d="M9 56Q27 48 42 48L35 44 50 40l-4 8-10 6 10 3-9 3-13-2-14 6Z" fill="#b65b54" stroke="none"/><path d="m55 21 6 10-6-2-4-10m10 17 7 1-5 3z" fill="#b65b54" stroke="none"/><path d="m61 36 5 2-5 1zM74 38l4 1-3 3z" fill="#492831" stroke="none"/>',
 }
 
-# Поля слайса оставляют воздух вокруг подложки при прежней геометрии слотов.
-BADGE_SEAL = (
-    '<path d="M21 7H46Q50 7 53 10L59 16Q61 18 61 23V45Q61 49 58 52'
-    'L52 58Q50 61 45 61H22Q18 61 15 58L9 52Q7 49 7 45V23Q7 19 10 16L16 10Q18 7 21 7Z"'
-    ' fill="#192633" fill-opacity=".88" stroke="#bfa689" stroke-opacity=".72" stroke-width="1.5"/>'
-)
-
 # Разные контуры различимы в игровом масштабе по форме и цвету.
 BADGES = {
     "BurnBadge": '<path d="M39 11C37 22 52 25 53 40C54 50 46 57 35 57C24 57 15 51 15 41'
@@ -149,18 +142,14 @@ def render():
         place(name, surface(name, colors), 5 + (index % 4) * 251, 178 + (index // 4) * 130, colors[3])
     for index, (name, body) in enumerate(BADGES.items()):
         glyph = f'<g stroke="#38263b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{body}</g>'
-        if name in ("BurnBadge", "WetBadge"):
-            artwork = svg_image(glyph, 68, 68)
-            # Тень повторяет силуэт и даёт контраст на светлой дороге.
-            mask = artwork.getchannel("A").filter(ImageFilter.GaussianBlur(2)).point(lambda alpha: alpha * .5)
-            shadow_alpha = Image.new("L", artwork.size)
-            shadow_alpha.paste(mask, (0, 2))
-            shadow = Image.new("RGBA", artwork.size, "#171625")
-            shadow.putalpha(shadow_alpha)
-            artwork = Image.alpha_composite(shadow, artwork)
-        else:
-            artwork = svg_image(BADGE_SEAL + glyph, 68, 68)
-        place(name, artwork, 5 + index * 74, 438)
+        artwork = svg_image(glyph, 68, 68)
+        # Тень повторяет силуэт и даёт контраст на светлой дороге.
+        mask = artwork.getchannel("A").filter(ImageFilter.GaussianBlur(2)).point(lambda alpha: alpha * .5)
+        shadow_alpha = Image.new("L", artwork.size)
+        shadow_alpha.paste(mask, (0, 2))
+        shadow = Image.new("RGBA", artwork.size, "#171625")
+        shadow.putalpha(shadow_alpha)
+        place(name, Image.alpha_composite(shadow, artwork), 5 + index * 74, 438)
 
     DESTINATION.mkdir(parents=True, exist_ok=True)
     atlas.save(DESTINATION / "InkUi.png", optimize=True)
