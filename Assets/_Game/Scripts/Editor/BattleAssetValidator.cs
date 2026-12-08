@@ -225,8 +225,12 @@ namespace Veilward.Editor
                 var refs = RequireReferences(abilities[0], new[] { "battle", "placement", "beginButton", "confirmButton", "cancelButton", "panel", "statusText", "feedbackText", "preview" }, errors);
                 if (refs["panel"] is GameObject abilityPanel && (abilityPanel.GetComponent<UnityEngine.UI.Image>() == null || !abilityPanel.GetComponent<UnityEngine.UI.Image>().raycastTarget))
                     errors.Add("Ability panel must block raycasts.");
-                if (refs["preview"] is AbilityPreviewView preview && (preview.GetComponent<LineRenderer>() == null || preview.GetComponent<LineRenderer>().sharedMaterial == null))
-                    errors.Add("Ability preview requires a material and line renderer.");
+                if (refs["preview"] is AbilityPreviewView preview)
+                {
+                    RequireReferences(preview, new[] { "centerOverlayMaterial" }, errors);
+                    if (preview.GetComponent<LineRenderer>() == null || preview.GetComponent<LineRenderer>().sharedMaterial == null)
+                        errors.Add("Ability preview requires a material and line renderer.");
+                }
             }
             var checkpoints = FindComponents<BattleCheckpointController>(roots);
             if (checkpoints.Count != 1)

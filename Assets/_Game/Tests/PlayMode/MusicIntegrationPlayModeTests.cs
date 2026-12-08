@@ -268,9 +268,11 @@ namespace Veilward.Tests.PlayMode
             yield return SceneManager.LoadSceneAsync("Battle");
             yield return null;
             var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            battle.enabled = false;
             var boss = new EnemyDefinition(new EnemyDefinitionId(BossHudController.BossId), 100, .3f, 20, 0);
             var sim = InstallAudioWave(battle, new WaveSpawnGroup(boss, 1, 0, 1));
             Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            battle.AdvanceFrame(0f); // После ResetPresentation пропускается первый кадр.
             AdvanceTo(battle, () => sim.State.Enemies.Count == 1);
             var ability = battle.GetComponent<AbilityController>();
             var target = sim.Path.GetPosition(sim.State.Enemies[0].DistanceAlongPath);
@@ -285,8 +287,71 @@ namespace Veilward.Tests.PlayMode
             ability.DispatchIntent();
             Assert.That(ability.LastCast?.TotalAppliedHpLoss, Is.EqualTo(100));
             Assert.That(sim.State.Phase, Is.EqualTo(BattlePhase.Victory));
+            Assert.That(ActiveClipNames(voices), Does.Contain("SealCast").And.Not.Contain("SealHit"));
+            for (var i = 0; i < 3; i++) battle.AdvanceFrame(.04f);
+            Assert.That(ActiveClipNames(voices), Does.Not.Contain("SealHit"));
+            battle.AdvanceFrame(.02f);
             Assert.That(ActiveClipNames(voices), Does.Contain("SealCast").And.Contain("SealHit")
                 .And.Contain("BossDeath").And.Contain("Victory"));
+        }
+
+        [UnityTest]
+        public IEnumerator Seal158_CastAndDamageAccentStayDistinctAtBothBattleSpeeds([Values(1, 2)] int speed)
+        {
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            battle.enabled = false;
+            var shade = new EnemyDefinition(new EnemyDefinitionId("shade"), 1000, .3f, 20, 0);
+            var sim = InstallAudioWave(battle, new WaveSpawnGroup(shade, 2, 0, 1));
+            if (speed == 2) Assert.That(battle.TryToggleBattleSpeed(), Is.True);
+            Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            AdvanceTo(battle, () => sim.State.Enemies.Count == 2);
+            var ability = battle.GetComponent<AbilityController>();
+            var target = sim.Path.GetPosition(sim.State.Enemies[0].DistanceAlongPath);
+            var voices = AudioVoices();
+
+            Assert.That(ability.BeginPreview() && ability.SelectTarget(target), Is.True);
+            ability.CancelPreview();
+            Assert.That(ability.BeginPreview() && ability.SelectTarget(new PathPosition(0, 1)), Is.True);
+            Assert.That(ability.Status, Is.EqualTo("NoTargets"));
+            Assert.That(ability.ConfirmPreview(), Is.True);
+            ability.DispatchIntent();
+            Assert.That(ability.LastCast?.Succeeded, Is.False);
+            Assert.That(sim.AbilityState.CooldownRemainingTicks, Is.Zero);
+            Assert.That(sim.AbilityState.NextCastSequence, Is.EqualTo(1));
+            Assert.That(battle.GetComponentsInChildren<AbilityEffectView>(), Is.Empty);
+            Assert.That(ActiveClipNames(voices), Does.Not.Contain("SealCast").And.Not.Contain("SealHit"));
+
+            // Событие без применённого урона проверяем на границе потребителя.
+            var cast = new AbilityCastEvent(sim.State.Tick, 0, AbilityDefinitionId.RiftSeal, 1, target,
+                sim.AbilityDefinition.Radius, 0);
+            typeof(BattleSceneController).GetMethod("PlayAbilityCast", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(battle, new object[] { cast, Array.Empty<DamageResolvedEvent>() });
+            Assert.That(ActiveClipNames(voices), Does.Contain("SealCast").And.Not.Contain("SealHit"));
+            Assert.That(battle.GetComponentsInChildren<AbilityEffectView>().Single().Hit, Is.Null);
+
+            Assert.That(ability.BeginPreview() && ability.SelectTarget(target) && ability.ConfirmPreview(), Is.True);
+            ability.DispatchIntent();
+            Assert.That(ability.LastCast?.TotalAppliedHpLoss, Is.Positive);
+            var castClip = voices.Single(voice => voice.clip != null && voice.clip.name == "SealCast").clip;
+            Assert.That(castClip.length, Is.LessThan(AbilityEffectView.HitDelay));
+
+            var sparks = battle.GetComponentsInChildren<AbilityEffectView>().Where(effect => effect.Hit.HasValue)
+                .Select(effect => effect.GetComponentInChildren<LineRenderer>()).ToArray();
+            Assert.That(sparks.Length, Is.EqualTo(ability.LastCast.Value.HitCount));
+            for (var i = 0; i < 3; i++) battle.AdvanceFrame(.04f);
+            Assert.That(sparks.All(line => !line.enabled), Is.True);
+            Assert.That(ActiveClipNames(voices), Does.Not.Contain("SealHit"));
+            battle.AdvanceFrame(.02f);
+            Assert.That(sparks.All(line => line.enabled), Is.True);
+
+            var hitClip = voices.Single(voice => voice.clip != null && voice.clip.name == "SealHit").clip;
+            Assert.That(hitClip.length, Is.LessThan(AbilityEffectView.HitDelay));
+            var pcm = new float[hitClip.samples * hitClip.channels];
+            Assert.That(hitClip.GetData(pcm, 0), Is.True);
+            var onset = Array.FindIndex(pcm, sample => Mathf.Abs(sample) > .015f);
+            Assert.That(onset, Is.InRange(0, Mathf.RoundToInt(.004f * hitClip.frequency * hitClip.channels)));
         }
 
         private static BattleSimulation InstallAudioWave(BattleSceneController battle, params WaveSpawnGroup[] groups)

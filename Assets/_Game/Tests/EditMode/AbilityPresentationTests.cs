@@ -65,15 +65,31 @@ namespace Veilward.Tests.EditMode
                 Assert.That(Vector2.Distance(new Vector2(vertex.x, vertex.z), new Vector2(center.X, center.Y)),
                     Is.EqualTo(_s.AbilityDefinition.Radius).Within(.0001f));
             }
-            var mark = preview.GetComponentsInChildren<LineRenderer>().Single(line => line != outline);
+            Assert.That(outline.startWidth, Is.LessThan(.05f));
+            var marks = preview.GetComponentsInChildren<LineRenderer>().Where(line => line != outline).ToArray();
+            var mark = marks.Single(line => line.name == "Seal center");
             Assert.That(mark.loop, Is.EqualTo(!empty), "Invalid marker is an open cross and valid marker is a closed seal.");
+            var selected = new Vector2(center.X, center.Y);
+            var markerCenter = empty ? mark.GetPosition(2) : (mark.GetPosition(0) + mark.GetPosition(mark.positionCount / 2)) * .5f;
+            Assert.That(Vector2.Distance(new Vector2(markerCenter.x, markerCenter.z), selected), Is.LessThan(.0001f));
+            var border = marks.Single(line => line.name == "Seal center border");
+            Assert.That(border.enabled, Is.EqualTo(!empty));
+            Assert.That(mark.sortingOrder, Is.GreaterThan(border.sortingOrder));
+            var glyphs = marks.Where(line => line.name == "Seal glyph" && line.enabled).ToArray();
+            Assert.That(glyphs.Length, Is.EqualTo(empty ? 0 : 4));
+            foreach (var glyph in glyphs)
+            {
+                var vertex = glyph.GetPosition(2);
+                Assert.That(Vector2.Distance(new Vector2(vertex.x, vertex.z), selected),
+                    Is.EqualTo(_s.AbilityDefinition.Radius).Within(.0001f));
+            }
             if (empty) Call(_ability, "ConfirmPreview"); else Button("Cancel Ability Button").onClick.Invoke();
             Call(_battle, "LateUpdate");
             Assert.That(_s.AbilityState.NextCastSequence, Is.EqualTo(1));
             Assert.That(_s.AbilityState.CooldownRemainingTicks, Is.Zero);
             Assert.That(_battle.GetComponentsInChildren<AbilityEffectView>(), Is.Empty);
             Assert.That(preview.gameObject.activeSelf, Is.False);
-            Assert.That(outline.positionCount + mark.positionCount, Is.Zero);
+            Assert.That(outline.positionCount + marks.Sum(line => line.positionCount), Is.Zero);
             Assert.That(Get("HasInputOwnership"), Is.EqualTo(false));
             if (empty) Assert.That(Get("Status"), Does.Contain("NoTargets"));
         }
@@ -94,6 +110,7 @@ namespace Veilward.Tests.EditMode
             var center = new PathPosition(1, 1);
             casts.Add(new AbilityCastEvent(4, 0, id, 1, center, 1.5f, 31));
             casts.Add(new AbilityCastEvent(5, 0, id, 2, center, 1.5f, 1));
+            casts.Add(new AbilityCastEvent(5, 1, id, 4, center, 1.5f, 0));
             DamageResolvedEvent Hit(int tick, long cast, int index, int loss = 1, DamageOrigin origin = DamageOrigin.Ability,
                 bool wrongId = false) => new DamageResolvedEvent(tick, index + 1, origin, default, new EnemyId(index + 20),
                 center, new PathPosition(index * .1f, .65f), 120, 120, 120, loss, 0, true, null, null, index,
@@ -110,13 +127,27 @@ namespace Veilward.Tests.EditMode
             Assert.That(_s.AbilityEvents, Is.Empty);
             Assert.That(_s.DamageEvents, Is.Empty);
             var live = _battle.GetComponentsInChildren<AbilityEffectView>();
-            CollectionAssert.AreEquivalent(new long[] { 1, 2 }, live.Where(view => !view.Hit.HasValue).Select(view => view.CastSequence));
+            CollectionAssert.AreEquivalent(new long[] { 1, 2, 4 }, live.Where(view => !view.Hit.HasValue).Select(view => view.CastSequence));
             CollectionAssert.AreEquivalent(Enumerable.Range(4, 27), live.Where(view => view.Hit.HasValue && view.CastSequence == 1).Select(view => view.HitIndex));
+            Assert.That(live.Count(view => view.Hit.HasValue), Is.EqualTo(28));
+
+            var flash = live.Single(view => view.CastSequence == 4);
+            var ring = flash.GetComponentsInChildren<LineRenderer>().Single(line => line.name == "Seal boundary");
+            float Radius() => ring.GetPosition(0).x - center.X;
+            var startRadius = Radius();
+            var startWidth = ring.startWidth;
+            flash.Advance(.09f);
+            Assert.That(Radius(), Is.GreaterThan(startRadius).And.LessThanOrEqualTo(flash.Cast.Radius));
+            Assert.That(ring.startWidth, Is.LessThan(startWidth));
+
             var last = live.Single(view => view.Hit.HasValue && view.CastSequence == 2);
             Assert.That(last.Hit.Value.TargetEnemyId, Is.EqualTo(new EnemyId(20)));
             Assert.That(last.Hit.Value.WasLethal, Is.True);
             Assert.That(last.CapturedPosition, Is.EqualTo(new PathPosition(0, .65f)), "No snapshot enemy was used for geometry.");
             var spark = last.GetComponentInChildren<LineRenderer>();
+            Assert.That(spark.enabled, Is.False);
+            last.Advance(AbilityEffectView.HitDelay + .001f);
+            Assert.That(spark.enabled, Is.True);
             Assert.That(spark.GetPosition(2).z, Is.EqualTo(last.CapturedPosition.Y));
             Call(_battle, "ProcessAttackEvents");
             CollectionAssert.AreEquivalent(live, _battle.GetComponentsInChildren<AbilityEffectView>());
