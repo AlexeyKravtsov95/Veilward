@@ -1,0 +1,72 @@
+# LOC.1 — English / Русский
+
+База `54c688f` из `origin/main`. [Контракт, регрессии и глоссарий](../../LOC1_STRING_TABLE.md).
+
+## VERIFIED
+
+### Кадры Unity Play Mode
+
+Unity 6000.3.28f1, macOS 27.0.1 arm64, Apple M4 Pro, Metal. Использованы штатные сцены `MainMenu` и `Battle`, их камера и освещение, изолированные слоты и одинаковые игровые шаги для EN и RU. В бою зафиксирован 60-й тик первой волны. Для результата воспроизведены команды `flame-experienced.commands.json` до победы. Game View отрисован в указанных размерах, PNG сохранены в WebP с `cwebp -q 88` без изменения размеров.
+
+| Экран | 20:9 · 1600×720 | 16:10 · 1440×900 | 4:3 · 1200×900 |
+| --- | --- | --- | --- |
+| Настройки | [EN](frames/20x9-en-settings.webp) · [RU](frames/20x9-ru-settings.webp) | [EN](frames/16x10-en-settings.webp) · [RU](frames/16x10-ru-settings.webp) | [EN](frames/4x3-en-settings.webp) · [RU](frames/4x3-ru-settings.webp) |
+| Кампания с закрытыми миссиями | [EN](frames/20x9-en-campaign.webp) · [RU](frames/20x9-ru-campaign.webp) | [EN](frames/16x10-en-campaign.webp) · [RU](frames/16x10-ru-campaign.webp) | [EN](frames/4x3-en-campaign.webp) · [RU](frames/4x3-ru-campaign.webp) |
+| Выбор первой стихии | [EN](frames/20x9-en-elements.webp) · [RU](frames/20x9-ru-elements.webp) | [EN](frames/16x10-en-elements.webp) · [RU](frames/16x10-ru-elements.webp) | [EN](frames/4x3-en-elements.webp) · [RU](frames/4x3-ru-elements.webp) |
+| Подсказка лиса | [EN](frames/20x9-en-tutorial.webp) · [RU](frames/20x9-ru-tutorial.webp) | [EN](frames/16x10-en-tutorial.webp) · [RU](frames/16x10-ru-tutorial.webp) | [EN](frames/4x3-en-tutorial.webp) · [RU](frames/4x3-ru-tutorial.webp) |
+| Цена и ограничения башни | [EN](frames/20x9-en-tower.webp) · [RU](frames/20x9-ru-tower.webp) | [EN](frames/16x10-en-tower.webp) · [RU](frames/16x10-ru-tower.webp) | [EN](frames/4x3-en-tower.webp) · [RU](frames/4x3-ru-tower.webp) |
+| Бой и Печать Разрыва | [EN](frames/20x9-en-combat.webp) · [RU](frames/20x9-ru-combat.webp) | [EN](frames/16x10-en-combat.webp) · [RU](frames/16x10-ru-combat.webp) | [EN](frames/4x3-en-combat.webp) · [RU](frames/4x3-ru-combat.webp) |
+| Пауза | [EN](frames/20x9-en-pause.webp) · [RU](frames/20x9-ru-pause.webp) | [EN](frames/16x10-en-pause.webp) · [RU](frames/16x10-ru-pause.webp) | [EN](frames/4x3-en-pause.webp) · [RU](frames/4x3-ru-pause.webp) |
+| Справка о реакциях | [EN](frames/20x9-en-reactions.webp) · [RU](frames/20x9-ru-reactions.webp) | [EN](frames/16x10-en-reactions.webp) · [RU](frames/16x10-ru-reactions.webp) | [EN](frames/4x3-en-reactions.webp) · [RU](frames/4x3-ru-reactions.webp) |
+| Continue и сообщение сохранения | [EN](frames/20x9-en-checkpoint.webp) · [RU](frames/20x9-ru-checkpoint.webp) | [EN](frames/16x10-en-checkpoint.webp) · [RU](frames/16x10-ru-checkpoint.webp) | [EN](frames/4x3-en-checkpoint.webp) · [RU](frames/4x3-ru-checkpoint.webp) |
+| Победа | [EN](frames/20x9-en-result.webp) · [RU](frames/20x9-ru-result.webp) | [EN](frames/16x10-en-result.webp) · [RU](frames/16x10-ru-result.webp) | [EN](frames/4x3-en-result.webp) · [RU](frames/4x3-ru-result.webp) |
+| Кампания с открытым Мостом | [EN](frames/20x9-en-unlocked.webp) · [RU](frames/20x9-ru-unlocked.webp) | [EN](frames/16x10-en-unlocked.webp) · [RU](frames/16x10-ru-unlocked.webp) | [EN](frames/4x3-en-unlocked.webp) · [RU](frames/4x3-ru-unlocked.webp) |
+
+На кадрах проверены кириллица, переносы, длинные названия миссий и кнопки. В карточке Туманной лисицы видны цена 110, урон 18, радиус 3 и темп 0,8/с в RU. Победа в обоих языках показывает волну 8 из 8, 68 побеждённых врагов, 20 здоровья Сердца и 135 золота.
+
+Кадры исходного `MainMenu` до добавления переключателя.
+
+| Экран | 20:9 | 16:10 | 4:3 |
+| --- | --- | --- | --- |
+| Кампания | [EN](baseline/20x9-menu.webp) | [EN](baseline/16x10-menu.webp) | [EN](baseline/4x3-menu.webp) |
+| Настройки звука | [EN](baseline/20x9-settings.webp) | [EN](baseline/16x10-settings.webp) | [EN](baseline/4x3-settings.webp) |
+
+Для исходной боевой сцены на 20:9 воспроизведены те же выбор башни и первая волна. [Карточка до правки](baseline/20x9-tower.webp) · [HUD до правки](baseline/20x9-combat.webp).
+
+### Перезапуск и старый checkpoint
+
+После выбора русского языка первый процесс Unity завершён штатно. Второй процесс запустил `Bootstrap` и показал «Продолжить» на русском. В отдельный слот скопирован сохранённый пример формата v1. Кнопка восстановила состояние после первой волны с 20 здоровья Сердца, 135 золотом, 5 побеждёнными врагами и одной башней. `cmp` подтвердил совпадение исходного и прочитанного файлов. [Сохранение v1](../P1.5b/checkpoint-example.json) · [Кампания после запуска](legacy-menu.webp) · [Бой после Continue](legacy-battle.webp).
+
+### Таблицы и сцены
+
+- EN и RU содержат по 225 ключей. Совпадают позиции, форматы и число подстановок, разметка и явные переносы. EditMode проверяет обе десятичные записи, глифы из RU в LegacyRuntime и Cormorant Garamond, а также ключи, привязанные в сценах.
+- Язык хранится отдельной настройкой. Тесты с английскими ожиданиями изолируют её на время прогона и восстанавливают прежнее значение. PlayMode проверяет обе кнопки в настройках, обновление заголовков и статуса сохранения, загрузку через `Bootstrap` и проверку ширины коротких кнопок.
+- Правки сцен внесены через Unity Editor в существующие объекты. Сохранены 267 исходных локальных ID в `MainMenu` и 939 в `Battle`. Для пересборки UI используется `VEILWARD → Rebuild Player UI`. Статическая проверка покрывает `.meta`, GUID и список пакетов.
+
+### Команды и результаты
+
+| Проверка | Результат |
+| --- | --- |
+| Статические проверки | 38/38, проверка версии, пакетов, `.meta` и GUID прошла |
+| EditMode | 1467/1467, 0 failed, skipped и inconclusive |
+| Регрессия языка и Continue в PlayMode | 1/1 в полном оконном прогоне |
+| `git diff --check origin/main` | PASS |
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 ./Scripts/run-static-checks.sh
+git diff --check origin/main
+
+unity command 'test run' --caller plugin --skill unity-pipeline --timeout 600 \
+  --format json -- --mode editor > TestResults/LOC.RU/EditMode.json
+
+unity_editor=/Applications/Unity/Hub/Editor/6000.3.28f1/Unity.app/Contents/MacOS/Unity
+caffeinate -dis "$unity_editor" -projectPath "$PWD" -runTests -testPlatform PlayMode \
+  -testResults "$PWD/TestResults/LOC.RU/PlayMode.xml" \
+  -logFile "$PWD/TestResults/LOC.RU/PlayMode.log" -screen-width 1600 -screen-height 900
+python3 Scripts/verify_unity_test_results.py TestResults/LOC.RU/PlayMode.xml
+```
+
+## NOT VERIFIED / BLOCKED
+
+- Полный оконный PlayMode прошёл 189 из 190 случаев. В `RegBattle215_ProductionFlameMenuFilesAndCombat7And8` запись во временный файл вернула `Disk full`. В более раннем запуске из открытого Editor не прошёл `Vfx1C03`, который отдельно прошёл через оконный раннер и в batchmode с графикой. Полный batchmode дал 187/190 из-за трёх графических проверок, включая `WaitForEndOfFrame`. Итоговый оконный прогон повторяется после освобождения временных файлов.
+- Применение шрифтов и размеры на физических устройствах проверяются на этапе prerelease QA. [#53](https://github.com/AlexeyKravtsov95/Veilward/issues/53) · [#55](https://github.com/AlexeyKravtsov95/Veilward/issues/55).

@@ -6,8 +6,7 @@ using UnityEngine.UI;
 namespace Veilward.Presentation
 {
     /// <summary>
-    /// Compact audio volume and mute settings panel supporting both modal mode (MainMenu)
-    /// and inline mode (Battle Pause Dialog). Persists via AudioPreferences (outside checkpoints).
+    /// Settings dialog in MainMenu and inline audio controls in the Battle Pause Dialog.
     /// </summary>
     public sealed class MusicSettingsPanel : MonoBehaviour
     {
@@ -25,6 +24,8 @@ namespace Veilward.Presentation
         [SerializeField] private Text sfxValue;
         [SerializeField] private Button muteAllButton;
         [SerializeField] private Text muteAllLabel;
+        [SerializeField] private Button englishButton;
+        [SerializeField] private Button russianButton;
 
         private bool _dirty;
         private bool _wired;
@@ -44,6 +45,7 @@ namespace Veilward.Presentation
         private void OnEnable()
         {
             WireListeners();
+            UiStrings.LanguageChanged += RefreshUi;
             if (VeilwardMusicPlayer.Instance != null)
             {
                 VeilwardMusicPlayer.Instance.PreferencesChanged += HandleExternalPreferencesChanged;
@@ -54,6 +56,7 @@ namespace Veilward.Presentation
 
         private void OnDisable()
         {
+            UiStrings.LanguageChanged -= RefreshUi;
             if (VeilwardMusicPlayer.Instance != null)
             {
                 VeilwardMusicPlayer.Instance.PreferencesChanged -= HandleExternalPreferencesChanged;
@@ -158,6 +161,20 @@ namespace Veilward.Presentation
                 muteButtonLabel.text = UiStrings.Get(prefs.Muted ? "audio.music_unmute" : "audio.music_mute");
             if (muteAllLabel != null)
                 muteAllLabel.text = UiStrings.Get(prefs.AllMuted ? "audio.unmute_all" : "audio.mute_all");
+            if (englishButton != null)
+                englishButton.interactable = UiStrings.Language != UiLanguage.English;
+            if (russianButton != null)
+                russianButton.interactable = UiStrings.Language != UiLanguage.Russian;
+        }
+
+        private void SelectEnglish() => SelectLanguage(UiLanguage.English);
+        private void SelectRussian() => SelectLanguage(UiLanguage.Russian);
+
+        private void SelectLanguage(UiLanguage language)
+        {
+            if (!IsOpen) return;
+            UiStrings.SetLanguage(language);
+            SelectControl(closeButton);
         }
 
         private static void RefreshLevel(Slider slider, Text value, float level, bool muted = false)
@@ -239,6 +256,8 @@ namespace Veilward.Presentation
             if (masterSlider != null) masterSlider.onValueChanged.AddListener(SetMaster);
             if (sfxSlider != null) sfxSlider.onValueChanged.AddListener(SetSfx);
             if (muteAllButton != null) muteAllButton.onClick.AddListener(ToggleMuteAll);
+            if (englishButton != null) englishButton.onClick.AddListener(SelectEnglish);
+            if (russianButton != null) russianButton.onClick.AddListener(SelectRussian);
         }
 
         private void UnwireListeners()
@@ -252,6 +271,8 @@ namespace Veilward.Presentation
             if (masterSlider != null) masterSlider.onValueChanged.RemoveListener(SetMaster);
             if (sfxSlider != null) sfxSlider.onValueChanged.RemoveListener(SetSfx);
             if (muteAllButton != null) muteAllButton.onClick.RemoveListener(ToggleMuteAll);
+            if (englishButton != null) englishButton.onClick.RemoveListener(SelectEnglish);
+            if (russianButton != null) russianButton.onClick.RemoveListener(SelectRussian);
         }
 
         private static void SelectControl(Selectable target)

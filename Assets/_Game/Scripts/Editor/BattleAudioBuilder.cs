@@ -159,11 +159,11 @@ namespace Veilward.Editor
         private static RectTransform AddMainMenuMusicUi(RectTransform canvas, RectTransform safe, RectTransform underlyingActionsRect)
         {
             var underlyingGroup = underlyingActionsRect.gameObject.AddComponent<CanvasGroup>();
-            var openButton = LocalizedAction("Music Button", safe, "audio.title", TopRight, -14, -14, 124, Secondary, 60, 18);
+            var openButton = LocalizedAction("Music Button", safe, "settings.title", TopRight, -14, -14, 124, Secondary, 60, 18);
 
             var overlay = Modal(canvas, "Music Settings Overlay", out var musicSafe);
-            var card = Dialogue("Music Settings Dialog", musicSafe, 556, 250);
-            BindLocalizedLabel(DisplayLabel("Music Title", card, Top, 0, -14, 280, 48, "", 42, PaperText), "audio.title");
+            var card = Dialogue("Music Settings Dialog", musicSafe, 556, 320);
+            BindLocalizedLabel(DisplayLabel("Music Title", card, Top, 0, -14, 280, 48, "", 42, PaperText), "settings.title");
             var muteAll = Action("Mute All Button", card, "", Vector2.zero, 20, 16, 164, Secondary, 60, 17);
             var muteMusic = Action("Music Mute Button", card, "", Bottom, 0, 16, 164, Secondary, 60, 17);
             var closeButton = LocalizedAction("Music Close Button", card, "action.close", BottomRight, -20, 16, 164, Primary, 60, 18);
@@ -172,7 +172,19 @@ namespace Veilward.Editor
             Bind(panel, ("overlay", overlay.gameObject), ("underlyingActions", underlyingGroup),
                 ("openButton", openButton), ("closeButton", closeButton));
             BindAudioControls(panel, card, "", -78, muteMusic, muteAll);
+            AddLanguageControls(panel, card);
             return musicSafe;
+        }
+
+        private static void AddLanguageControls(MusicSettingsPanel panel, RectTransform card)
+        {
+            BindLocalizedLabel(Label("Language Label", card, TopLeft, 20, -172, 164, 60, "", 16, PaperText, bold: true),
+                "settings.language");
+            var english = LocalizedAction("English Button", card, "settings.language.en",
+                TopLeft, 196, -172, 164, Secondary, fontSize: 17);
+            var russian = LocalizedAction("Russian Button", card, "settings.language.ru",
+                TopLeft, 372, -172, 164, Secondary, fontSize: 17);
+            Bind(panel, ("englishButton", english), ("russianButton", russian));
         }
 
         private static void AddPauseMusicControls(RectTransform pauseCard)
