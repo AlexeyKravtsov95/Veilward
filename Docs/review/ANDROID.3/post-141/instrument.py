@@ -85,30 +85,31 @@ def restore_unity_serialization():
         print(f"Restored Unity serialization drift: {path}")
 
 
-if len(sys.argv) != 2 or sys.argv[1] not in ("apply", "restore"):
-    raise SystemExit("usage: instrument.py apply|restore")
-backup = ROOT / "Builds/Android/ANDROID.3-post-141/probe-source-backup"
-if sys.argv[1] == "apply":
-    status = subprocess.check_output(
-        ["git", "status", "--porcelain", "--untracked-files=all", "--", "Assets", "Packages", "ProjectSettings"],
-        cwd=ROOT, text=True,
-    )
-    if status or SOURCE.exists() or SOURCE.with_suffix(".cs.meta").exists():
-        raise RuntimeError("The Unity project must be clean before applying the probe.")
-    controller, editor = CONTROLLER.read_text(), EDITOR.read_text()
-    instrumented, builder = instrument(controller), build_overlay(editor)
-    backup.mkdir(parents=True, exist_ok=False)
-    (backup / CONTROLLER.name).write_text(controller)
-    (backup / EDITOR.name).write_text(editor)
-    CONTROLLER.write_text(instrumented)
-    EDITOR.write_text(builder)
-    SOURCE.write_bytes(Path(__file__).with_name("Probe.cs").read_bytes())
-else:
-    for source in (CONTROLLER, EDITOR):
-        copy = backup / source.name
-        source.write_bytes(copy.read_bytes())
-        copy.unlink()
-    SOURCE.unlink()
-    SOURCE.with_suffix(".cs.meta").unlink(missing_ok=True)
-    backup.rmdir()
-    restore_unity_serialization()
+if __name__ == "__main__":
+    if len(sys.argv) != 2 or sys.argv[1] not in ("apply", "restore"):
+        raise SystemExit("usage: instrument.py apply|restore")
+    backup = ROOT / "Builds/Android/ANDROID.3-post-141/probe-source-backup"
+    if sys.argv[1] == "apply":
+        status = subprocess.check_output(
+            ["git", "status", "--porcelain", "--untracked-files=all", "--", "Assets", "Packages", "ProjectSettings"],
+            cwd=ROOT, text=True,
+        )
+        if status or SOURCE.exists() or SOURCE.with_suffix(".cs.meta").exists():
+            raise RuntimeError("The Unity project must be clean before applying the probe.")
+        controller, editor = CONTROLLER.read_text(), EDITOR.read_text()
+        instrumented, builder = instrument(controller), build_overlay(editor)
+        backup.mkdir(parents=True, exist_ok=False)
+        (backup / CONTROLLER.name).write_text(controller)
+        (backup / EDITOR.name).write_text(editor)
+        CONTROLLER.write_text(instrumented)
+        EDITOR.write_text(builder)
+        SOURCE.write_bytes(Path(__file__).with_name("Probe.cs").read_bytes())
+    else:
+        for source in (CONTROLLER, EDITOR):
+            copy = backup / source.name
+            source.write_bytes(copy.read_bytes())
+            copy.unlink()
+        SOURCE.unlink()
+        SOURCE.with_suffix(".cs.meta").unlink(missing_ok=True)
+        backup.rmdir()
+        restore_unity_serialization()
