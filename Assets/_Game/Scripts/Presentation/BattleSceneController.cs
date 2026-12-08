@@ -72,8 +72,6 @@ namespace Veilward.Presentation
         public ReactionPresentationState Presentation { get; } = new ReactionPresentationState();
 
         private readonly List<Rect> _healthRects = new List<Rect>(64);
-        private readonly List<Rect> _healthAnchors = new List<Rect>(64);
-        private readonly List<EnemyHealthBarView.ScreenLink> _healthLinks = new List<EnemyHealthBarView.ScreenLink>(64);
         private const int MaxEnemyTails = 16;
         private readonly List<EnemyModelView> _enemyTails = new List<EnemyModelView>(MaxEnemyTails);
         private readonly Dictionary<EnemyId, EnemyView> _enemyViews = new Dictionary<EnemyId, EnemyView>();
@@ -932,8 +930,6 @@ namespace Veilward.Presentation
             var state = _simulation.State;
             _statusRects.Clear();
             _healthRects.Clear();
-            _healthAnchors.Clear();
-            _healthLinks.Clear();
             for (var index = 0; index < state.Enemies.Count; index++)
             {
                 var enemy = state.Enemies[index];
@@ -980,18 +976,11 @@ namespace Veilward.Presentation
                     view.HealthBar.SetNormalizedHealth((float)enemy.Health / enemy.Definition.MaxHealth);
                     view.HealthBar.Face(worldCamera);
                 }
-                _healthAnchors.Add(view.HealthBar != null ? view.HealthBar.ScreenBounds(worldCamera) : default);
             }
 
-            // Сначала собираем все исходные позиции, затем привязываем полосы плотной группы.
+            // Раскладываем HP в порядке EnemyId до размещения значков статусов.
             for (var index = 0; index < state.Enemies.Count; index++)
-            {
-                var view = _enemyViews[state.Enemies[index].Id];
-                if (view.HealthBar == null) continue;
-                var showOwner = inkShadePrefab != null && !view.IsBoss &&
-                    EnemyHealthBarView.HasNearbyAnchor(_healthAnchors, index);
-                view.HealthBar.Layout(worldCamera, _healthRects, showOwner, _healthLinks, _healthAnchors[index]);
-            }
+                _enemyViews[state.Enemies[index].Id].HealthBar?.Layout(worldCamera, _healthRects);
 
             for (var index = 0; index < state.Enemies.Count; index++)
             {

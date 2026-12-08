@@ -8,20 +8,6 @@ namespace Veilward.Presentation
 {
     public sealed class ElementChoiceController : MonoBehaviour
     {
-        [Serializable]
-        private struct FirstElementOption
-        {
-            public Text firstLabel;
-            public Text milestoneLabel;
-
-            public Text Show(bool first)
-            {
-                firstLabel.transform.parent.gameObject.SetActive(first);
-                milestoneLabel.transform.parent.gameObject.SetActive(!first);
-                return first ? firstLabel : milestoneLabel;
-            }
-        }
-
         [SerializeField] private BattleSceneController battle;
         [SerializeField] private BattlePlacementController placement;
         [SerializeField] private GameObject panel;
@@ -29,7 +15,6 @@ namespace Veilward.Presentation
         [SerializeField] private Text titleText;
         [SerializeField] private Text summaryText;
         [SerializeField] private Button[] optionButtons;
-        [SerializeField] private FirstElementOption[] firstElementOptions;
         [SerializeField] private Button confirmButton;
         [SerializeField] private Button cancelButton;
         private static readonly string[] Ids = { "flame", "tide", "gale", "stone" };
@@ -136,13 +121,12 @@ namespace Veilward.Presentation
                     var button = optionButtons[i]; if (button == null) continue;
                     button.gameObject.SetActive(IsOption(Ids[i]));
                     button.interactable = allowed && !_sending;
-                    var label = firstElementOptions != null && i < firstElementOptions.Length && firstElementOptions[i].firstLabel != null
-                        ? firstElementOptions[i].Show(firstChoice)
-                        : button.GetComponentInChildren<Text>(true);
                     var selected = PreviewOptionId == Ids[i];
-                    var name = TowerDisplay.Name(new TowerDefinitionId(Ids[i]));
-                    label.text = selected && !firstChoice ? UiStrings.Format("choice.selected", name) : name;
+                    var label = button.GetComponentInChildren<Text>(true);
+                    label.text = TowerDisplay.Name(new TowerDefinitionId(Ids[i]));
                     label.color = selected ? new Color32(231, 194, 121, 255) : new Color32(245, 233, 209, 255);
+                    if (button.TryGetComponent<Outline>(out var outline))
+                        outline.enabled = selected;
                 }
             if (confirmButton != null) confirmButton.interactable = pending && allowed && PreviewOptionId != null && !_sending;
             if (cancelButton != null) cancelButton.interactable = pending && allowed && !_sending;

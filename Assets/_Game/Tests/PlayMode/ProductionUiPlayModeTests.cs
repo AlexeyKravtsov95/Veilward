@@ -276,10 +276,12 @@ namespace Veilward.Tests.PlayMode
             var tile = Find<Button>("Catalog flame");
             var face = tile.GetComponentInChildren<Text>().rectTransform;
             var initialFacePosition = face.anchoredPosition;
-            Assert.That(initialFacePosition.y, Is.EqualTo(-43), "A cloned inactive template preserves its authored inset.");
+            var template = tile.transform.parent.Find("Catalog Button Template");
+            var authoredFace = template.GetComponentInChildren<Text>(true).rectTransform;
+            Assert.That(initialFacePosition, Is.EqualTo(authoredFace.anchoredPosition), "A catalog clone preserves its authored layout.");
             var pointer = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
             tile.OnPointerDown(pointer);
-            Assert.That(face.anchoredPosition, Is.EqualTo(initialFacePosition + Vector2.down * 2));
+            Assert.That(face.anchoredPosition, Is.EqualTo(initialFacePosition), "Press feedback preserves alignment with the icon.");
             tile.OnPointerUp(pointer);
             Assert.That(face.anchoredPosition, Is.EqualTo(initialFacePosition));
             yield return null;
