@@ -1,0 +1,113 @@
+{
+  "main": "248426b70c508007dafd862b1f41626867f020ea",
+  "oldPr": "ad1eabde337ea1a572f019df1682739c09b2d66c",
+  "tested": "b42388cd4ccef5bc6fea8c2feba405fe4b868cf2",
+  "unity": "6000.3.28f1",
+  "editorTarget": "Android",
+  "static": {
+    "passed": 38,
+    "total": 38,
+    "projectChecks": "PASS"
+  },
+  "unchangedAssertionSites": {
+    "MissionVisualPlayModeTests": 41,
+    "SanctuaryTutorialPlayModeTests": 58
+  },
+  "unityRuns": {
+    "cleanMainPlayMode": {
+      "total": 184,
+      "passed": 184,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "c37ee427b266699879bc639223373f84c49762c7248bc4003ee7b820b8758d5a",
+      "failures": []
+    },
+    "oldPrPlayModeWithProbe": {
+      "total": 185,
+      "passed": 185,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "93db89b71ddbe2b29364667e3d6e8fea1519c27efbe76357515e30e101614add",
+      "failures": []
+    },
+    "cleanMainSceneViewControl": {
+      "total": 2,
+      "passed": 0,
+      "failed": 2,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "3ae2eae1a1f1328991717624665d0a53e1e43eece0584cda70cc52dfabe9e68f",
+      "failures": [
+        {
+          "test": "Veilward.Tests.PlayMode.MissionVisualPlayModeTests.CampaignMaps_ShowContextualBuildAndHeartPulse",
+          "message": "sanctuary\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.FlameFirstRun_TriggersSteamAndUnlocksSpeed",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        }
+      ]
+    },
+    "oldPrSceneViewControl": {
+      "total": 2,
+      "passed": 0,
+      "failed": 2,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "73581b57266725381c8eee0d3f130dea071eb2d9cbc2154469950750201a394a",
+      "failures": [
+        {
+          "test": "Veilward.Tests.PlayMode.MissionVisualPlayModeTests.CampaignMaps_ShowContextualBuildAndHeartPulse",
+          "message": "sanctuary\n  Expected: True\n  But was:  False"
+        },
+        {
+          "test": "Veilward.Tests.PlayMode.SanctuaryTutorialPlayModeTests.FlameFirstRun_TriggersSteamAndUnlocksSpeed",
+          "message": "Touch at (785.88, 400.96) for (-1, -1)\n  Expected: True\n  But was:  False"
+        }
+      ]
+    },
+    "touchOnlySceneViewControl": {
+      "total": 2,
+      "passed": 1,
+      "failed": 1,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "f55407cc6ce9537e18abf584a90d0042dd63e220315758e0177b91b90581ea07",
+      "failures": [
+        {
+          "test": "Veilward.Tests.PlayMode.MissionVisualPlayModeTests.CampaignMaps_ShowContextualBuildAndHeartPulse",
+          "message": "sanctuary\n  Expected: True\n  But was:  False"
+        }
+      ]
+    },
+    "fixedSceneViewControl": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "187355642262e4ac04ff8706dd3867f70a75f3211397329c1ae3dfc25bba5b64",
+      "failures": []
+    },
+    "fixedPlayMode": {
+      "total": 185,
+      "passed": 185,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "698389a80c4a5cac682f972787fa08e2d7184838ff6c87c18df82a00fe5525d6",
+      "failures": []
+    },
+    "fixedEditMode": {
+      "total": 1464,
+      "passed": 1464,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "5ec2283ef171820a08ffef7345381def1ebfc2ee5f930595e3dbade746605445",
+      "failures": []
+    }
+  }
+}
