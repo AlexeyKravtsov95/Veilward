@@ -296,7 +296,8 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Seal158_CastAndDamageAccentStayDistinctAtBothBattleSpeeds([Values(1, 2)] int speed)
+        public IEnumerator Seal158_CastAndDamageAccentStayDistinctAtBothBattleSpeeds(
+            [Values(1, 2)] int speed, [Values(false, true)] bool pauseBeforeLongFrame)
         {
             yield return SceneManager.LoadSceneAsync("Battle");
             yield return null;
@@ -343,7 +344,19 @@ namespace Veilward.Tests.PlayMode
             for (var i = 0; i < 3; i++) battle.AdvanceFrame(.04f);
             Assert.That(sparks.All(line => !line.enabled), Is.True);
             Assert.That(ActiveClipNames(voices), Does.Not.Contain("SealHit"));
-            battle.AdvanceFrame(.02f);
+
+            if (pauseBeforeLongFrame)
+            {
+                var pause = battle.GetComponent<BattlePauseController>();
+                pause.Pause();
+                battle.AdvanceFrame(.20f);
+                Assert.That(pause.Resume(), Is.True);
+                battle.AdvanceFrame(.20f); // Штатный пропуск первого кадра после Resume.
+                Assert.That(sparks.All(line => !line.enabled), Is.True);
+                Assert.That(ActiveClipNames(voices), Does.Not.Contain("SealHit"));
+            }
+
+            battle.AdvanceFrame(pauseBeforeLongFrame ? .20f : .02f);
             Assert.That(sparks.All(line => line.enabled), Is.True);
 
             var hitClip = voices.Single(voice => voice.clip != null && voice.clip.name == "SealHit").clip;
@@ -352,6 +365,8 @@ namespace Veilward.Tests.PlayMode
             Assert.That(hitClip.GetData(pcm, 0), Is.True);
             var onset = Array.FindIndex(pcm, sample => Mathf.Abs(sample) > .015f);
             Assert.That(onset, Is.InRange(0, Mathf.RoundToInt(.004f * hitClip.frequency * hitClip.channels)));
+            battle.AdvanceFrame(.20f);
+            Assert.That(sparks.All(line => !line.enabled), Is.True);
         }
 
         private static BattleSimulation InstallAudioWave(BattleSceneController battle, params WaveSpawnGroup[] groups)

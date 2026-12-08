@@ -545,7 +545,9 @@ namespace Veilward.Presentation
                 return;
             }
 
-            var remaining = Mathf.Min(frameSeconds, MaxFrameSeconds) * BattleSpeed;
+            var frameDelta = Mathf.Min(frameSeconds, MaxFrameSeconds);
+            AdvanceAbilityEffects(frameDelta);
+            var remaining = frameDelta * BattleSpeed;
             // Эффекты, созданные на тике, получают только оставшееся после него время кадра.
             while (_accumulator + remaining >= StepSeconds)
             {
@@ -579,17 +581,20 @@ namespace Veilward.Presentation
                 { if (_enemyTails[i] != null) RemoveEnemyVisual(_enemyTails[i].gameObject); _enemyTails.RemoveAt(i); }
             for (var i = 0; i < _reactionPool.Length; i++)
                 if (_reactionPool[i] != null) _reactionPool[i].Advance(activeDelta);
-            // Часы печати следуют за длительностью звука при обеих скоростях боя.
-            var sealDelta = activeDelta / BattleSpeed;
-            for (var i = 0; i < _abilityPool.Length; i++)
-            {
-                var hitSound = _abilityPool[i]?.Advance(sealDelta);
-                if (hitSound.HasValue && worldCamera != null)
-                    VeilwardMusicPlayer.Instance?.PlayEffect(SoundCue.SealHit, BattleSoundEvents.Pan(worldCamera, hitSound.Value));
-            }
             foreach (var cue in _bossCues) if (cue != null) cue.Advance(activeDelta);
             if (sealHeart != null) sealHeart.Advance(activeDelta);
             if (spawnPortal != null) spawnPortal.Advance(activeDelta);
+        }
+
+        private void AdvanceAbilityEffects(float frameDelta)
+        {
+            // Звук и искра стартуют в одном кадре независимо от числа тиков симуляции.
+            for (var i = 0; i < _abilityPool.Length; i++)
+            {
+                var hitSound = _abilityPool[i]?.Advance(frameDelta);
+                if (hitSound.HasValue && worldCamera != null)
+                    VeilwardMusicPlayer.Instance?.PlayEffect(SoundCue.SealHit, BattleSoundEvents.Pan(worldCamera, hitSound.Value));
+            }
         }
 
         private void LateUpdate()
@@ -778,8 +783,6 @@ namespace Veilward.Presentation
         public void FreezePresentationClock()
         {
             _accumulator = 0; _skipNextDelta = true;
-            for (var i = 0; i < _abilityPool.Length; i++)
-                _abilityPool[i]?.ClearPendingImpact();
             if (abilityController != null) abilityController.Invalidate();
             if (placementController != null) placementController.SuppressPointerForCurrentFrame();
         }

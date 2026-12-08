@@ -25,22 +25,22 @@
 
 ### Источники и импорт
 
-Геометрию строят `AbilityPreviewView` и `AbilityEffectView` на XZ-плоскости с радиусом из preview/события каста. У метки есть явная ссылка на существующий overlay-материал в Battle и в сборщике сцены. Волна расширяется 280 мс. Искра и голос попадания запускаются через 125 мс после каста по одной шкале времени при ×1 и ×2. UI и здоровье обновляются на штатном тике.
+Геометрию строят `AbilityPreviewView` и `AbilityEffectView` на XZ-плоскости с радиусом из preview/события каста. У метки есть явная ссылка на существующий overlay-материал в Battle и в сборщике сцены. Волна расширяется 280 мс. Искра и голос попадания запускаются через 125 мс после каста по общей шкале активных кадров при ×1 и ×2. Пауза замораживает ещё не воспроизведённую пару. После Resume она доигрывает оставшееся время. При длинном кадре первая видимая искра появляется вместе со звуком. UI и здоровье обновляются на штатном тике.
 
 Два WAV — оригинальный синтез VEILWARD. У каста низкий удар длительностью 103 мс, у попадания более высокий короткий акцент длительностью 100 мс. Пик каста на 40–60 мс ниже первых 20 мс на 12,9 dB. Оба мастер-файла пересобираются побайтно. Остальные WAV синтеза, GUID, настройки импорта и ссылки каталога совпадают. Unity использует mono ADPCM 32 кГц, Decompress On Load, preloaded, с отключённой нормализацией. [Исходник, provenance и команда пересборки](../../../ArtSource/Audio/Gameplay/README.md).
 
 ### Команды захвата и кодирования
 
-На базовой и проверяемой ревизиях в единственном Editor проекта, с тем же драйвером вне `Assets`, запустить команды ниже. Параметр `verified` заменить на `before` для исходной ревизии. После появления `complete.txt` остановить Play Mode. Драйвер задаёт тестовую волну и временные настройки мастера в памяти. Сцена и игровые ассеты берутся из checkout.
+На базовой и проверяемой ревизиях в единственном Editor проекта, с тем же драйвером вне `Assets`, запустить команды ниже. Параметр `reviewed` заменить на `before` для исходной ревизии. После появления `complete.txt` остановить Play Mode. Драйвер задаёт тестовую волну и временные настройки мастера в памяти. Сцена и игровые ассеты берутся из checkout.
 
 ```sh
 unity command editor.playmode set_run_in_background --enabled true
 unity command editor.playmode start
 unity status --until-ready
 unity command script run --file Docs/review/RIFT-SEAL-158/RecordRiftSeal.cs \
-  --entry RecordRiftSeal.Begin --args '["verified"]'
+  --entry RecordRiftSeal.Begin --args '["reviewed"]'
 unity command editor.playmode stop
-out=TestResults/Issue158/verified
+out=TestResults/Issue158/reviewed
 proof=Docs/review/RIFT-SEAL-158
 ffmpeg -nostdin -v error \
   -framerate 60 -i "$out/1x/%03d.png" -f f32le -ar 48000 -ac 2 -i "$out/1x/master.f32" \
@@ -61,22 +61,22 @@ ffmpeg -nostdin -i "$proof/battle-1x-2x.mp4" -af ebur128=peak=true -f null -
 | — `AbilityPresentationTests` | 22/22 |
 | — `BattleAbilityTests` и `BattleAbilityDefinitionTests` | 71/71 |
 | — `BattleSoundEventsTests` | 8/8 |
-| Полный PlayMode, итоговый повтор | 187/187 |
+| Полный PlayMode, после ревью | 189/189 |
 | — `AbilityPlayModeTests` и `AbilityBossIntegrationPlayModeTests` | 11/11 |
-| — `MusicIntegrationPlayModeTests` | 15/15 |
+| — `MusicIntegrationPlayModeTests` | 17/17 |
 | — `BasicProjectilePlayModeTests` | 2/2 |
 
-В итоговых прогонах 0 failed, skipped и inconclusive. Первый полный PlayMode дал 186/187. Тест финального каста отсчитал пропускаемый кадр после `ResetPresentation` и проверил hit-голос раньше срока. В тесте явно обработан этот кадр. Повтор на итоговой сцене дал 186/187 по сценарию `Vfx1B05_RealUpdateMovesEveryFamilyAndFreezesShotAndRenderedStatusGeometry`. За 25 секунд он увидел два из трёх ожидаемых состояний. Он прошёл в первом и последнем прогонах. Для последнего повтора код и тесты совпадали с предыдущим запуском. Пересериализацию, выполненную Unity при импортировании и проверке сборщика сцен, восстановили в рабочем checkout. Сериализованная ссылка на материал подтверждена после сборки сцены и в итоговой сохранённой Battle.
+В итоговых прогонах 0 failed, skipped и inconclusive. Первый полный PlayMode дал 186/187. Тест финального каста отсчитал пропускаемый кадр после `ResetPresentation` и проверил hit-голос раньше срока. В тесте явно обработан этот кадр. Повтор на итоговой сцене дал 186/187 по сценарию `Vfx1B05_RealUpdateMovesEveryFamilyAndFreezesShotAndRenderedStatusGeometry`. За 25 секунд он увидел два из трёх ожидаемых состояний. Сценарий прошёл в следующем полном прогоне 187/187 и после ревью. Два замечания ревью закрыты отдельными проверками паузы и длинного кадра при ×1 и ×2. Пересериализацию, выполненную Unity при импортировании и проверке сборщика сцен, восстановили в рабочем checkout. Сериализованная ссылка на материал подтверждена после сборки сцены и в итоговой сохранённой Battle.
 
 ```sh
 out="$PWD/TestResults/Issue158"
 editor=/Applications/Unity/Hub/Editor/6000.3.28f1/Unity.app/Contents/MacOS/Unity
 PYTHONDONTWRITEBYTECODE=1 ./Scripts/run-static-checks.sh
-"$editor" -batchmode -nographics -projectPath "$PWD" -buildTarget Android -runTests \
-  -testPlatform EditMode -testResults "$out/EditMode.xml" -logFile "$out/EditMode.log"
 "$editor" -projectPath "$PWD" -buildTarget Android -runTests \
-  -testPlatform PlayMode -testResults "$out/PlayMode-repeat.xml" -logFile "$out/PlayMode-repeat.log"
-for report in EditMode PlayMode-repeat; do
+  -testPlatform PlayMode -testResults "$out/PlayMode-reviewed.xml" -logFile "$out/PlayMode-reviewed.log"
+"$editor" -batchmode -nographics -projectPath "$PWD" -buildTarget Android -runTests \
+  -testPlatform EditMode -testResults "$out/EditMode-reviewed.xml" -logFile "$out/EditMode-reviewed.log"
+for report in PlayMode-reviewed EditMode-reviewed; do
   python3 Scripts/verify_unity_test_results.py "$out/$report.xml"
 done
 python3 ArtSource/Audio/Gameplay/render_sfx.py --out "$out/repro"

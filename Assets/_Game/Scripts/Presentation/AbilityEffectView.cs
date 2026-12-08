@@ -46,23 +46,19 @@ namespace Veilward.Presentation
         internal PathPosition? Advance(float seconds)
         {
             if (RemainingSeconds <= 0 || seconds <= 0) return null;
+            var before = _age;
             _age += seconds;
-            if (RemainingSeconds <= 0)
+            PathPosition? sound = null;
+            if (before < HitDelay && _age >= HitDelay)
             {
-                Clear();
-                return null;
+                // Даже длинный кадр показывает искру целиком в момент запуска звука.
+                if (Hit.HasValue) _age = HitDelay;
+                sound = _pendingHitSound;
+                _pendingHitSound = null;
             }
-            if (!Hit.HasValue || _age >= HitDelay) Draw();
-            if (_age < HitDelay) return null;
-            var sound = _pendingHitSound;
-            _pendingHitSound = null;
+            if (RemainingSeconds <= 0) Clear();
+            else if (!Hit.HasValue || _age >= HitDelay) Draw();
             return sound;
-        }
-
-        internal void ClearPendingImpact()
-        {
-            _pendingHitSound = null;
-            if (Hit.HasValue && _age < HitDelay) Clear();
         }
 
         private void Draw()
