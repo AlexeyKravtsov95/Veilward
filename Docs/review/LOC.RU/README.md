@@ -4,6 +4,19 @@
 
 ## VERIFIED
 
+### Кадры после правки по ревью #163
+
+Кнопки «Строить» и «Отмена» получили расширенные области по 78 единиц Canvas. На кадрах видны поля внутри обоих контуров. Минимальный отступ от границы прямоугольника кнопки составил 12,2 единицы для «Строить» и 14,6 для «Отмена». Уведомление «Целей: 1 · −115 ОЗ» занимает одну строку на всех трёх форматах. Ширина строки составила от 119 до 125 единиц при доступных 217.
+
+| Экран | 20:9 · 1600×720 | 16:10 · 1440×900 | 4:3 · 1200×900 |
+| --- | --- | --- | --- |
+| Карточка башни | [RU до](frames/20x9-ru-tower.webp) · [RU после](layout/20x9-ru-tower.webp) · [EN после](layout/20x9-en-tower.webp) | [RU до](frames/16x10-ru-tower.webp) · [RU после](layout/16x10-ru-tower.webp) · [EN после](layout/16x10-en-tower.webp) | [RU до](frames/4x3-ru-tower.webp) · [RU после](layout/4x3-ru-tower.webp) · [EN после](layout/4x3-en-tower.webp) |
+| Уведомление на экране победы | [RU до](frames/20x9-ru-result.webp) · [RU после](layout/20x9-ru-result.webp) · [EN после](layout/20x9-en-result.webp) | [RU до](frames/16x10-ru-result.webp) · [RU после](layout/16x10-ru-result.webp) · [EN после](layout/16x10-en-result.webp) | [RU до](frames/4x3-ru-result.webp) · [RU после](layout/4x3-ru-result.webp) · [EN после](layout/4x3-en-result.webp) |
+
+Повторная съёмка использует штатный `Battle`, выбор Туманной лисицы и тот же сценарий победы. Геометрия обновлена в сцене через Unity Editor и в сборщике `VEILWARD → Rebuild Player UI`. Регрессия PlayMode проверяет 11 единиц Canvas бокового запаса и ширину уведомления для 12 целей и 1440 снятых ОЗ.
+
+Повторные проверки прошли целиком. Static **38/38**, EditMode **1467/1467**, оконный PlayMode **190/190** за 233,17 с, `git diff --check` прошёл. В Unity suites 0 failed, skipped и inconclusive. Использованы команды из раздела ниже с каталогом отчётов `TestResults/LOC.RU.layout` и файлом `PlayMode.xml` для оконного прогона.
+
 ### Кадры Unity Play Mode
 
 Unity 6000.3.28f1, macOS 27.0.1 arm64, Apple M4 Pro, Metal. Использованы штатные сцены `MainMenu` и `Battle`, их камера и освещение, изолированные слоты и одинаковые игровые шаги для EN и RU. В бою зафиксирован 60-й тик первой волны. Для результата воспроизведены команды `flame-experienced.commands.json` до победы. Game View отрисован в указанных размерах, PNG сохранены в WebP с `cwebp -q 88` без изменения размеров.
@@ -47,7 +60,7 @@ Unity 6000.3.28f1, macOS 27.0.1 arm64, Apple M4 Pro, Metal. Использова
 
 GPT-6 проверил `f910ba0`, включая переключение языка, загрузку старого сохранения, ссылки Unity и парные кадры. Блокирующих замечаний по коду нет.
 
-В русских карточках башен у кнопок «Строить» и «Отмена» тесные боковые поля. В уведомлении Печати Разрыва за экраном победы на 20:9 и 4:3 последнее число переносится отдельно. [Карточка 4:3](frames/4x3-ru-tower.webp) · [Результат 20:9](frames/20x9-ru-result.webp).
+На исходных кадрах ревью отметило тесные поля у кнопок «Строить» и «Отмена» и отдельный перенос числа в уведомлении на экране победы. [Карточка 4:3 до правки](frames/4x3-ru-tower.webp) · [Результат 20:9 до правки](frames/20x9-ru-result.webp).
 
 ### Команды и результаты
 
@@ -76,4 +89,4 @@ python3 Scripts/verify_unity_test_results.py TestResults/LOC.RU/PlayMode-retry.x
 
 ## NOT VERIFIED / BLOCKED
 
-- Применение шрифтов и размеры на физических устройствах проверяются на этапе prerelease QA. [#53](https://github.com/AlexeyKravtsov95/Veilward/issues/53) · [#55](https://github.com/AlexeyKravtsov95/Veilward/issues/55).
+- Читаемость на телефоне и Honor Pad X8a проверяется на этапе prerelease QA. [#53](https://github.com/AlexeyKravtsov95/Veilward/issues/53) · [#55](https://github.com/AlexeyKravtsov95/Veilward/issues/55).

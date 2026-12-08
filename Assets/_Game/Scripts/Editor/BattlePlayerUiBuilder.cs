@@ -348,7 +348,7 @@ namespace Veilward.Editor
             foxDismiss.transition = Selectable.Transition.None;
             foxBanner.gameObject.SetActive(false);
 
-            var build = Card("Placement Panel", safe, BottomRight, -10, 8, 718, 84, "InkStrip");
+            var build = Card("Placement Panel", safe, BottomRight, -10, 8, 730, 84, "InkStrip");
             var catalog = Rect("Tower Catalog", build, Left, 12, 0, 370, 62);
             var layout = catalog.gameObject.AddComponent<GridLayoutGroup>();
             layout.cellSize = new Vector2(60, 62);
@@ -362,11 +362,9 @@ namespace Veilward.Editor
             AddCardSelection(template);
             template.gameObject.SetActive(false);
             Image("Catalog Divider", build, Left, 387, 0, 1, 53, new Color32(164, 120, 93, 150), false);
-            var buildStats = Label("Build Stats", build, Left, 395, 0, 169, 74, "", 12, Stone);
-            var confirm = LocalizedAction("Confirm Button", build, "action.build", Right, -84, 0, 66, Primary, fontSize: 14);
-            var cancel = LocalizedAction("Cancel Button", build, "action.cancel", Right, -10, 0, 68, Secondary, fontSize: 15);
-            Stretch(confirm.GetComponentInChildren<Text>().rectTransform, new Vector2(3, 4), new Vector2(-3, -4));
-            Stretch(cancel.GetComponentInChildren<Text>().rectTransform, new Vector2(3, 4), new Vector2(-3, -4));
+            var buildStats = Label("Build Stats", build, Left, 395, 0, 160, 74, "", 12, Stone);
+            var confirm = LocalizedAction("Confirm Button", build, "action.build", Right, -94, 0, 78, Primary, fontSize: 13);
+            var cancel = LocalizedAction("Cancel Button", build, "action.cancel", Right, -10, 0, 78, Secondary, fontSize: 13);
             build.gameObject.SetActive(false);
 
             var tower = Card("Tower Panel", safe, BottomRight, -10, 10, 353, 179);

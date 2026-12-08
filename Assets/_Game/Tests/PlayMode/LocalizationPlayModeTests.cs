@@ -117,20 +117,36 @@ namespace Veilward.Tests.PlayMode
             Assert.That(state.Towers.Single().Definition.Id.Value, Is.EqualTo("test-tower"));
             Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(bytes));
             Assert.That(GameObject.Find("Start Wave Button").GetComponentInChildren<Text>().text, Is.EqualTo("Начать волну"));
-            AssertFitsSingleLine(GameObject.Find("Battle Phase").GetComponent<Text>());
+            var phase = GameObject.Find("Battle Phase").GetComponent<Text>();
+            AssertFitsSingleLine(phase, phase.text, phase.rectTransform.rect.width);
 
             var placement = battle.GetComponent<BattlePlacementController>();
             Assert.That(placement.TrySelectCell(new GridCoordinate(-3, 0)), Is.True);
-            AssertFitsSingleLine(Button("Confirm Button").GetComponentInChildren<Text>());
-            AssertFitsSingleLine(Button("Cancel Button").GetComponentInChildren<Text>());
+            AssertBuildActionPadding(Button("Confirm Button"));
+            AssertBuildActionPadding(Button("Cancel Button"));
+
+            var feedback = Object.FindObjectsByType<Text>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Single(label => label.name == "Ability Feedback Text");
+            var hitSummary = UiStrings.Format("ability.hits", 12, 1440);
+            Assert.That(hitSummary, Is.EqualTo("Целей: 12 · −1440 ОЗ"));
+            AssertFitsSingleLine(feedback, hitSummary, feedback.rectTransform.rect.width);
         }
 
-        private static void AssertFitsSingleLine(Text label)
+        private static void AssertBuildActionPadding(Button button)
+        {
+            const float sidePadding = 11f;
+            var label = button.GetComponentInChildren<Text>();
+            var buttonWidth = ((RectTransform)button.transform).rect.width;
+            var availableWidth = Mathf.Min(label.rectTransform.rect.width, buttonWidth - 2 * sidePadding);
+            AssertFitsSingleLine(label, label.text, availableWidth);
+        }
+
+        private static void AssertFitsSingleLine(Text label, string value, float availableWidth)
         {
             var settings = label.GetGenerationSettings(Vector2.zero);
             settings.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var width = label.cachedTextGeneratorForLayout.GetPreferredWidth(label.text, settings) / label.pixelsPerUnit;
-            Assert.That(width, Is.LessThanOrEqualTo(label.rectTransform.rect.width + 0.5f), label.text);
+            var width = label.cachedTextGeneratorForLayout.GetPreferredWidth(value, settings) / label.pixelsPerUnit;
+            Assert.That(width, Is.LessThanOrEqualTo(availableWidth + 0.5f), value);
         }
 
         private static IEnumerator WaitForScene(string name)

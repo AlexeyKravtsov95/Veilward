@@ -17,7 +17,7 @@
     {"key": "ability.error.phase", "value": "Печать Разрыва действует только в бою."},
     {"key": "ability.error.stale", "value": "Наведите Печать заново."},
     {"key": "ability.error.unavailable", "value": "Печать Разрыва недоступна в этом бою."},
-    {"key": "ability.hits", "value": "Целей поражено: {0} · Снято ОЗ: {1}"},
+    {"key": "ability.hits", "value": "Целей: {0} · −{1} ОЗ"},
     {"key": "ability.target_ready", "value": "Враги в радиусе. Примените Печать."},
     {"key": "action.build", "value": "Строить"},
     {"key": "action.cancel", "value": "Отмена"},
