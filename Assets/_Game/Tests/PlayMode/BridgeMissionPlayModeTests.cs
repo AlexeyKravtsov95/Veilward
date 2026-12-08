@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -24,6 +25,7 @@ namespace Veilward.Tests.PlayMode
         private const string CampaignEvidence = "Docs/review/CAMP-01";
         private WaveCheckpointStore _store;
         private float _previousTimeScale;
+        private UiLanguage _previousLanguage;
         private bool _preserveProfile;
         private string CampaignPath => Path.Combine(_store.RootDirectory, "campaign-progress-v1");
         private CampaignProgressStore Campaign => new CampaignProgressStore(_store.RootDirectory);
@@ -32,6 +34,7 @@ namespace Veilward.Tests.PlayMode
         public void SetUp()
         {
             BattleSessionContext.Clear();
+            _previousLanguage = UiStrings.Language;
             _previousTimeScale = Time.timeScale;
             // Тики подаёт тест. LateUpdate и рендер продолжают работать, включая виды башен.
             Time.timeScale = 0f;
@@ -44,6 +47,7 @@ namespace Veilward.Tests.PlayMode
         public void TearDown()
         {
             BattleSessionContext.Clear();
+            UiStrings.SetLanguage(_previousLanguage);
             Time.timeScale = _previousTimeScale;
             MainMenuController.CheckpointStoreFactory = null;
             if (!_preserveProfile && Directory.Exists(_store.RootDirectory)) Directory.Delete(_store.RootDirectory, true);
@@ -53,11 +57,7 @@ namespace Veilward.Tests.PlayMode
         public IEnumerator FlameStart_WinsWithSteamAndASecondLineOfFlame()
         {
             yield return StartMission(bridge: true);
-            yield return PlayBridge(new[]
-            {
-                (1, "flame", 2, 1), (1, "flame", 4, 1), (2, "flame", 3, -1), (3, "flame", 5, 1),
-                (4, "steam", -2, -1), (4, "tide", 5, 3), (5, "flame", -4, -1)
-            }, "flame", "tide", new[] { 12, 11, 9, 9, 5, 5 }, new[] { 3, 1 });
+            yield return PlayBridgeWithFlame();
             yield return RetryAndCheck(bridge: true);
         }
 
@@ -75,6 +75,8 @@ namespace Veilward.Tests.PlayMode
         [UnityTest]
         public IEnumerator Campaign_NewGameToObservatoryVictory()
         {
+            if (Environment.GetEnvironmentVariable("VEILWARD_CAMP02_CAPTURE_LANGUAGE") == "ru")
+                UiStrings.SetLanguage(UiLanguage.Russian);
             var output = Environment.GetEnvironmentVariable("VEILWARD_FULL_CAMPAIGN_CAPTURE_DIR");
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
@@ -90,24 +92,25 @@ namespace Veilward.Tests.PlayMode
             Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId));
             PlaySanctuaryToVictory();
             yield return null;
-            AssertResult("Victory");
+            AssertResult(UiStrings.Get("battle.victory"));
             Assert.That(Campaign.IsBridgeUnlocked, Is.True);
             Assert.That(Campaign.IsObservatoryUnlocked, Is.False);
-            RecordCampaignVictory("Sanctuary");
+            RecordCampaignVictory("Sanctuary", 20, 3);
             yield return CaptureGameView(output, "02-sanctuary-victory");
             yield return OpenNextMission();
             AssertFreshBridge();
 
             yield return PlayBridgeWithGale();
-            RecordCampaignVictory("Bridge");
+            RecordCampaignVictory("Bridge", 7, 2);
             yield return CaptureGameView(output, "03-bridge-victory");
+            yield return CaptureRatedUi("victory", () => AssertVictoryStars(2));
             yield return OpenNextMission();
             AssertFreshObservatory();
 
             yield return ObservatoryMissionPlayModeTests.PlayTerraceFromPreparation(_store);
-            AssertResult("Victory");
+            AssertResult(UiStrings.Get("battle.victory"));
             Assert.That(Envelope.state.phase, Is.EqualTo(BattlePhase.Victory));
-            RecordCampaignVictory("Observatory");
+            RecordCampaignVictory("Observatory", 14, 3);
             yield return CaptureGameView(output, "04-observatory-victory");
 
             Battle.ReturnToMenu();
@@ -116,14 +119,44 @@ namespace Veilward.Tests.PlayMode
             menu = Object.FindFirstObjectByType<MainMenuController>();
             Assert.That(menu.BridgeButton.interactable && menu.ObservatoryButton.interactable, Is.True);
             Assert.That(menu.ContinueButton.interactable, Is.False);
+            AssertCampaignCards(menu);
             yield return CaptureGameView(output, "05-campaign-complete-menu");
+            yield return CaptureRatedUi("campaign", () => AssertCampaignCards(menu));
         }
 
-        private static void RecordCampaignVictory(string mission)
+        private static void AssertCampaignCards(MainMenuController menu)
+        {
+            AssertMissionBest(menu.NewGameButton, "mission.sanctuary", 3);
+            AssertMissionBest(menu.BridgeButton, "mission.bridge", 2);
+            AssertMissionBest(menu.ObservatoryButton, "mission.observatory", 3);
+        }
+
+        private void RecordCampaignVictory(string mission, int expectedHealth, int expectedStars)
         {
             var state = Battle.Simulation.State;
+            Assert.That(state.BaseHealth, Is.EqualTo(expectedHealth));
+            AssertVictoryStars(expectedStars);
+            Assert.That(Campaign.GetBestStars(Envelope.scenarioContentId), Is.EqualTo(expectedStars));
             TestContext.WriteLine($"CAMPAIGN {mission} {state.Phase} waves={state.WaveCount} " +
-                $"heart={state.BaseHealth} gold={state.Gold} kills={state.Kills}");
+                $"heart={state.BaseHealth} stars={expectedStars} gold={state.Gold} kills={state.Kills}");
+        }
+
+        private static void AssertVictoryStars(int stars)
+        {
+            Assert.That(Battle.Simulation.VictoryStars, Is.EqualTo(stars));
+            var details = Find<Text>("Result Details");
+            Assert.That(details.text, Does.Contain(UiStrings.Format("result.rating", stars))
+                .And.Contain(UiStrings.Get("result.rating.rules")));
+            Assert.That(details.preferredHeight, Is.LessThanOrEqualTo(details.rectTransform.rect.height));
+        }
+
+        private static void AssertMissionBest(Button button, string missionKey, int stars)
+        {
+            var label = button.GetComponentInChildren<Text>();
+            var mission = UiStrings.Get(missionKey);
+            Assert.That(label.text, Is.EqualTo(stars == 0 ? UiStrings.Format("campaign.mission.available", mission) :
+                UiStrings.Format("campaign.mission.best", mission, stars)));
+            Assert.That(label.preferredHeight, Is.LessThanOrEqualTo(label.rectTransform.rect.height));
         }
 
         private static IEnumerator OpenNextMission()
@@ -140,6 +173,13 @@ namespace Veilward.Tests.PlayMode
                 (1, "gale", 2, 1), (1, "gale", 4, 1), (2, "gale", 3, -1), (3, "gale", 5, 1),
                 (4, "stone", -2, -1), (5, "stone", 4, 3)
             }, "gale", "stone", new[] { 12, 12, 12, 10, 7, 7 }, new[] { 7, 3 });
+
+        private IEnumerator PlayBridgeWithFlame() =>
+            PlayBridge(new[]
+            {
+                (1, "flame", 2, 1), (1, "flame", 4, 1), (2, "flame", 3, -1), (3, "flame", 5, 1),
+                (4, "steam", -2, -1), (4, "tide", 5, 3), (5, "flame", -4, -1)
+            }, "flame", "tide", new[] { 12, 11, 9, 9, 5, 5 }, new[] { 3, 1 });
 
         private IEnumerator PlayBridge((int Wave, string Type, int X, int Y)[] placements, string start, string after3,
             int[] expectedHeart, int[] controlHeart)
@@ -228,7 +268,7 @@ namespace Veilward.Tests.PlayMode
 
             yield return null;
             yield return null;
-            AssertResult("Victory");
+            AssertResult(UiStrings.Get("battle.victory"));
             Assert.That(Campaign.IsObservatoryUnlocked, Is.True);
             Assert.That(NextMissionButton.gameObject.activeInHierarchy, Is.True);
         }
@@ -242,7 +282,8 @@ namespace Veilward.Tests.PlayMode
             Assert.That(armoredPrefab.GetComponentInChildren<InkEnemyView>(), Is.Not.Null);
             var inspector = battle.GetComponent<EnemyInspectorController>();
             Assert.That(inspector.Select(enemy.Id), Is.True);
-            Assert.That(inspector.Details, Does.StartWith("ARMORED SHADE").And.Contain("Armor 8"));
+            Assert.That(inspector.Details, Does.StartWith(UiStrings.Get("enemy.armored_shade"))
+                .And.Contain(UiStrings.Get("enemy.inspect.armor") + "8"));
             inspector.Close();
         }
 
@@ -353,7 +394,12 @@ namespace Veilward.Tests.PlayMode
             Assert.That(Campaign.IsObservatoryUnlocked, Is.True);
             Assert.That(Campaign.IsBridgeUnlocked, Is.True);
             Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.LegacyBridgeContentId));
+            Assert.That(Battle.Simulation.VictoryStars, Is.Positive);
+            Assert.That(Campaign.GetBestStars(WaveCheckpointCompatibility.LegacyBridgeContentId),
+                Is.EqualTo(Battle.Simulation.VictoryStars));
+            Assert.That(Campaign.GetBestStars(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId), Is.Zero);
             yield return RetryAndCheck(bridge: true);
+            AssertMissionBest(Object.FindFirstObjectByType<MainMenuController>().BridgeButton, "mission.bridge", 0);
 
             File.WriteAllBytes(_store.PrimaryPath, original);
             menu = Object.FindFirstObjectByType<MainMenuController>();
@@ -578,6 +624,89 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator CampaignRating_RetryImprovesBest_AndWorseRunsPreserveIt()
+        {
+            UseRatingRestartProfile();
+            const string version = WaveCheckpointCompatibility.BridgeTowerUpgradeContentId;
+            Directory.CreateDirectory(_store.RootDirectory);
+            File.WriteAllText(CampaignPath, "bridge-between-islands");
+            File.WriteAllText(Path.Combine(_store.RootDirectory, "campaign-observatory-v1"), "observatory");
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            AssertBridgeAndObservatoryAvailable(menu);
+            AssertMissionBest(menu.BridgeButton, "mission.bridge", 0);
+            AssertMissionBest(menu.ObservatoryButton, "mission.observatory", 0);
+            menu.BridgeButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+
+            yield return PlayBridgeWithFlame();
+            RecordCampaignVictory("Bridge FLAME", 5, 1);
+            yield return RetryRatedBridge();
+            yield return PlayBridgeWithGale();
+            RecordCampaignVictory("Bridge GALE", 7, 2);
+            yield return RetryRatedBridge();
+            yield return PlayBridgeWithFlame();
+            AssertVictoryStars(1);
+            Assert.That(Campaign.GetBestStars(version), Is.EqualTo(2));
+            yield return RetryRatedBridge();
+
+            Choose(Battle, "flame");
+            PlayToDefeatWithoutTowers(Battle);
+            yield return null;
+            AssertResult("Defeat");
+            Assert.That(Battle.Simulation.VictoryStars, Is.Zero);
+            Assert.That(Find<Text>("Result Details").text, Does.Not.Contain("Stars"));
+            Assert.That(Campaign.GetBestStars(version), Is.EqualTo(2));
+            Assert.That(_store.Delete(out var error), Is.True, error);
+            yield return AssertRatingAfterBootstrap();
+        }
+
+        [UnityTest]
+        public IEnumerator CampaignRating_BootstrapReadsBestFromDisk()
+        {
+            UseRatingRestartProfile();
+            // Обычный suite изолирует fixture. Второй процесс читает профиль, заработанный предыдущим тестом.
+            if (!_preserveProfile)
+            {
+                Assert.That(Campaign.TryUnlockObservatory(), Is.True);
+                Assert.That(Campaign.TryRecordVictory(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId, 2), Is.True);
+            }
+            yield return AssertRatingAfterBootstrap();
+        }
+
+        private IEnumerator AssertRatingAfterBootstrap()
+        {
+            yield return SceneManager.LoadSceneAsync("Bootstrap");
+            for (var frame = 0; frame < 60 && SceneManager.GetActiveScene().name != "MainMenu"; frame++)
+                yield return null;
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            AssertBridgeAndObservatoryAvailable(menu);
+            AssertMissionBest(menu.BridgeButton, "mission.bridge", 2);
+            AssertMissionBest(menu.ObservatoryButton, "mission.observatory", 0);
+            Assert.That(menu.ContinueButton.interactable, Is.False);
+            Assert.That(File.Exists(_store.PrimaryPath), Is.False);
+        }
+
+        private IEnumerator RetryRatedBridge()
+        {
+            Find<Button>("Retry Battle Button").onClick.Invoke();
+            yield return null;
+            yield return null;
+            AssertFreshBridge();
+        }
+
+        private void UseRatingRestartProfile()
+        {
+            var root = Environment.GetEnvironmentVariable("VEILWARD_CAMP02_RESTART_ROOT");
+            if (string.IsNullOrEmpty(root)) return;
+            _store = new WaveCheckpointStore(root);
+            _preserveProfile = true;
+        }
+
+        [UnityTest]
         public IEnumerator CampaignWriteAndResetFailures_KeepSafeWaveAndNextMissionCanRetry()
         {
             yield return StartMission(bridge: false);
@@ -593,8 +722,18 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             Assert.That(Battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Victory));
             Directory.Delete(CampaignPath);
-            Directory.CreateDirectory(_store.TempPath);
             var safeWave = File.ReadAllBytes(_store.PrimaryPath);
+            var recordPath = Path.Combine(_store.RootDirectory,
+                "campaign-stars-v1-" + WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId);
+            Directory.CreateDirectory(recordPath);
+            Find<Button>("Retry Battle Button").onClick.Invoke();
+            yield return null;
+            Assert.That(Battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Victory));
+            Assert.That(Find<Text>("Result Save Status").text, Is.EqualTo(UiStrings.Get("result.save.record_failed")));
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(safeWave));
+
+            Directory.Delete(recordPath);
+            Directory.CreateDirectory(_store.TempPath);
             NextMissionButton.onClick.Invoke();
             yield return null;
             Assert.That(Campaign.IsBridgeUnlocked, Is.True);
@@ -781,7 +920,8 @@ namespace Veilward.Tests.PlayMode
         private static void AssertLockedBridge(MainMenuController menu)
         {
             Assert.That(menu.BridgeButton.interactable, Is.False);
-            Assert.That(menu.BridgeButton.GetComponentInChildren<Text>().text, Does.Contain("Win Sanctuary to unlock"));
+            Assert.That(menu.BridgeButton.GetComponentInChildren<Text>().text, Is.EqualTo(UiStrings.Format(
+                "campaign.mission.locked", UiStrings.Get("mission.bridge"), UiStrings.Get("mission.sanctuary"))));
         }
 
         [UnityTest]
@@ -847,7 +987,8 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             AssertResult("Victory");
             var state = Battle.Simulation.State;
-            Assert.That(Find<Text>("Result Details").text, Is.EqualTo("The Heart of the Seal holds.\n" +
+            AssertVictoryStars(3);
+            Assert.That(Find<Text>("Result Details").text, Does.Contain(
                 $"Wave 8 of 8   ·   {state.Kills} defeated\nHeart {state.BaseHealth}   ·   {state.Gold} gold"));
             yield return CaptureGameView(output, "06-result");
             yield return CaptureVideoFrames(video, 141, 24);
@@ -1114,15 +1255,60 @@ namespace Veilward.Tests.PlayMode
         private static IEnumerator CaptureCampaign(string name) =>
             CaptureGameView(Environment.GetEnvironmentVariable("VEILWARD_CAMP_CAPTURE_DIR"), name);
 
-        private static IEnumerator CaptureGameView(string output, string name)
+        private static IEnumerator CaptureGameView(string output, string name, Action verify = null)
         {
             if (string.IsNullOrEmpty(output)) yield break;
             yield return new WaitForEndOfFrame();
+            verify?.Invoke();
             var image = ScreenCapture.CaptureScreenshotAsTexture();
             Assert.That(image, Is.Not.Null);
             Directory.CreateDirectory(output);
             File.WriteAllBytes(Path.Combine(output, name + ".png"), image.EncodeToPNG());
             Object.Destroy(image);
+        }
+
+        private static IEnumerator CaptureRatedUi(string name, Action verify)
+        {
+#if UNITY_EDITOR
+            var output = Environment.GetEnvironmentVariable("VEILWARD_CAMP02_CAPTURE_DIR");
+            if (string.IsNullOrEmpty(output)) yield break;
+
+            // Как и в TecnoBattleUiPlayModeTests, фиксируем настоящее разрешение Game View.
+            var editor = typeof(UnityEditor.Editor).Assembly;
+            var sizes = editor.GetType("UnityEditor.GameViewSizes");
+            var instance = typeof(UnityEditor.ScriptableSingleton<>).MakeGenericType(sizes)
+                .GetProperty("instance").GetValue(null);
+            var group = sizes.GetMethod("GetGroup").Invoke(instance, new[] { sizes.GetProperty("currentGroupType").GetValue(instance) });
+            var groupType = group.GetType();
+            var sizeType = editor.GetType("UnityEditor.GameViewSize");
+            var fixedResolution = Enum.Parse(editor.GetType("UnityEditor.GameViewSizeType"), "FixedResolution");
+            var view = UnityEditor.EditorWindow.GetWindow(editor.GetType("UnityEditor.GameView"));
+            var selection = view.GetType().GetProperty("selectedSizeIndex", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            var previousSize = selection.GetValue(view);
+            var locale = UiStrings.Language == UiLanguage.Russian ? "ru" : "en";
+            foreach (var (aspect, width, height) in new[] { ("20x9", 1600, 720), ("16x10", 1600, 1000), ("4x3", 1280, 960) })
+            {
+                var index = (int)groupType.GetMethod("GetTotalCount").Invoke(group, null);
+                var size = Activator.CreateInstance(sizeType, fixedResolution, width, height, $"CAMP-02 {aspect}");
+                groupType.GetMethod("AddCustomSize").Invoke(group, new[] { size });
+                try
+                {
+                    selection.SetValue(view, index);
+                    view.Focus();
+                    for (var frame = 0; frame < 60 && (Screen.width != width || Screen.height != height); frame++)
+                        yield return null;
+                    Assert.That((Screen.width, Screen.height), Is.EqualTo((width, height)));
+                    yield return CaptureGameView(output, $"{aspect}-{locale}-{name}", verify);
+                }
+                finally
+                {
+                    selection.SetValue(view, previousSize);
+                    groupType.GetMethod("RemoveCustomSize").Invoke(group, new object[] { index });
+                }
+            }
+#else
+            yield break;
+#endif
         }
 
         private static BattleSceneController Battle => Object.FindFirstObjectByType<BattleSceneController>();

@@ -7,6 +7,7 @@ namespace Veilward.Presentation
 {
     public sealed class BattlePlayerHud : MonoBehaviour
     {
+        private const float RatingDetailsExtraHeight = 46f;
         [SerializeField] private BattleSceneController battle;
         [SerializeField] private BattlePlacementController placement;
         [SerializeField] private BattlePauseController pause;
@@ -26,6 +27,9 @@ namespace Veilward.Presentation
 
         private BattlePhase _shownPhase = (BattlePhase)(-1);
         private int _heart = -1, _gold = -1, _wave = -1, _waveCount = -1, _kills = -1;
+        private bool _ratingLayout;
+        private float _unratedPanelY;
+        private UiLanguage? _resultLanguage;
 
         private void OnEnable()
         {
@@ -131,6 +135,7 @@ namespace Veilward.Presentation
             nextWave.gameObject.SetActive(state.Phase == BattlePhase.WaveComplete);
             result.SetActive(terminal && !battle.IsPaused);
             SetNextMissionVisible(battle.OffersNextMission);
+            SetRatingVisible(state.Phase == BattlePhase.Victory);
             saveWarning.SetActive(failedSave && !battle.IsPaused);
             if (failedSave)
             {
@@ -144,7 +149,7 @@ namespace Veilward.Presentation
             SetText(saveStatus, canRetry ? UiStrings.Get("battle.save.warning") :
                 pendingChoice ? UiStrings.Get("battle.save.choose_element") : UiStrings.Get("battle.save.close_card"));
             SetText(pauseSave, failedSave ? UiStrings.Get("pause.save.warning") : UiStrings.Get("pause.save.continue"));
-            SetText(resultSave, battle.CampaignSaveFailed ? UiStrings.Get("result.save.unlock_failed") :
+            SetText(resultSave, battle.CampaignSaveErrorKey is string campaignError ? UiStrings.Get(campaignError) :
                 battle.NextMissionResetFailed ? UiStrings.Get("result.save.reset_failed") :
                 failedSave ? UiStrings.Get("result.save.failed") : string.Empty);
 
@@ -174,22 +179,42 @@ namespace Veilward.Presentation
                 _ => UiStrings.Get("battle.defeat")
             });
             if (!terminal) return;
-            if (changedPhase || _kills != state.Kills)
+            var won = state.Phase == BattlePhase.Victory;
+            var changedLanguage = _resultLanguage != UiStrings.Language;
+            if (changedPhase || changedLanguage || _kills != state.Kills)
             {
                 _kills = state.Kills;
-                var won = state.Phase == BattlePhase.Victory;
                 resultTitle.text = won ? UiStrings.Get("battle.victory") : UiStrings.Get("battle.defeat");
                 resultTitle.color = won ? new Color32(39, 77, 66, 255) : new Color32(127, 48, 55, 255);
             }
-            if (changedPhase || !ReferenceEquals(_resultState, state) || _resultHeart != _heart || _resultGold != _gold || _resultKills != _kills)
+            if (changedPhase || changedLanguage || !ReferenceEquals(_resultState, state) ||
+                _resultHeart != _heart || _resultGold != _gold || _resultKills != _kills)
             {
                 _resultState = state;
+                _resultLanguage = UiStrings.Language;
                 _resultHeart = _heart;
                 _resultGold = _gold;
                 _resultKills = _kills;
-                var reason = state.Phase == BattlePhase.Victory ? UiStrings.Get("result.victory.reason") : UiStrings.Get("result.defeat.reason");
-                resultDetails.text = UiStrings.Format("result.details", reason, _wave + 1, _waveCount, _kills, _heart, _gold);
+                var headline = won ? UiStrings.Format("result.rating", battle.Simulation.VictoryStars) : UiStrings.Get("result.defeat.reason");
+                var details = UiStrings.Format("result.details", headline, _wave + 1, _waveCount, _kills, _heart, _gold);
+                resultDetails.text = won ? details + "\n" + UiStrings.Get("result.rating.rules") : details;
             }
+        }
+
+        private void SetRatingVisible(bool visible)
+        {
+            if (_ratingLayout == visible) return;
+            _ratingLayout = visible;
+            var height = visible ? RatingDetailsExtraHeight : -RatingDetailsExtraHeight;
+            var details = resultDetails.rectTransform;
+            details.sizeDelta += new Vector2(0, height);
+            resultSave.rectTransform.anchoredPosition -= new Vector2(0, height);
+            var panel = (RectTransform)details.parent;
+            var position = panel.anchoredPosition;
+            if (visible) _unratedPanelY = position.y;
+            position.y = visible ? 0f : _unratedPanelY;
+            panel.anchoredPosition = position;
+            panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, panel.rect.height + height);
         }
 
         internal void SetNextMissionVisible(bool visible)

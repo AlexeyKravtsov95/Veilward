@@ -84,14 +84,15 @@ namespace Veilward.Presentation
         private readonly List<AttackBeamView> _attackBeams = new List<AttackBeamView>();
         private BattleSimulation _simulation;
         private WaveCheckpointStore _sessionStore;
-        private bool _campaignUnlockAttempted;
+        private string _battleContentId;
+        private bool _campaignSaveAttempted;
 
         private BattleScenarioConfig NextScenario =>
             scenario == observatoryScenario ? null : scenario == bridgeScenario ? observatoryScenario : bridgeScenario;
 
-        internal bool OffersNextMission => _sessionStore != null && NextScenario != null &&
-            _simulation?.State.Phase == BattlePhase.Victory;
-        internal bool CampaignSaveFailed { get; private set; }
+        private bool HasCampaignVictory => _sessionStore != null && _simulation?.State.Phase == BattlePhase.Victory;
+        internal bool OffersNextMission => HasCampaignVictory && NextScenario != null;
+        internal string CampaignSaveErrorKey { get; private set; }
         internal bool NextMissionResetFailed { get; private set; }
         private float _accumulator;
         private bool _skipNextDelta;
@@ -181,7 +182,8 @@ namespace Veilward.Presentation
             if (session?.Checkpoint != null &&
                 !WaveCheckpointCompatibility.TryNormalize(session.Checkpoint, scenario.NewGameContentId, out checkpoint, out var error))
                 throw new InvalidOperationException("Battle session checkpoint is incompatible.");
-            _simulation = checkpoint == null ? scenario.CreateSessionSimulation(session?.ScenarioContentId ?? scenario.NewGameContentId) : scenario.CreateSimulationForCheckpoint(checkpoint);
+            _battleContentId = checkpoint?.scenarioContentId ?? session?.ScenarioContentId ?? scenario.NewGameContentId;
+            _simulation = checkpoint == null ? scenario.CreateSessionSimulation(_battleContentId) : scenario.CreateSimulationForCheckpoint(checkpoint);
             if (openingFoxBanner != null)
                 openingFoxBanner.ConfigureSession(_sessionStore, session?.ScenarioContentId, checkpoint != null);
             if (_flameProjectiles == null)
@@ -238,7 +240,7 @@ namespace Veilward.Presentation
                 checkpointController.Configure(
                     session?.Store,
                     _simulation,
-                    checkpoint?.scenarioContentId ?? session?.ScenarioContentId ?? scenario.NewGameContentId,
+                    _battleContentId,
                     scenario.CreateSimulationForCheckpoint);
                 if (session != null)
                 {
@@ -310,14 +312,14 @@ namespace Veilward.Presentation
         {
             if (_leaving || IsPaused || _simulation?.State.Phase is not (BattlePhase.Victory or BattlePhase.Defeat))
                 return;
+            if (HasCampaignVictory && !EnsureCampaignProgressSaved()) return;
             StartFreshBattle(scenario);
         }
 
         public void StartNextMission()
         {
             if (_leaving || IsPaused || !OffersNextMission) return;
-            if (!_campaignUnlockAttempted || CampaignSaveFailed) SaveCampaignProgress();
-            if (CampaignSaveFailed) return;
+            if (!EnsureCampaignProgressSaved()) return;
 
             NextMissionResetFailed = !_sessionStore.Delete(out _);
             if (!NextMissionResetFailed) StartFreshBattle(NextScenario);
@@ -331,20 +333,27 @@ namespace Veilward.Presentation
             UnityEngine.SceneManagement.SceneManager.LoadScene(scene.buildIndex);
         }
 
-        private void SaveCampaignProgress()
+        private bool EnsureCampaignProgressSaved()
         {
-            _campaignUnlockAttempted = true;
+            if (_campaignSaveAttempted && CampaignSaveErrorKey == null) return true;
+            _campaignSaveAttempted = true;
             var progress = new CampaignProgressStore(_sessionStore.RootDirectory);
-            CampaignSaveFailed = !(scenario == bridgeScenario ? progress.TryUnlockObservatory() : progress.TryUnlockBridge());
+            if (OffersNextMission && !(scenario == bridgeScenario ? progress.TryUnlockObservatory() : progress.TryUnlockBridge()))
+                CampaignSaveErrorKey = "result.save.unlock_failed";
+            else if (!progress.TryRecordVictory(_battleContentId, _simulation.VictoryStars))
+                CampaignSaveErrorKey = "result.save.record_failed";
+            else
+                CampaignSaveErrorKey = null;
+            return CampaignSaveErrorKey == null;
         }
 
         private void ObserveBattleProgress()
         {
             if (_leaving) return;
             ObserveSoundPhase();
-            // Сохраняем прежний чекпойнт при сбое записи открытия или очистки слота.
-            if (!_campaignUnlockAttempted && OffersNextMission) SaveCampaignProgress();
-            if (!CampaignSaveFailed && !NextMissionResetFailed && checkpointController != null)
+            // Сохраняем прежний чекпойнт при сбое записи прогресса или очистки слота.
+            if (!_campaignSaveAttempted && HasCampaignVictory) EnsureCampaignProgressSaved();
+            if (CampaignSaveErrorKey == null && !NextMissionResetFailed && checkpointController != null)
                 checkpointController.ObservePhaseTransition();
         }
 
