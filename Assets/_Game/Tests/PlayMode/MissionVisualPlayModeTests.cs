@@ -4,8 +4,6 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using Veilward.Application;
@@ -28,11 +26,11 @@ namespace Veilward.Tests.PlayMode
             var video = Environment.GetEnvironmentVariable("VEILWARD_MAP59_VIDEO_DIR");
             var isolate = Environment.GetEnvironmentVariable("VEILWARD_MAP59_ISOLATE") == "1";
             var store = new WaveCheckpointStore(Path.Combine(Path.GetTempPath(), "veilward-maps-" + Guid.NewGuid()));
+            using var touchscreen = new SyntheticTouchscreen();
             var previousTimeScale = Time.timeScale;
             Time.timeScale = 0f;
             MainMenuController.CheckpointStoreFactory = () => store;
             BattleSessionContext.Clear();
-            var touchscreen = InputSystem.AddDevice<Touchscreen>();
             VeilwardMusicPlayer audio = null;
             AudioPreferences previousAudio = default;
             try
@@ -65,6 +63,7 @@ namespace Veilward.Tests.PlayMode
                     yield return null;
                     var battle = Object.FindFirstObjectByType<BattleSceneController>();
                     Assert.That(battle, Is.Not.Null, name);
+                    touchscreen.RestoreForegroundAfterEditorFocusLoss(battle);
                     var simulation = battle.Simulation;
                     Assert.That(battle.ChooseElement(new ChooseElementCommand(
                         simulation.State.ElementProgression.PendingChoiceId, "flame")).Success, Is.True);
@@ -86,11 +85,7 @@ namespace Veilward.Tests.PlayMode
                     yield return VerifyBuildMask(battle, placement, overlay);
 
                     var screen = (Vector2)camera.WorldToScreenPoint(battle.GetCellCenter(cell));
-                    InputSystem.QueueStateEvent(touchscreen, new TouchState { touchId = 1, position = screen, phase = TouchPhase.Began });
-                    yield return null;
-                    InputSystem.QueueStateEvent(touchscreen, new TouchState { touchId = 1, position = screen, phase = TouchPhase.Ended });
-                    yield return null;
-                    yield return null;
+                    yield return touchscreen.Tap(battle, screen, touchId: 1);
                     Assert.That(placement.HasSelection, Is.True, name);
                     Assert.That(placement.SelectedCell, Is.EqualTo(cell), name);
                     Assert.That(overlay.isActiveAndEnabled, Is.True, name);
@@ -127,7 +122,7 @@ namespace Veilward.Tests.PlayMode
                             }
                         }
                         // На террасе FLAME держит врагов до последнего прорыва, когда волна уже завершается.
-                        yield return VerifyContinue(store, environmentName, cell, health, gold);
+                        yield return VerifyContinue(touchscreen, store, environmentName, cell, health, gold);
                         battle = Object.FindFirstObjectByType<BattleSceneController>();
                         simulation = battle.Simulation;
                         Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
@@ -149,13 +144,12 @@ namespace Veilward.Tests.PlayMode
                     }
 
                     if (name != "observatory")
-                        yield return VerifyContinue(store, environmentName, cell, health, gold);
+                        yield return VerifyContinue(touchscreen, store, environmentName, cell, health, gold);
                 }
             }
             finally
             {
                 if (audio != null) audio.SetPreferences(previousAudio);
-                InputSystem.RemoveDevice(touchscreen);
                 BattleSessionContext.Clear();
                 Time.timeScale = previousTimeScale;
                 MainMenuController.CheckpointStoreFactory = null;
@@ -163,7 +157,7 @@ namespace Veilward.Tests.PlayMode
             }
         }
 
-        private static IEnumerator VerifyContinue(WaveCheckpointStore store, string environmentName,
+        private static IEnumerator VerifyContinue(SyntheticTouchscreen touchscreen, WaveCheckpointStore store, string environmentName,
             GridCoordinate cell, int health, int gold)
         {
             Assert.That(File.Exists(store.PrimaryPath), Is.True);
@@ -176,6 +170,7 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             yield return null;
             var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            touchscreen.RestoreForegroundAfterEditorFocusLoss(battle);
             Assert.That(battle.SealHeart.transform.parent.name, Is.EqualTo(environmentName));
             var restored = battle.Simulation.State;
             Assert.That(restored.Phase, Is.EqualTo(BattlePhase.Preparation), environmentName);
