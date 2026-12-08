@@ -4,15 +4,37 @@ using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 using Veilward.Presentation;
+using Veilward.Tests.Shared;
 
 namespace Veilward.Tests.EditMode
 {
+    [SetUpFixture]
+    public sealed class EditModeUiLocale
+    {
+        private EnglishUiPreference _preference;
+
+        [OneTimeSetUp]
+        public void SetUp() => _preference = new EnglishUiPreference(UiStrings.LanguagePreferenceKey, UiStrings.ReloadLanguage);
+
+        [OneTimeTearDown]
+        public void TearDown() => _preference.Dispose();
+    }
+
     public sealed class UiStringsTests
     {
+        private EnglishUiPreference _preference;
+
+        [SetUp]
+        public void StartWithEnglish() => _preference = new EnglishUiPreference(UiStrings.LanguagePreferenceKey, UiStrings.ReloadLanguage);
+
+        [TearDown]
+        public void RestoreLanguage() => _preference.Dispose();
+
         [Test]
         public void RegLoc01_EnglishResourceContainsValidUniqueStringsAndTemplates()
         {
@@ -22,7 +44,8 @@ namespace Veilward.Tests.EditMode
             foreach (var (key, value) in strings)
             {
                 Assert.That(key, Does.Match(@"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$"));
-                Assert.That(value, Does.Not.Match(@"\p{IsCyrillic}"), key);
+                if (key != "settings.language.ru")
+                    Assert.That(value, Does.Not.Match(@"\p{IsCyrillic}"), key);
                 var indices = Regex.Matches(value, @"\{(\d+)").Cast<Match>()
                     .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture))
                     .Distinct().OrderBy(index => index).ToArray();
@@ -32,14 +55,70 @@ namespace Veilward.Tests.EditMode
             Assert.Throws<KeyNotFoundException>(() => UiStrings.Get("test.unknown_key"));
         }
 
+        [Test]
+        public void RegLoc04_RussianHasTheSameKeysAndCompositeFormatArguments()
+        {
+            var english = LoadTable(UiStrings.EnglishResource);
+            var russian = LoadTable(UiStrings.RussianResource);
+            Assert.That(russian.Keys, Is.EquivalentTo(english.Keys));
+            foreach (var (key, value) in english)
+            {
+                var arguments = FormatArguments(value).ToArray();
+                Assert.That(FormatArguments(russian[key]), Is.EquivalentTo(arguments), key);
+                Assert.That(Regex.Matches(russian[key], @"</?\w+[^>]*>").Select(match => match.Value),
+                    Is.EqualTo(Regex.Matches(value, @"</?\w+[^>]*>").Select(match => match.Value)), key);
+                Assert.That(russian[key].Count(c => c == '\n'), Is.EqualTo(value.Count(c => c == '\n')), key);
+
+                var count = Regex.Matches(value, @"\{(\d+)").Select(match => int.Parse(match.Groups[1].Value))
+                    .DefaultIfEmpty(-1).Max() + 1;
+                Assert.DoesNotThrow(() => string.Format(CultureInfo.GetCultureInfo("ru-RU"), russian[key], new object[count]), key);
+            }
+        }
+
+        [Test]
+        public void RegLoc04_ProductionFontsContainCyrillicGlyphs()
+        {
+            var russian = LoadTable(UiStrings.RussianResource);
+            var cyrillic = russian.Values.SelectMany(value => value).Where(c => c >= '\u0400' && c <= '\u04ff').Distinct().ToArray();
+            Assert.That(cyrillic, Has.Member('ё').And.Member('Я'));
+            var fonts = new[]
+            {
+                Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"),
+                AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/Art/UI/InkAndLanterns/CormorantGaramond-BoldItalic.ttf")
+            };
+            foreach (var font in fonts)
+            {
+                Assert.That(font, Is.Not.Null);
+                foreach (var glyph in cyrillic)
+                    Assert.That(font.HasCharacter(glyph), Is.True, $"{font.name}: {glyph}");
+            }
+        }
+
+        [Test]
+        public void RegLoc04_RussianNumbersAndLineBreaksFollowTheSelectedLanguage()
+        {
+            Assert.That(UiStrings.Language, Is.EqualTo(UiLanguage.English));
+            PlayerPrefs.SetString(UiStrings.LanguagePreferenceKey, "unknown");
+            UiStrings.ReloadLanguage();
+            Assert.That(UiStrings.Language, Is.EqualTo(UiLanguage.English));
+            UiStrings.SetLanguage(UiLanguage.Russian);
+
+            Assert.That(UiStrings.Format("tower.stats.compact", 35, 2.75, 0.6),
+                Is.EqualTo("Урон 35 · Радиус 2,75 · 0,6/с"));
+            Assert.That(UiStrings.Format("campaign.mission.locked", "Обсерватория", "Мост между островами"),
+                Is.EqualTo("Обсерватория\n<size=16>Пройдите «Мост между островами»</size>"));
+            Assert.That(UiStrings.Format("result.details", "Сердце Печати выстояло.", 8, 8, 29, 12, 150),
+                Is.EqualTo("Сердце Печати выстояло.\nВолна 8 из 8   ·   Побеждено: 29\nСердце 12   ·   150 зол."));
+        }
+
         [TestCase("{\"entries\":[]}")]
         [TestCase("{\"entries\":[{\"key\":\"menu.title\",\"value\":\" \"}]}")]
         [TestCase("{\"entries\":[{\"key\":\"menu.title\",\"value\":\"One\"},{\"key\":\"menu.title\",\"value\":\"Two\"}]}")]
         public void RegLoc01_RejectsEmptyOrDuplicateEntries(string json) =>
             Assert.Throws<FormatException>(() => UiStrings.Parse(json));
 
-        [TestCase("MainMenu", 10)]
-        [TestCase("Battle", 29)]
+        [TestCase("MainMenu", 13)]
+        [TestCase("Battle", 30)]
         public void RegLoc01_ProductionSceneLabelsResolveTheirKeys(string sceneName, int expectedBindings)
         {
             var scene = EditorSceneManager.OpenPreviewScene($"Assets/_Game/Scenes/{sceneName}.unity");
@@ -55,7 +134,7 @@ namespace Veilward.Tests.EditMode
                     Assert.That(UiStrings.Get(binding.Key), Is.Not.Empty);
                 }
                 foreach (var label in labels)
-                    Assert.That(label.text, Is.EqualTo(label.name == "Opening Fox Close" ? "×" : string.Empty), label.name);
+                    Assert.That(label.text, Is.Empty, label.name);
             }
             finally
             {
@@ -82,5 +161,15 @@ namespace Veilward.Tests.EditMode
                 CultureInfo.CurrentCulture = previous;
             }
         }
+
+        private static Dictionary<string, string> LoadTable(string resource)
+        {
+            var asset = Resources.Load<TextAsset>(resource);
+            Assert.That(asset, Is.Not.Null, resource);
+            return UiStrings.Parse(asset.text);
+        }
+
+        private static IEnumerable<string> FormatArguments(string value) =>
+            Regex.Matches(value, @"(?<!\{)\{\d+(?:,-?\d+)?(?::[^}]+)?\}").Select(match => match.Value);
     }
 }

@@ -35,17 +35,18 @@ namespace Veilward.Presentation
         private void Start()
         {
             ValidateReferences();
-            SetButtonText(newGameButton, UiStrings.Format("campaign.mission.available", UiStrings.Get("mission.sanctuary")));
             newGameButton.onClick.AddListener(StartNewGame);
             if (bridgeButton != null) bridgeButton.onClick.AddListener(StartBridge);
             if (observatoryButton != null) observatoryButton.onClick.AddListener(StartObservatory);
             continueButton.onClick.AddListener(Continue);
             if (retryButton != null) retryButton.onClick.AddListener(RefreshCheckpointStatus);
-            RefreshCheckpointStatus();
+            UiStrings.LanguageChanged += RefreshLanguage;
+            RefreshLanguage();
         }
 
         private void OnDestroy()
         {
+            UiStrings.LanguageChanged -= RefreshLanguage;
             if (newGameButton != null)
             {
                 newGameButton.onClick.RemoveListener(StartNewGame);
@@ -58,6 +59,12 @@ namespace Veilward.Presentation
             if (retryButton != null) retryButton.onClick.RemoveListener(RefreshCheckpointStatus);
             if (bridgeButton != null) bridgeButton.onClick.RemoveListener(StartBridge);
             if (observatoryButton != null) observatoryButton.onClick.RemoveListener(StartObservatory);
+        }
+
+        private void RefreshLanguage()
+        {
+            SetButtonText(newGameButton, UiStrings.Format("campaign.mission.available", UiStrings.Get("mission.sanctuary")));
+            RefreshCheckpointStatus();
         }
 
         public void ConfigureStore(WaveCheckpointStore store)

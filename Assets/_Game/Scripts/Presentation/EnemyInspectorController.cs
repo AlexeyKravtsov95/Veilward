@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
@@ -123,7 +122,7 @@ namespace Veilward.Presentation
             }
             var steam = ReactionPresentationState.Cooldown(enemy, ReactionKind.Steam, state.Tick, battle.Simulation.ReactionCatalog);
             var storm = ReactionPresentationState.Cooldown(enemy, ReactionKind.Storm, state.Tick, battle.Simulation.ReactionCatalog);
-            _text.AppendFormat(CultureInfo.InvariantCulture, UiStrings.Get("enemy.inspect.reactions"),
+            _text.AppendFormat(UiStrings.Culture, UiStrings.Get("enemy.inspect.reactions"),
                 ReactionCooldown(steam), ReactionCooldown(storm));
             var memory = battle.Presentation.GetMemory(enemy.Id);
             Append(memory?.Steam);
@@ -134,7 +133,7 @@ namespace Veilward.Presentation
         }
 
         private static string FormatSeconds(long ticks) =>
-            (ticks / (float)SimulationTiming.TicksPerSecond).ToString("0.#", CultureInfo.InvariantCulture);
+            (ticks / (float)SimulationTiming.TicksPerSecond).ToString("0.#", UiStrings.Culture);
 
         private static string ReactionCooldown(long ticks) => ticks == 0
             ? UiStrings.Get("enemy.inspect.ready")

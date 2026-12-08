@@ -340,14 +340,15 @@ namespace Veilward.Editor
                 "", 14, Stone, TextAnchor.MiddleLeft);
             foxMessage.horizontalOverflow = HorizontalWrapMode.Wrap;
             foxMessage.verticalOverflow = VerticalWrapMode.Overflow;
-            var foxCloseHint = Label("Opening Fox Close", foxBanner, TopRight, -8, -4, 18, 18, "×", 14, Gilt, TextAnchor.MiddleCenter, bold: true);
+            BindLocalizedLabel(Label("Opening Fox Close", foxBanner, TopRight, -8, -4, 18, 18, "", 14, Gilt,
+                TextAnchor.MiddleCenter, bold: true), "common.dismiss_symbol");
             var foxHit = Image("Opening Fox Dismiss", foxBanner, Right, 0, 0, 60, 60, Color.clear, true);
             var foxDismiss = foxHit.gameObject.AddComponent<Button>();
             foxDismiss.targetGraphic = foxHit;
             foxDismiss.transition = Selectable.Transition.None;
             foxBanner.gameObject.SetActive(false);
 
-            var build = Card("Placement Panel", safe, BottomRight, -10, 8, 718, 84, "InkStrip");
+            var build = Card("Placement Panel", safe, BottomRight, -10, 8, 730, 84, "InkStrip");
             var catalog = Rect("Tower Catalog", build, Left, 12, 0, 370, 62);
             var layout = catalog.gameObject.AddComponent<GridLayoutGroup>();
             layout.cellSize = new Vector2(60, 62);
@@ -361,9 +362,9 @@ namespace Veilward.Editor
             AddCardSelection(template);
             template.gameObject.SetActive(false);
             Image("Catalog Divider", build, Left, 387, 0, 1, 53, new Color32(164, 120, 93, 150), false);
-            var buildStats = Label("Build Stats", build, Left, 395, 0, 169, 74, "", 12, Stone);
-            var confirm = LocalizedAction("Confirm Button", build, "action.build", Right, -84, 0, 66, Primary, fontSize: 15);
-            var cancel = LocalizedAction("Cancel Button", build, "action.cancel", Right, -10, 0, 68, Secondary, fontSize: 15);
+            var buildStats = Label("Build Stats", build, Left, 395, 0, 160, 74, "", 12, Stone);
+            var confirm = LocalizedAction("Confirm Button", build, "action.build", Right, -94, 0, 78, Primary, fontSize: 13);
+            var cancel = LocalizedAction("Cancel Button", build, "action.cancel", Right, -10, 0, 78, Secondary, fontSize: 13);
             build.gameObject.SetActive(false);
 
             var tower = Card("Tower Panel", safe, BottomRight, -10, 10, 353, 179);
@@ -378,7 +379,7 @@ namespace Veilward.Editor
             var closeInspector = LocalizedAction("Close Inspector Button", inspector, "action.close", BottomRight, -10, 9, 100, Secondary);
             inspector.gameObject.SetActive(false);
 
-            var abilityBegin = Action("Ability Button", safe, "", BottomRight, -10, 8, 104, "JadeButton", 84, 12);
+            var abilityBegin = Action("Ability Button", safe, "", BottomRight, -10, 8, 104, "JadeButton", 84, 11);
             var hit = abilityBegin.image;
             hit.sprite = null;
             hit.color = Color.clear;
