@@ -11,7 +11,7 @@
 
 Кадры сняты через `ScreenCapture.CaptureScreenshotAsTexture` в Play Mode с сохранённой сценой `Battle`, штатной камерой и освещением. До и после использованы одинаковые координаты, состояние HP и набор эффектов. Тестовые сценарии задают позиции, статусы и события реакций, чтобы сравнить одинаковые состояния. Тест проверяет видимую пару Burn/Wet на сдвинутой полосе HP, геометрию свободных слотов, скрытие пар в тесном стеке и порядок всех шести символов в HUD Стража. На [контрольном кадре MainMenu](control-main-menu-1600x720.png) другой потребитель общего атласа. Сравнение декодированных кадров MainMenu дало ноль изменённых пикселей на обоих профилях.
 
-[Шесть секунд Game View](battle-status-landscape.mp4) показывают плотную группу Теней и HUD Стража на планшетном профиле. Это 72 последовательных кадра Play Mode с теми же постановочными состояниями.
+[Шесть секунд Game View](battle-status-landscape.mp4) показывают плотную группу Теней и HUD Стража на планшетном профиле. Первые три секунды показывают продвижение Теней с Burn и Wet, следующие три — зафиксированный HUD Стража. Для движения использованы фиксированные шаги симуляции между кадрами.
 
 В генераторе общий контур сужен с 2,5 до 1,5 px на векторном поле 68×68. Внешний размер непрозрачной части уменьшен, заливка стала полупрозрачной. Burn читается по наклонённому раздвоенному контуру и тёплой палитре, Wet — по симметричной холодной капле. Исходник и способ воспроизведения находятся в [ArtSource](../../../ArtSource/UI/InkAndLanterns/README.md).
 
@@ -61,11 +61,11 @@ git diff --check origin/main HEAD
 
 ### Запись видео
 
-Для записи использован временный [патч тестового захвата](clip-driver.patch) поверх проверенного коммита, без изменений игровых ассетов и runtime. В том же checkout тесты `DenseShadesUseProductionHealthAndStatusViews|UiRework2_WardenBadgesUseCurrentOwnerAndBlockWorldInputAtUnchangedHp` запущены с `VEILWARD_STATUS_BADGE_CAPTURE_DIR="$out/clip-captures"` и `VEILWARD_STATUS_BADGE_CLIP_DIR="$out/clip-frames"`. После записи патч убран. Поток H.264 имеет 1600×1000, 12 кадров/с и декодируется целиком.
+Для записи использован временный [патч тестового захвата](clip-driver.patch) поверх проверенного коммита, без изменений игровых ассетов и runtime. В том же checkout тесты `DenseShadesUseProductionHealthAndStatusViews|UiRework2_WardenBadgesUseCurrentOwnerAndBlockWorldInputAtUnchangedHp` запущены с `VEILWARD_STATUS_BADGE_CAPTURE_DIR="$out/motion-captures"` и `VEILWARD_STATUS_BADGE_CLIP_DIR="$out/motion-frames"`. После записи патч убран. Поток H.264 имеет 1600×1000, 12 кадров/с и декодируется целиком.
 
 ```sh
-ffmpeg -framerate 12 -i "$out/clip-frames/dense-shades/frame-%03d.png" \
-  -framerate 12 -i "$out/clip-frames/warden-burn-wet/frame-%03d.png" \
+ffmpeg -framerate 12 -i "$out/motion-frames/dense-shades/frame-%03d.png" \
+  -framerate 12 -i "$out/motion-frames/warden-burn-wet/frame-%03d.png" \
   -filter_complex '[0:v][1:v]concat=n=2:v=1:a=0' -c:v libx264 -crf 20 \
   -pix_fmt yuv420p -movflags +faststart "$out/battle-status-landscape.mp4"
 ffmpeg -nostdin -v error -xerror -i "$out/battle-status-landscape.mp4" -f null -

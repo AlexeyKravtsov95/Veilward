@@ -103,7 +103,7 @@
       "failed": 0,
       "skipped": 0,
       "inconclusive": 0,
-      "reportSha256": "83dcb2a26620d67af8d1be648ce7acf14179346d282f26e5c552343297a0dad7",
+      "reportSha256": "059d184ec82b19d495db7684d25cbcd0045035e545234d303ce0751718a6a47a",
       "failures": []
     }
   },
@@ -117,6 +117,6 @@
     "dense-detail-1600x720.png": "609edbf3842cbe7177262ae7aae3ee018ed082e1515fa583c778780aca7563db",
     "warden-1600x1000.png": "0a8ceb843154a89fe5f3e9a45bc2115da3033ec493809e556010e1aa910e3dae",
     "warden-1600x720.png": "dbb448e3940e40a360092a7be6d725ab51126f181b00ba3b35717a9d99d13bd6",
-    "battle-status-landscape.mp4": "eeaea71d347bfdba3782ee4c09d18264590a85c742a6099f0ff6da921bc69c22"
+    "battle-status-landscape.mp4": "9a0eb6a651efc499a33314272d170c6e22f8674fc04809b6bfc27404c1a917ef"
   }
 }

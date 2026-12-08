@@ -1,8 +1,8 @@
 diff --git a/Assets/_Game/Tests/PlayMode/TecnoBattleUiPlayModeTests.cs b/Assets/_Game/Tests/PlayMode/TecnoBattleUiPlayModeTests.cs
-index 2220d85..3601911 100644
+index 2220d85..f7f9c04 100644
 --- a/Assets/_Game/Tests/PlayMode/TecnoBattleUiPlayModeTests.cs
 +++ b/Assets/_Game/Tests/PlayMode/TecnoBattleUiPlayModeTests.cs
-@@ -300,6 +300,27 @@ namespace Veilward.Tests.PlayMode
+@@ -300,6 +300,34 @@ namespace Veilward.Tests.PlayMode
                              File.WriteAllBytes(Path.Combine(output, $"{name}-{width}x{height}.png"), image.EncodeToPNG());
                          }
                          finally { Object.Destroy(image); }
@@ -23,6 +23,13 @@ index 2220d85..3601911 100644
 +                                    var still = ScreenCapture.CaptureScreenshotAsTexture();
 +                                    try { File.WriteAllBytes(Path.Combine(clip, $"frame-{frame:D3}.png"), still.EncodeToPNG()); }
 +                                    finally { Object.Destroy(still); }
++                                    if (name == "dense-shades" && frame < 35)
++                                    {
++                                        // Реальные тики Simulation между кадрами, чтобы показать движение тесной группы.
++                                        battle.Simulation.Step();
++                                        battle.Simulation.Step();
++                                        battle.SendMessage("SynchronizeViews");
++                                    }
 +                                }
 +                            }
 +                            finally { Time.captureFramerate = priorFramerate; }
