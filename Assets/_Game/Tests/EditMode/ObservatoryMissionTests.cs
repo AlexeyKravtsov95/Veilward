@@ -95,6 +95,42 @@ namespace Veilward.Tests.EditMode
         }
 
         [Test]
+        public void SwarmTrial_ChangesOnlyTheShadeGroupInWaveFive()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath);
+            var baseline = config.CreateSessionSimulation(config.NewGameContentId);
+            var trial = config.CreateSessionSimulation(WaveCheckpointCompatibility.ObservatorySwarmContentId);
+            var historical = config.CreateSimulation();
+            Assert.That(config.NewGameContentId, Is.EqualTo(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId));
+            Assert.That(trial.Path.Points, Is.EqualTo(baseline.Path.Points));
+            Assert.That(trial.Waves.Count, Is.EqualTo(baseline.Waves.Count));
+
+            for (var i = 0; i < trial.Waves.Count; i++)
+            {
+                var oldGroups = baseline.Waves[i].Groups;
+                var newGroups = trial.Waves[i].Groups;
+                Assert.That(historical.Waves[i].Groups.Select(GroupSignature), Is.EqualTo(oldGroups.Select(GroupSignature)));
+                Assert.That(newGroups.Count, Is.EqualTo(oldGroups.Count));
+                for (var g = 0; g < oldGroups.Count; g++)
+                {
+                    if (i == 4 && oldGroups[g].Enemy.Id.Value == "shade") continue;
+                    Assert.That(GroupSignature(newGroups[g]), Is.EqualTo(GroupSignature(oldGroups[g])));
+                }
+            }
+
+            var shade = baseline.Waves[4].Groups.Single(g => g.Enemy.Id.Value == "shade");
+            var swarm = trial.Waves[4].Groups.Single(g => g.Enemy.Id.Value == BattleScenarioConfig.SwarmId);
+            Assert.That(GroupSignature(swarm), Is.EqualTo(("swarm", 18, 12, 7, 28, 1.82f, 0, 1, 6)));
+            Assert.That(swarm.Count * swarm.Enemy.Reward, Is.EqualTo(shade.Count * shade.Enemy.Reward));
+            Assert.That(trial.TowerCatalog.Get(new TowerDefinitionId("flame")).Levels[1].Range,
+                Is.EqualTo(baseline.TowerCatalog.Get(new TowerDefinitionId("flame")).Levels[1].Range));
+        }
+
+        private static (string, int, int, int, int, float, int, int, int) GroupSignature(WaveSpawnGroup group) =>
+            (group.Enemy.Id.Value, group.Count, group.FirstSpawnTick, group.SpawnIntervalTicks,
+             group.Enemy.MaxHealth, group.Enemy.Speed, group.Enemy.Armor, group.Enemy.LeakDamage, group.Enemy.Reward);
+
+        [Test]
         public void Environment_UsesBridgeFlagstoneAtTheSameScaleAndSharesItsLandmarks()
         {
             var observatory = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Observatory.prefab");

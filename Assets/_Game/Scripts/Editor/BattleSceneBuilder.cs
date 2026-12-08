@@ -470,7 +470,7 @@ namespace Veilward.Editor
             var serialized = new SerializedObject(controller);
             var propertyNames = new[]
             {
-                "scenario", "enemyPrefab", "inkShadePrefab", "inkArmoredShadePrefab", "inkWardenPrefab", "towerPrefab", "hudText", "worldCamera", "attackBeamMaterial",
+                "scenario", "enemyPrefab", "inkShadePrefab", "inkArmoredShadePrefab", "inkSwarmPrefab", "inkWardenPrefab", "towerPrefab", "hudText", "worldCamera", "attackBeamMaterial",
                 "pauseController", "placementController", "checkpointController", "enemyInspector", "reactionSummaryText", "reactionEffectMaterial", "abilityController", "bossHud", "sealHeart", "spawnPortal", "openingFoxBanner",
                 "bridgeScenario", "sanctuaryEnvironment", "bridgeEnvironment", "observatoryScenario", "observatoryEnvironment"
             };

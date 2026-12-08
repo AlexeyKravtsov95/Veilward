@@ -12,11 +12,12 @@ namespace Veilward.Infrastructure
         public const string SanctuaryTowerUpgradeContentId = "eight-wave-ability-boss-v4";
         public const string BridgeTowerUpgradeContentId = "bridge-between-islands-v3";
         public const string ObservatoryTowerUpgradeContentId = "observatory-v2";
+        public const string ObservatorySwarmContentId = "observatory-swarm-v1";
 
         public static bool IsBridgeContent(string id) =>
             id == LegacyBridgeContentId || id == BridgeContentId || id == BridgeTowerUpgradeContentId;
         public static bool IsObservatoryContent(string id) =>
-            id == ObservatoryContentId || id == ObservatoryTowerUpgradeContentId;
+            id == ObservatoryContentId || id == ObservatoryTowerUpgradeContentId || id == ObservatorySwarmContentId;
         public static bool IsSanctuaryWithTutorial(string id) =>
             id == ProductionAbilityBossContentId || id == SanctuaryTowerUpgradeContentId;
 
@@ -49,8 +50,11 @@ namespace Veilward.Infrastructure
                 (requestedId == BalancedAbilityBossContentId || requestedId == ProductionAbilityBossContentId)) ||
             (savedId == BalancedAbilityBossContentId && requestedId == ProductionAbilityBossContentId);
 
-        public static bool IsProductionContent(string id) => IsAbilityBossContent(id) || IsBridgeContent(id) || IsObservatoryContent(id) || id == NativeContentId ||
+        public static bool IsProductionContent(string id) => IsAbilityBossContent(id) || IsBridgeContent(id) ||
+            id == ObservatoryContentId || id == ObservatoryTowerUpgradeContentId || id == NativeContentId ||
             id == LegacyEightWaveContentId || id == LegacySingleWaveContentId;
+
+        internal static bool IsPlayableContent(string id) => IsProductionContent(id) || id == ObservatorySwarmContentId;
 
         public static bool TryNormalize(WaveCheckpointEnvelope source, string requestedScenarioContentId,
             out WaveCheckpointEnvelope normalized, out string error) =>
@@ -66,7 +70,7 @@ namespace Veilward.Infrastructure
                 string.IsNullOrWhiteSpace(source.scenarioContentId)) return false;
             var id = source.scenarioContentId;
             var synthetic = allowSynthetic && (id == SyntheticAbilityContentId || id == "test-scenario-v1");
-            if (!IsProductionContent(id) && !synthetic) return false;
+            if (!IsPlayableContent(id) && !synthetic) return false;
             var eightWave = (id == NativeContentId || id == LegacyEightWaveContentId) &&
                 (IsAbilityBossContent(requestedScenarioContentId) || requestedScenarioContentId == NativeContentId || requestedScenarioContentId == LegacyEightWaveContentId);
             var priorRulesId = BeforeTowerUpgrades(requestedScenarioContentId);

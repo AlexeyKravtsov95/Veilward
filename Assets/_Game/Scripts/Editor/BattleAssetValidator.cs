@@ -376,7 +376,7 @@ namespace Veilward.Editor
                 {
                     "scenario", "enemyPrefab", "towerPrefab", "hudText", "worldCamera", "attackBeamMaterial",
                     "pauseController", "placementController", "checkpointController", "enemyInspector", "elementChoice", "abilityController", "bossHud", "sealHeart", "mainMenuButton", "reactionSummaryText", "reactionEffectMaterial",
-                    "observatoryScenario", "observatoryEnvironment"
+                    "observatoryScenario", "observatoryEnvironment", "inkSwarmPrefab"
                 },
                 errors);
             RequireAssetPath(references["scenario"], ConfigPath, "scenario", errors);
@@ -409,6 +409,8 @@ namespace Veilward.Editor
             RequireAssetPath(references["observatoryScenario"], ObservatoryConfigPath, "Observatory scenario", errors);
             RequireAssetPath(references["observatoryEnvironment"], BattleEnvironmentBuilder.ObservatoryPrefabPath,
                 "Observatory environment", errors);
+            RequireAssetPath(references["inkSwarmPrefab"], InkBattleArtBuilder.Prefabs + "Swarm.prefab", "Swarm prefab", errors);
+            ValidatePrefabAsset(InkBattleArtBuilder.Prefabs + "Swarm.prefab", errors);
             if (references["observatoryScenario"] is BattleScenarioConfig observatory)
             {
                 try
@@ -416,6 +418,7 @@ namespace Veilward.Editor
                     if (observatory.ScenarioContentId != WaveCheckpointCompatibility.ObservatoryContentId)
                         errors.Add("Observatory scenario requires its versioned content ID.");
                     observatory.CreateSessionSimulation(observatory.NewGameContentId);
+                    observatory.CreateSessionSimulation(WaveCheckpointCompatibility.ObservatorySwarmContentId);
                 }
                 catch (Exception exception) when (exception is ArgumentException || exception is InvalidOperationException)
                 {

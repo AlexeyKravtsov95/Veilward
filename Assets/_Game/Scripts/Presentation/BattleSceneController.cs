@@ -28,6 +28,7 @@ namespace Veilward.Presentation
         [SerializeField] private Transform bossPrefab;
         [SerializeField] private Transform inkShadePrefab;
         [SerializeField] private Transform inkArmoredShadePrefab;
+        [SerializeField] private Transform inkSwarmPrefab;
         [SerializeField] private Transform inkWardenPrefab;
         [SerializeField] private InkFlameView[] inkFlameLevels;
         [SerializeField] private InkTideView[] inkTideLevels;
@@ -180,7 +181,9 @@ namespace Veilward.Presentation
                 SelectMission(observatoryScenario, observatoryEnvironment);
             WaveCheckpointEnvelope checkpoint = null;
             if (session?.Checkpoint != null &&
-                !WaveCheckpointCompatibility.TryNormalize(session.Checkpoint, scenario.NewGameContentId, out checkpoint, out var error))
+                !WaveCheckpointCompatibility.TryNormalize(session.Checkpoint,
+                    session.ScenarioContentId == WaveCheckpointCompatibility.ObservatorySwarmContentId
+                        ? session.ScenarioContentId : scenario.NewGameContentId, out checkpoint, out _))
                 throw new InvalidOperationException("Battle session checkpoint is incompatible.");
             _battleContentId = checkpoint?.scenarioContentId ?? session?.ScenarioContentId ?? scenario.NewGameContentId;
             _simulation = checkpoint == null ? scenario.CreateSessionSimulation(_battleContentId) : scenario.CreateSimulationForCheckpoint(checkpoint);
@@ -328,7 +331,13 @@ namespace Veilward.Presentation
         private void StartFreshBattle(BattleScenarioConfig selectedScenario)
         {
             _leaving = true;
-            if (_sessionStore != null) BattleSessionContext.SetNewGame(_sessionStore, selectedScenario.NewGameContentId);
+            if (_sessionStore != null)
+            {
+                var contentId = selectedScenario == scenario &&
+                    _battleContentId == WaveCheckpointCompatibility.ObservatorySwarmContentId
+                    ? _battleContentId : SwarmPlaytest.NewGameContentId(selectedScenario);
+                BattleSessionContext.SetNewGame(_sessionStore, contentId);
+            }
             var scene = gameObject.scene;
             UnityEngine.SceneManagement.SceneManager.LoadScene(scene.buildIndex);
         }
@@ -1078,6 +1087,9 @@ namespace Veilward.Presentation
 
         public Transform SelectEnemyPrefab(EnemyDefinitionId id)
         {
+            if (id.Value == BattleScenarioConfig.SwarmId)
+                return inkSwarmPrefab != null ? inkSwarmPrefab :
+                    throw new InvalidOperationException("Swarm prefab reference is required.");
             if (id.Value == BattleScenarioConfig.ArmoredShadeId)
                 return inkArmoredShadePrefab != null ? inkArmoredShadePrefab :
                     throw new InvalidOperationException("Armored Shade prefab reference is required.");
