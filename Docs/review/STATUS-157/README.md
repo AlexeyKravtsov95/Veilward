@@ -11,6 +11,8 @@
 
 Кадры сняты через `ScreenCapture.CaptureScreenshotAsTexture` в Play Mode с сохранённой сценой `Battle`, штатной камерой и освещением. До и после использованы одинаковые координаты, состояние HP и набор эффектов. Тестовые сценарии задают позиции, статусы и события реакций, чтобы сравнить одинаковые состояния. Тест проверяет видимую пару Burn/Wet на сдвинутой полосе HP, геометрию свободных слотов, скрытие пар в тесном стеке и порядок всех шести символов в HUD Стража. На [контрольном кадре MainMenu](control-main-menu-1600x720.png) другой потребитель общего атласа. Сравнение декодированных кадров MainMenu дало ноль изменённых пикселей на обоих профилях.
 
+[Шесть секунд Game View](battle-status-landscape.mp4) показывают плотную группу Теней и HUD Стража на планшетном профиле. Это 72 последовательных кадра Play Mode с теми же постановочными состояниями.
+
 В генераторе общий контур сужен с 2,5 до 1,5 px на векторном поле 68×68. Внешний размер непрозрачной части уменьшен, заливка стала полупрозрачной. Burn читается по наклонённому раздвоенному контуру и тёплой палитре, Wet — по симметричной холодной капле. Исходник и способ воспроизведения находятся в [ArtSource](../../../ArtSource/UI/InkAndLanterns/README.md).
 
 Повторный запуск `python3.12 ArtSource/UI/InkAndLanterns/render.py` с CairoSVG 2.9.0 и Pillow 12.3.0 воспроизвёл SHA‑256 `1f094db51f7179b966d3669b72417c73fe2e0d3d795d3fdc25adf2fb38505e59` для `InkUi.png`. Атлас 1024×512, `.meta` и `slices.json` сверены с базой. Меняются пиксели только внутри шести существующих слайсов. GUID, fileID, настройки импорта и ссылки сохранённых сцен и префабов совпадают. Unity импортировал атлас, оба потребителя отрисовали спрайты.
@@ -22,6 +24,7 @@
 | Static и проверки проекта | PASS | 38/38 | 0 | 0 | 0 |
 | Полный EditMode | PASS | 1464/1464 | 0 | 0 | 0 |
 | Целевой PlayMode с кадрами | PASS | 26/26 | 0 | 0 | 0 |
+| Целевой PlayMode для видео | PASS | 2/2 | 0 | 0 | 0 |
 | Полный PlayMode, повтор на том же коммите | PASS | 184/184 | 0 | 0 | 0 |
 | Полный PlayMode на базе после #156 | PASS | 184/184 | 0 | 0 | 0 |
 | Первый полный PlayMode | FAIL | 178/184 | 6 | 0 | 0 |
@@ -55,6 +58,18 @@ git diff --check origin/main HEAD
 Для кадров «до» те же тесты выполнялись со штатным `InkUi.png` из базы и фильтром `DenseShadesUseProductionHealthAndStatusViews|UiRework2_WardenBadgesUseCurrentOwnerAndBlockWorldInputAtUnchangedHp|UiRework102_DecoratedControlsReceivePointerAndModalBlocksWorld`. Ревизия и тесты использовали один checkout. После прогонов обратимая сериализация Unity была восстановлена из коммита.
 
 Полный контроль на базе использовал ту же команду PlayMode с именем отчёта `main-PlayMode`. Для изолированного контроля `main-input-control` фильтр собран из имён шести упавших проверок в `results.json`.
+
+### Запись видео
+
+Для записи использован временный [патч тестового захвата](clip-driver.patch) поверх проверенного коммита, без изменений игровых ассетов и runtime. В том же checkout тесты `DenseShadesUseProductionHealthAndStatusViews|UiRework2_WardenBadgesUseCurrentOwnerAndBlockWorldInputAtUnchangedHp` запущены с `VEILWARD_STATUS_BADGE_CAPTURE_DIR="$out/clip-captures"` и `VEILWARD_STATUS_BADGE_CLIP_DIR="$out/clip-frames"`. После записи патч убран. Поток H.264 имеет 1600×1000, 12 кадров/с и декодируется целиком.
+
+```sh
+ffmpeg -framerate 12 -i "$out/clip-frames/dense-shades/frame-%03d.png" \
+  -framerate 12 -i "$out/clip-frames/warden-burn-wet/frame-%03d.png" \
+  -filter_complex '[0:v][1:v]concat=n=2:v=1:a=0' -c:v libx264 -crf 20 \
+  -pix_fmt yuv420p -movflags +faststart "$out/battle-status-landscape.mp4"
+ffmpeg -nostdin -v error -xerror -i "$out/battle-status-landscape.mp4" -f null -
+```
 
 ## NOT VERIFIED / BLOCKED
 

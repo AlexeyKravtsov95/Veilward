@@ -96,6 +96,15 @@
       "inconclusive": 0,
       "reportSha256": "64588e1f560c8ec65ad45e34e32d76a920e95fb7f0c172a1c2e2b60f3d03e67e",
       "failures": []
+    },
+    "clipCapture": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "reportSha256": "83dcb2a26620d67af8d1be648ce7acf14179346d282f26e5c552343297a0dad7",
+      "failures": []
     }
   },
   "mediaSha256": {
@@ -105,8 +114,9 @@
     "dense-1600x720-after.png": "2fb590108d51d4fffeb9443aef54722692402d01a5cc9409a51868e7ef34ddc2",
     "dense-1600x720-before.png": "8354946a0a643a56db2e211bffc0d7fa777e3fcd1eb3a05cbe2058a4d1311b87",
     "dense-detail-1600x1000.png": "fe90dd2807b68757cd716232f3d0adc107cc4a04d6ea24a4567935704b5fdacb",
-    "dense-detail-1600x720.png": "075fb3d9d41ef4f2c482cbe3bf14fc3e4ae51ec17bf11e589f445535bbca4a95",
+    "dense-detail-1600x720.png": "609edbf3842cbe7177262ae7aae3ee018ed082e1515fa583c778780aca7563db",
     "warden-1600x1000.png": "0a8ceb843154a89fe5f3e9a45bc2115da3033ec493809e556010e1aa910e3dae",
-    "warden-1600x720.png": "dbb448e3940e40a360092a7be6d725ab51126f181b00ba3b35717a9d99d13bd6"
+    "warden-1600x720.png": "dbb448e3940e40a360092a7be6d725ab51126f181b00ba3b35717a9d99d13bd6",
+    "battle-status-landscape.mp4": "eeaea71d347bfdba3782ee4c09d18264590a85c742a6099f0ff6da921bc69c22"
   }
 }
