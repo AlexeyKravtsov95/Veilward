@@ -78,12 +78,12 @@ namespace Veilward.Presentation
             SetMissionAccess(newGameButton, scenario, progress, true, "mission.sanctuary");
             SetMissionAccess(bridgeButton, bridgeScenario, progress, progress.IsBridgeUnlocked,
                 "mission.bridge", "mission.sanctuary");
-            SetMissionAccess(observatoryButton, observatoryScenario, progress, progress.IsObservatoryUnlocked,
-                "mission.observatory", "mission.bridge");
+            SetMissionAccess(observatoryButton, observatoryScenario, progress,
+                SwarmPlaytest.Enabled || progress.IsObservatoryUnlocked, ObservatoryMissionKey, "mission.bridge");
             _availableCheckpoint = null;
             ShowRetry(false);
             var loaded = _store.TryLoadForMenu(
-                id => ScenarioFor(id).NewGameContentId,
+                id => SwarmPlaytest.NewGameContentId(ScenarioFor(id)),
                 envelope => ScenarioFor(envelope.scenarioContentId).CreateSimulationForCheckpoint(envelope),
                 out var result);
             if (loaded)
@@ -100,7 +100,7 @@ namespace Veilward.Presentation
                     if (WaveCheckpointCompatibility.IsBridgeContent(result.Envelope.scenarioContentId))
                         statusText.text = UiStrings.Format("campaign.save.mission", UiStrings.Get("mission.bridge"), statusText.text);
                     else if (WaveCheckpointCompatibility.IsObservatoryContent(result.Envelope.scenarioContentId))
-                        statusText.text = UiStrings.Format("campaign.save.mission", UiStrings.Get("mission.observatory"), statusText.text);
+                        statusText.text = UiStrings.Format("campaign.save.mission", UiStrings.Get(ObservatoryMissionKey), statusText.text);
                     if (result.Envelope.state.elementProgression.rulesId == "legacy-all-open-v1")
                         statusText.text = UiStrings.Format("campaign.save.earlier_rules", statusText.text);
                     return;
@@ -152,7 +152,7 @@ namespace Veilward.Presentation
             _availableCheckpoint = null;
             continueButton.interactable = false;
             ShowRetry(false);
-            BattleSessionContext.SetNewGame(_store, selectedScenario.NewGameContentId);
+            BattleSessionContext.SetNewGame(_store, SwarmPlaytest.NewGameContentId(selectedScenario));
             return true;
         }
 
@@ -178,9 +178,12 @@ namespace Veilward.Presentation
 
         private void StartObservatory()
         {
-            if (!_leaving && new CampaignProgressStore(_store.RootDirectory).IsObservatoryUnlocked)
+            if (!_leaving && (SwarmPlaytest.Enabled || new CampaignProgressStore(_store.RootDirectory).IsObservatoryUnlocked))
                 StartNewGame(observatoryScenario);
         }
+
+        private static string ObservatoryMissionKey =>
+            SwarmPlaytest.Enabled ? "mission.observatory_swarm" : "mission.observatory";
 
         private static void SetMissionAccess(UnityEngine.UI.Button button, BattleScenarioConfig config,
             CampaignProgressStore progress, bool unlocked, string missionKey, string prerequisiteKey = null)
@@ -194,7 +197,7 @@ namespace Veilward.Presentation
                 return;
             }
 
-            var best = progress.GetBestStars(config.NewGameContentId);
+            var best = progress.GetBestStars(SwarmPlaytest.NewGameContentId(config));
             SetButtonText(button, best > 0
                 ? UiStrings.Format("campaign.mission.best", mission, best)
                 : UiStrings.Format("campaign.mission.available", mission));
@@ -236,7 +239,7 @@ namespace Veilward.Presentation
             if (_store == null)
             {
                 _store = CheckpointStoreFactory?.Invoke() ??
-                         new WaveCheckpointStore(UnityEngine.Application.persistentDataPath);
+                         new WaveCheckpointStore(SwarmPlaytest.ProfilePath);
             }
         }
 

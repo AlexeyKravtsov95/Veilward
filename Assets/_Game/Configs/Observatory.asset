@@ -141,6 +141,18 @@ MonoBehaviour:
     armor: 8
     leakDamage: 2
     reward: 9
+  swarm:
+    id: swarm
+    maxHealth: 28
+    speed: 1.82
+    armor: 0
+    leakDamage: 1
+    reward: 6
+  swarmReplacement:
+    enemyId: swarm
+    count: 18
+    firstSpawnTick: 12
+    spawnIntervalTicks: 7
   progression:
     rulesId: wave-unlocks-v1
     startingOptions: 0000000002000000

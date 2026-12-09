@@ -102,6 +102,7 @@ namespace Veilward.Presentation
             {
                 BossHudController.BossId => "enemy.rift_warden",
                 BattleScenarioConfig.ArmoredShadeId => "enemy.armored_shade",
+                BattleScenarioConfig.SwarmId => "enemy.swarm",
                 _ => "enemy.shade"
             });
             // Числа обновляются на каждом тике. Типизированные Append обходятся без упаковки и массива аргументов.

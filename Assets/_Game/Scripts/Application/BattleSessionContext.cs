@@ -30,8 +30,8 @@ namespace Veilward.Application
 
         public static void SetNewGame(WaveCheckpointStore store, string scenarioContentId)
         {
-            if (!WaveCheckpointCompatibility.IsProductionContent(scenarioContentId))
-                throw new ArgumentException("Unsupported production content.", nameof(scenarioContentId));
+            if (!WaveCheckpointCompatibility.IsPlayableContent(scenarioContentId))
+                throw new ArgumentException("Unsupported battle content.", nameof(scenarioContentId));
             _pending = new BattleSessionContext(store, scenarioContentId, checkpoint: null);
         }
 

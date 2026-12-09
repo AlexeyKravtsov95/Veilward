@@ -166,6 +166,141 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Swarm_WaveFiveMatchedReplaysPreserveCampaignProfile()
+        {
+            yield return OpenObservatory();
+            Assert.That(Progress.TryRecordVictory(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId, 3), Is.True);
+            yield return PrepareSwarmWave("flame", "tide", new[]
+            {
+                (1, "flame", -1, 0), (1, "flame", 2, -1), (2, "flame", 1, 0), (3, "flame", 0, -1),
+                (4, "steam", -1, 2), (4, "tide", 1, 2), (5, "steam", 3, 2)
+            });
+            var baseline = Envelope;
+            var baselineBytes = File.ReadAllBytes(_store.PrimaryPath);
+            var control = new WaveCheckpointStore(Path.Combine(_store.RootDirectory, "matched-control"));
+            BattleSessionContext.SetContinue(control, baseline);
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+            yield return ReplaySwarmWave("original-terrace", castSeal: true);
+
+            var trial = new WaveCheckpointStore(SwarmPlaytest.GetProfilePath(_store.RootDirectory, enabled: true));
+            var candidate = new WaveCheckpointEnvelope
+            {
+                scenarioContentId = WaveCheckpointCompatibility.ObservatorySwarmContentId,
+                schemaVersion = baseline.schemaVersion,
+                state = baseline.state
+            };
+            Assert.That(WaveCheckpointCompatibility.TryNormalize(candidate, baseline.scenarioContentId, out _, out _), Is.False);
+            Assert.That(WaveCheckpointCompatibility.TryNormalize(baseline, candidate.scenarioContentId, out _, out _), Is.False);
+            BattleSessionContext.SetContinue(trial, candidate);
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+            Assert.That(Battle.Simulation.State.Gold, Is.EqualTo(baseline.state.gold));
+            Assert.That(Battle.Simulation.State.BaseHealth, Is.EqualTo(baseline.state.baseHealth));
+            Assert.That(Battle.Simulation.ExportCheckpoint().towers.Select(t => (t.towerTypeId, t.x, t.y, t.level)),
+                Is.EqualTo(baseline.state.towers.Select(t => (t.towerTypeId, t.x, t.y, t.level))));
+            yield return ReplaySwarmWave("swarm-terrace", castSeal: true);
+            Assert.That(ReadEnvelope(trial).scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.ObservatorySwarmContentId));
+
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(baselineBytes));
+            Assert.That(new CampaignProgressStore(trial.RootDirectory).GetBestStars(baseline.scenarioContentId), Is.Zero);
+            Battle.ReturnToMenu();
+            yield return null;
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            Assert.That(menu.ObservatoryButton.GetComponentInChildren<Text>().text, Does.Contain("3"));
+            Assert.That(menu.ContinueButton.interactable, Is.True);
+            menu.ContinueButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.That(Battle.Simulation.Waves[4].Count, Is.EqualTo(16));
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(baselineBytes));
+
+            BattleSessionContext.SetNewGame(trial, WaveCheckpointCompatibility.ObservatorySwarmContentId);
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+            yield return PrepareSwarmWave("gale", "tide", new[]
+            {
+                (1, "gale", -1, 0), (1, "gale", 2, -1), (2, "gale", 1, 0), (3, "gale", 0, -1),
+                (4, "tide", 1, 2), (4, "storm", 4, 0), (5, "storm", 3, 2)
+            });
+            yield return ReplaySwarmWave("swarm-chain", castSeal: false);
+        }
+
+        private static IEnumerator PrepareSwarmWave(string start, string second,
+            (int Wave, string Tower, int X, int Y)[] placements)
+        {
+            Choose(start);
+            Battle.OpeningFoxBanner.Dismiss();
+            Battle.FreezePresentationClock();
+            for (var wave = 1; wave <= 5; wave++)
+            {
+                foreach (var build in placements.Where(p => p.Wave == wave))
+                {
+                    var placed = Battle.PlaceTower(new TowerDefinitionId(build.Tower), new GridCoordinate(build.X, build.Y));
+                    Assert.That(placed.Success, Is.True, $"{start} wave {wave}: {build} {placed.FailureReason}");
+                }
+
+                if (wave == 5) break;
+                Assert.That(Battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                var sim = Battle.Simulation;
+                for (var step = 0; step < 1500 && sim.State.Phase == BattlePhase.Combat; step++)
+                    Battle.AdvanceFrame(StepSeconds);
+                Assert.That(sim.State.Phase, Is.EqualTo(BattlePhase.WaveComplete), $"{start} wave {wave}");
+                if (wave == 3) Choose(second);
+                Assert.That(Battle.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+            }
+
+            yield return null;
+        }
+
+        private static IEnumerator ReplaySwarmWave(string run, bool castSeal)
+        {
+            const int sealTick = 126;
+            var battle = Battle;
+            battle.OpeningFoxBanner.Dismiss();
+            var sim = battle.Simulation;
+            var startTick = sim.State.Tick;
+            var startHeart = sim.State.BaseHealth;
+            var startKills = sim.State.Kills;
+            var castSequence = sim.AbilityState.NextCastSequence;
+            var towers = string.Join(", ", sim.ExportCheckpoint().towers.Select(t => $"{t.towerTypeId} L{t.level} ({t.x},{t.y})"));
+            var peak = 0;
+            Assert.That(sim.State.WaveIndex, Is.EqualTo(4));
+            Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            battle.FreezePresentationClock();
+            for (var step = 0; step < 1500 && sim.State.Phase == BattlePhase.Combat; step++)
+            {
+                battle.AdvanceFrame(StepSeconds);
+                var tick = sim.State.Tick - startTick;
+                peak = Math.Max(peak, sim.State.Enemies.Count);
+                if (tick == 48) yield return Capture(run + "-gate");
+                if (tick == sealTick)
+                {
+                    yield return Capture(run + "-fight");
+                    if (castSeal)
+                    {
+                        var ability = battle.GetComponent<AbilityController>();
+                        Assert.That(ability.BeginPreview() &&
+                            ability.SelectTarget(sim.Path.GetPosition(4.5f)) && ability.ConfirmPreview(), Is.True);
+                        ability.DispatchIntent();
+                        Assert.That(ability.LastCast?.Succeeded, Is.True);
+                        if (run == "swarm-terrace") yield return Capture(run + "-seal");
+                    }
+                }
+
+                if (!castSeal && tick == 185) yield return Capture(run + "-chain");
+            }
+
+            var kills = sim.State.Kills - startKills;
+            var leaks = sim.Waves[4].Count - kills;
+            TestContext.WriteLine($"SWARM {run} heart={startHeart}->{sim.State.BaseHealth} damage={startHeart - sim.State.BaseHealth} " +
+                $"leaks={leaks} kills={kills} peak={peak} ticks={sim.State.Tick - startTick} seal={(castSeal ? sealTick : 0)} towers={towers}");
+            Assert.That(sim.State.Phase, Is.EqualTo(BattlePhase.WaveComplete));
+            Assert.That(sim.AbilityState.NextCastSequence - castSequence, Is.EqualTo(castSeal ? 1 : 0));
+        }
+
+        [UnityTest]
         public IEnumerator Terrace_WinsAndContinuesFromPreparation()
         {
             yield return OpenObservatory();

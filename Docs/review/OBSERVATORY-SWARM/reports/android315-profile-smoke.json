@@ -1,0 +1,40 @@
+{
+  "device": {
+    "avd": "Veilward315QA",
+    "hardwareProfile": "pixel_8a",
+    "model": "sdk_gphone64_arm64",
+    "android": "15",
+    "api": 35,
+    "abi": "arm64-v8a"
+  },
+  "apkVersion": "0.1.0",
+  "apkVersionCode": 315,
+  "ordinaryContentId": "observatory-v2",
+  "ordinaryCampaignBeforeSHA256": {
+    "wave-checkpoint-v1.json": "dca9ec6fb6822e83a57d250533b1ce2a7e1cd96db477c680751d881348a25d5b",
+    "campaign-observatory-v1": "808488bd49a9971556eefb6aeafde6f5b3f5434205fa3670b72362dafc6aee43",
+    "campaign-progress-v1": "96a75375b71a4050acbb095351d8d77e248a581ce6969297e3c8ed392e7e05d5",
+    "campaign-stars-v1-bridge-between-islands-v3": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+  },
+  "ordinaryCampaignAfterSHA256": {
+    "wave-checkpoint-v1.json": "dca9ec6fb6822e83a57d250533b1ce2a7e1cd96db477c680751d881348a25d5b",
+    "campaign-observatory-v1": "808488bd49a9971556eefb6aeafde6f5b3f5434205fa3670b72362dafc6aee43",
+    "campaign-progress-v1": "96a75375b71a4050acbb095351d8d77e248a581ce6969297e3c8ed392e7e05d5",
+    "campaign-stars-v1-bridge-between-islands-v3": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+  },
+  "swarmContentId": "observatory-swarm-v1",
+  "freshSwarmSaveCreatedByApk": true,
+  "swarmCompletedCheckpointBeforeRestartSHA256": "24ddd4ee634a98439abf4a8984b5ecc439c19b9cf86b9cdef74cf666567dbd5d",
+  "swarmCompletedCheckpointAfterRestartSHA256": "24ddd4ee634a98439abf4a8984b5ecc439c19b9cf86b9cdef74cf666567dbd5d",
+  "swarmWave": {
+    "number": 5,
+    "kills": 22,
+    "leaks": 0,
+    "heartBefore": 14,
+    "heartAfter": 14,
+    "sealCasts": 0,
+    "goldBefore": 111,
+    "goldAfter": 307,
+    "ticks": 787
+  }
+}

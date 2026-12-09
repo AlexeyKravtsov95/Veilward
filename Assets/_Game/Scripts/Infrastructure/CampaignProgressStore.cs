@@ -27,14 +27,14 @@ namespace Veilward.Infrastructure
 
         public int GetBestStars(string contentId)
         {
-            if (!WaveCheckpointCompatibility.IsProductionContent(contentId)) return 0;
+            if (!WaveCheckpointCompatibility.IsPlayableContent(contentId)) return 0;
             try { return ReadStars(RecordPath(contentId)); }
             catch (Exception exception) when (IsStorageError(exception)) { return 0; }
         }
 
         public bool TryRecordVictory(string contentId, int stars)
         {
-            if (!WaveCheckpointCompatibility.IsProductionContent(contentId) || stars is < 1 or > 3) return false;
+            if (!WaveCheckpointCompatibility.IsPlayableContent(contentId) || stars is < 1 or > 3) return false;
             var path = RecordPath(contentId);
             lock (RecordLock)
             {
