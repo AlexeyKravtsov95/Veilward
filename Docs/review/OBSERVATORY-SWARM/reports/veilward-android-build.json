@@ -1,0 +1,30 @@
+{
+    "sourceSHA": "aebac46d70ce5579c3cdb401913767864ebf7c7f",
+    "version": "0.1.0",
+    "versionCode": 315,
+    "applicationId": "com.veilward.spiritdefense",
+    "unityVersion": "6000.3.28f1",
+    "minSdk": 29,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "targetArchitectures": "ARM64",
+    "scriptingBackend": "IL2CPP",
+    "graphicsApis": [
+        "OpenGLES3"
+    ],
+    "scenes": [
+        "Assets/_Game/Scenes/Bootstrap.unity",
+        "Assets/_Game/Scenes/MainMenu.unity",
+        "Assets/_Game/Scenes/Battle.unity"
+    ],
+    "contentId": "eight-wave-ability-boss-v4",
+    "scenarioPath": "Assets/_Game/Configs/EightWaveAbilityBossV3.asset",
+    "signingMode": "debug-local",
+    "developmentBuild": true,
+    "apkFileName": "veilward-0.1.0-vc315.apk",
+    "apkSizeBytes": 78276429,
+    "apkSha256": "62ee25f0ac76c27089b14275de1d6f09ea538c8ede029781739dd233d296855d",
+    "warnings": 1,
+    "profile": "production",
+    "purpose": "ANDROID.1 local APK build"
+}

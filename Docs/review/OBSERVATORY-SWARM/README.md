@@ -48,11 +48,30 @@ Game View 1637×913, штатные камера, материалы и масш
 
 ### PlayMode
 
-Целевой прогон сценария Роя прошёл 1/1. Тот же тест прошёл в полном suite с теми же тремя результатами. [Целевой XML](reports/Replay.xml.gz)
+В разблокированном сеансе macOS полный графический suite прошёл 193/193 за 231,5 с. Ошибок, пропусков и неопределённых результатов нет. Целевой прогон Роя прошёл 1/1 и дал те же три результата, что и полный suite. [Полный XML](reports/PlayMode.xml.gz) · [Целевой XML](reports/Replay.xml.gz)
+
+В предыдущем заблокированном сеансе графический прогон дал 189/193, а те же четыре аудиотеста на чистом `b74f3b8` дали 0/4. На экране блокировки `AudioSettings.dspTime` оставался равен 0 при частоте 48 кГц и выключенном master mute. [Предыдущий XML](reports/PlayMode-locked-session.xml.gz) · [Контроль на main](reports/PlayMode-base-audio.xml.gz) · [Диагностика](reports/AudioDiagnostics.json)
 
 ### Android · управляемые сборки
 
 `AndroidBuild.ValidateProject` проверил настройки Android и ссылки сцен. Unity скомпилировала 29 сборок через `PlayerBuildInterface.CompilePlayerScripts` с целью Android и опцией DevelopmentBuild. В результирующей `Veilward.dll` подтверждены строки `veilward_swarm` и `getBooleanExtra` из ветки для плеера Android. [Unity API](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Build.Player.PlayerBuildInterface.CompilePlayerScripts.html)
+
+### APK 0.1.0 (315) и Android 15
+
+Development APK собрана из `aebac46` с ARM64, IL2CPP, OpenGLES3 и локальной debug-подписью. Размер 78 276 429 байт. SHA-256 `62ee25f0ac76c27089b14275de1d6f09ea538c8ede029781739dd233d296855d`. Первый экспорт остановился при копировании символов IL2CPP из-за нехватки места. Повторный экспорт использовал временный RAM-диск для промежуточных файлов Unity и staging. Аудит прошёл до публикации каталога. После переноса APK в `Builds/Android/0.1.0-315/` повторно проверены SHA-256, подпись, ZIP и манифест. Пять файлов служебной сериализации Unity восстановлены из Git. [Квитанция сборки](reports/veilward-android-build.json) · [Аудит APK](reports/apk-audit.json) · [Сериализация Unity](reports/tracked-drift.json)
+
+Проверка выполнена в новом AVD с профилем Pixel 8a, Android 15 (API 35), ARM64, 2400×1080. Для обычной кампании использованы контрольный чекпойнт `observatory-v2` перед пятой волной, обе отметки доступа и заработанный в проверке #164 рекорд Моста 2/3. Чекпойнты для обоих вариантов получены из одинаковых покупок и четырёх штатных волн. Перед запуском пятой волны в обоих сохранениях было 14 ОЗ, 111 золота и семь башен.
+
+1. В обычном запуске отобразились Continue для пятой волны и две звезды Моста. Холодный запуск с `--ez veilward_swarm true` показал «Observatory · Swarm test» и пустой слот. New Game записала `observatory-swarm-v1` в отдельную папку.
+2. В эту папку помещён контрольный чекпойнт перед пятой волной. После холодного запуска Continue открыло подготовку к пятой волне. После Start Wave бой на штатной карте завершился без Печати за 787 тиков. Убиты 22 врага, утечек нет, Сердце осталось на 14 ОЗ. Повторный холодный запуск тестового профиля восстановил `Wave cleared` и кнопку `Next Wave`. Байтам завершённого слота соответствует тот же SHA-256.
+3. Холодный обычный запуск вновь показал две звезды Моста и Continue. Продолжение вернуло к подготовке пятой волны. Чекпойнт, две отметки доступа и файл звёзд обычной кампании побайтно совпали с файлами до входа в профиль Роя. [Хеши и результат smoke](reports/android315-profile-smoke.json)
+
+| Кадры APK | Подтверждение |
+| --- | --- |
+| [Первый запуск профиля](frames/android315/swarm-fresh-menu.webp) | Тестовая Обсерватория доступна и слот пуст |
+| [Ворота](frames/android315/swarm-gate.webp) · [Бой](frames/android315/swarm-combat.webp) | Духи Роя и бронированные Тени в пятой волне |
+| [После перезапуска](frames/android315/swarm-after-restart.webp) | Continue восстановило завершённую волну |
+| [Рекорд Моста](frames/android315/ordinary-after.webp) · [Обычное продолжение](frames/android315/ordinary-resume.webp) | Кампания открыла прежний слот |
 
 ### Команды проверок
 
@@ -66,13 +85,16 @@ report="$PWD/TestResults/Swarm"
 mkdir -p "$report"
 "$editor" -batchmode -nographics -projectPath "$PWD" -buildTarget iOS \
   -runTests -testPlatform EditMode -testResults "$report/EditMode.xml" -logFile "$report/EditMode.log"
+repeat_report="$PWD/TestResults/Swarm315"
+mkdir -p "$repeat_report"
 caffeinate -dis open -W -a "$unity_app" --args -projectPath "$PWD" -buildTarget iOS \
-  -runTests -testPlatform PlayMode -testResults "$report/PlayMode-final.xml" \
-  -logFile "$report/PlayMode-final.log" -screen-width 1600 -screen-height 900
+  -runTests -testPlatform PlayMode -testResults "$repeat_report/PlayMode.xml" \
+  -logFile "$repeat_report/PlayMode-retry.log" -screen-width 1600 -screen-height 900
+python3 Scripts/verify_unity_test_results.py "$repeat_report/PlayMode.xml"
 VEILWARD_OBSERVATORY_CAPTURE_DIR="$report/frames" caffeinate -dis "$editor" -projectPath "$PWD" \
   -buildTarget iOS -runTests -testPlatform PlayMode -testFilter Swarm_WaveFiveMatchedReplaysPreserveCampaignProfile \
   -testResults "$report/replay.xml" -logFile "$report/replay.log" -screen-width 1600 -screen-height 900
-for suite in EditMode PlayMode-final replay; do
+for suite in EditMode replay; do
   python3 Scripts/verify_unity_test_results.py "$report/$suite.xml"
 done
 ```
@@ -105,12 +127,4 @@ adb shell am start -n "$activity"
 
 ## NOT VERIFIED / BLOCKED
 
-### Полный PlayMode
-
-Полный графический прогон дал 189/193, без пропусков и неопределённых результатов. Четыре аудиотеста не прошли. На чистом `b74f3b8` после #164 в том же сеансе запуск этих четырёх тестов дал 0/4. На экране блокировки macOS `AudioSettings.dspTime` остался равен 0 при частоте 48 кГц и выключенном master mute. [Полный XML](reports/PlayMode.xml.gz) · [Контроль на main](reports/PlayMode-base-audio.xml.gz) · [Диагностика](reports/AudioDiagnostics.json)
-
-Контроль запущен с теми же графическими параметрами и дополнительным фильтром Unity Test Runner `And2_03_AudioConfiguration|Ar1b03_InterruptedCrossfade|Ar1b03_SceneRouting|Ar1b04_PauseBackground`. Для полного PASS нужен прогон в сеансе с работающим аудиовыходом.
-
-### APK и устройство
-
-Тестовая APK 0.1.0 (315) ожидает экспорта. На рабочем томе было около 0,26 ГиБ свободного места, предыдущий экспорт того же проекта занял около 0,7 ГиБ. Установка и проверка Android Intent на Android-устройстве остаются открытыми. Физическая приёмка силуэта и времени кадра относится к prerelease QA. [#53](https://github.com/AlexeyKravtsov95/Veilward/issues/53) · [#54](https://github.com/AlexeyKravtsov95/Veilward/issues/54) · [#55](https://github.com/AlexeyKravtsov95/Veilward/issues/55)
+Проверка выполнена на эмуляторе, который распаковывал ASTC при отсутствии аппаратной поддержки формата. Физическая приёмка силуэта, производительности и времени кадра относится к prerelease QA. [#53](https://github.com/AlexeyKravtsov95/Veilward/issues/53) · [#54](https://github.com/AlexeyKravtsov95/Veilward/issues/54) · [#55](https://github.com/AlexeyKravtsov95/Veilward/issues/55)
