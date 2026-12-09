@@ -29,6 +29,7 @@ namespace Veilward.Presentation
         [SerializeField] private Transform inkShadePrefab;
         [SerializeField] private Transform inkArmoredShadePrefab;
         [SerializeField] private Transform inkSwarmPrefab;
+        [SerializeField] private Transform inkFlyerPrefab;
         [SerializeField] private Transform inkWardenPrefab;
         [SerializeField] private InkFlameView[] inkFlameLevels;
         [SerializeField] private InkTideView[] inkTideLevels;
@@ -99,10 +100,14 @@ namespace Veilward.Presentation
         private bool _skipNextDelta;
         private int _observedBaseHealth;
 
+        private BridgeFlyerPlaytest _bridgeTrial;
+        internal bool IsBridgeTrial => _bridgeTrial != null;
+        internal bool HasFlyerWave => _bridgeTrial?.HasFlyers == true;
+        internal bool BridgeTrialComplete => _bridgeTrial != null && _simulation?.State.Phase == BattlePhase.WaveComplete;
         public BattleSimulation Simulation => _simulation;
         public bool IsPaused => pauseController != null && pauseController.IsPaused;
         public int BattleSpeed { get; private set; } = 1;
-        public bool IsBattleSpeedAvailable => _simulation?.State.Phase is
+        public bool IsBattleSpeedAvailable => !BridgeTrialComplete && _simulation?.State.Phase is
             BattlePhase.Preparation or BattlePhase.Combat or BattlePhase.WaveComplete;
         public bool CanToggleBattleSpeed => !_leaving && IsBattleSpeedAvailable &&
             (openingFoxBanner == null || openingFoxBanner.SpeedUnlocked) && CanAcceptInput();
@@ -132,7 +137,7 @@ namespace Veilward.Presentation
 
         public bool CanAcceptInput(BattleInputOwner owner = BattleInputOwner.None)
         {
-            if (IsPaused) return false;
+            if (IsPaused || BridgeTrialComplete) return false;
             var activeOwner = ActiveModalOwner;
             // Read-only инспектор может забрать обычный выбор построенной башни.
             // Sell/обязательный выбор стихии не передают ему владение вводом.
@@ -173,9 +178,11 @@ namespace Veilward.Presentation
                 throw new InvalidOperationException("Attack beam material reference is required.");
             }
 
+            _bridgeTrial = BridgeFlyerPlaytest.Consume();
             var session = BattleSessionContext.Consume();
+            if (_bridgeTrial != null) session = null;
             _sessionStore = session?.Store;
-            if (WaveCheckpointCompatibility.IsBridgeContent(session?.ScenarioContentId))
+            if (_bridgeTrial != null || WaveCheckpointCompatibility.IsBridgeContent(session?.ScenarioContentId))
                 SelectMission(bridgeScenario, bridgeEnvironment);
             else if (WaveCheckpointCompatibility.IsObservatoryContent(session?.ScenarioContentId))
                 SelectMission(observatoryScenario, observatoryEnvironment);
@@ -186,9 +193,10 @@ namespace Veilward.Presentation
                         ? session.ScenarioContentId : scenario.NewGameContentId, out checkpoint, out _))
                 throw new InvalidOperationException("Battle session checkpoint is incompatible.");
             _battleContentId = checkpoint?.scenarioContentId ?? session?.ScenarioContentId ?? scenario.NewGameContentId;
-            _simulation = checkpoint == null ? scenario.CreateSessionSimulation(_battleContentId) : scenario.CreateSimulationForCheckpoint(checkpoint);
+            _simulation = _bridgeTrial?.CreatePreparedBattle(scenario) ??
+                (checkpoint == null ? scenario.CreateSessionSimulation(_battleContentId) : scenario.CreateSimulationForCheckpoint(checkpoint));
             if (openingFoxBanner != null)
-                openingFoxBanner.ConfigureSession(_sessionStore, session?.ScenarioContentId, checkpoint != null);
+                openingFoxBanner.ConfigureSession(_sessionStore, session?.ScenarioContentId, checkpoint != null || _bridgeTrial != null);
             if (_flameProjectiles == null)
                 _flameProjectiles = new FlameProjectilePool(transform,
                     flameProjectileMaterial != null ? flameProjectileMaterial : attackBeamMaterial,
@@ -313,7 +321,8 @@ namespace Veilward.Presentation
         private bool _leaving;
         public void RetryBattle()
         {
-            if (_leaving || IsPaused || _simulation?.State.Phase is not (BattlePhase.Victory or BattlePhase.Defeat))
+            if (_leaving || IsPaused ||
+                (!BridgeTrialComplete && _simulation?.State.Phase is not (BattlePhase.Victory or BattlePhase.Defeat)))
                 return;
             if (HasCampaignVictory && !EnsureCampaignProgressSaved()) return;
             StartFreshBattle(scenario);
@@ -331,6 +340,7 @@ namespace Veilward.Presentation
         private void StartFreshBattle(BattleScenarioConfig selectedScenario)
         {
             _leaving = true;
+            _bridgeTrial?.Prepare();
             if (_sessionStore != null)
             {
                 var contentId = selectedScenario == scenario &&
@@ -511,6 +521,7 @@ namespace Veilward.Presentation
                 throw new InvalidOperationException("Battle simulation is not initialized.");
             }
 
+            if (BridgeTrialComplete) return WaveTransitionResult.RejectedInvalidPhase;
             var eligibility = _simulation.CheckContinueToNextWave();
             if (eligibility != WaveTransitionResult.Continued) return eligibility;
             if (!CanAcceptInput()) return WaveTransitionResult.RejectedInvalidPhase;
@@ -1087,6 +1098,9 @@ namespace Veilward.Presentation
 
         public Transform SelectEnemyPrefab(EnemyDefinitionId id)
         {
+            if (id.Value == BattleScenarioConfig.FlyerId)
+                return inkFlyerPrefab != null ? inkFlyerPrefab :
+                    throw new InvalidOperationException("Flyer prefab reference is required.");
             if (id.Value == BattleScenarioConfig.SwarmId)
                 return inkSwarmPrefab != null ? inkSwarmPrefab :
                     throw new InvalidOperationException("Swarm prefab reference is required.");

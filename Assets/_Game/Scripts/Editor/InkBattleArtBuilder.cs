@@ -58,6 +58,7 @@ namespace Veilward.Editor
             BuildEnemy("Shade", EnemyModelBuilder.ShadePath, body, ghost, 1.19f, .08f, false);
             BuildEnemy("ArmoredShade", EnemyModelBuilder.ShadePath, body, ghost, 1.24f, .08f, false);
             BuildEnemy("Swarm", EnemyModelBuilder.ShadePath, body, ghost, .63f, .025f, false);
+            BuildEnemy("Flyer", EnemyModelBuilder.ShadePath, body, ghost, .78f, .35f, false, flying: true);
             BuildEnemy("Warden", EnemyModelBuilder.BossPath, body, ghost, 1.83f, .07f, true);
             AssetDatabase.SaveAssets();
             foreach (var material in new[] { tower, body, ghost })
@@ -206,6 +207,28 @@ namespace Veilward.Editor
             EditorSceneManager.SaveScene(scene);
         }
 
+        [MenuItem("VEILWARD/Ink and Lanterns/Import and bind Flyer")]
+        public static void ImportAndBindFlyer()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Остановите Play Mode перед импортом.");
+            for (var frame = 0; frame < 3; frame++)
+                ConfigureTexture(Sprites + "FlyerStride" + frame + ".png");
+            BuildEnemy("Flyer", EnemyModelBuilder.ShadePath,
+                AssetDatabase.LoadAssetAtPath<Material>(Materials + "Spirit.mat"),
+                AssetDatabase.LoadAssetAtPath<Material>(Materials + "SpiritOccluded.mat"), .78f, .35f, false, flying: true);
+
+            var scene = EditorSceneManager.OpenScene(BattlePath);
+            var controller = new SerializedObject(Object.FindFirstObjectByType<BattleSceneController>());
+            BindFlyer(controller);
+            controller.ApplyModifiedPropertiesWithoutUndo();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
+        private static void BindFlyer(SerializedObject binding) =>
+            binding.FindProperty("inkFlyerPrefab").objectReferenceValue = Prefab("Flyer").transform;
+
         private static void BindSwarm(SerializedObject binding) =>
             binding.FindProperty("inkSwarmPrefab").objectReferenceValue = Prefab("Swarm").transform;
 
@@ -214,6 +237,7 @@ namespace Veilward.Editor
             binding.FindProperty("inkShadePrefab").objectReferenceValue = Prefab("Shade").transform;
             binding.FindProperty("inkArmoredShadePrefab").objectReferenceValue = Prefab("ArmoredShade").transform;
             BindSwarm(binding);
+            BindFlyer(binding);
             binding.FindProperty("inkWardenPrefab").objectReferenceValue = Prefab("Warden").transform;
             var levels = binding.FindProperty("inkFlameLevels");
             levels.arraySize = 3;
@@ -714,18 +738,18 @@ namespace Veilward.Editor
         }
 
         private static void BuildEnemy(string name, string legacyPath, Material material, Material ghost,
-            float height, float hover, bool warden)
+            float height, float hover, bool warden, bool flying = false)
         {
             // Существующий root сохраняет HP и статусы вместе со всеми ссылками.
             var root = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(legacyPath));
             root.name = name;
             try
             {
-                if (name == "Swarm")
+                if (name == "Swarm" || flying)
                 {
                     var health = new SerializedObject(root.GetComponentInChildren<EnemyHealthBarView>());
                     var bar = (Transform)health.FindProperty("barRoot").objectReferenceValue;
-                    bar.localPosition = Vector3.up * .74f;
+                    bar.localPosition = Vector3.up * (flying ? 1.15f : .74f);
                     bar.localScale = new Vector3(.38f, .65f, 1f);
                 }
                 var model = root.GetComponentInChildren<EnemyModelView>();
@@ -742,6 +766,7 @@ namespace Veilward.Editor
                 inkData.FindProperty("body").objectReferenceValue = body;
                 inkData.FindProperty("occluded").objectReferenceValue = cue;
                 inkData.FindProperty("warden").boolValue = warden;
+                inkData.FindProperty("flying").boolValue = flying;
                 var stride = inkData.FindProperty("stride");
                 stride.arraySize = 4;
                 stride.GetArrayElementAtIndex(0).objectReferenceValue = first;

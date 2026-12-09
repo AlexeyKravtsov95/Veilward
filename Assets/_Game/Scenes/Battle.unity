@@ -6057,6 +6057,7 @@ MonoBehaviour:
   inkShadePrefab: {fileID: 3915384011102682441, guid: a3d1ff2d809254464ae8811c45496e38, type: 3}
   inkArmoredShadePrefab: {fileID: 3915384011102682441, guid: 516d757277eb48b798c3d21e99060adc, type: 3}
   inkSwarmPrefab: {fileID: 8821213289594961929, guid: 2232ccbf3093d41c5bfb68c63f02d27c, type: 3}
+  inkFlyerPrefab: {fileID: 1164968828389791418, guid: 8a6d43c2434c5441183dfb912dcf6dc3, type: 3}
   inkWardenPrefab: {fileID: 7801235363827230634, guid: 9416bb3b132824fac8af3400006ca3f7, type: 3}
   inkFlameLevels:
   - {fileID: 2933182745748752052, guid: 3ebfe6ed499c0457a9a42d6453d98c31, type: 3}

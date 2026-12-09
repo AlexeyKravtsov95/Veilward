@@ -234,8 +234,7 @@ namespace Veilward.Tests.PlayMode
             var scenarioField = typeof(BattleSceneController).GetField("scenario", BindingFlags.Instance | BindingFlags.NonPublic);
             var simField = typeof(BattleSceneController).GetField("_simulation", BindingFlags.Instance | BindingFlags.NonPublic);
             var config = (BattleScenarioConfig)scenarioField.GetValue(battle);
-            var createCore = typeof(BattleScenarioConfig).GetMethod("CreateSimulationCore", BindingFlags.Instance | BindingFlags.NonPublic);
-            var sim = (BattleSimulation)createCore.Invoke(config, new object[] { null, false, null, null, Type.Missing });
+            var sim = config.CreateSimulation(battle.Simulation.ReactionCatalog);
             simField.SetValue(battle, sim);
             var checkpoint = battle.GetComponent<BattleCheckpointController>();
             var storeField = typeof(BattleCheckpointController).GetField("_store", BindingFlags.Instance | BindingFlags.NonPublic);

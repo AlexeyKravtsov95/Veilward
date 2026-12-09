@@ -38,6 +38,7 @@ namespace Veilward.Tests.EditMode
         [TestCase("Shade")]
         [TestCase("ArmoredShade")]
         [TestCase("Swarm")]
+        [TestCase("Flyer")]
         [TestCase("Warden")]
         public void Ar0a01_SpiritsShareDepthContractAndHaveThreeRegisteredStrideDrawings(string name)
         {
@@ -73,7 +74,7 @@ namespace Veilward.Tests.EditMode
         {
             var paths = AssetDatabase.FindAssets("t:Sprite", new[] { InkBattleArtBuilder.Sprites.TrimEnd('/') })
                 .Select(AssetDatabase.GUIDToAssetPath).ToArray();
-            Assert.That(paths.Length, Is.EqualTo(63));
+            Assert.That(paths.Length, Is.EqualTo(66));
             foreach (var path in paths)
             {
                 var importer = (TextureImporter)AssetImporter.GetAtPath(path);

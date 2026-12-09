@@ -37,6 +37,59 @@ namespace Veilward.Tests.EditMode
             }));
         }
 
+        [Test]
+        public void FlyerComparison_ReplacesThreeShadeSlotsAndUsesCampaignRoute()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath + "V2.asset");
+            var campaign = config.CreateSessionSimulation(config.NewGameContentId);
+            var original = config.CreateBridgeFlyerComparison(hasFlyers: false);
+            var trial = config.CreateBridgeFlyerComparison(hasFlyers: true);
+            Assert.That(trial.Path.Points, Is.EqualTo(campaign.Path.Points));
+            Assert.That(trial.Waves.Count, Is.EqualTo(campaign.Waves.Count));
+            for (var index = 0; index < campaign.Waves.Count; index++)
+            {
+                var schedule = campaign.Waves[index].Schedule.Select(Spawn).ToArray();
+                Assert.That(original.Waves[index].Schedule.Select(Spawn), Is.EqualTo(schedule));
+                if (index == 3)
+                {
+                    Assert.That(schedule.Where(spawn => spawn.Id == "armored-shade").Select(spawn => spawn.Tick),
+                        Is.EqualTo(new[] { 0L, 124L }));
+                    foreach (var slot in new[] { 48L, 106L, 164L })
+                    {
+                        var position = System.Array.FindIndex(schedule, spawn => spawn.Tick == slot && spawn.Id == "shade");
+                        Assert.That(position, Is.GreaterThanOrEqualTo(0));
+                        schedule[position] = (slot, BattleScenarioConfig.FlyerId, 50, 3.6f, 0,
+                            schedule[position].Leak, schedule[position].Reward);
+                    }
+                }
+                Assert.That(trial.Waves[index].Schedule.Select(Spawn), Is.EqualTo(schedule), $"Wave {index + 1}");
+            }
+            Assert.That(BridgeFlyerPlaytest.Parse("flyer-v1"), Is.Null);
+        }
+
+        [Test]
+        public void EachTowerArchetypeCanHitAFlyer()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath + "V2.asset");
+            var bridge = config.CreateBridgeFlyerComparison(hasFlyers: true);
+            var flyer = bridge.Waves[3].Schedule.First(spawn => spawn.Enemy.Id.Value == BattleScenarioConfig.FlyerId).Enemy;
+            foreach (var archetype in bridge.TowerCatalog.Archetypes)
+            {
+                var simulation = new BattleSimulation(bridge.Grid.Map, bridge.Path,
+                    new WaveDefinition(flyer, 1, 0, 1), bridge.TowerCatalog, 12, 1000, bridge.ReactionCatalog);
+                Assert.That(simulation.PlaceTower(new PlaceTowerCommand(archetype.Id, new GridCoordinate(-5, -1))).Success,
+                    Is.True, archetype.Id.Value);
+                Assert.That(simulation.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                var hit = simulation.AttackEvents.Any(attack => attack.Damage > 0);
+                for (var tick = 0; tick < 30 && !hit; tick++)
+                {
+                    simulation.Step();
+                    hit = simulation.AttackEvents.Any(attack => attack.Damage > 0);
+                }
+                Assert.That(hit, Is.True, archetype.Id.Value);
+            }
+        }
+
         private static (long Tick, string Id, int Hp, float Speed, int Armor, int Leak, int Reward) Spawn(WaveSpawn spawn) =>
             (spawn.RelativeTick, spawn.Enemy.Id.Value, spawn.Enemy.MaxHealth, spawn.Enemy.Speed,
                 spawn.Enemy.Armor, spawn.Enemy.LeakDamage, spawn.Enemy.Reward);

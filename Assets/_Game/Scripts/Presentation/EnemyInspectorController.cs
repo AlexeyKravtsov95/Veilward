@@ -15,6 +15,7 @@ namespace Veilward.Presentation
         [SerializeField] private Button closeButton;
         private readonly StringBuilder _text = new StringBuilder(512);
         private long _displayedTick = -1;
+        private UiLanguage _displayedLanguage;
         public EnemyId? SelectedEnemyId { get; private set; }
         public string Details => detailsText != null ? detailsText.text : string.Empty;
 
@@ -95,14 +96,16 @@ namespace Veilward.Presentation
             if (enemy == null) { if (SelectedEnemyId.HasValue) ClearSelection(); return; }
             panel.SetActive(!battle.IsPaused && !placement.IsSellConfirmationVisible);
             var state = battle.Simulation.State;
-            if (_displayedTick == state.Tick) return;
+            if (_displayedTick == state.Tick && _displayedLanguage == UiStrings.Language) return;
             _displayedTick = state.Tick;
+            _displayedLanguage = UiStrings.Language;
             _text.Clear();
             var enemyName = UiStrings.Get(enemy.Definition.Id.Value switch
             {
                 BossHudController.BossId => "enemy.rift_warden",
                 BattleScenarioConfig.ArmoredShadeId => "enemy.armored_shade",
                 BattleScenarioConfig.SwarmId => "enemy.swarm",
+                BattleScenarioConfig.FlyerId => "enemy.flyer",
                 _ => "enemy.shade"
             });
             // Числа обновляются на каждом тике. Типизированные Append обходятся без упаковки и массива аргументов.

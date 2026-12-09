@@ -117,7 +117,8 @@ namespace Veilward.Presentation
         {
             var state = battle.Simulation?.State;
             if (state == null) return;
-            var terminal = state.Phase == BattlePhase.Victory || state.Phase == BattlePhase.Defeat;
+            var trialComplete = battle.BridgeTrialComplete;
+            var terminal = trialComplete || state.Phase == BattlePhase.Victory || state.Phase == BattlePhase.Defeat;
             RefreshSpeed();
             if (battle.IsPaused) RefreshTutorialAction();
             else if (reactionsDialog != null && reactionsDialog.activeSelf) CloseReactions();
@@ -132,7 +133,7 @@ namespace Veilward.Presentation
             var canRetry = !battle.IsPaused && battle.CanAcceptInput(BattleInputOwner.ElementChoice);
             var failedSave = !checkpoints.LastSaveSucceeded;
             startWave.gameObject.SetActive(state.Phase == BattlePhase.Preparation);
-            nextWave.gameObject.SetActive(state.Phase == BattlePhase.WaveComplete);
+            nextWave.gameObject.SetActive(state.Phase == BattlePhase.WaveComplete && !trialComplete);
             result.SetActive(terminal && !battle.IsPaused);
             SetNextMissionVisible(battle.OffersNextMission);
             SetRatingVisible(state.Phase == BattlePhase.Victory);
@@ -148,7 +149,8 @@ namespace Veilward.Presentation
             retrySave.interactable = failedSave && canRetry;
             SetText(saveStatus, canRetry ? UiStrings.Get("battle.save.warning") :
                 pendingChoice ? UiStrings.Get("battle.save.choose_element") : UiStrings.Get("battle.save.close_card"));
-            SetText(pauseSave, failedSave ? UiStrings.Get("pause.save.warning") : UiStrings.Get("pause.save.continue"));
+            SetText(pauseSave, UiStrings.Get(battle.IsBridgeTrial ? "diagnostics.save.disabled" :
+                failedSave ? "pause.save.warning" : "pause.save.continue"));
             SetText(resultSave, battle.CampaignSaveErrorKey is string campaignError ? UiStrings.Get(campaignError) :
                 battle.NextMissionResetFailed ? UiStrings.Get("result.save.reset_failed") :
                 failedSave ? UiStrings.Get("result.save.failed") : string.Empty);
@@ -184,8 +186,9 @@ namespace Veilward.Presentation
             if (changedPhase || changedLanguage || _kills != state.Kills)
             {
                 _kills = state.Kills;
-                resultTitle.text = won ? UiStrings.Get("battle.victory") : UiStrings.Get("battle.defeat");
-                resultTitle.color = won ? new Color32(39, 77, 66, 255) : new Color32(127, 48, 55, 255);
+                resultTitle.text = UiStrings.Get(trialComplete ? "battle.phase.wave_complete" :
+                    won ? "battle.victory" : "battle.defeat");
+                resultTitle.color = won || trialComplete ? new Color32(39, 77, 66, 255) : new Color32(127, 48, 55, 255);
             }
             if (changedPhase || changedLanguage || !ReferenceEquals(_resultState, state) ||
                 _resultHeart != _heart || _resultGold != _gold || _resultKills != _kills)
@@ -195,7 +198,8 @@ namespace Veilward.Presentation
                 _resultHeart = _heart;
                 _resultGold = _gold;
                 _resultKills = _kills;
-                var headline = won ? UiStrings.Format("result.rating", battle.Simulation.VictoryStars) : UiStrings.Get("result.defeat.reason");
+                var headline = trialComplete ? UiStrings.Get("mission.bridge_flyer_trial") :
+                    won ? UiStrings.Format("result.rating", battle.Simulation.VictoryStars) : UiStrings.Get("result.defeat.reason");
                 var details = UiStrings.Format("result.details", headline, _wave + 1, _waveCount, _kills, _heart, _gold);
                 resultDetails.text = won ? details + "\n" + UiStrings.Get("result.rating.rules") : details;
             }

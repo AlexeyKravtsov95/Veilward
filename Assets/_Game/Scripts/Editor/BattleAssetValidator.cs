@@ -376,7 +376,7 @@ namespace Veilward.Editor
                 {
                     "scenario", "enemyPrefab", "towerPrefab", "hudText", "worldCamera", "attackBeamMaterial",
                     "pauseController", "placementController", "checkpointController", "enemyInspector", "elementChoice", "abilityController", "bossHud", "sealHeart", "mainMenuButton", "reactionSummaryText", "reactionEffectMaterial",
-                    "observatoryScenario", "observatoryEnvironment", "inkSwarmPrefab"
+                    "observatoryScenario", "observatoryEnvironment", "inkSwarmPrefab", "inkFlyerPrefab"
                 },
                 errors);
             RequireAssetPath(references["scenario"], ConfigPath, "scenario", errors);
@@ -411,6 +411,8 @@ namespace Veilward.Editor
                 "Observatory environment", errors);
             RequireAssetPath(references["inkSwarmPrefab"], InkBattleArtBuilder.Prefabs + "Swarm.prefab", "Swarm prefab", errors);
             ValidatePrefabAsset(InkBattleArtBuilder.Prefabs + "Swarm.prefab", errors);
+            RequireAssetPath(references["inkFlyerPrefab"], InkBattleArtBuilder.Prefabs + "Flyer.prefab", "Flyer prefab", errors);
+            ValidatePrefabAsset(InkBattleArtBuilder.Prefabs + "Flyer.prefab", errors);
             if (references["observatoryScenario"] is BattleScenarioConfig observatory)
             {
                 try

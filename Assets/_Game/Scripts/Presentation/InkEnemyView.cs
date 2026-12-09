@@ -8,6 +8,7 @@ namespace Veilward.Presentation
         [SerializeField] private SpriteRenderer occluded;
         [SerializeField] private Sprite[] stride;
         [SerializeField] private bool warden;
+        [SerializeField] private bool flying;
         private static readonly int Tint = Shader.PropertyToID("_Tint");
         private MaterialPropertyBlock _approachProperties;
         internal bool HeartApproachVisible { get; private set; }
@@ -47,13 +48,19 @@ namespace Veilward.Presentation
 
         internal void Sample(float clock, bool moving, float hit, float tail, bool dead)
         {
-            var rate = warden ? 1.7f : 3.5f;
+            var rate = flying ? 4.5f : warden ? 1.7f : 3.5f;
             var stridePhase = Mathf.Repeat(clock * rate, 1f);
             var swing = Mathf.Sin(2f * Mathf.PI * stridePhase);
             var lift = moving ? Mathf.Abs(swing) * (warden ? .055f : .11f) : .023f * Mathf.Sin(clock * 4f);
             var lean = moving ? (_facing * (warden ? 2f : 5f) * swing) : 2f * Mathf.Sin(clock * 3f);
             var offset = moving ? .025f * swing : 0f;
             var opacity = 1f;
+
+            if (flying && moving)
+            {
+                lift = .09f * swing;
+                lean = _facing * (-9f + 6f * swing);
+            }
 
             if (tail >= 0f)
             {
