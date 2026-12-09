@@ -164,7 +164,7 @@ namespace Veilward.Presentation
 
         private string HintFor(BattleState state)
         {
-            if (battle.HasFlyerWave && state.Phase == BattlePhase.Preparation)
+            if (state.Phase == BattlePhase.Preparation && battle.ShowsFlyerIntroduction(state.WaveIndex))
                 return "battle.hint.flyer";
             if (!_guiding)
                 return _legacyIntro && state.WaveIndex == 0 && state.Phase == BattlePhase.Preparation &&

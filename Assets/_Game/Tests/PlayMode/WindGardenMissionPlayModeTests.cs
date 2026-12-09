@@ -164,11 +164,50 @@ namespace Veilward.Tests.PlayMode
             Assert.That(sim.VictoryStars, Is.EqualTo(2));
             Assert.That(Progress.GetBestStars(ContentId), Is.EqualTo(sim.VictoryStars));
             Assert.That(Progress.GetRewardProgress(), Is.EqualTo((6 + sim.VictoryStars, true)));
-            Assert.That(FindButton("Next Mission Button").gameObject.activeInHierarchy, Is.False);
             yield return Capture($"battle-{route}-victory");
             FindButton("Retry Battle Button").onClick.Invoke();
             yield return WaitForBattle();
             AssertFresh();
+        }
+
+        [UnityTest]
+        public IEnumerator GardenVictory_OpensMistTerracesFromResult()
+        {
+            yield return OpenFromOldProfile();
+            Choose("flame");
+            Battle.OpeningFoxBanner.Dismiss();
+            var sim = Battle.Simulation;
+            for (var wave = 1; wave <= 6; wave++)
+            {
+                foreach (var build in Bend.Where(p => p.Wave == wave)) Build(build.Tower, build.X, build.Y);
+                Assert.That(Battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                for (var tick = 0; tick < 1800 && sim.State.Phase == BattlePhase.Combat; tick++)
+                    Battle.AdvanceFrame(StepSeconds);
+                if (wave == 3) Choose("tide");
+                if (wave != 6) Assert.That(Battle.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+            }
+            Assert.That(sim.State.Phase, Is.EqualTo(BattlePhase.Victory));
+            yield return null;
+            var next = FindButton("Next Mission Button");
+            Assert.That(next.isActiveAndEnabled && next.interactable, Is.True);
+            var victory = Checkpoint;
+            Assert.That(victory.state.phase, Is.EqualTo(BattlePhase.Victory));
+            next.onClick.Invoke();
+            yield return WaitForBattle();
+            Assert.That(Checkpoint.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.MistTerracesContentId));
+            Assert.That(Checkpoint.state.waveIndex, Is.Zero);
+            Assert.That(Progress.GetBestStars(ContentId), Is.EqualTo(2));
+
+            // Профиль, в котором победа сохранилась только в резервном боевом слоте.
+            var record = Path.Combine(_store.RootDirectory, "campaign-stars-v1-" + ContentId);
+            File.Delete(record);
+            File.WriteAllText(_store.BackupPath, WaveCheckpointJson.Serialize(victory));
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            Assert.That(CampaignMenuTestUi.View.Node(4).IsLocked, Is.False);
+            Assert.That(Progress.GetBestStars(ContentId), Is.EqualTo(2));
+            Assert.That(Object.FindFirstObjectByType<MainMenuController>().ContinueButton.interactable, Is.True);
+            Assert.That(Checkpoint.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.MistTerracesContentId));
         }
 
         [UnityTest]
@@ -354,27 +393,8 @@ namespace Veilward.Tests.PlayMode
         private static Button FindButton(string name) =>
             Object.FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single(b => b.name == name);
 
-        private static IEnumerator Capture(string name, Vector3? cropTarget = null, int width = 0, int height = 0)
-        {
-            var path = Environment.GetEnvironmentVariable("VEILWARD_WIND_GARDEN_CAPTURE_DIR");
-            if (string.IsNullOrEmpty(path)) yield break;
-            yield return null;
-            yield return new WaitForEndOfFrame();
-            Directory.CreateDirectory(path);
-            var screen = ScreenCapture.CaptureScreenshotAsTexture();
-            if (cropTarget.HasValue)
-            {
-                var point = Camera.main.WorldToScreenPoint(cropTarget.Value);
-                var x = Mathf.Clamp(Mathf.RoundToInt(point.x) - width / 2, 0, screen.width - width);
-                var y = Mathf.Clamp(Mathf.RoundToInt(point.y) - height / 2, 0, screen.height - height);
-                var crop = new Texture2D(width, height, TextureFormat.RGB24, false);
-                crop.SetPixels(screen.GetPixels(x, y, width, height));
-                crop.Apply();
-                File.WriteAllBytes(Path.Combine(path, name + ".png"), crop.EncodeToPNG());
-                Object.Destroy(crop);
-            }
-            else File.WriteAllBytes(Path.Combine(path, name + ".png"), screen.EncodeToPNG());
-            Object.Destroy(screen);
-        }
+        private static IEnumerator Capture(string name, Vector3? cropTarget = null, int width = 0, int height = 0) =>
+            CampaignMenuTestUi.Capture(Environment.GetEnvironmentVariable("VEILWARD_WIND_GARDEN_CAPTURE_DIR"),
+                name, cropTarget, width, height);
     }
 }

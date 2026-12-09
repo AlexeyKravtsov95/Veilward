@@ -147,7 +147,11 @@ namespace Veilward.Tests.EditMode
             Assert.That(campaign.GetRewardProgress(), Is.EqualTo((6, true)));
             Assert.That(campaign.TryRecordVictory(Sanctuary, 3), Is.True);
             Assert.That(campaign.TryRecordVictory(Bridge, 3), Is.True);
-            Assert.That(CampaignCatalog.MaximumStars, Is.EqualTo(12));
+            Assert.That(campaign.GetRewardProgress(), Is.EqualTo((12, true)));
+            const string terraces = WaveCheckpointCompatibility.MistTerracesContentId;
+            Assert.That(CampaignCatalog.MaximumStars, Is.EqualTo(15));
+            Assert.That(campaign.TryRecordVictory(terraces, 3), Is.True);
+            Assert.That(campaign.TryRecordVictory(terraces, 3), Is.True);
             Assert.That(campaign.GetRewardProgress(), Is.EqualTo((CampaignCatalog.MaximumStars, true)));
         }
 

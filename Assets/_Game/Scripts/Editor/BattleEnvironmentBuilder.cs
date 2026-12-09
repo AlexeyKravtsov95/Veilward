@@ -26,6 +26,7 @@ namespace Veilward.Editor
         public const string SealHeartPrefabPath = BattlefieldPrefabsFolder + "P_Environment_SealHeart_Ink.prefab";
         public const string SpawnGatePrefabPath = BattlefieldPrefabsFolder + "P_Environment_SpawnGate_Ink.prefab";
         internal const string WindGardenPrefabPath = BattlefieldPrefabsFolder + "P_Environment_WindGarden.prefab";
+        internal const string MistTerracesPrefabPath = BattlefieldPrefabsFolder + "P_Environment_MistTerraces.prefab";
         internal const string ObservatoryPrefabPath = BattlefieldPrefabsFolder + "P_Environment_Observatory.prefab";
         internal const string BridgePrefabPath = BattlefieldPrefabsFolder + "P_Environment_BridgeBetweenIslands.prefab";
 
@@ -379,6 +380,71 @@ namespace Veilward.Editor
                 AssetDatabase.SaveAssetIfDirty(route);
                 EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(route));
                 EnemyModelBuilder.NormalizeSerializedWhitespace(WindGardenPrefabPath);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        internal static void SaveMistTerracesEnvironment(BattleScenarioConfig config, Camera camera)
+        {
+            EnsureBattlefieldAssetsExist();
+            var simulation = config.CreateSimulation();
+            const string meshName = "MistTerracesRoute";
+            SaveMeshAsset(meshName, CreateRoundedRouteMesh(meshName, simulation.Path.Points));
+            var route = LoadMesh(meshName);
+            var root = new GameObject("Mist Terraces Environment");
+            try
+            {
+                var rotation = camera.transform.rotation;
+                CreateBattleBackdrop(root.transform, rotation);
+                var island = Child("Terrace Island", root.transform);
+                island.localPosition = new Vector3(.15f, 0f, .22f);
+                island.localScale = new Vector3(.98f, 1f, .83f);
+                CreateStaticMesh("Plateau", island, LoadMesh("SanctuaryIslandTop"), LoadMat("MAT_Bridge_IslandGrass"), false);
+                var rock = LoadMat("MAT_Battle_IslandCliff");
+                CreateStaticMesh("Cliff", island, LoadMesh("SanctuaryIslandCliff"), rock, false);
+                CreateStaticMesh("Route", root.transform, route, LoadMat("MAT_Battle_RoadFlagstone"), false);
+
+                var waterfalls = Child("Terrace Waterfalls", root.transform);
+                var waterfall = LoadMat("MAT_Battle_WaterfallBasin");
+                var towardCamera = rotation * Vector3.back;
+                PlaceWaterfallBasin("West Spillway", waterfalls, LoadSprite("WaterfallBasinLeft"), waterfall,
+                    new Vector3(-5.4f, -.21f, -3.82f) + towardCamera * 1.05f, rotation, 2.64f);
+                PlaceWaterfallBasin("East Spillway", waterfalls, LoadSprite("WaterfallBasinRight"), waterfall,
+                    new Vector3(3.75f, -.27f, -4.01f) + towardCamera * 1.02f, rotation, 2.58f);
+
+                var shrine = LoadShrineMaterial();
+                var garden = Child("Terrace Plantings", root.transform);
+                foreach (var (name, sprite, x, z, height, flip) in new[]
+                         {
+                             ("West Sakura", "PropSakuraBranch", -5.15f, 2.40f, 1.48f, false),
+                             ("Gate Lantern", "PropStoneLantern", -5.95f, -2.22f, .57f, false),
+                             ("West Moss", "PropMossRocksA", -3.32f, 2.86f, .60f, false),
+                             ("West Fern", "PropFernTuft", -4.18f, -3.21f, .60f, true),
+                             ("North Rocks", "PropMossRocksA", -.58f, 2.85f, .52f, false),
+                             ("North Lantern", "PropStoneLantern", .03f, 2.37f, .55f, false),
+                             ("North Pine", "PropBonsaiShrub", .57f, 3.08f, .96f, true),
+                             ("South Boulders", "PropRiverBoulders", -.75f, -2.88f, .65f, true),
+                             ("South Fern", "PropFernTuft", .55f, -2.8f, .62f, false),
+                             ("Heart Sakura", "PropSakuraBranch", 2.46f, 3.35f, 1.18f, true),
+                             ("East Lantern", "PropStoneLantern", 5.84f, -1.73f, .58f, true),
+                             ("East Bonsai", "PropBonsaiShrub", 6.05f, 2.53f, .82f, true),
+                             ("East Fern", "PropFernTuft", 4.42f, -2.75f, .52f, false)
+                         })
+                    PlaceDecorSprite(name, garden, LoadSprite(sprite), shrine,
+                        new Vector3(x, BuildCellOverlay.IslandSurfaceY, z), rotation, height, flip);
+
+                var heart = CreateRouteLandmarks(simulation, root.transform, rotation,
+                    spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
+                var stairs = heart.Find("Sanctuary Stairs");
+                var stepsPosition = stairs.localPosition;
+                stairs.localPosition = new Vector3(-stepsPosition.x, stepsPosition.y, stepsPosition.z);
+                stairs.localRotation = Quaternion.AngleAxis(180f, Vector3.up) * stairs.localRotation;
+
+                if (PrefabUtility.SaveAsPrefabAsset(root, MistTerracesPrefabPath) == null)
+                    throw new InvalidOperationException("Failed to save Mist Terraces environment.");
+                AssetDatabase.SaveAssetIfDirty(route);
+                EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(route));
+                EnemyModelBuilder.NormalizeSerializedWhitespace(MistTerracesPrefabPath);
             }
             finally { Object.DestroyImmediate(root); }
         }

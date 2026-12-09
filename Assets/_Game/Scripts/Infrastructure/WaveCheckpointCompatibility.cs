@@ -14,6 +14,7 @@ namespace Veilward.Infrastructure
         public const string ObservatoryTowerUpgradeContentId = "observatory-v2";
         public const string ObservatoryCampaignSwarmContentId = "observatory-v3";
         public const string WindGardenContentId = "wind-garden-v1";
+        public const string MistTerracesContentId = "mist-terraces-v1";
         public const string ObservatorySwarmContentId = "observatory-swarm-v1";
         public const string ObservatorySwarmV2ContentId = "observatory-swarm-v2";
 
@@ -89,7 +90,7 @@ namespace Veilward.Infrastructure
                 !historicalBridge && !historicalObservatory)
                 return false;
             var usesAbility = id == SyntheticAbilityContentId || IsAbilityBossContent(id) || IsBridgeContent(id) ||
-                IsObservatoryContent(id) || id == WindGardenContentId;
+                IsObservatoryContent(id) || id == WindGardenContentId || id == MistTerracesContentId;
             var native = id == NativeContentId || usesAbility;
             if (native && source.schemaVersion < (usesAbility ? 4 : 3)) return false;
             var progression = source.state.elementProgression;

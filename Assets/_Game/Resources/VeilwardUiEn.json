@@ -136,6 +136,7 @@
     {"key": "mission.bridge", "value": "Bridge Between Islands"},
     {"key": "mission.observatory", "value": "Observatory"},
     {"key": "mission.wind_garden", "value": "Wind Garden"},
+    {"key": "mission.mist_terraces", "value": "Mist Terraces"},
     {"key": "mission.observatory_swarm", "value": "Observatory · Swarm test"},
     {"key": "mission.sanctuary", "value": "Sanctuary"},
     {"key": "music.mute", "value": "Mute"},

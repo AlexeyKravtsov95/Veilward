@@ -87,10 +87,10 @@ namespace Veilward.Presentation
             ShowRetry(false);
             var loaded = _store.TryLoadForMenu(ResolveContentId, CreateCheckpointSimulation, out var result);
             var progress = new CampaignProgressStore(_store.RootDirectory);
-            _victoryImportPending = loaded && !TryImportSavedObservatoryVictory(result.Envelope, progress);
+            _victoryImportPending = loaded && !TryImportSavedVictory(result.Envelope, progress);
             if (result.Status == WaveCheckpointLoadStatus.LoadedPrimary &&
                 _store.TryLoadBackupForMenu(ResolveContentId, CreateCheckpointSimulation, out var backup))
-                _victoryImportPending |= !TryImportSavedObservatoryVictory(backup, progress);
+                _victoryImportPending |= !TryImportSavedVictory(backup, progress);
             campaignMap?.Refresh(progress);
             if (_victoryImportPending)
             {
@@ -158,14 +158,15 @@ namespace Veilward.Presentation
         private BattleSimulation CreateCheckpointSimulation(WaveCheckpointEnvelope checkpoint) =>
             MissionFor(checkpoint.scenarioContentId).Scenario.CreateSimulationForCheckpoint(checkpoint);
 
-        private bool TryImportSavedObservatoryVictory(WaveCheckpointEnvelope checkpoint, CampaignProgressStore progress)
+        private bool TryImportSavedVictory(WaveCheckpointEnvelope checkpoint, CampaignProgressStore progress)
         {
             var contentId = checkpoint.scenarioContentId;
             if (checkpoint.state.phase != BattlePhase.Victory ||
-                !WaveCheckpointCompatibility.IsObservatoryCampaignContent(contentId) ||
+                (!WaveCheckpointCompatibility.IsObservatoryCampaignContent(contentId) &&
+                 contentId != WaveCheckpointCompatibility.WindGardenContentId) ||
                 progress.GetBestStars(contentId) == BattleSimulation.MaximumVictoryStars) return true;
 
-            // До CAMP-02 победа последней миссии могла остаться только в боевом слоте.
+            // Восстанавливаем рекорд предыдущей финальной миссии из сохранённой победы.
             var simulation = CreateCheckpointSimulation(checkpoint);
             simulation.RestoreCheckpoint(checkpoint.state);
             return progress.TryRecordVictory(contentId, simulation.VictoryStars);

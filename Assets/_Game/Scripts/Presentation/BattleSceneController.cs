@@ -23,6 +23,8 @@ namespace Veilward.Presentation
         [SerializeField] private BattleScenarioConfig observatoryScenario;
         [SerializeField] private BattleScenarioConfig windGardenScenario;
         [SerializeField] private GameObject windGardenEnvironment;
+        [SerializeField] private BattleScenarioConfig mistTerracesScenario;
+        [SerializeField] private GameObject mistTerracesEnvironment;
         [SerializeField] private GameObject sanctuaryEnvironment;
         [SerializeField] private GameObject bridgeEnvironment;
         [SerializeField] private GameObject observatoryEnvironment;
@@ -96,6 +98,7 @@ namespace Veilward.Presentation
             0 => bridgeScenario,
             1 => observatoryScenario,
             2 => windGardenScenario,
+            3 => mistTerracesScenario,
             _ => null
         };
 
@@ -109,7 +112,8 @@ namespace Veilward.Presentation
 
         private BridgeFlyerPlaytest _bridgeTrial;
         internal bool IsBridgeTrial => _bridgeTrial != null;
-        internal bool HasFlyerWave => _bridgeTrial?.HasFlyers == true;
+        internal bool ShowsFlyerIntroduction(int waveIndex) => _bridgeTrial?.HasFlyers == true ||
+            (_battleContentId == WaveCheckpointCompatibility.MistTerracesContentId && waveIndex == 2);
         internal bool BridgeTrialComplete => _bridgeTrial != null && _simulation?.State.Phase == BattlePhase.WaveComplete;
         public BattleSimulation Simulation => _simulation;
         public bool IsPaused => pauseController != null && pauseController.IsPaused;
@@ -195,6 +199,8 @@ namespace Veilward.Presentation
                 SelectMission(observatoryScenario, observatoryEnvironment);
             else if (session?.ScenarioContentId == WaveCheckpointCompatibility.WindGardenContentId)
                 SelectMission(windGardenScenario, windGardenEnvironment);
+            else if (session?.ScenarioContentId == WaveCheckpointCompatibility.MistTerracesContentId)
+                SelectMission(mistTerracesScenario, mistTerracesEnvironment);
             WaveCheckpointEnvelope checkpoint = null;
             if (session?.Checkpoint != null &&
                 !WaveCheckpointCompatibility.TryNormalize(session.Checkpoint,
@@ -545,9 +551,10 @@ namespace Veilward.Presentation
                 return WaveTransitionResult.RejectedInvalidPhase;
 
             var result = _simulation.ContinueToNextWave();
-            if (result == WaveTransitionResult.Continued && checkpointController != null)
+            if (result == WaveTransitionResult.Continued)
             {
-                checkpointController.SaveCurrentState();
+                checkpointController?.SaveCurrentState();
+                openingFoxBanner?.Refresh();
             }
 
             return result;

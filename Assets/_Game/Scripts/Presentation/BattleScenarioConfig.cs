@@ -13,6 +13,8 @@ namespace Veilward.Presentation
         internal const string SwarmId = "swarm";
         internal const string FlyerId = "flyer";
         private const int SwarmWaveIndex = 4;
+        private const int FlyerHealth = 50;
+        private const float FlyerSpeed = 3.6f;
         [SerializeField] private string scenarioContentId = "legacy-single-wave-v1";
         [SerializeField, Min(1)] private int baseHealth = 20;
         [SerializeField] private string enemyId = "shade";
@@ -104,7 +106,10 @@ namespace Veilward.Presentation
 
         private bool IsCustomMap => WaveCheckpointCompatibility.IsBridgeContent(scenarioContentId) ||
             scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId ||
-            scenarioContentId == WaveCheckpointCompatibility.WindGardenContentId;
+            IsStandaloneCampaignMap;
+
+        private bool IsStandaloneCampaignMap => scenarioContentId == WaveCheckpointCompatibility.WindGardenContentId ||
+            scenarioContentId == WaveCheckpointCompatibility.MistTerracesContentId;
 
         private ElementUnlockRules CreateProgressionRules()
         {
@@ -214,7 +219,7 @@ namespace Veilward.Presentation
                 sharedScenario == null)
                 return CreateSimulationCore(null, historical: false);
             return CreateSimulationCore(null, historical: false, CreateProgressionRules(),
-                scenarioContentId == WaveCheckpointCompatibility.WindGardenContentId ? TowerUpgradeBalance.Load() : null);
+                IsStandaloneCampaignMap ? TowerUpgradeBalance.Load() : null);
         }
 
         internal BattleSimulation CreateSessionSimulation(string contentId)
@@ -259,8 +264,7 @@ namespace Veilward.Presentation
             if (normalized == null || normalized.schemaVersion != WaveCheckpointStore.CurrentSchemaVersion ||
                 !WaveCheckpointCompatibility.TryNormalize(normalized, requestedId, out _, out var error))
                 throw new ArgumentException("Checkpoint is incompatible with this scenario.", nameof(normalized));
-            if (scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId ||
-                scenarioContentId == WaveCheckpointCompatibility.WindGardenContentId)
+            if (scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId || IsStandaloneCampaignMap)
                 return CreateSessionSimulation(normalized.scenarioContentId);
             if (normalized.scenarioContentId != scenarioContentId && normalized.scenarioContentId == NewGameContentId)
                 return CreateSessionSimulation(requestedId);
@@ -485,6 +489,7 @@ namespace Veilward.Presentation
                 swarmEnemy = new EnemyDefinition(new EnemyDefinitionId(swarm.id),
                     health, swarm.speed, swarm.leakDamage, swarm.reward, swarm.armor);
             }
+            var flyerEnemy = scenarioContentId == WaveCheckpointCompatibility.MistTerracesContentId ? CreateFlyer(enemy) : null;
             var sequence = new WaveDefinition[waves.Length];
             for (var index = 0; index < waves.Length; index++)
             {
@@ -509,6 +514,7 @@ namespace Veilward.Presentation
                         var definition = data.enemyId == enemy.Id.Value ? waveEnemy :
                             data.enemyId == boss.id ? boss.Create() :
                             armoredEnemy != null && data.enemyId == ArmoredShadeId ? armoredEnemy :
+                            flyerEnemy != null && data.enemyId == FlyerId ? flyerEnemy :
                             throw new ArgumentException("Unknown group enemy ID.");
                         groups[g] = new WaveSpawnGroup(definition, data.count, data.firstSpawnTick, data.spawnIntervalTicks);
                     }
@@ -535,19 +541,19 @@ namespace Veilward.Presentation
                 reactionCatalog, rules, final || customMap ? AbilityDefinition.RiftSeal : null);
         }
 
+        private static EnemyDefinition CreateFlyer(EnemyDefinition shade) =>
+            new EnemyDefinition(new EnemyDefinitionId(FlyerId), FlyerHealth, FlyerSpeed, shade.LeakDamage, shade.Reward, armor: 0);
+
         private static WaveDefinition ReplaceWithFlyers(WaveSpawnGroup[] groups, EnemyDefinition shade)
         {
-            const int flyerHealth = 50;
-            const float flyerSpeed = 3.6f;
             var shadeIndex = Array.FindIndex(groups, group => group.Enemy.Id == shade.Id);
             if (shadeIndex < 0 || groups[shadeIndex].Count != 5 ||
                 Array.FindLastIndex(groups, group => group.Enemy.Id == shade.Id) != shadeIndex ||
-                flyerHealth >= shade.MaxHealth || flyerSpeed <= shade.Speed)
+                FlyerHealth >= shade.MaxHealth || FlyerSpeed <= shade.Speed)
                 throw new ArgumentException("The Bridge comparison requires one group of five slower, sturdier Shades.");
 
             var source = groups[shadeIndex];
-            var flyer = new EnemyDefinition(new EnemyDefinitionId(FlyerId),
-                flyerHealth, flyerSpeed, shade.LeakDamage, shade.Reward, armor: 0);
+            var flyer = CreateFlyer(shade);
             // Берём через один слот исходной группы. Тики появления всех врагов сохраняются.
             Array.Resize(ref groups, groups.Length + 1);
             groups[shadeIndex] = new WaveSpawnGroup(flyer, 3, source.FirstSpawnTick, 2 * source.SpawnIntervalTicks);

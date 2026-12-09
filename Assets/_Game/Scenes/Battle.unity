@@ -6051,6 +6051,8 @@ MonoBehaviour:
   observatoryScenario: {fileID: 11400000, guid: 431e8a10062d34688b0f79585489e12e, type: 2}
   windGardenScenario: {fileID: 11400000, guid: f8acef7de3db146eea0793ac7f8b39b6, type: 2}
   windGardenEnvironment: {fileID: 8113295716972229273, guid: 1897a836cfe694a9b932e4e7844124bd, type: 3}
+  mistTerracesScenario: {fileID: 11400000, guid: 2141a269ba1e94515adbd9c9d69e7309, type: 2}
+  mistTerracesEnvironment: {fileID: 1935826762819822808, guid: a83050c01170340dc982bc3de0b9336c, type: 3}
   sanctuaryEnvironment: {fileID: 985130788}
   bridgeEnvironment: {fileID: 3082885852259297665, guid: 3e6f6deba9cf647dbbdcf4511fe9192c, type: 3}
   observatoryEnvironment: {fileID: 8164594502230078114, guid: b499f0555ad81461b9fb0e641012a003, type: 3}

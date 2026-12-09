@@ -68,16 +68,40 @@ namespace Veilward.Tests.EditMode
         }
 
         [Test]
-        public void EachTowerArchetypeCanHitAFlyer()
+        public void MistTerraces_IntroducesTheSharedFlyerOnWaveThreeAndMixesLateWaves()
         {
-            var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath + "V2.asset");
-            var bridge = config.CreateBridgeFlyerComparison(hasFlyers: true);
-            var flyer = bridge.Waves[3].Schedule.First(spawn => spawn.Enemy.Id.Value == BattleScenarioConfig.FlyerId).Enemy;
-            foreach (var archetype in bridge.TowerCatalog.Archetypes)
+            var bridgeConfig = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath + "V2.asset");
+            var bridge = bridgeConfig.CreateSessionSimulation(bridgeConfig.NewGameContentId);
+            Assert.That(bridge.Waves.SelectMany(wave => wave.Schedule).Any(IsFlyer), Is.False);
+            var comparison = bridgeConfig.CreateBridgeFlyerComparison(hasFlyers: true);
+            var reference = comparison.Waves[3].Schedule.First(IsFlyer).Enemy;
+            var terraces = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/MistTerraces.asset")
+                .CreateSimulation();
+            Assert.That(terraces.Waves.Count, Is.EqualTo(6));
+            Assert.That(terraces.Waves.Select(wave => wave.Schedule.Count(IsFlyer)), Is.EqualTo(new[] { 0, 0, 3, 4, 5, 6 }));
+            Assert.That(terraces.Waves.Take(3).SelectMany(wave => wave.Schedule).Any(spawn => spawn.Enemy.Armor > 0),
+                Is.False);
+            foreach (var wave in terraces.Waves.Skip(3))
+                Assert.That(wave.Schedule.Any(spawn => spawn.Enemy.Id.Value == BattleScenarioConfig.ArmoredShadeId),
+                    Is.True);
+            var flyer = terraces.Waves[2].Schedule.First(IsFlyer).Enemy;
+            Assert.That((flyer.MaxHealth, flyer.Speed, flyer.Armor, flyer.LeakDamage, flyer.Reward),
+                Is.EqualTo((reference.MaxHealth, reference.Speed, reference.Armor, reference.LeakDamage, reference.Reward)));
+        }
+
+        [TestCase("BridgeBetweenIslandsV2", 3, -5, -1)]
+        [TestCase("MistTerraces", 2, -5, 0)]
+        public void EachTowerArchetypeCanHitAFlyer(string configName, int waveIndex, int x, int y)
+        {
+            var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>($"Assets/_Game/Configs/{configName}.asset");
+            var mission = configName == "MistTerraces" ? config.CreateSimulation() :
+                config.CreateBridgeFlyerComparison(hasFlyers: true);
+            var flyer = mission.Waves[waveIndex].Schedule.First(IsFlyer).Enemy;
+            foreach (var archetype in mission.TowerCatalog.Archetypes)
             {
-                var simulation = new BattleSimulation(bridge.Grid.Map, bridge.Path,
-                    new WaveDefinition(flyer, 1, 0, 1), bridge.TowerCatalog, 12, 1000, bridge.ReactionCatalog);
-                Assert.That(simulation.PlaceTower(new PlaceTowerCommand(archetype.Id, new GridCoordinate(-5, -1))).Success,
+                var simulation = new BattleSimulation(mission.Grid.Map, mission.Path,
+                    new WaveDefinition(flyer, 1, 0, 1), mission.TowerCatalog, 12, 1000, mission.ReactionCatalog);
+                Assert.That(simulation.PlaceTower(new PlaceTowerCommand(archetype.Id, new GridCoordinate(x, y))).Success,
                     Is.True, archetype.Id.Value);
                 Assert.That(simulation.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
                 var hit = simulation.AttackEvents.Any(attack => attack.Damage > 0);
@@ -89,6 +113,8 @@ namespace Veilward.Tests.EditMode
                 Assert.That(hit, Is.True, archetype.Id.Value);
             }
         }
+
+        private static bool IsFlyer(WaveSpawn spawn) => spawn.Enemy.Id.Value == BattleScenarioConfig.FlyerId;
 
         private static (long Tick, string Id, int Hp, float Speed, int Armor, int Leak, int Reward) Spawn(WaveSpawn spawn) =>
             (spawn.RelativeTick, spawn.Enemy.Id.Value, spawn.Enemy.MaxHealth, spawn.Enemy.Speed,

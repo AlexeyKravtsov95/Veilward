@@ -1,0 +1,16 @@
+Unity 6000.3.28f1 · PlayModeVerified.xml · MistTerracesMissionPlayModeTests
+Ticks are relative to the start of the wave. Both runs use zero Rift Seal casts.
+
+MT intercept wave=1 WaveComplete towers=3 ticks=261 spent=240 earned=97 gold=137 kills=5 leaks=0 damage=0 heart=14
+MT intercept wave=2 WaveComplete towers=4 ticks=361 spent=80 earned=115 gold=172 kills=7 leaks=0 damage=0 heart=14
+MT intercept wave=3 WaveComplete towers=5 ticks=315 spent=80 earned=133 gold=225 kills=9 leaks=0 damage=0 heart=14
+MT intercept wave=4 WaveComplete towers=7 ticks=707 spent=180 earned=160 gold=205 kills=12 leaks=0 damage=0 heart=14
+MT intercept wave=5 WaveComplete towers=9 ticks=746 spent=170 earned=196 gold=231 kills=16 leaks=0 damage=0 heart=14
+MT gate control wave=6 Defeat heart=0 kills=9 gold=146
+MT intercept wave=6 Victory towers=11 ticks=846 spent=170 earned=232 gold=293 kills=20 leaks=0 damage=0 heart=14
+MT steam wave=1 WaveComplete towers=4 ticks=502 spent=280 earned=97 gold=97 kills=5 leaks=0 damage=0 heart=14
+MT steam wave=2 WaveComplete towers=5 ticks=481 spent=70 earned=115 gold=142 kills=7 leaks=0 damage=0 heart=14
+MT steam wave=3 WaveComplete towers=6 ticks=393 spent=70 earned=133 gold=205 kills=9 leaks=0 damage=0 heart=14
+MT steam wave=4 WaveComplete towers=8 ticks=758 spent=170 earned=160 gold=195 kills=12 leaks=0 damage=0 heart=14
+MT steam wave=5 WaveComplete towers=9 ticks=857 spent=110 earned=196 gold=281 kills=16 leaks=0 damage=0 heart=14
+MT steam wave=6 Victory towers=11 ticks=966 spent=170 earned=232 gold=343 kills=20 leaks=0 damage=0 heart=14

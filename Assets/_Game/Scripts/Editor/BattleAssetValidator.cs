@@ -402,6 +402,7 @@ namespace Veilward.Editor
                     "scenario", "enemyPrefab", "towerPrefab", "hudText", "worldCamera", "attackBeamMaterial",
                     "pauseController", "placementController", "checkpointController", "enemyInspector", "elementChoice", "abilityController", "bossHud", "sealHeart", "mainMenuButton", "reactionSummaryText", "reactionEffectMaterial",
                     "observatoryScenario", "observatoryEnvironment", "windGardenScenario", "windGardenEnvironment",
+                    "mistTerracesScenario", "mistTerracesEnvironment",
                     "inkSwarmPrefab", "inkFlyerPrefab"
                 },
                 errors);
@@ -435,23 +436,12 @@ namespace Veilward.Editor
             RequireAssetPath(references["observatoryScenario"], ObservatoryConfigPath, "Observatory scenario", errors);
             RequireAssetPath(references["observatoryEnvironment"], BattleEnvironmentBuilder.ObservatoryPrefabPath,
                 "Observatory environment", errors);
-            RequireAssetPath(references["windGardenScenario"], BattleSceneBuilder.WindGardenConfigPath, "Wind Garden scenario", errors);
-            RequireAssetPath(references["windGardenEnvironment"], BattleEnvironmentBuilder.WindGardenPrefabPath,
-                "Wind Garden environment", errors);
-            ValidatePrefabAsset(BattleEnvironmentBuilder.WindGardenPrefabPath, errors);
-            if (references["windGardenScenario"] is BattleScenarioConfig windGarden)
-            {
-                try
-                {
-                    if (windGarden.ScenarioContentId != WaveCheckpointCompatibility.WindGardenContentId)
-                        errors.Add("Wind Garden scenario requires its versioned content ID.");
-                    windGarden.CreateSimulation();
-                }
-                catch (Exception exception) when (exception is ArgumentException || exception is InvalidOperationException)
-                {
-                    errors.Add($"Wind Garden scenario cannot create a simulation: {exception.Message}");
-                }
-            }
+            ValidateCampaignEnvironment(references["windGardenScenario"], references["windGardenEnvironment"],
+                BattleSceneBuilder.WindGardenConfigPath, BattleEnvironmentBuilder.WindGardenPrefabPath,
+                WaveCheckpointCompatibility.WindGardenContentId, "Wind Garden", errors);
+            ValidateCampaignEnvironment(references["mistTerracesScenario"], references["mistTerracesEnvironment"],
+                BattleSceneBuilder.MistTerracesConfigPath, BattleEnvironmentBuilder.MistTerracesPrefabPath,
+                WaveCheckpointCompatibility.MistTerracesContentId, "Mist Terraces", errors);
 
             RequireAssetPath(references["inkSwarmPrefab"], InkBattleArtBuilder.Prefabs + "Swarm.prefab", "Swarm prefab", errors);
             ValidatePrefabAsset(InkBattleArtBuilder.Prefabs + "Swarm.prefab", errors);
@@ -518,6 +508,25 @@ namespace Veilward.Editor
             if (asset is BattleScenarioConfig config &&
                 config.ScenarioContentId != Veilward.Infrastructure.WaveCheckpointCompatibility.ProductionAbilityBossContentId)
                 errors.Add("Production content must be eight-wave-ability-boss-v3.");
+        }
+
+        private static void ValidateCampaignEnvironment(UnityEngine.Object scenarioAsset, UnityEngine.Object environmentAsset,
+            string scenarioPath, string prefabPath, string contentId, string name, List<string> errors)
+        {
+            RequireAssetPath(scenarioAsset, scenarioPath, name + " scenario", errors);
+            RequireAssetPath(environmentAsset, prefabPath, name + " environment", errors);
+            ValidatePrefabAsset(prefabPath, errors);
+            if (scenarioAsset is not BattleScenarioConfig scenario) return;
+            try
+            {
+                if (scenario.ScenarioContentId != contentId)
+                    errors.Add(name + " scenario requires its versioned content ID.");
+                scenario.CreateSimulation();
+            }
+            catch (Exception exception) when (exception is ArgumentException || exception is InvalidOperationException)
+            {
+                errors.Add($"{name} scenario cannot create a simulation: {exception.Message}");
+            }
         }
 
         private static void RequireAssetPath(
