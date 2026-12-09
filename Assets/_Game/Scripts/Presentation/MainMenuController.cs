@@ -35,6 +35,12 @@ namespace Veilward.Presentation
         private void Start()
         {
             ValidateReferences();
+            var bridgeTrial = BridgeFlyerPlaytest.TakeLaunchPreset();
+            if (bridgeTrial != null)
+            {
+                OpenBridgeFlyerComparison(bridgeTrial);
+                return;
+            }
             var comparison = SwarmPlaytest.ConsumeComparison();
             if (comparison != null)
             {
@@ -48,6 +54,13 @@ namespace Veilward.Presentation
             if (retryButton != null) retryButton.onClick.AddListener(RefreshCheckpointStatus);
             UiStrings.LanguageChanged += RefreshCheckpointStatus;
             RefreshCheckpointStatus();
+        }
+
+        internal void OpenBridgeFlyerComparison(BridgeFlyerPlaytest preset)
+        {
+            preset.Prepare();
+            _leaving = true;
+            SceneManager.LoadScene(BattleSceneName, LoadSceneMode.Single);
         }
 
         internal void OpenSwarmComparison(ObservatorySwarmComparison comparison, string profileRoot)

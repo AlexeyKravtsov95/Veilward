@@ -11,6 +11,7 @@ namespace Veilward.Presentation
     {
         internal const string ArmoredShadeId = "armored-shade";
         internal const string SwarmId = "swarm";
+        internal const string FlyerId = "flyer";
         private const int SwarmWaveIndex = 4;
         [SerializeField] private string scenarioContentId = "legacy-single-wave-v1";
         [SerializeField, Min(1)] private int baseHealth = 20;
@@ -235,6 +236,15 @@ namespace Veilward.Presentation
             throw new ArgumentException("New Game session content is incompatible.");
         }
 
+        internal BattleSimulation CreateBridgeFlyerComparison(bool hasFlyers)
+        {
+            if (scenarioContentId != WaveCheckpointCompatibility.BridgeContentId)
+                throw new InvalidOperationException("The Flyer comparison requires the current Bridge scenario.");
+            return hasFlyers
+                ? CreateSimulationCore(null, historical: false, CreateProgressionRules(), TowerUpgradeBalance.Load(), bridgeFlyers: true)
+                : CreateSessionSimulation(NewGameContentId);
+        }
+
         public BattleSimulation CreateSimulationForCheckpoint(WaveCheckpointEnvelope normalized)
         {
             var requestedId = ScenarioContentId == WaveCheckpointCompatibility.LegacyEightWaveContentId
@@ -352,7 +362,7 @@ namespace Veilward.Presentation
         }
 
         private BattleSimulation CreateSimulationCore(ReactionCatalog reactionCatalog, bool historical,
-            ElementUnlockRules rules = null, TowerUpgradeBalance upgradeBalance = null, string swarmContentId = null)
+            ElementUnlockRules rules = null, TowerUpgradeBalance upgradeBalance = null, string swarmContentId = null, bool bridgeFlyers = false)
         {
             var final = WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId);
             var customMap = WaveCheckpointCompatibility.IsBridgeContent(scenarioContentId) ||
@@ -498,7 +508,9 @@ namespace Veilward.Presentation
                             throw new ArgumentException("Unknown group enemy ID.");
                         groups[g] = new WaveSpawnGroup(definition, data.count, data.firstSpawnTick, data.spawnIntervalTicks);
                     }
-                    sequence[index] = new WaveDefinition(groups);
+                    sequence[index] = bridgeFlyers && index == BridgeFlyerPlaytest.WaveIndex
+                        ? ReplaceWithFlyers(groups, waveEnemy)
+                        : new WaveDefinition(groups);
                     continue;
                 }
                 sequence[index] = new WaveDefinition(
@@ -517,6 +529,27 @@ namespace Veilward.Presentation
                 terrain.startingGold,
                 waveCompletionBonus,
                 reactionCatalog, rules, final || customMap ? AbilityDefinition.RiftSeal : null);
+        }
+
+        private static WaveDefinition ReplaceWithFlyers(WaveSpawnGroup[] groups, EnemyDefinition shade)
+        {
+            const int flyerHealth = 50;
+            const float flyerSpeed = 3.6f;
+            var shadeIndex = Array.FindIndex(groups, group => group.Enemy.Id == shade.Id);
+            if (shadeIndex < 0 || groups[shadeIndex].Count != 5 ||
+                Array.FindLastIndex(groups, group => group.Enemy.Id == shade.Id) != shadeIndex ||
+                flyerHealth >= shade.MaxHealth || flyerSpeed <= shade.Speed)
+                throw new ArgumentException("The Bridge comparison requires one group of five slower, sturdier Shades.");
+
+            var source = groups[shadeIndex];
+            var flyer = new EnemyDefinition(new EnemyDefinitionId(FlyerId),
+                flyerHealth, flyerSpeed, shade.LeakDamage, shade.Reward, armor: 0);
+            // Берём через один слот исходной группы. Тики появления всех врагов сохраняются.
+            Array.Resize(ref groups, groups.Length + 1);
+            groups[shadeIndex] = new WaveSpawnGroup(flyer, 3, source.FirstSpawnTick, 2 * source.SpawnIntervalTicks);
+            groups[^1] = new WaveSpawnGroup(shade, 2, source.FirstSpawnTick + source.SpawnIntervalTicks,
+                2 * source.SpawnIntervalTicks);
+            return new WaveDefinition(groups);
         }
 
         private static TowerCatalog CreateTowerCatalog(

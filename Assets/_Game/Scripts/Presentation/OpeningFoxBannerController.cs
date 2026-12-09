@@ -23,6 +23,7 @@ namespace Veilward.Presentation
         private bool _onRight;
         private string _shownHint, _dismissedHint;
         private int _hintFontSize;
+        private UiLanguage _shownLanguage;
 
         public bool IsVisible => panel != null && panel.activeInHierarchy;
         public string Message => messageText != null ? messageText.text : string.Empty;
@@ -123,15 +124,17 @@ namespace Veilward.Presentation
             var onRight = _guiding && state != null && state.WaveIndex + 1 == state.WaveCount;
             if (onRight || _onRight) PositionBanner((RectTransform)panel.transform, onRight);
             _onRight = onRight;
-            if (_shownHint != hint)
+            var changedHint = _shownHint != hint;
+            if (changedHint)
             {
                 _shownHint = hint;
                 _dismissedHint = null;
-                if (hint != null)
-                {
-                    messageText.fontSize = hint == "battle.opening_fox" ? 11 : _hintFontSize;
-                    messageText.text = UiStrings.Get(hint);
-                }
+            }
+            if (hint != null && (changedHint || _shownLanguage != UiStrings.Language))
+            {
+                _shownLanguage = UiStrings.Language;
+                messageText.fontSize = hint == "battle.opening_fox" ? 11 : _hintFontSize;
+                messageText.text = UiStrings.Get(hint);
             }
 
             var topDrawerOpen = placement != null && placement.ShowsBuildDrawer && placement.BuildDrawerAtTop;
@@ -161,6 +164,8 @@ namespace Veilward.Presentation
 
         private string HintFor(BattleState state)
         {
+            if (battle.HasFlyerWave && state.Phase == BattlePhase.Preparation)
+                return "battle.hint.flyer";
             if (!_guiding)
                 return _legacyIntro && state.WaveIndex == 0 && state.Phase == BattlePhase.Preparation &&
                     state.ElementProgression.PendingChoiceId == "none" ? "battle.opening_fox" : null;

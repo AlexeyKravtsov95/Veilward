@@ -1,0 +1,18 @@
+Клетки по индексам 0–14: (-5,-1), (-4,-1), (-4,1), (-3,1), (-2,-1), (-2,1), (2,-1), (2,1), (3,-1), (4,-1), (4,1), (4,3), (5,1), (5,3), (6,2).
+mask — позиции Ветра в порядке площадок. heavy/mixed — потеря ОЗ, число утечек Летунов, первый подходящий тик у ворот, первый подходящий тик на мосту, длительность.
+originals — потеря ОЗ в исходной волне в тяжёлой и смешанной расстановках.
+
+cells=1,4,7 mask=2 hp=41 speed=3.6 heavy=(1, 1, 58, 148, 461) mixed=(0, 0, 58, 148, 581) originals=2/4
+cells=1,4,7 mask=2 hp=50 speed=3.6 heavy=(1, 1, 58, 148, 461) mixed=(0, 0, 58, 148, 581) originals=2/4
+cells=1,4,7 mask=2 hp=56 speed=3.6 heavy=(1, 1, 58, 148, 461) mixed=(0, 0, 58, 148, 581) originals=2/4
+cells=1,4,10 mask=2 hp=41 speed=3.6 heavy=(1, 1, 58, 148, 478) mixed=(0, 0, 58, 148, 598) originals=3/5
+cells=1,4,10 mask=2 hp=50 speed=3.6 heavy=(1, 1, 58, 148, 478) mixed=(0, 0, 58, 148, 598) originals=3/5
+cells=1,4,10 mask=2 hp=56 speed=3.6 heavy=(1, 1, 58, 148, 478) mixed=(0, 0, 58, 148, 598) originals=3/5
+cells=1,4,11 mask=2 hp=41 speed=3.6 heavy=(1, 1, 58, 148, 515) mixed=(0, 0, 58, 148, 635) originals=3/6
+cells=1,4,11 mask=2 hp=50 speed=3.6 heavy=(1, 1, 58, 148, 515) mixed=(0, 0, 58, 148, 635) originals=3/6
+cells=1,4,11 mask=2 hp=56 speed=3.6 heavy=(1, 1, 58, 148, 515) mixed=(0, 0, 58, 148, 635) originals=3/6
+cells=1,4,12 mask=2 hp=41 speed=3.6 heavy=(1, 1, 58, 148, 490) mixed=(0, 0, 58, 148, 610) originals=3/4
+cells=1,4,12 mask=2 hp=50 speed=3.6 heavy=(1, 1, 58, 148, 490) mixed=(0, 0, 58, 148, 610) originals=3/4
+cells=1,4,12 mask=2 hp=56 speed=3.6 heavy=(1, 1, 58, 148, 490) mixed=(0, 0, 58, 148, 610) originals=3/4
+cells=4,5,7 mask=4 hp=41 speed=3.6 heavy=(2, 1, 58, 148, 470) mixed=(0, 0, 58, 148, 445) originals=3/5
+Reported 13 from 455 three-cell placements, nine enemy profiles and six mix patterns.
