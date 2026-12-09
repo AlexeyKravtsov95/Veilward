@@ -117,7 +117,7 @@ namespace Veilward.Tests.EditMode
         public void RegLoc01_RejectsEmptyOrDuplicateEntries(string json) =>
             Assert.Throws<FormatException>(() => UiStrings.Parse(json));
 
-        [TestCase("MainMenu", 17)]
+        [TestCase("MainMenu", 19)]
         [TestCase("Battle", 30)]
         public void RegLoc01_ProductionSceneLabelsResolveTheirKeys(string sceneName, int expectedBindings)
         {

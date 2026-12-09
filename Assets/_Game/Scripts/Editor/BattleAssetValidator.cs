@@ -97,7 +97,8 @@ namespace Veilward.Editor
                     if (maps.Count != 1) errors.Add("Main Menu requires exactly one campaign map.");
                     else RequireReferences(maps[0], new[] { "menu", "map", "campaignButton", "backButton", "startButton",
                         "nodeTemplate", "route", "menuStars", "mapStars", "missionTitle", "missionRecord", "startError",
-                        "startErrorPanel" }, errors);
+                        "startErrorPanel", "mapContent", "illustrationButton", "illustrationButtonLabel",
+                        "illustrationPanel", "closeIllustrationButton" }, errors);
                 }
 
                 var canvases = FindComponents<Canvas>(roots);

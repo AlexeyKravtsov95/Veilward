@@ -59,6 +59,10 @@ namespace Veilward.Tests.PlayMode
             Click(View.CampaignButton);
             yield return null;
             Assert.That(View.IsOpen, Is.True);
+            Assert.That(View.IllustrationButtonLabel.text, Is.EqualTo("Illustration · 0 / 6 ★"));
+            Assert.That(View.IllustrationButton.interactable, Is.False);
+            Click(View.IllustrationButton);
+            Assert.That(View.IsIllustrationOpen, Is.False);
             Assert.That(View.Node(0).IsSelected, Is.True);
             Assert.That(View.Node(1).IsLocked && View.Node(2).IsLocked, Is.True);
             Assert.That(View.StartButton.interactable, Is.True);
@@ -109,7 +113,7 @@ namespace Veilward.Tests.PlayMode
             var durable = File.ReadAllBytes(_store.PrimaryPath);
             Menu.RefreshCheckpointStatus();
             Assert.That(Menu.ContinueButton.interactable, Is.True);
-            Assert.That(View.MenuStars.text, Is.EqualTo("5 / 9 stars"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("8 / 9 stars"));
 
             var output = Environment.GetEnvironmentVariable("VEILWARD_CAMP_MAP_CAPTURE_DIR");
 #if UNITY_EDITOR
@@ -138,6 +142,89 @@ namespace Veilward.Tests.PlayMode
             Assert.That(battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Preparation));
             Assert.That(WaveCheckpointJson.Deserialize(File.ReadAllText(_store.PrimaryPath)).scenarioContentId,
                 Is.EqualTo(WaveCheckpointCompatibility.LegacyEightWaveContentId));
+        }
+
+        [UnityTest]
+        public IEnumerator ExistingSixStarsUnlockIllustrationWhenTheMenuLoads()
+        {
+            const string sanctuary = WaveCheckpointCompatibility.ProductionAbilityBossContentId;
+            const string observatory = WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId;
+            var oldRecord = Path.Combine(_root, "campaign-stars-v1-" + sanctuary);
+            var marker = Path.Combine(_root, "campaign-reward-lantern-shrine-v1");
+            File.WriteAllText(oldRecord, "3");
+            File.WriteAllText(Path.Combine(_root, "campaign-stars-v1-" + observatory), "3");
+            Assert.That(File.Exists(marker), Is.False);
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+
+            Assert.That(File.Exists(marker), Is.True);
+            Assert.That(File.ReadAllText(oldRecord), Is.EqualTo("3"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("6 / 9 stars"));
+            Assert.That(View.Node(0).BestStars, Is.Zero);
+            Assert.That(Menu.ContinueButton.interactable, Is.False);
+            Click(View.CampaignButton);
+            yield return null;
+            Click(View.IllustrationButton);
+            yield return null;
+            Assert.That(View.IsIllustrationOpen, Is.True);
+            Assert.That(View.StartButton.gameObject.activeInHierarchy, Is.False);
+            var artwork = View.CloseIllustrationButton.transform.parent.Find("Lantern Shrine Artwork").GetComponent<Image>();
+            Assert.That(artwork.sprite.name, Is.EqualTo("MenuBackdrop"));
+            Assert.That(artwork.preserveAspect, Is.True);
+
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+                yield return null;
+                yield return null;
+                Assert.That(View.IsIllustrationOpen, Is.False);
+                Assert.That(View.IsOpen, Is.True);
+                Assert.That(View.Node(0).IsSelected, Is.True);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator FiveToSixOpensIllustrationAndReturnsToTheSelectedMission()
+        {
+            var progress = new CampaignProgressStore(_root);
+            Assert.That(progress.TryUnlockObservatory(), Is.True);
+            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId, 1), Is.True);
+            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId, 1), Is.True);
+            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId, 3), Is.True);
+            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId, 2), Is.True);
+            Menu.RefreshCheckpointStatus();
+            Assert.That(View.IllustrationButtonLabel.text, Is.EqualTo("Illustration · 5 / 6 ★"));
+            Assert.That(View.IllustrationButton.interactable, Is.False);
+#if UNITY_EDITOR
+            var output = Environment.GetEnvironmentVariable("VEILWARD_CAMP_REWARD_CAPTURE_DIR");
+            if (!string.IsNullOrWhiteSpace(output)) yield return CaptureMatrix(output, "locked");
+#endif
+
+            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId, 2), Is.True);
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            Assert.That(View.IllustrationButton.interactable, Is.True);
+            Assert.That(View.IllustrationButtonLabel.text, Is.EqualTo("View illustration"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("6 / 9 stars"));
+#if UNITY_EDITOR
+            if (!string.IsNullOrWhiteSpace(output)) yield return CaptureMatrix(output, "unlocked");
+#endif
+            Click(View.CampaignButton);
+            yield return null;
+            Click(View.Node(2).Button);
+            Assert.That(View.MissionRecord.text, Is.EqualTo("Best · 2 / 3"));
+            Click(View.IllustrationButton);
+            yield return null;
+            Assert.That(View.IsIllustrationOpen, Is.True);
+            Click(View.CloseIllustrationButton);
+            yield return null;
+            Assert.That(View.IsOpen && !View.IsIllustrationOpen, Is.True);
+            Assert.That(View.Node(2).IsSelected, Is.True);
         }
 
         [UnityTest]
@@ -182,7 +269,7 @@ namespace Veilward.Tests.PlayMode
         }
 
 #if UNITY_EDITOR
-        private static IEnumerator CaptureMatrix(string output)
+        private static IEnumerator CaptureMatrix(string output, string rewardState = null)
         {
             var editor = typeof(UnityEditor.Editor).Assembly;
             var sizes = editor.GetType("UnityEditor.GameViewSizes");
@@ -216,21 +303,40 @@ namespace Veilward.Tests.PlayMode
                             var locale = language == UiLanguage.Russian ? "ru" : "en";
                             VerifyTargets(Menu.ContinueButton, View.CampaignButton,
                                 Object.FindFirstObjectByType<MusicSettingsPanel>().OpenButton);
-                            yield return Capture($"{aspect}-{locale}-menu");
+                            if (rewardState == null) yield return Capture($"{aspect}-{locale}-menu");
                             yield return null;
                             Click(View.CampaignButton, .12f);
                             yield return null;
                             VerifyTargets(View.BackButton, View.StartButton,
                                 View.Node(0).Button, View.Node(1).Button, View.Node(2).Button);
                             yield return null;
-                            Click(View.Node(1).Button, .10f);
+                            Click(View.Node(rewardState == null ? 1 : 2).Button, .10f);
                             for (var mission = 0; mission < 3; mission++)
                             {
                                 var label = View.Node(mission).transform.Find("Mission Name Plate/Mission Name").GetComponent<Text>();
                                 Assert.That(label.preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width),
                                     $"'{label.text}' at {aspect}-{locale}");
                             }
-                            yield return Capture($"{aspect}-{locale}-map");
+                            if (rewardState == null)
+                            {
+                                yield return Capture($"{aspect}-{locale}-map");
+                            }
+                            else
+                            {
+                                VerifyTargets(View.IllustrationButton);
+                                var label = View.IllustrationButtonLabel;
+                                Assert.That(label.preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width), label.text);
+                                yield return Capture($"{aspect}-{locale}-{rewardState}");
+                                if (rewardState == "unlocked")
+                                {
+                                    Click(View.IllustrationButton);
+                                    yield return null;
+                                    VerifyTargets(View.CloseIllustrationButton);
+                                    yield return Capture($"{aspect}-{locale}-illustration");
+                                    yield return null;
+                                    Click(View.CloseIllustrationButton);
+                                }
+                            }
                             yield return null;
                             Click(View.BackButton);
                             yield return null;
