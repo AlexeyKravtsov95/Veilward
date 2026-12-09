@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -164,6 +165,104 @@ namespace Veilward.Tests.PlayMode
             Assert.That(Envelope.scenarioContentId, Is.EqualTo(contentId));
             Assert.That(File.ReadAllBytes(_store.BackupPath), Is.EqualTo(bytes));
         }
+
+        [UnityTest]
+        public IEnumerator SwarmAB_OpensMatchedPreparedBattlesAndMeasuresLeaksByEnemyType()
+        {
+            yield return OpenObservatory();
+            var campaignBytes = File.ReadAllBytes(_store.PrimaryPath);
+            var legacyStore = new WaveCheckpointStore(SwarmPlaytest.GetProfilePath(_store.RootDirectory, enabled: true));
+            var config = Resources.FindObjectsOfTypeAll<BattleScenarioConfig>()
+                .Single(c => c.ScenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId);
+            var v1 = ObservatorySwarmComparison.Parse("swarm-v1-single").CreateCheckpoint(config);
+            Assert.That(legacyStore.TrySave(v1, config.CreateSimulationForCheckpoint(v1).TryValidateCheckpoint,
+                out var error), Is.True, error);
+            var legacyBytes = File.ReadAllBytes(legacyStore.PrimaryPath);
+            var boards = new Dictionary<string, TowerCheckpoint[]>();
+            foreach (var run in new[]
+            {
+                (preset: "original-single", ticks: 723, shade: 2, swarm: 0),
+                (preset: "original-area", ticks: 1219, shade: 0, swarm: 0),
+                (preset: "swarm-v1-single", ticks: 649, shade: 0, swarm: 0),
+                (preset: "swarm-v1-area", ticks: 826, shade: 0, swarm: 0),
+                (preset: "swarm-v2-single", ticks: 699, shade: 0, swarm: 8),
+                (preset: "swarm-v2-area", ticks: 850, shade: 0, swarm: 0)
+            })
+            {
+                yield return SceneManager.LoadSceneAsync("MainMenu");
+                yield return null;
+                var preset = ObservatorySwarmComparison.Parse(run.preset);
+                Object.FindFirstObjectByType<MainMenuController>().OpenSwarmComparison(preset, _store.RootDirectory);
+                yield return null;
+                yield return null;
+                var battle = Battle;
+                var sim = battle.Simulation;
+                Assert.That(sim.State.Phase, Is.EqualTo(BattlePhase.Preparation));
+                Assert.That(sim.State.WaveIndex, Is.EqualTo(4));
+                Assert.That(sim.State.BaseHealth, Is.EqualTo(14));
+                Assert.That(sim.State.Gold, Is.EqualTo(111));
+                Assert.That(sim.State.Towers.Sum(t => t.InvestedGold), Is.EqualTo(450));
+                Assert.That(battle.BattleSpeed, Is.EqualTo(1));
+                Assert.That(battle.OpeningFoxBanner.IsVisible, Is.False);
+                Assert.That(sim.AbilityState.NextCastSequence, Is.EqualTo(1));
+                var layout = run.preset.EndsWith("-single", StringComparison.Ordinal) ? "single" : "area";
+                var towers = sim.ExportCheckpoint().towers;
+                if (boards.TryGetValue(layout, out var previous))
+                    Assert.That(TowerLayout(towers), Is.EqualTo(TowerLayout(previous)));
+                else
+                    boards.Add(layout, towers);
+                Assert.That(towers.Select(t => t.level), Is.All.EqualTo(1));
+
+                var start = sim.State.Tick;
+                var leaks = new List<EnemyDefinition>();
+                var peak = 0;
+                Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                battle.FreezePresentationClock();
+                for (var step = 0; step < 1500 && sim.State.Phase == BattlePhase.Combat; step++)
+                {
+                    var present = sim.State.Enemies.ToArray();
+                    battle.AdvanceFrame(StepSeconds);
+                    // Утечка удаляет ещё живого врага. Убитый враг удаляется после обнуления ОЗ.
+                    leaks.AddRange(present.Where(e => e.IsAlive && !sim.State.Enemies.Contains(e)).Select(e => e.Definition));
+                    peak = Math.Max(peak, sim.State.Enemies.Count);
+                    if (sim.State.Tick - start == 48) yield return Capture("ab-" + run.preset + "-gate");
+                    if (sim.State.Tick - start == 126) yield return Capture("ab-" + run.preset + "-fight");
+                }
+
+                var shade = leaks.Count(e => e.Id.Value == "shade");
+                var swarm = leaks.Count(e => e.Id.Value == "swarm");
+                var armored = leaks.Count(e => e.Id.Value == "armored-shade");
+                var loss = 14 - sim.State.BaseHealth;
+                var ticks = sim.State.Tick - start;
+                TestContext.WriteLine($"SWARM-02 {run.preset} ticks={ticks} loss={loss} " +
+                    $"shade={shade} swarm={swarm} armored={armored} peak={peak} kills={sim.State.Kills}");
+                Assert.That(sim.State.Phase, Is.EqualTo(BattlePhase.WaveComplete));
+                Assert.That((ticks, shade, swarm, armored), Is.EqualTo(((long)run.ticks, run.shade, run.swarm, 0)));
+                Assert.That(sim.State.Kills + leaks.Count, Is.EqualTo(sim.Waves[4].Count));
+                Assert.That(loss, Is.EqualTo(leaks.Sum(e => e.LeakDamage)));
+                Assert.That(sim.AbilityState.NextCastSequence, Is.EqualTo(1));
+                Assert.That(battle.BattleSpeed, Is.EqualTo(1));
+                var save = ReadEnvelope(preset.CreateStore(_store.RootDirectory));
+                Assert.That(save.scenarioContentId, Is.EqualTo(preset.ContentId));
+                Assert.That(save.state.phase, Is.EqualTo(BattlePhase.WaveComplete));
+            }
+
+            Assert.That(boards["single"].Select(t => (t.x, t.y)), Is.EqualTo(boards["area"].Select(t => (t.x, t.y))));
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(campaignBytes));
+            Assert.That(File.ReadAllBytes(legacyStore.PrimaryPath), Is.EqualTo(legacyBytes));
+
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var repeat = ObservatorySwarmComparison.Parse("swarm-v2-single");
+            Object.FindFirstObjectByType<MainMenuController>().OpenSwarmComparison(repeat, _store.RootDirectory);
+            yield return null;
+            yield return null;
+            Assert.That(Battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Preparation));
+            Assert.That(TowerLayout(Battle.Simulation.ExportCheckpoint().towers), Is.EqualTo(TowerLayout(boards["single"])));
+        }
+
+        private static IEnumerable<(int, string, int, int, int, int, long)> TowerLayout(TowerCheckpoint[] towers) =>
+            towers.Select(t => (t.towerId, t.towerTypeId, t.x, t.y, t.level, t.investedGold, t.nextAttackTick));
 
         [UnityTest]
         public IEnumerator Swarm_WaveFiveMatchedReplaysPreserveCampaignProfile()

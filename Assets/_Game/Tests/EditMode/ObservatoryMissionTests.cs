@@ -126,6 +126,41 @@ namespace Veilward.Tests.EditMode
                 Is.EqualTo(baseline.TowerCatalog.Get(new TowerDefinitionId("flame")).Levels[1].Range));
         }
 
+        [Test]
+        public void SwarmV2_ChangesOnlySpiritHealthAndKeepsSeparateCheckpoints()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath);
+            var v1 = ObservatorySwarmComparison.Parse("swarm-v1-single").CreateCheckpoint(config);
+            var v2 = ObservatorySwarmComparison.Parse("swarm-v2-single").CreateCheckpoint(config);
+            var before = config.CreateSimulationForCheckpoint(v1);
+            var after = config.CreateSimulationForCheckpoint(v2);
+            for (var wave = 0; wave < before.Waves.Count; wave++)
+            {
+                var previous = before.Waves[wave].Groups;
+                var current = after.Waves[wave].Groups;
+                Assert.That(current.Count, Is.EqualTo(previous.Count));
+                for (var group = 0; group < previous.Count; group++)
+                {
+                    var expected = GroupSignature(previous[group]);
+                    var actual = GroupSignature(current[group]);
+                    if (expected.Item1 == "swarm")
+                    {
+                        Assert.That(wave, Is.EqualTo(4));
+                        Assert.That(expected.Item5, Is.EqualTo(28));
+                        expected.Item5 = 44;
+                    }
+                    Assert.That(actual, Is.EqualTo(expected));
+                }
+            }
+
+            var campaign = config.NewGameContentId;
+            Assert.That(WaveCheckpointCompatibility.TryNormalize(v1, v2.scenarioContentId, out _, out _), Is.False);
+            Assert.That(WaveCheckpointCompatibility.TryNormalize(v2, v1.scenarioContentId, out _, out _), Is.False);
+            Assert.That(WaveCheckpointCompatibility.TryNormalize(v2, campaign, out _, out _), Is.False);
+            Assert.That(WaveCheckpointCompatibility.IsProductionContent(v2.scenarioContentId), Is.False);
+            Assert.That(ObservatorySwarmComparison.Parse("../observatory-swarm-v1"), Is.Null);
+        }
+
         private static (string, int, int, int, int, float, int, int, int) GroupSignature(WaveSpawnGroup group) =>
             (group.Enemy.Id.Value, group.Count, group.FirstSpawnTick, group.SpawnIntervalTicks,
              group.Enemy.MaxHealth, group.Enemy.Speed, group.Enemy.Armor, group.Enemy.LeakDamage, group.Enemy.Reward);

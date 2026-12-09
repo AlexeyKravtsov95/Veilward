@@ -182,7 +182,7 @@ namespace Veilward.Presentation
             WaveCheckpointEnvelope checkpoint = null;
             if (session?.Checkpoint != null &&
                 !WaveCheckpointCompatibility.TryNormalize(session.Checkpoint,
-                    session.ScenarioContentId == WaveCheckpointCompatibility.ObservatorySwarmContentId
+                    WaveCheckpointCompatibility.IsObservatorySwarmContent(session.ScenarioContentId)
                         ? session.ScenarioContentId : scenario.NewGameContentId, out checkpoint, out _))
                 throw new InvalidOperationException("Battle session checkpoint is incompatible.");
             _battleContentId = checkpoint?.scenarioContentId ?? session?.ScenarioContentId ?? scenario.NewGameContentId;
@@ -334,7 +334,7 @@ namespace Veilward.Presentation
             if (_sessionStore != null)
             {
                 var contentId = selectedScenario == scenario &&
-                    _battleContentId == WaveCheckpointCompatibility.ObservatorySwarmContentId
+                    WaveCheckpointCompatibility.IsObservatorySwarmContent(_battleContentId)
                     ? _battleContentId : SwarmPlaytest.NewGameContentId(selectedScenario);
                 BattleSessionContext.SetNewGame(_sessionStore, contentId);
             }
