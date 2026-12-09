@@ -124,6 +124,12 @@ namespace Veilward.Editor
         }
 
         [MenuItem("VEILWARD/Rebuild Campaign Menu")]
+        private static void RebuildCampaignMenu()
+        {
+            if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                BuildMainMenu();
+        }
+
         public static void BuildMainMenu()
         {
             var scene = EditorSceneManager.OpenScene(MainMenuScenePath);
