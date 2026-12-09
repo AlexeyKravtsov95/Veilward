@@ -24,7 +24,7 @@ namespace Veilward.Infrastructure
             id == LegacyBridgeContentId || id == BridgeContentId || id == BridgeTowerUpgradeContentId;
         public static bool IsObservatoryContent(string id) =>
             IsObservatoryCampaignContent(id) || IsObservatorySwarmContent(id);
-        private static bool IsObservatoryCampaignContent(string id) =>
+        internal static bool IsObservatoryCampaignContent(string id) =>
             id == ObservatoryContentId || id == ObservatoryTowerUpgradeContentId || id == ObservatoryCampaignSwarmContentId;
         public static bool IsSanctuaryWithTutorial(string id) =>
             id == ProductionAbilityBossContentId || id == SanctuaryTowerUpgradeContentId;

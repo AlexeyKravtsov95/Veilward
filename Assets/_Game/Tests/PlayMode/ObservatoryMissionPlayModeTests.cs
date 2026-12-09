@@ -463,6 +463,67 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator WindGarden_ImportsVictoryFromAnObservatorySlotPredatingCampaignStars(
+            [Values(WaveCheckpointCompatibility.ObservatoryContentId,
+                WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId)] string contentId,
+            [Values(false, true)] bool victoryInBackup)
+        {
+            Assert.That(Progress.TryUnlockObservatory(), Is.True);
+            BattleSessionContext.SetNewGame(_store, contentId);
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+            yield return PlayTerraceFromPreparation(_store);
+
+            var victory = Envelope;
+            Assert.That(victory.scenarioContentId, Is.EqualTo(contentId));
+            Assert.That(victory.state.phase, Is.EqualTo(BattlePhase.Victory));
+            var stars = Battle.Simulation.VictoryStars;
+            if (victoryInBackup)
+            {
+                var config = Resources.FindObjectsOfTypeAll<BattleScenarioConfig>()
+                    .Single(c => c.ScenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId);
+                var preparation = config.CreateSessionSimulation(contentId);
+                File.Copy(_store.PrimaryPath, _store.BackupPath, true);
+                File.WriteAllText(_store.PrimaryPath, WaveCheckpointJson.Serialize(new WaveCheckpointEnvelope
+                {
+                    schemaVersion = victory.schemaVersion,
+                    scenarioContentId = contentId,
+                    state = preparation.ExportCheckpoint()
+                }));
+            }
+
+            var primary = File.ReadAllBytes(_store.PrimaryPath);
+            var backup = File.ReadAllBytes(_store.BackupPath);
+            var record = Path.Combine(_store.RootDirectory, "campaign-stars-v1-" + contentId);
+            File.Delete(record);
+            Directory.CreateDirectory(record);
+            Assert.That(Progress.HasReleasedVictory(contentId), Is.False);
+
+            Battle.ReturnToMenu();
+            yield return null;
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            Assert.That(menu.StatusText.text, Is.EqualTo(UiStrings.Get("result.save.record_failed")));
+            Assert.That(menu.PrepareContinueSession(), Is.False);
+            Assert.That(menu.PrepareNewGameSession(), Is.False);
+            Assert.That(CampaignMenuTestUi.View.Node(3).IsLocked, Is.True);
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(primary));
+            Assert.That(File.ReadAllBytes(_store.BackupPath), Is.EqualTo(backup));
+
+            Directory.Delete(record);
+            menu.RefreshCheckpointStatus();
+            Assert.That(menu.ContinueButton.interactable, Is.EqualTo(victoryInBackup));
+            Assert.That(CampaignMenuTestUi.View.Node(3).IsLocked, Is.False);
+            Assert.That(Progress.GetBestStars(contentId), Is.EqualTo(stars).And.Positive);
+            Assert.That(Progress.GetBestStars(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId), Is.Zero);
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(primary));
+            Assert.That(File.ReadAllBytes(_store.BackupPath), Is.EqualTo(backup));
+            menu.RefreshCheckpointStatus();
+            Assert.That(Progress.GetRewardProgress(), Is.EqualTo((stars, false)));
+            TestContext.WriteLine($"WG Migrated terminal {contentId} in {(victoryInBackup ? "backup" : "primary")} stars={stars}. Primary and backup unchanged.");
+        }
+
+        [UnityTest]
         public IEnumerator Perimeter_WinsWithDistributedDefense()
         {
             yield return OpenObservatory();

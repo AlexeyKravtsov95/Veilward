@@ -17,6 +17,7 @@ namespace Veilward.Presentation
         [SerializeField] private CampaignMapView campaignMap;
 
         private bool _leaving;
+        private bool _victoryImportPending;
         private WaveCheckpointStore _store;
         private WaveCheckpointEnvelope _availableCheckpoint;
 
@@ -82,13 +83,23 @@ namespace Veilward.Presentation
         {
             ValidateReferences();
             EnsureStore();
-            RefreshCampaign();
             _availableCheckpoint = null;
             ShowRetry(false);
-            var loaded = _store.TryLoadForMenu(
-                id => MissionFor(id).LaunchContentId,
-                envelope => MissionFor(envelope.scenarioContentId).Scenario.CreateSimulationForCheckpoint(envelope),
-                out var result);
+            var loaded = _store.TryLoadForMenu(ResolveContentId, CreateCheckpointSimulation, out var result);
+            var progress = new CampaignProgressStore(_store.RootDirectory);
+            _victoryImportPending = loaded && !TryImportSavedObservatoryVictory(result.Envelope, progress);
+            if (result.Status == WaveCheckpointLoadStatus.LoadedPrimary &&
+                _store.TryLoadBackupForMenu(ResolveContentId, CreateCheckpointSimulation, out var backup))
+                _victoryImportPending |= !TryImportSavedObservatoryVictory(backup, progress);
+            campaignMap?.Refresh(progress);
+            if (_victoryImportPending)
+            {
+                continueButton.interactable = false;
+                ShowRetry(true);
+                statusText.text = UiStrings.Get("result.save.record_failed");
+                return;
+            }
+
             if (loaded)
             {
                 var phase = result.Envelope.state.phase;
@@ -142,17 +153,33 @@ namespace Veilward.Presentation
             return missions[0];
         }
 
-        private void RefreshCampaign()
+        private string ResolveContentId(string contentId) => MissionFor(contentId).LaunchContentId;
+
+        private BattleSimulation CreateCheckpointSimulation(WaveCheckpointEnvelope checkpoint) =>
+            MissionFor(checkpoint.scenarioContentId).Scenario.CreateSimulationForCheckpoint(checkpoint);
+
+        private bool TryImportSavedObservatoryVictory(WaveCheckpointEnvelope checkpoint, CampaignProgressStore progress)
         {
-            if (campaignMap == null) return;
-            var progress = new CampaignProgressStore(_store.RootDirectory);
-            campaignMap.Refresh(progress);
+            var contentId = checkpoint.scenarioContentId;
+            if (checkpoint.state.phase != BattlePhase.Victory ||
+                !WaveCheckpointCompatibility.IsObservatoryCampaignContent(contentId) ||
+                progress.GetBestStars(contentId) == BattleSimulation.MaximumVictoryStars) return true;
+
+            // До CAMP-02 победа последней миссии могла остаться только в боевом слоте.
+            var simulation = CreateCheckpointSimulation(checkpoint);
+            simulation.RestoreCheckpoint(checkpoint.state);
+            return progress.TryRecordVictory(contentId, simulation.VictoryStars);
         }
 
         private bool PrepareNewGameSession(BattleScenarioConfig selectedScenario)
         {
             ValidateReferences();
             EnsureStore();
+            if (_victoryImportPending)
+            {
+                RefreshCheckpointStatus();
+                if (_victoryImportPending) return false;
+            }
             if (!_store.Delete(out var error))
             {
                 statusText.text = UiStrings.Get("campaign.save.reset_failed");

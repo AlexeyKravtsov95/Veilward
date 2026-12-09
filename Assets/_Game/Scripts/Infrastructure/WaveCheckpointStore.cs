@@ -128,6 +128,10 @@ namespace Veilward.Infrastructure
             Func<WaveCheckpointEnvelope, BattleSimulation> simulationFactory, out WaveCheckpointLoadResult result) =>
             TryLoadCore(null, null, simulationFactory, out result, resolveContentId);
 
+        internal bool TryLoadBackupForMenu(Func<string, string> resolveContentId,
+            Func<WaveCheckpointEnvelope, BattleSimulation> simulationFactory, out WaveCheckpointEnvelope envelope) =>
+            ReadEnvelope(BackupPath, null, null, simulationFactory, out envelope, out _, resolveContentId) == FileReadStatus.Valid;
+
         private bool TryLoadCore(string requestedId, WaveCheckpointValidator validator,
             Func<WaveCheckpointEnvelope, BattleSimulation> factory, out WaveCheckpointLoadResult result,
             Func<string, string> resolveContentId = null)

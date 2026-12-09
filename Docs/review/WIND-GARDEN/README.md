@@ -39,13 +39,15 @@
 
 - **Чистый профиль.** Сад закрыт до победы в Обсерватории. Тест проходит Святилище, Мост и Обсерваторию и нажимает «Следующая миссия». Сад открывает первую волну с `wind-garden-v1`.
 - **Старый профиль.** Прямое чтение записи `observatory-v2` открывает Сад. Актуальный рекорд Обсерватории остаётся отдельным, ранее выданная иллюстрация доступна. Тесты запускают Сад с карты, выигрывают, проверяют начисление и начинают Retry с волны 1. Старые чекпойнты Святилища, Моста и Обсерватории покрыты полными наборами тестов.
+- **Победа до CAMP-02.** Четыре сценария импортируют результат Обсерватории v1 и v2 из основного и резервного слотов Victory. При временной ошибке записи кнопка повтора доступна, а основной и резервный слоты сохраняют байты. После записи результат остаётся у исходной версии. Если в основном слоте есть подготовка, Continue сохраняет её приоритет.
 - **Новый процесс.** После сохранения второй волны редактор закрывается. Отдельный процесс загружает тот же профиль через Bootstrap и кнопку Continue. Проверяются точный ID, две башни, здоровье, золото и исходные байты чекпойнта.
 
 | Проверка | Прошло | Ошибок / пропусков / неопределённых |
 | --- | ---: | ---: |
 | [Static](reports/Static.txt) | 38/38 | 0 / 0 / 0 |
 | [EditMode](reports/EditMode.xml.gz) | 1493/1493 | 0 / 0 / 0 |
-| [PlayMode](reports/PlayMode.xml.gz) | 210/210 | 0 / 0 / 0 |
+| [PlayMode](reports/PlayMode.xml.gz) | 214/214 | 0 / 0 / 0 |
+| [Старые слоты Victory](reports/LegacyVictory.xml.gz) | 4/4 | 0 / 0 / 0 |
 | [Запись](reports/Write.xml.gz) | 1/1 | 0 / 0 / 0 |
 | [Новый процесс](reports/Restart.xml.gz) | 1/1 | 0 / 0 / 0 |
 
@@ -82,6 +84,8 @@ run_play() {
 }
 
 run_play PlayMode "VEILWARD_WIND_GARDEN_CAPTURE_DIR=$results/frames"
+run_play LegacyVictory "VEILWARD_WIND_GARDEN_CAPTURE_DIR=" \
+  -testFilter '.*WindGarden_ImportsVictory.*'
 wind_profile="$(mktemp -d "$results/restart.XXXXXX")"
 run_play Write "VEILWARD_WIND_GARDEN_RESTART_ROOT=$wind_profile" \
   -testFilter WindGardenMissionPlayModeTests.WindGardenRestart_WriteWaveTwoWithTower
