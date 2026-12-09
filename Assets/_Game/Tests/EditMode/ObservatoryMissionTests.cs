@@ -98,10 +98,9 @@ namespace Veilward.Tests.EditMode
         public void SwarmTrial_ChangesOnlyTheShadeGroupInWaveFive()
         {
             var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath);
-            var baseline = config.CreateSessionSimulation(config.NewGameContentId);
+            var baseline = config.CreateSessionSimulation(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId);
             var trial = config.CreateSessionSimulation(WaveCheckpointCompatibility.ObservatorySwarmContentId);
             var historical = config.CreateSimulation();
-            Assert.That(config.NewGameContentId, Is.EqualTo(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId));
             Assert.That(trial.Path.Points, Is.EqualTo(baseline.Path.Points));
             Assert.That(trial.Waves.Count, Is.EqualTo(baseline.Waves.Count));
 
@@ -124,6 +123,27 @@ namespace Veilward.Tests.EditMode
             Assert.That(swarm.Count * swarm.Enemy.Reward, Is.EqualTo(shade.Count * shade.Enemy.Reward));
             Assert.That(trial.TowerCatalog.Get(new TowerDefinitionId("flame")).Levels[1].Range,
                 Is.EqualTo(baseline.TowerCatalog.Get(new TowerDefinitionId("flame")).Levels[1].Range));
+        }
+
+        [Test]
+        public void CampaignSwarm_MatchesSwarmV2WithoutChangingLegacyRules()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath);
+            var currentId = config.NewGameContentId;
+            Assert.That(currentId, Is.EqualTo(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId));
+            Assert.That(WaveCheckpointCompatibility.IsProductionContent(currentId), Is.True);
+            Assert.That(ObservatorySwarmComparison.Parse("original-single").ContentId,
+                Is.EqualTo(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId));
+            Assert.That(ObservatorySwarmComparison.Parse("original-area").ContentId,
+                Is.EqualTo(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId));
+
+            var campaign = config.CreateSessionSimulation(currentId);
+            var trial = config.CreateSessionSimulation(WaveCheckpointCompatibility.ObservatorySwarmV2ContentId);
+            Assert.That(campaign.Waves.Select(w => w.Groups.Select(GroupSignature).ToArray()).ToArray(),
+                Is.EqualTo(trial.Waves.Select(w => w.Groups.Select(GroupSignature).ToArray()).ToArray()));
+            Assert.That(campaign.Waves[4].Groups.Select(GroupSignature), Has.Some.EqualTo(("swarm", 18, 12, 7, 44, 1.82f, 0, 1, 6)));
+            Assert.That(campaign.Waves[4].Groups.Single(g => g.Enemy.Id.Value == "armored-shade").Count, Is.EqualTo(4));
+            Assert.That(campaign.Path.Points, Is.EqualTo(trial.Path.Points));
         }
 
         [Test]

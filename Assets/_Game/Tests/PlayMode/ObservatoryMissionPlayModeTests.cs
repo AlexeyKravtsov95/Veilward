@@ -19,6 +19,12 @@ namespace Veilward.Tests.PlayMode
     public sealed class ObservatoryMissionPlayModeTests
     {
         private const float StepSeconds = 1f / SimulationTiming.TicksPerSecond;
+        private static readonly (int Wave, string Tower, int X, int Y)[] TerracePlacements =
+        {
+            (1, "flame", -1, 0), (1, "flame", 2, -1), (2, "flame", 1, 0), (3, "flame", 0, -1),
+            (4, "steam", -1, 2), (4, "tide", 1, 2), (5, "steam", 3, 2),
+            (6, "flame", 4, 0), (6, "steam", 3, 4), (6, "flame", -4, 0)
+        };
         private WaveCheckpointStore _store;
         private float _previousTimeScale;
         private CampaignProgressStore Progress => new CampaignProgressStore(_store.RootDirectory);
@@ -234,7 +240,7 @@ namespace Veilward.Tests.PlayMode
                 var armored = leaks.Count(e => e.Id.Value == "armored-shade");
                 var loss = 14 - sim.State.BaseHealth;
                 var ticks = sim.State.Tick - start;
-                TestContext.WriteLine($"SWARM-02 {run.preset} ticks={ticks} loss={loss} " +
+                TestContext.WriteLine($"SWARM-02 {run.preset} id={preset.ContentId} ticks={ticks} loss={loss} " +
                     $"shade={shade} swarm={swarm} armored={armored} peak={peak} kills={sim.State.Kills}");
                 Assert.That(sim.State.Phase, Is.EqualTo(BattlePhase.WaveComplete));
                 Assert.That((ticks, shade, swarm, armored), Is.EqualTo(((long)run.ticks, run.shade, run.swarm, 0)));
@@ -267,13 +273,13 @@ namespace Veilward.Tests.PlayMode
         [UnityTest]
         public IEnumerator Swarm_WaveFiveMatchedReplaysPreserveCampaignProfile()
         {
-            yield return OpenObservatory();
-            Assert.That(Progress.TryRecordVictory(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId, 3), Is.True);
-            yield return PrepareSwarmWave("flame", "tide", new[]
-            {
-                (1, "flame", -1, 0), (1, "flame", 2, -1), (2, "flame", 1, 0), (3, "flame", 0, -1),
-                (4, "steam", -1, 2), (4, "tide", 1, 2), (5, "steam", 3, 2)
-            });
+            const string baselineId = WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId;
+            Assert.That(Progress.TryUnlockObservatory(), Is.True);
+            Assert.That(Progress.TryRecordVictory(baselineId, 3), Is.True);
+            BattleSessionContext.SetNewGame(_store, baselineId);
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+            yield return PrepareSwarmWave("flame", "tide", TerracePlacements);
             var baseline = Envelope;
             var baselineBytes = File.ReadAllBytes(_store.PrimaryPath);
             var control = new WaveCheckpointStore(Path.Combine(_store.RootDirectory, "matched-control"));
@@ -307,7 +313,8 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             yield return null;
             var menu = Object.FindFirstObjectByType<MainMenuController>();
-            Assert.That(menu.ObservatoryButton.GetComponentInChildren<Text>().text, Does.Contain("3"));
+            Assert.That(menu.ObservatoryButton.GetComponentInChildren<Text>().text,
+                Is.EqualTo(UiStrings.Format("campaign.mission.available", UiStrings.Get("mission.observatory"))));
             Assert.That(menu.ContinueButton.interactable, Is.True);
             menu.ContinueButton.onClick.Invoke();
             yield return null;
@@ -408,12 +415,52 @@ namespace Veilward.Tests.PlayMode
         }
 
         internal static IEnumerator PlayTerraceFromPreparation(WaveCheckpointStore store) =>
-            PlayToVictory(store, "terrace", "flame", "tide", new[]
-            {
-                (1, "flame", -1, 0), (1, "flame", 2, -1), (2, "flame", 1, 0), (3, "flame", 0, -1),
-                (4, "steam", -1, 2), (4, "tide", 1, 2), (5, "steam", 3, 2),
-                (6, "flame", 4, 0), (6, "steam", 3, 4), (6, "flame", -4, 0)
-            }, 14f);
+            PlayToVictory(store, "terrace", "flame", "tide", TerracePlacements, 14f);
+
+        [UnityTest]
+        public IEnumerator CampaignSwarm_ContinueBeforeWaveFiveRecordsVictoryForSavedVersion(
+            [Values(WaveCheckpointCompatibility.ObservatoryContentId,
+                WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId)] string contentId)
+        {
+            const string currentId = WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId;
+            var otherLegacyId = contentId == WaveCheckpointCompatibility.ObservatoryContentId
+                ? WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId : WaveCheckpointCompatibility.ObservatoryContentId;
+            Assert.That(Progress.TryUnlockObservatory(), Is.True);
+            Assert.That(Progress.TryRecordVictory(otherLegacyId, 1), Is.True);
+            BattleSessionContext.SetNewGame(_store, contentId);
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+            yield return PrepareSwarmWave("flame", "tide", TerracePlacements.Where(p => p.Wave < 5).ToArray());
+            Assert.That(Envelope.scenarioContentId, Is.EqualTo(contentId));
+            Assert.That(Envelope.state.waveIndex, Is.EqualTo(4));
+            Assert.That(Envelope.schemaVersion, Is.EqualTo(4));
+            var bytes = File.ReadAllBytes(_store.PrimaryPath);
+
+            Battle.ReturnToMenu();
+            yield return null;
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            Assert.That(menu.ObservatoryButton.GetComponentInChildren<Text>().text,
+                Is.EqualTo(UiStrings.Format("campaign.mission.available", UiStrings.Get("mission.observatory"))));
+            Assert.That(menu.ContinueButton.interactable, Is.True);
+            menu.ContinueButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(bytes));
+            var oldGroups = Battle.Simulation.Waves[4].Groups;
+            Assert.That(oldGroups.Select(g => (g.Enemy.Id.Value, g.Count)),
+                Is.EquivalentTo(new[] { ("shade", 12), ("armored-shade", 4) }));
+            yield return PlayToVictory(_store, contentId, "flame", "tide", TerracePlacements, 14f, firstWave: 5);
+            Assert.That(Envelope.scenarioContentId, Is.EqualTo(contentId));
+            Assert.That(Envelope.schemaVersion, Is.EqualTo(4));
+            var stars = Battle.Simulation.VictoryStars;
+            Assert.That(stars, Is.Positive);
+            Assert.That(Progress.GetBestStars(contentId), Is.EqualTo(stars));
+            Assert.That(Progress.GetBestStars(otherLegacyId), Is.EqualTo(1));
+            Assert.That(Progress.GetBestStars(currentId), Is.Zero);
+            TestContext.WriteLine($"SWARM-04 Continue id={contentId} wave=5 record={contentId} stars={stars}");
+            yield return RetryAndAssertFresh();
+        }
 
         [UnityTest]
         public IEnumerator Perimeter_WinsWithDistributedDefense()
@@ -429,12 +476,12 @@ namespace Veilward.Tests.PlayMode
         }
 
         private static IEnumerator PlayToVictory(WaveCheckpointStore store, string layout, string start, string second,
-            (int Wave, string Tower, int X, int Y)[] placements, float sealDistance)
+            (int Wave, string Tower, int X, int Y)[] placements, float sealDistance, int firstWave = 1)
         {
-            Choose(start);
+            if (firstWave == 1) Choose(start);
             Battle.OpeningFoxBanner.Dismiss();
 
-            for (var wave = 1; wave <= 6; wave++)
+            for (var wave = firstWave; wave <= 6; wave++)
             {
                 var sim = Battle.Simulation;
                 var before = sim.State.Gold;
@@ -483,16 +530,19 @@ namespace Veilward.Tests.PlayMode
                 var peak = 0;
                 var mixedPeak = 0;
                 var minimumWardenHealth = int.MaxValue;
+                var leakedReward = 0;
                 var sawAllTypes = false;
                 Assert.That(Battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
                 Battle.FreezePresentationClock();
                 for (var step = 0; step < 2000 && sim.State.Phase == BattlePhase.Combat; step++)
                 {
+                    var present = sim.State.Enemies.ToArray();
                     Battle.AdvanceFrame(StepSeconds);
                     var enemies = sim.State.Enemies;
+                    leakedReward += present.Where(e => e.IsAlive && !enemies.Contains(e)).Sum(e => e.Definition.Reward);
                     peak = Math.Max(peak, enemies.Count);
                     var warden = enemies.FirstOrDefault(e => e.Definition.Id.Value == "rift-warden");
-                    var mixed = enemies.Any(e => e.Definition.Id.Value == "shade") &&
+                    var mixed = enemies.Any(e => e.Definition.Id.Value is "shade" or BattleScenarioConfig.SwarmId) &&
                                 enemies.Any(e => e.Definition.Id.Value == "armored-shade");
                     if (mixed) mixedPeak = Math.Max(mixedPeak, enemies.Count);
                     if (warden != null)
@@ -513,6 +563,8 @@ namespace Veilward.Tests.PlayMode
 
                     if (mixed && wave == 6 && warden != null && sim.State.Tick - initialTick == 228)
                         yield return Capture(layout + "-dense-wave");
+                    if (wave == 5 && sim.State.Tick - initialTick == 126)
+                        yield return Capture(layout + "-wave-five");
                 }
 
                 TestContext.WriteLine($"OBS {layout} wave={wave} {sim.State.Phase} ticks={sim.State.Tick - initialTick} " +
@@ -522,7 +574,7 @@ namespace Veilward.Tests.PlayMode
                 if (wave >= 4) Assert.That(mixedPeak, Is.GreaterThanOrEqualTo(2));
                 Assert.That(sim.State.Phase, Is.EqualTo(wave == 6 ? BattlePhase.Victory : BattlePhase.WaveComplete));
                 Assert.That(sim.State.Gold - initialGold,
-                    Is.EqualTo(52 + (sim.State.Kills - initialKills - (wave == 6 ? 1 : 0)) * 9 + (wave == 6 ? 50 : 0)));
+                    Is.EqualTo(52 + sim.Waves[wave - 1].Groups.Sum(g => g.Count * g.Enemy.Reward) - leakedReward));
                 if (wave == 6)
                 {
                     Assert.That(sim.State.BaseHealth, Is.Positive);
@@ -546,6 +598,7 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             yield return null;
             AssertFresh();
+            TestContext.WriteLine($"SWARM-03 Retry id={Envelope.scenarioContentId}");
         }
 
         private static void ReportFinalWaveWithoutSeal(string layout, WaveCheckpointEnvelope checkpoint)
@@ -656,11 +709,12 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             yield return null;
             AssertFresh();
+            TestContext.WriteLine($"SWARM-03 card id={Envelope.scenarioContentId}");
         }
 
         private void AssertFresh()
         {
-            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId));
+            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId));
             var battle = Battle;
             var state = battle.Simulation.State;
             Assert.That(state.Phase, Is.EqualTo(BattlePhase.Preparation));

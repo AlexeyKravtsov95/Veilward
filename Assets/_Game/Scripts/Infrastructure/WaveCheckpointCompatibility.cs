@@ -12,6 +12,7 @@ namespace Veilward.Infrastructure
         public const string SanctuaryTowerUpgradeContentId = "eight-wave-ability-boss-v4";
         public const string BridgeTowerUpgradeContentId = "bridge-between-islands-v3";
         public const string ObservatoryTowerUpgradeContentId = "observatory-v2";
+        public const string ObservatoryCampaignSwarmContentId = "observatory-v3";
         public const string ObservatorySwarmContentId = "observatory-swarm-v1";
         public const string ObservatorySwarmV2ContentId = "observatory-swarm-v2";
 
@@ -21,7 +22,9 @@ namespace Veilward.Infrastructure
         public static bool IsBridgeContent(string id) =>
             id == LegacyBridgeContentId || id == BridgeContentId || id == BridgeTowerUpgradeContentId;
         public static bool IsObservatoryContent(string id) =>
-            id == ObservatoryContentId || id == ObservatoryTowerUpgradeContentId || IsObservatorySwarmContent(id);
+            IsObservatoryCampaignContent(id) || IsObservatorySwarmContent(id);
+        private static bool IsObservatoryCampaignContent(string id) =>
+            id == ObservatoryContentId || id == ObservatoryTowerUpgradeContentId || id == ObservatoryCampaignSwarmContentId;
         public static bool IsSanctuaryWithTutorial(string id) =>
             id == ProductionAbilityBossContentId || id == SanctuaryTowerUpgradeContentId;
 
@@ -55,7 +58,7 @@ namespace Veilward.Infrastructure
             (savedId == BalancedAbilityBossContentId && requestedId == ProductionAbilityBossContentId);
 
         public static bool IsProductionContent(string id) => IsAbilityBossContent(id) || IsBridgeContent(id) ||
-            id == ObservatoryContentId || id == ObservatoryTowerUpgradeContentId || id == NativeContentId ||
+            IsObservatoryCampaignContent(id) || id == NativeContentId ||
             id == LegacyEightWaveContentId || id == LegacySingleWaveContentId;
 
         internal static bool IsPlayableContent(string id) => IsProductionContent(id) || IsObservatorySwarmContent(id);
@@ -80,7 +83,10 @@ namespace Veilward.Infrastructure
             var priorRulesId = BeforeTowerUpgrades(requestedScenarioContentId);
             var historicalBoss = IsEarlierBossContent(id, priorRulesId);
             var historicalBridge = id == LegacyBridgeContentId && priorRulesId == BridgeContentId;
-            if (id != requestedScenarioContentId && id != priorRulesId && !eightWave && !historicalBoss && !historicalBridge)
+            var historicalObservatory = requestedScenarioContentId == ObservatoryCampaignSwarmContentId &&
+                (id == ObservatoryContentId || id == ObservatoryTowerUpgradeContentId);
+            if (id != requestedScenarioContentId && id != priorRulesId && !eightWave && !historicalBoss &&
+                !historicalBridge && !historicalObservatory)
                 return false;
             var usesAbility = id == SyntheticAbilityContentId || IsAbilityBossContent(id) || IsBridgeContent(id) ||
                 IsObservatoryContent(id);

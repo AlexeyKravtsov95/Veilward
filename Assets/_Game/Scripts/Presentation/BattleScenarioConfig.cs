@@ -195,7 +195,9 @@ namespace Veilward.Presentation
         }
 
         public string ScenarioContentId => scenarioContentId;
-        public string NewGameContentId => WaveCheckpointCompatibility.WithTowerUpgrades(scenarioContentId);
+        public string NewGameContentId => scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId
+            ? WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId
+            : WaveCheckpointCompatibility.WithTowerUpgrades(scenarioContentId);
 
         public static BattleScenarioConfig CreateDefault()
         {
@@ -213,10 +215,13 @@ namespace Veilward.Presentation
         internal BattleSimulation CreateSessionSimulation(string contentId)
         {
             if (contentId == scenarioContentId) return CreateSimulation();
-            if (WaveCheckpointCompatibility.IsObservatorySwarmContent(contentId) &&
-                scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId)
+            if (scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId &&
+                WaveCheckpointCompatibility.IsObservatoryContent(contentId))
+            {
+                var swarmContentId = contentId == WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId ? null : contentId;
                 return CreateSimulationCore(null, historical: false, CreateProgressionRules(),
-                    TowerUpgradeBalance.Load(), swarmContentId: contentId);
+                    TowerUpgradeBalance.Load(), swarmContentId);
+            }
             if (contentId == NewGameContentId)
                 return CreateSimulationCore(null, historical: false, CreateProgressionRules(), TowerUpgradeBalance.Load());
             if (WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId))
@@ -240,8 +245,9 @@ namespace Veilward.Presentation
             if (normalized == null || normalized.schemaVersion != WaveCheckpointStore.CurrentSchemaVersion ||
                 !WaveCheckpointCompatibility.TryNormalize(normalized, requestedId, out _, out var error))
                 throw new ArgumentException("Checkpoint is incompatible with this scenario.", nameof(normalized));
-            if (normalized.scenarioContentId != scenarioContentId && normalized.scenarioContentId == requestedId &&
-                (requestedId == NewGameContentId || WaveCheckpointCompatibility.IsObservatorySwarmContent(requestedId)))
+            if (scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId)
+                return CreateSessionSimulation(normalized.scenarioContentId);
+            if (normalized.scenarioContentId != scenarioContentId && normalized.scenarioContentId == NewGameContentId)
                 return CreateSessionSimulation(requestedId);
             if (normalized.scenarioContentId != scenarioContentId &&
                 WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId))
@@ -257,7 +263,6 @@ namespace Veilward.Presentation
 
             return normalized.scenarioContentId == WaveCheckpointCompatibility.NativeContentId ||
                    WaveCheckpointCompatibility.IsBridgeContent(normalized.scenarioContentId) ||
-                   normalized.scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId ||
                    WaveCheckpointCompatibility.IsAbilityBossContent(normalized.scenarioContentId)
                 ? CreateSimulationCore(null, historical: false, CreateProgressionRules())
                 : CreateSimulationCore(null, historical: false);
@@ -459,8 +464,8 @@ namespace Veilward.Presentation
                 if (swarm == null || swarm.id != SwarmId || swarm.armor != 0 || swarm.maxHealth >= enemy.MaxHealth ||
                     swarmReplacement == null || swarmReplacement.enemyId != SwarmId)
                     throw new ArgumentException("The Observatory playtest requires a valid Swarm replacement.");
-                var health = swarmContentId == WaveCheckpointCompatibility.ObservatorySwarmV2ContentId
-                    ? swarmV2Health : swarm.maxHealth;
+                var health = swarmContentId == WaveCheckpointCompatibility.ObservatorySwarmContentId
+                    ? swarm.maxHealth : swarmV2Health;
                 if (health >= enemy.MaxHealth)
                     throw new ArgumentException("Swarm spirits must have less health than Shades.");
                 swarmEnemy = new EnemyDefinition(new EnemyDefinitionId(swarm.id),

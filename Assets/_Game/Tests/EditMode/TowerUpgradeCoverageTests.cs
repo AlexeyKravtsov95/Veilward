@@ -19,7 +19,7 @@ namespace Veilward.Tests.EditMode
 
         [TestCase("EightWaveAbilityBossV3", "eight-wave-ability-boss-v4", 81)]
         [TestCase("BridgeBetweenIslandsV2", "bridge-between-islands-v3", 15)]
-        [TestCase("Observatory", "observatory-v2", 15)]
+        [TestCase("Observatory", "observatory-v3", 15)]
         public void OnlyFlameUpgradeRangesChange(string name, string expectedId, int buildCells)
         {
             var config = Config(name);
