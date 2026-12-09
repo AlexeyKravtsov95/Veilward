@@ -135,7 +135,7 @@ namespace Veilward.Tests.PlayMode
             {
                 yield return SceneManager.LoadSceneAsync("MainMenu");
                 yield return null;
-                Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke();
+                CampaignMenuTestUi.Start();
                 yield return null;
                 yield return null;
                 var battle = Object.FindFirstObjectByType<BattleSceneController>();

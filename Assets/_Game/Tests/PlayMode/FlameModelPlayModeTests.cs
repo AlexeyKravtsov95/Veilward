@@ -141,7 +141,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(Object.FindObjectsByType<FlameModelBinding>(FindObjectsSortMode.None), Is.Empty);
             yield return Shot("06-natural-sold-no-roots");
             Battle.ReturnToMenu(); yield return null; yield return null;
-            Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return null; yield return null;
             Assert.That(Battle.Simulation.State.Towers, Is.Empty);
             Assert.That(Object.FindObjectsByType<FlameModelBinding>(FindObjectsSortMode.None), Is.Empty);
@@ -152,7 +152,7 @@ namespace Veilward.Tests.PlayMode
         {
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
-            Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return null;
             yield return null;
             Assert.That(Battle.ChooseElement(new ChooseElementCommand("start-resonance", "flame")).Success, Is.True);

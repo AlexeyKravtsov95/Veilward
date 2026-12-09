@@ -19,3 +19,22 @@
 После сравнения на профиле Honor 16:10 владелец одобрил Burn и Wet без рамок. Все шесть спрайтов боя используют собственные контуры, цвет и масштаб с мягкой тенью по силуэту вместо подложки. Те же спрайты отображаются над Тенями и на тёмном HUD Стража.
 
 Заголовки используют Cormorant Garamond Bold Italic, Christian Thalmann / The Cormorant Project Authors, [upstream 0167848](https://github.com/CatharsisFonts/Cormorant/tree/016784836d2ad47bc4c62b7f504a0a5875d85aeb). [SIL Open Font License 1.1](OFL-Cormorant.txt) сохранена рядом. Шрифт встроенных контролов и динамического мелкого текста взят из Unity 6000.3.28f1 (`LegacyRuntime.ttf`).
+
+## Иллюстрации главного меню и кампании (#60)
+
+9 декабря 2026 г. две оригинальные иллюстрации созданы встроенным OpenAI ImageGen по утверждённому концепту VEILWARD. Для арта использован только предоставленный владельцем концепт. Сервис указал имена результатов. Версия модели и seed неизвестны. [Концепт](https://chatgpt.com/library?file_id=libfile_9ebb45eb8f10819199e8fd418f26446e&account_id=personal) · [Условия использования OpenAI](https://openai.com/policies/terms-of-use/)
+
+| Runtime asset | Мастер ImageGen | Размер |
+| --- | --- | --- |
+| `CampaignMenu.jpg` | `exec-83c8825d-d306-4acf-92cc-8082a5d95f14.png` | 1860×845 |
+| `CampaignIslands.jpg` | `exec-69ba7ab5-3b3f-455d-810f-ecbcf4c5a82a.png` | 1859×846 |
+
+Из обоих мастеров получен JPEG командой `sips -s format jpeg -s formatOptions 87 <master.png> --out <runtime.jpg>`. Unity импортирует JPEG как Single Sprite без mipmaps. Команда `VEILWARD → Rebuild Campaign Menu` пересобирает сцену и сохраняет существующие данные списка миссий. Подписи, замки, звёзды и маршрут рисует uGUI.
+
+Запрос для фона меню:
+
+> Use only the TOP half of reference for visual style and composition. Generate ONE clean production game menu background, wide 2.2:1, no split screen. Right half: original white and scarlet fox spirit resting on ornate shrine roof, amber hanging lanterns and pink sakura. Indigo night sky and moon, distant tiny floating temples and clouds. Left 42 percent is dark quiet blue sky with subtle clouds for overlaid UI. Painted Japanese fantasy key art, follow exact visual palette, elegant brushwork. No title, text, buttons, frames, or interface.
+
+Запрос для карты:
+
+> Use only the BOTTOM half of reference for art direction. Generate ONE clean production game campaign background, extra wide landscape 2.2:1. Exactly three distinct floating rock islands with grassy plateaus evenly spaced across canvas at x 19%, 50%, 81%, all around the same vertical level. Left has warm Japanese sanctuary pagoda and pink flowering tree. Middle has arched stone bridge between parts of its rocky plateau and warm lanterns. Right has observatory temple with large brass armillary rings. Waterfalls, pink cherry blossom trees, blue night clouds. Quiet indigo space in top 14% and bottom 15% for UI. Island ground tops around 52-56% down from canvas top, with room in front of landmarks for later node markers. Painterly rich fantasy artwork like the reference. REMOVE all UI elements; no text, label, badge, button, lock, line, route, stars, number, glyph, divider or banner.

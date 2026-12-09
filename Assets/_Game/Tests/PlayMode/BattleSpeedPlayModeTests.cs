@@ -138,7 +138,7 @@ namespace Veilward.Tests.PlayMode
             Battle.ReturnToMenu();
             yield return null;
             yield return null;
-            Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return null;
             yield return null;
             AssertHud("×1");
@@ -327,7 +327,7 @@ namespace Veilward.Tests.PlayMode
         {
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
-            Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return null;
             yield return null;
             Assert.That(Battle.Simulation, Is.Not.Null);

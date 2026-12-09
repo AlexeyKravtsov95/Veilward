@@ -313,8 +313,8 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             yield return null;
             var menu = Object.FindFirstObjectByType<MainMenuController>();
-            Assert.That(menu.ObservatoryButton.GetComponentInChildren<Text>().text,
-                Is.EqualTo(UiStrings.Format("campaign.mission.available", UiStrings.Get("mission.observatory"))));
+            Assert.That(CampaignMenuTestUi.View.Node(2).Title,
+                Is.EqualTo(UiStrings.Get("mission.observatory")));
             Assert.That(menu.ContinueButton.interactable, Is.True);
             menu.ContinueButton.onClick.Invoke();
             yield return null;
@@ -440,8 +440,8 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             yield return null;
             var menu = Object.FindFirstObjectByType<MainMenuController>();
-            Assert.That(menu.ObservatoryButton.GetComponentInChildren<Text>().text,
-                Is.EqualTo(UiStrings.Format("campaign.mission.available", UiStrings.Get("mission.observatory"))));
+            Assert.That(CampaignMenuTestUi.View.Node(2).Title,
+                Is.EqualTo(UiStrings.Get("mission.observatory")));
             Assert.That(menu.ContinueButton.interactable, Is.True);
             menu.ContinueButton.onClick.Invoke();
             yield return null;
@@ -700,12 +700,12 @@ namespace Veilward.Tests.PlayMode
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
             var menu = Object.FindFirstObjectByType<MainMenuController>();
-            Assert.That(menu.ObservatoryButton.interactable, Is.False);
-            Assert.That(menu.ObservatoryButton.GetComponentInChildren<Text>().text, Does.Contain("Win Bridge"));
+            Assert.That(CampaignMenuTestUi.View.Node(2).Button.interactable, Is.False);
+            Assert.That(CampaignMenuTestUi.View.Node(2).IsLocked, Is.True);
             Assert.That(Progress.TryUnlockObservatory(), Is.True);
             menu.RefreshCheckpointStatus();
-            Assert.That(menu.ObservatoryButton.interactable, Is.True);
-            menu.ObservatoryButton.onClick.Invoke();
+            Assert.That(CampaignMenuTestUi.View.Node(2).Button.interactable, Is.True);
+            CampaignMenuTestUi.Start(2);
             yield return null;
             yield return null;
             AssertFresh();

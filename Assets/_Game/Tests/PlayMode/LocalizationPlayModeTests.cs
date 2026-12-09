@@ -62,8 +62,7 @@ namespace Veilward.Tests.PlayMode
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
             var menu = Object.FindFirstObjectByType<MainMenuController>();
-            var config = (BattleScenarioConfig)typeof(MainMenuController)
-                .GetField("scenario", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(menu);
+            var config = menu.FirstMission.Scenario;
             var legacy = config.CreateHistoricalAllOpenSimulation();
             Assert.That(legacy.PlaceTower(new PlaceTowerCommand(new TowerDefinitionId("test-tower"),
                 new GridCoordinate(-4, 0))).Success, Is.True);
@@ -90,9 +89,9 @@ namespace Veilward.Tests.PlayMode
             Assert.That(russian.IsInteractable(), Is.False);
             Assert.That(english.IsInteractable(), Is.True);
             Assert.That(settings.CloseButton.GetComponentInChildren<Text>().text, Is.EqualTo("Закрыть"));
-            Assert.That(menu.NewGameButton.GetComponentInChildren<Text>().text, Is.EqualTo("Новая игра\nСвятилище"));
-            Assert.That(menu.ObservatoryButton.GetComponentInChildren<Text>().text,
-                Is.EqualTo("Обсерватория\n<size=16>Пройдите «Мост между островами»</size>"));
+            Assert.That(CampaignMenuTestUi.View.CampaignButton.GetComponentInChildren<Text>().text, Is.EqualTo("Кампания"));
+            Assert.That(CampaignMenuTestUi.View.Node(2).Title, Is.EqualTo("Обсерватория"));
+            Assert.That(CampaignMenuTestUi.View.Node(2).IsLocked, Is.True);
             Assert.That(menu.StatusText.text, Does.Contain("Сохранена волна 1.").And.Contain("Старые правила"));
 
             Click(english);

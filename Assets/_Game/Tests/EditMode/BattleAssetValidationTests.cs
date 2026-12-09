@@ -149,13 +149,13 @@ namespace Veilward.Tests.EditMode
         }
 
         [Test]
-        public void SavedMainMenu_NewGameContinueAndCanvas_AreValid()
+        public void SavedMainMenu_CampaignContinueAndCanvas_AreValid()
         {
             EditorSceneManager.OpenScene("Assets/_Game/Scenes/MainMenu.unity");
             var menu = UnityEngine.Object.FindFirstObjectByType<MainMenuController>();
             Assert.That(menu, Is.Not.Null);
             var serialized = new SerializedObject(menu);
-            foreach (var propertyName in new[] { "scenario", "newGameButton", "continueButton", "statusText" })
+            foreach (var propertyName in new[] { "campaignMap", "continueButton", "statusText" })
             {
                 Assert.That(serialized.FindProperty(propertyName).objectReferenceValue, Is.Not.Null, propertyName);
             }

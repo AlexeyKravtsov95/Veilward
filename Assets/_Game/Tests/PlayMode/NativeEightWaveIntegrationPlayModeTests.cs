@@ -37,10 +37,9 @@ namespace Veilward.Tests.PlayMode
         {
             if (scene.name != "MainMenu") return;
             var menu = Object.FindFirstObjectByType<MainMenuController>();
-            var field=typeof(MainMenuController).GetField("scenario",BindingFlags.Instance|BindingFlags.NonPublic);
-            var active=(BattleScenarioConfig)field.GetValue(menu);
+            var active = menu.FirstMission.Scenario;
             var source=(BattleScenarioConfig)typeof(BattleScenarioConfig).GetField("historicalScenario",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(active);
-            if (source != null) field.SetValue(menu,source);
+            if (source != null) CampaignMenuTestUi.ReplaceFirstMission(menu, source);
         }
         [SetUp] public void SetUp()
         {
@@ -88,7 +87,7 @@ namespace Veilward.Tests.PlayMode
         {
             var script = JsonUtility.FromJson<Script>(File.ReadAllText("Docs/review/P2.3e/" + route + ".commands.json"));
             yield return SceneManager.LoadSceneAsync("MainMenu"); yield return null;
-            Record("MainMenu NewGame"); Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke();
+            Record("MainMenu NewGame"); CampaignMenuTestUi.Start();
             yield return null; yield return null; Battle.enabled = false;
             Assert.That(Battle.Simulation.State.Gold, Is.EqualTo(150)); Assert.That(Battle.Simulation.State.BaseHealth, Is.EqualTo(20));
             Select(script.start); Record("Confirm " + script.start);

@@ -54,10 +54,12 @@ namespace Veilward.Tests.PlayMode
         {
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
-            var newGame = Find<Button>("New Game Button");
-            Assert.That(((Image)newGame.targetGraphic).sprite, Is.Not.Null, "Production actions have authored faces.");
+            var campaign = Find<Button>("Campaign Button");
+            Assert.That(((Image)campaign.targetGraphic).sprite, Is.Not.Null, "Production actions have authored faces.");
             yield return TecnoBattleUiPlayModeTests.CaptureStatusBadges("control-main-menu");
-            Click(newGame, .84f);
+            Click(campaign, .84f);
+            yield return null;
+            Click(CampaignMenuTestUi.View.StartButton);
             yield return null;
             yield return null;
             var battle = Object.FindFirstObjectByType<BattleSceneController>();
@@ -266,8 +268,8 @@ namespace Veilward.Tests.PlayMode
             Assert.That(recoveredBounds.center.y, Is.EqualTo(0f).Within(0.05f));
             menu.enabled = false;
             menu.enabled = true;
-            menu.NewGameButton.onClick.Invoke();
-            menu.NewGameButton.onClick.Invoke();
+            CampaignMenuTestUi.Start();
+            CampaignMenuTestUi.View.StartButton.onClick.Invoke();
             yield return null;
             yield return null;
 
@@ -363,7 +365,9 @@ namespace Veilward.Tests.PlayMode
         {
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
-            Click(Find<Button>("New Game Button"));
+            CampaignMenuTestUi.Open();
+            yield return null;
+            Click(CampaignMenuTestUi.View.StartButton);
             yield return null;
             yield return null;
             var battle = Object.FindFirstObjectByType<BattleSceneController>();
@@ -554,7 +558,9 @@ namespace Veilward.Tests.PlayMode
         {
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
-            Click(Find<Button>("New Game Button"));
+            CampaignMenuTestUi.Open();
+            yield return null;
+            Click(CampaignMenuTestUi.View.StartButton);
             yield return null;
             yield return null;
             var battle = Object.FindFirstObjectByType<BattleSceneController>();
@@ -670,7 +676,7 @@ namespace Veilward.Tests.PlayMode
         {
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
-            Find<Button>("New Game Button").onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return null;
             yield return null;
             var battle = Object.FindFirstObjectByType<BattleSceneController>();
@@ -715,7 +721,9 @@ namespace Veilward.Tests.PlayMode
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
             // Create a valid Wave 1 Preparation save via the real New Game flow and return to MainMenu.
-            Click(Find<Button>("New Game Button"), 0.15f);
+            Click(Find<Button>("Campaign Button"), 0.15f);
+            yield return null;
+            Click(CampaignMenuTestUi.View.StartButton);
             yield return null;
             yield return null;
             var battle = Object.FindFirstObjectByType<BattleSceneController>();
@@ -732,14 +740,14 @@ namespace Veilward.Tests.PlayMode
             Assert.That(menu.ContinueButton.interactable, Is.True, "Continue must be enabled when a valid save exists.");
 
             var continueBtn = (RectTransform)menu.ContinueButton.transform;
-            var newGameBtn = (RectTransform)menu.NewGameButton.transform;
+            var newGameBtn = (RectTransform)CampaignMenuTestUi.View.CampaignButton.transform;
             Assert.That(continueBtn.rect.width, Is.EqualTo(newGameBtn.rect.width).Within(0.01f));
             Assert.That(continueBtn.rect.height, Is.EqualTo(newGameBtn.rect.height).Within(0.01f));
 
             var continueSlot = continueBtn.Find("Icon Slot") as RectTransform;
             var newGameSlot = newGameBtn.Find("Icon Slot") as RectTransform;
             Assert.That(continueSlot, Is.Not.Null, "Continue Button requires Icon Slot.");
-            Assert.That(newGameSlot, Is.Not.Null, "New Game Button requires Icon Slot.");
+            Assert.That(newGameSlot, Is.Not.Null, "Campaign Button requires Icon Slot.");
 
             var continueSlotRel = LocalBoundsRelativeToCenter(continueBtn, continueSlot);
             var newGameSlotRel = LocalBoundsRelativeToCenter(newGameBtn, newGameSlot);
@@ -754,7 +762,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(continueLabel, Is.Not.Null);
             Assert.That(newGameLabel, Is.Not.Null);
             Assert.That(continueLabel.text, Is.EqualTo("Continue"));
-            Assert.That(newGameLabel.text, Is.EqualTo("New Game\nSanctuary"));
+            Assert.That(newGameLabel.text, Is.EqualTo("Campaign"));
             var continueLabelRel = LocalBoundsRelativeToCenter(continueBtn, continueLabel.rectTransform);
             var newGameLabelRel = LocalBoundsRelativeToCenter(newGameBtn, newGameLabel.rectTransform);
             Assert.That(continueLabelRel.xMin, Is.EqualTo(newGameLabelRel.xMin).Within(0.05f));
@@ -771,8 +779,8 @@ namespace Veilward.Tests.PlayMode
             // Check both English and Russian labels fit cleanly on one line without overlapping Icon Slot.
             var sampleLabels = new[]
             {
-                ("Continue", "New Game"),
-                ("Продолжить", "Новая игра"),
+                ("Continue", "Campaign"),
+                ("Продолжить", "Кампания"),
             };
             var generator = new TextGenerator();
             foreach (var (contText, newText) in sampleLabels)
@@ -795,7 +803,7 @@ namespace Veilward.Tests.PlayMode
             }
 
             continueLabel.text = "Continue";
-            newGameLabel.text = "New Game\nSanctuary";
+            newGameLabel.text = "Campaign";
             Canvas.ForceUpdateCanvases();
 
             // Verify clicking over the left icon slot still activates Continue Button cleanly.

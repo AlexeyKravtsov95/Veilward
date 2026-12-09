@@ -226,7 +226,7 @@ namespace Veilward.Tests.PlayMode
         public IEnumerator RegBattle159_ContinueAndNewGameDiscardOldSelectionCuesAndEffects()
         {
             yield return SceneManager.LoadSceneAsync("MainMenu"); yield return null;
-            Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke(); yield return null; yield return null;
+            CampaignMenuTestUi.Start(); yield return null; yield return null;
             var battle = Object.FindFirstObjectByType<BattleSceneController>();
             battle.StartWave(); yield return null;
             Assert.That((bool)Call(Inspector(), "Select", battle.Simulation.State.Enemies[0].Id), Is.True);
@@ -234,7 +234,7 @@ namespace Veilward.Tests.PlayMode
             Object.FindFirstObjectByType<MainMenuController>().ContinueButton.onClick.Invoke(); yield return null; yield return null;
             AssertClean();
             yield return SceneManager.LoadSceneAsync("MainMenu"); yield return null;
-            Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke(); yield return null; yield return null;
+            CampaignMenuTestUi.Start(); yield return null; yield return null;
             AssertClean();
         }
 
@@ -265,7 +265,7 @@ namespace Veilward.Tests.PlayMode
         public IEnumerator RegBattle160_ReactionKill_FileContinueAndRepeatedNextDoNotPay()
         {
             yield return SceneManager.LoadSceneAsync("MainMenu"); yield return null;
-            Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke(); yield return null; yield return null;
+            CampaignMenuTestUi.Start(); yield return null; yield return null;
             var battle = Object.FindFirstObjectByType<BattleSceneController>(); battle.enabled = false;
             var store = new WaveCheckpointStore(_slot);
             BattleCheckpoint preparation = null;

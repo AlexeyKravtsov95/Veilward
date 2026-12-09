@@ -45,7 +45,9 @@ namespace Veilward.Tests.PlayMode
         {
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
-            Click(Object.FindFirstObjectByType<MainMenuController>().NewGameButton);
+            CampaignMenuTestUi.Open();
+            yield return null;
+            Click(CampaignMenuTestUi.View.StartButton);
             yield return null;
             yield return null;
 
@@ -135,7 +137,7 @@ namespace Veilward.Tests.PlayMode
         private IEnumerator NewGame(string start, int remaining)
         {
             yield return SceneManager.LoadSceneAsync("MainMenu"); yield return null;
-            Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke(); yield return null; yield return null;
+            CampaignMenuTestUi.Start(); yield return null; yield return null;
             Assert.That(Battle.Simulation.State.ElementProgression.PendingChoiceId, Is.EqualTo("start-resonance"));
             Assert.That(Choice.PreviewOptionId, Is.Null);
             Assert.That(Choice.OptionButtons.Where(b => b.gameObject.activeSelf).Select(b => b.name), Is.EqualTo(new[] { "flame", "gale" }));
@@ -209,7 +211,7 @@ namespace Veilward.Tests.PlayMode
         [UnityTest] public IEnumerator RegBattle185_SaveFailureRetryOnlySavesAndStartCanRecover()
         {
             yield return SceneManager.LoadSceneAsync("MainMenu"); yield return null;
-            Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke(); yield return null; yield return null;
+            CampaignMenuTestUi.Start(); yield return null; yield return null;
             Directory.CreateDirectory(_store.TempPath);
             LogAssert.Expect(LogType.Error, new Regex("Checkpoint save failed:.*"));
             Choice.SelectOption("gale"); Button("Confirm Element Button").onClick.Invoke();

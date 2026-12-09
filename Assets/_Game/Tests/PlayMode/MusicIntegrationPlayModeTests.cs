@@ -89,7 +89,7 @@ namespace Veilward.Tests.PlayMode
         {
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
-            Find<Button>("New Game Button").onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return new WaitUntil(
                 () => Object.FindFirstObjectByType<BattleSceneController>()?.Simulation != null);
 
@@ -238,7 +238,7 @@ namespace Veilward.Tests.PlayMode
         {
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
-            Find<Button>("New Game Button").onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return new WaitUntil(() => Object.FindFirstObjectByType<BattleSceneController>()?.Simulation != null);
             var battle = Object.FindFirstObjectByType<BattleSceneController>();
             Assert.That(battle.GetComponent<ElementChoiceController>().SelectOption("flame"), Is.True);
@@ -427,7 +427,7 @@ namespace Veilward.Tests.PlayMode
                 "Cold boot must apply persisted MasterVolume to AudioMixer.");
 
             // Scene transfer (Awake of incoming scene's music host) must defer SetFloat to Update and preserve values.
-            Find<Button>("New Game Button").onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return null;
             yield return null;
 
@@ -453,7 +453,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(owner.ActiveSource.loop, Is.True);
             Assert.That(owner.ActiveSource.outputAudioMixerGroup, Is.SameAs(owner.Catalog.MusicGroup));
 
-            Find<Button>("New Game Button").onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return null;
             yield return null;
 
@@ -780,12 +780,12 @@ namespace Veilward.Tests.PlayMode
 
             // Raycast over New Game Button must be blocked by Music Settings Overlay.
             Canvas.ForceUpdateCanvases();
-            var newGameRect = (RectTransform)Find<Button>("New Game Button").transform;
+            var newGameRect = (RectTransform)Find<Button>("Campaign Button").transform;
             var pt = RectTransformUtility.WorldToScreenPoint(null, newGameRect.TransformPoint(newGameRect.rect.center));
             var hits = new List<RaycastResult>();
             EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = pt }, hits);
             Assert.That(hits.Select(h => h.gameObject.name), Does.Contain("Music Settings Overlay"));
-            Assert.That(hits[0].gameObject.name, Is.Not.EqualTo("New Game Button"));
+            Assert.That(hits[0].gameObject.name, Is.Not.EqualTo("Campaign Button"));
 
             menuPanel.VolumeSlider.value = 0.42f;
             yield return null;
@@ -823,7 +823,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(AudioPreferences.Load().Music, Is.EqualTo(0.42f).Within(0.005f));
 
             // Enter Battle, open Pause, verify synced 42%, change to 64%, close Pause and verify persistence.
-            Find<Button>("New Game Button").onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return null;
             yield return null;
 

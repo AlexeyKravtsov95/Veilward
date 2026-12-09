@@ -153,7 +153,7 @@ namespace Veilward.Tests.PlayMode
         {
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
-            GameObject.Find("New Game Button").GetComponent<Button>().onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return null;
             yield return null;
 
@@ -216,7 +216,7 @@ namespace Veilward.Tests.PlayMode
             battle.ReturnToMenu();
             yield return null;
             yield return null;
-            GameObject.Find("New Game Button").GetComponent<Button>().onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return null;
             yield return null;
             battle = Object.FindFirstObjectByType<BattleSceneController>();
@@ -314,7 +314,7 @@ namespace Veilward.Tests.PlayMode
         {
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
-            GameObject.Find("New Game Button").GetComponent<Button>().onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return null;
             yield return null;
 
@@ -375,7 +375,7 @@ namespace Veilward.Tests.PlayMode
             battle.ReturnToMenu();
             yield return null;
             yield return null;
-            GameObject.Find("New Game Button").GetComponent<Button>().onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return null;
             yield return null;
             battle = Object.FindFirstObjectByType<BattleSceneController>();

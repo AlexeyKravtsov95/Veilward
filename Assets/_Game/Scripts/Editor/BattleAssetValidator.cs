@@ -68,13 +68,36 @@ namespace Veilward.Editor
                 }
                 else
                 {
-                    var references = RequireReferences(
-                        menus[0],
-                        new[] { "scenario", "newGameButton", "continueButton", "statusText", "retryButton", "observatoryScenario", "observatoryButton" },
-                        errors);
-                    RequireAssetPath(references["scenario"], ConfigPath, "Main Menu scenario", errors);
-                    RequireProductionContent(references["scenario"], errors);
-                    RequireAssetPath(references["observatoryScenario"], ObservatoryConfigPath, "Main Menu Observatory scenario", errors);
+                    RequireReferences(menus[0], new[] { "continueButton", "statusText", "retryButton", "campaignMap" }, errors);
+                    using var data = new SerializedObject(menus[0]);
+                    var missions = data.FindProperty("missions");
+                    if (missions.arraySize < 3) errors.Add("Main Menu requires the three campaign missions.");
+                    var positions = new HashSet<Vector2>();
+                    for (var index = 0; index < missions.arraySize; index++)
+                    {
+                        var mission = missions.GetArrayElementAtIndex(index);
+                        var scenario = mission.FindPropertyRelative("scenario").objectReferenceValue;
+                        if (scenario is not BattleScenarioConfig config ||
+                            !Veilward.Infrastructure.WaveCheckpointCompatibility.IsProductionContent(config.ScenarioContentId))
+                            errors.Add($"Campaign mission {index + 1} needs a production scenario.");
+                        if (index == 0) RequireProductionContent(scenario, errors);
+                        if (index < 3)
+                        {
+                            var expected = index switch { 0 => ConfigPath, 1 => "Assets/_Game/Configs/BridgeBetweenIslandsV2.asset", _ => ObservatoryConfigPath };
+                            RequireAssetPath(scenario, expected, $"Campaign mission {index + 1}", errors);
+                        }
+                        var position = mission.FindPropertyRelative("mapPosition").vector2Value;
+                        if (position.x is < .1f or > .9f || position.y is < .30f or > .65f || !positions.Add(position))
+                            errors.Add($"Campaign mission {index + 1} needs a unique map position in the playable area.");
+                        if (string.IsNullOrWhiteSpace(mission.FindPropertyRelative("titleKey").stringValue))
+                            errors.Add($"Campaign mission {index + 1} needs a localized title.");
+                    }
+
+                    var maps = FindComponents<CampaignMapView>(roots);
+                    if (maps.Count != 1) errors.Add("Main Menu requires exactly one campaign map.");
+                    else RequireReferences(maps[0], new[] { "menu", "map", "campaignButton", "backButton", "startButton",
+                        "nodeTemplate", "route", "menuStars", "mapStars", "missionTitle", "missionRecord", "startError",
+                        "startErrorPanel" }, errors);
                 }
 
                 var canvases = FindComponents<Canvas>(roots);

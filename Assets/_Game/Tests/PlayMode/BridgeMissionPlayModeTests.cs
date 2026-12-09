@@ -85,11 +85,11 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             var menu = Object.FindFirstObjectByType<MainMenuController>();
             AssertLockedBridge(menu);
-            Assert.That(menu.ObservatoryButton.interactable, Is.False);
+            Assert.That(CampaignMenuTestUi.View.Node(2).Button.interactable, Is.False);
             Assert.That(menu.ContinueButton.interactable, Is.False);
             yield return CaptureGameView(output, "01-main-menu");
 
-            menu.NewGameButton.onClick.Invoke();
+            CampaignMenuTestUi.Start(0);
             yield return null;
             yield return null;
             Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId));
@@ -122,7 +122,7 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             yield return null;
             menu = Object.FindFirstObjectByType<MainMenuController>();
-            Assert.That(menu.BridgeButton.interactable && menu.ObservatoryButton.interactable, Is.True);
+            Assert.That(CampaignMenuTestUi.View.Node(1).Button.interactable && CampaignMenuTestUi.View.Node(2).Button.interactable, Is.True);
             Assert.That(menu.ContinueButton.interactable, Is.False);
             AssertCampaignCards(menu);
             yield return CaptureGameView(output, "05-campaign-complete-menu");
@@ -173,9 +173,9 @@ namespace Veilward.Tests.PlayMode
 
         private static void AssertCampaignCards(MainMenuController menu)
         {
-            AssertMissionBest(menu.NewGameButton, "mission.sanctuary", 3);
-            AssertMissionBest(menu.BridgeButton, "mission.bridge", 2);
-            AssertMissionBest(menu.ObservatoryButton, "mission.observatory", 3);
+            AssertMissionBest(CampaignMenuTestUi.View.Node(0), "mission.sanctuary", 3);
+            AssertMissionBest(CampaignMenuTestUi.View.Node(1), "mission.bridge", 2);
+            AssertMissionBest(CampaignMenuTestUi.View.Node(2), "mission.observatory", 3);
         }
 
         private void RecordCampaignVictory(string mission, int expectedHealth, int expectedStars)
@@ -197,13 +197,10 @@ namespace Veilward.Tests.PlayMode
             Assert.That(details.preferredHeight, Is.LessThanOrEqualTo(details.rectTransform.rect.height));
         }
 
-        private static void AssertMissionBest(Button button, string missionKey, int stars)
+        private static void AssertMissionBest(CampaignMapNode node, string missionKey, int stars)
         {
-            var label = button.GetComponentInChildren<Text>();
-            var mission = UiStrings.Get(missionKey);
-            Assert.That(label.text, Is.EqualTo(stars == 0 ? UiStrings.Format("campaign.mission.available", mission) :
-                UiStrings.Format("campaign.mission.best", mission, stars)));
-            Assert.That(label.preferredHeight, Is.LessThanOrEqualTo(label.rectTransform.rect.height));
+            Assert.That(node.Title, Is.EqualTo(UiStrings.Get(missionKey)));
+            Assert.That(node.BestStars, Is.EqualTo(stars));
         }
 
         private static IEnumerator OpenNextMission()
@@ -414,7 +411,7 @@ namespace Veilward.Tests.PlayMode
             var menu = Object.FindFirstObjectByType<MainMenuController>();
             menu.RefreshCheckpointStatus();
             AssertLockedBridge(menu);
-            Assert.That(menu.ObservatoryButton.interactable, Is.False);
+            Assert.That(CampaignMenuTestUi.View.Node(2).Button.interactable, Is.False);
             yield return CaptureObservatoryCampaign("legacy-bridge-before-victory");
             Assert.That(menu.StatusText.text, Does.Contain("Bridge Between Islands").And.Contain("wave 6"));
             Assert.That(menu.ContinueButton.interactable, Is.True);
@@ -446,14 +443,14 @@ namespace Veilward.Tests.PlayMode
                 Is.EqualTo(Battle.Simulation.VictoryStars));
             Assert.That(Campaign.GetBestStars(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId), Is.Zero);
             yield return RetryAndCheck(bridge: true);
-            AssertMissionBest(Object.FindFirstObjectByType<MainMenuController>().BridgeButton, "mission.bridge", 0);
+            AssertMissionBest(CampaignMenuTestUi.View.Node(1), "mission.bridge", 0);
 
             File.WriteAllBytes(_store.PrimaryPath, original);
             menu = Object.FindFirstObjectByType<MainMenuController>();
             menu.RefreshCheckpointStatus();
             AssertBridgeAndObservatoryAvailable(menu);
             Assert.That(menu.ContinueButton.interactable, Is.True);
-            menu.BridgeButton.onClick.Invoke();
+            CampaignMenuTestUi.Start(1);
             yield return null;
             yield return null;
 
@@ -586,7 +583,8 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             var menu = Object.FindFirstObjectByType<MainMenuController>();
             AssertLockedBridge(menu);
-            menu.BridgeButton.onClick.Invoke();
+            CampaignMenuTestUi.Open();
+            CampaignMenuTestUi.View.Node(1).Button.onClick.Invoke();
             yield return null;
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("MainMenu"));
             Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(defeated));
@@ -602,7 +600,7 @@ namespace Veilward.Tests.PlayMode
             AssertLockedBridge(menu);
             yield return CaptureCampaign("bridge-locked");
 
-            menu.NewGameButton.onClick.Invoke();
+            CampaignMenuTestUi.Start(0);
             yield return null;
             yield return null;
             PlaySanctuaryToVictory();
@@ -632,8 +630,8 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             yield return null;
             menu = Object.FindFirstObjectByType<MainMenuController>();
-            Assert.That(menu.NewGameButton.interactable && menu.BridgeButton.interactable, Is.True);
-            menu.BridgeButton.onClick.Invoke();
+            Assert.That(CampaignMenuTestUi.View.Node(0).Button.interactable && CampaignMenuTestUi.View.Node(1).Button.interactable, Is.True);
+            CampaignMenuTestUi.Start(1);
             yield return null;
             yield return null;
             AssertFreshBridge();
@@ -661,10 +659,10 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             yield return null;
             var menu = Object.FindFirstObjectByType<MainMenuController>();
-            Assert.That(menu.NewGameButton.interactable && menu.BridgeButton.interactable, Is.True);
+            Assert.That(CampaignMenuTestUi.View.Node(0).Button.interactable && CampaignMenuTestUi.View.Node(1).Button.interactable, Is.True);
             Assert.That(menu.ContinueButton.interactable, Is.False);
             yield return CaptureCampaign("bridge-unlocked");
-            menu.BridgeButton.onClick.Invoke();
+            CampaignMenuTestUi.Start(1);
             yield return null;
             yield return null;
             AssertFreshBridge();
@@ -682,9 +680,9 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             var menu = Object.FindFirstObjectByType<MainMenuController>();
             AssertBridgeAndObservatoryAvailable(menu);
-            AssertMissionBest(menu.BridgeButton, "mission.bridge", 0);
-            AssertMissionBest(menu.ObservatoryButton, "mission.observatory", 0);
-            menu.BridgeButton.onClick.Invoke();
+            AssertMissionBest(CampaignMenuTestUi.View.Node(1), "mission.bridge", 0);
+            AssertMissionBest(CampaignMenuTestUi.View.Node(2), "mission.observatory", 0);
+            CampaignMenuTestUi.Start(1);
             yield return null;
             yield return null;
 
@@ -731,8 +729,8 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             var menu = Object.FindFirstObjectByType<MainMenuController>();
             AssertBridgeAndObservatoryAvailable(menu);
-            AssertMissionBest(menu.BridgeButton, "mission.bridge", 2);
-            AssertMissionBest(menu.ObservatoryButton, "mission.observatory", 0);
+            AssertMissionBest(CampaignMenuTestUi.View.Node(1), "mission.bridge", 2);
+            AssertMissionBest(CampaignMenuTestUi.View.Node(2), "mission.observatory", 0);
             Assert.That(menu.ContinueButton.interactable, Is.False);
             Assert.That(File.Exists(_store.PrimaryPath), Is.False);
         }
@@ -843,10 +841,10 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             var menu = Object.FindFirstObjectByType<MainMenuController>();
             Assert.That(menu.ContinueButton.interactable, Is.False);
-            Assert.That(menu.NewGameButton.interactable, Is.True);
+            Assert.That(CampaignMenuTestUi.View.Node(0).Button.interactable, Is.True);
             AssertBridgeAndObservatoryAvailable(menu);
             yield return CaptureObservatoryCampaign("unlocked-after-restart");
-            menu.BridgeButton.onClick.Invoke();
+            CampaignMenuTestUi.Start(1);
             yield return null;
             yield return null;
             AssertFreshBridge();
@@ -855,7 +853,7 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             menu = Object.FindFirstObjectByType<MainMenuController>();
             AssertBridgeAndObservatoryAvailable(menu);
-            menu.ObservatoryButton.onClick.Invoke();
+            CampaignMenuTestUi.Start(2);
             yield return null;
             yield return null;
             AssertFreshObservatory();
@@ -870,8 +868,9 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             var menu = Object.FindFirstObjectByType<MainMenuController>();
             var checkpoint = File.ReadAllBytes(_store.PrimaryPath);
-            Assert.That(menu.ObservatoryButton.interactable, Is.False);
-            menu.ObservatoryButton.onClick.Invoke();
+            Assert.That(CampaignMenuTestUi.View.Node(2).Button.interactable, Is.False);
+            CampaignMenuTestUi.Open();
+            CampaignMenuTestUi.View.Node(2).Button.onClick.Invoke();
             yield return null;
             Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(checkpoint));
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("MainMenu"));
@@ -923,8 +922,8 @@ namespace Veilward.Tests.PlayMode
 
         private static void AssertBridgeAndObservatoryAvailable(MainMenuController menu)
         {
-            Assert.That(menu.BridgeButton.interactable, Is.True, "Replay Bridge");
-            Assert.That(menu.ObservatoryButton.interactable, Is.True, "Start Observatory");
+            Assert.That(CampaignMenuTestUi.View.Node(1).Button.interactable, Is.True, "Replay Bridge");
+            Assert.That(CampaignMenuTestUi.View.Node(2).Button.interactable, Is.True, "Start Observatory");
         }
 
         private void AssertFreshObservatory()
@@ -966,9 +965,8 @@ namespace Veilward.Tests.PlayMode
 
         private static void AssertLockedBridge(MainMenuController menu)
         {
-            Assert.That(menu.BridgeButton.interactable, Is.False);
-            Assert.That(menu.BridgeButton.GetComponentInChildren<Text>().text, Is.EqualTo(UiStrings.Format(
-                "campaign.mission.locked", UiStrings.Get("mission.bridge"), UiStrings.Get("mission.sanctuary"))));
+            Assert.That(CampaignMenuTestUi.View.Node(1).Button.interactable, Is.False);
+            Assert.That(CampaignMenuTestUi.View.Node(1).IsLocked, Is.True);
         }
 
         [UnityTest]
@@ -981,13 +979,13 @@ namespace Veilward.Tests.PlayMode
             var menu = Object.FindFirstObjectByType<MainMenuController>();
             AssertLockedBridge(menu);
             Assert.That(menu.StatusText.text, Is.EqualTo("No saved battle."));
-            Assert.That(menu.NewGameButton.GetComponentInChildren<Text>().text, Is.EqualTo("New Game\nSanctuary"));
-            Assert.That(menu.ObservatoryButton.GetComponentInChildren<Text>().text,
-                Is.EqualTo("Observatory\n<size=16>Win Bridge Between Islands to unlock</size>"));
+            Assert.That(CampaignMenuTestUi.View.Node(0).Title, Is.EqualTo("Sanctuary"));
+            Assert.That(CampaignMenuTestUi.View.Node(2).IsLocked, Is.True);
+            CampaignMenuTestUi.Open();
             yield return CaptureGameView(output, "01-mission-locked");
             yield return CaptureVideoFrames(video, 0, 24);
 
-            menu.NewGameButton.onClick.Invoke();
+            CampaignMenuTestUi.Start(0);
             yield return null;
             yield return null;
             var battle = Battle;
@@ -1027,7 +1025,7 @@ namespace Veilward.Tests.PlayMode
             battle.ReturnToMenu();
             yield return null;
             menu = Object.FindFirstObjectByType<MainMenuController>();
-            menu.NewGameButton.onClick.Invoke();
+            CampaignMenuTestUi.Start(0);
             yield return null;
             yield return null;
             PlaySanctuaryToVictory();
@@ -1043,8 +1041,9 @@ namespace Veilward.Tests.PlayMode
             Battle.ReturnToMenu();
             yield return null;
             menu = Object.FindFirstObjectByType<MainMenuController>();
-            Assert.That(menu.BridgeButton.interactable, Is.True);
-            Assert.That(menu.BridgeButton.GetComponentInChildren<Text>().text, Is.EqualTo("New Game\nBridge Between Islands"));
+            Assert.That(CampaignMenuTestUi.View.Node(1).Button.interactable, Is.True);
+            Assert.That(CampaignMenuTestUi.View.Node(1).Title, Is.EqualTo("Bridge Between Islands"));
+            CampaignMenuTestUi.Open();
             yield return CaptureGameView(output, "07-mission-unlocked");
             yield return CaptureVideoFrames(video, 165, 24);
         }
@@ -1164,7 +1163,7 @@ namespace Veilward.Tests.PlayMode
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
             var menu = Object.FindFirstObjectByType<MainMenuController>();
-            (bridge ? menu.BridgeButton : menu.NewGameButton).onClick.Invoke();
+            CampaignMenuTestUi.Start(bridge ? 1 : 0);
             yield return null;
             yield return null;
             Assert.That(Battle.Simulation.State.WaveCount, Is.EqualTo(bridge ? 6 : 8));

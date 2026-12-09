@@ -91,7 +91,7 @@ namespace Veilward.Tests.PlayMode
         private void ConfigureTestScenario(Scene scene, LoadSceneMode mode)
         {
             if (scene.name == "Battle") Set(Object.FindFirstObjectByType<BattleSceneController>(), "scenario", _nativeConfig);
-            if (scene.name == "MainMenu") Set(Object.FindFirstObjectByType<MainMenuController>(), "scenario", _nativeConfig);
+            if (scene.name == "MainMenu") CampaignMenuTestUi.ReplaceFirstMission(Object.FindFirstObjectByType<MainMenuController>(), _nativeConfig);
         }
         private static object Get(object target, string field) => target.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(target);
         private static void Set(object target, string field, object value) => target.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(target, value);

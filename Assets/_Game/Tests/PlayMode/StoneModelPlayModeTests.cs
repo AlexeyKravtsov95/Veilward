@@ -156,7 +156,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(Object.FindObjectsByType<FlameModelBinding>(FindObjectsSortMode.None), Is.Empty);
             yield return Shot("05-natural-sold-no-model-roots");
             Battle.ReturnToMenu(); yield return null; yield return null;
-            Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return null; yield return null;
             Assert.That(Battle.Simulation.State.Towers, Is.Empty);
             Assert.That(Object.FindObjectsByType<FlameModelBinding>(FindObjectsSortMode.None), Is.Empty);
@@ -199,7 +199,7 @@ namespace Veilward.Tests.PlayMode
         public IEnumerator Ar1c03_PreviewAndBuiltStoneL1ShareProductionArtAndCleanUpAcrossLifecycle()
         {
             yield return SceneManager.LoadSceneAsync("MainMenu"); yield return null;
-            Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return null; yield return null;
             var battle = Battle;
             var placement = battle.GetComponent<BattlePlacementController>();

@@ -48,7 +48,7 @@ namespace Veilward.Tests.PlayMode
             yield return LoadMainMenu();
             var menu = Object.FindFirstObjectByType<MainMenuController>();
             Assert.That(menu.ContinueButton.interactable, Is.False);
-            menu.NewGameButton.onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return null;
             yield return null;
 
@@ -103,7 +103,7 @@ namespace Veilward.Tests.PlayMode
         public IEnumerator WaveComplete_RepeatedMenuContinue_DoesNotDuplicateRewards()
         {
             yield return LoadMainMenu();
-            Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return null;
             yield return null;
             var battle = Object.FindFirstObjectByType<BattleSceneController>();

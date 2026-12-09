@@ -181,7 +181,7 @@ namespace Veilward.Tests.EditMode
                 EditorSceneManager.OpenScene("Assets/_Game/Scenes/MainMenu.unity");
                 var (menuRoot, menuScale) = SimulateScreen(area, screen);
                 var menuLogical = menuScale / dpr;
-                VerifyNoOverlapInSafeArea(menuRoot, menuLogical, "Continue Button", "New Game Button", "Status Text", "Retry Load Button", "Music Button");
+                VerifyNoOverlapInSafeArea(menuRoot, menuLogical, "Continue Button", "Campaign Button", "Status Text", "Retry Load Button", "Music Button");
                 VerifyNoOverlapInSafeArea(menuRoot, menuLogical, "Music Title", "Music Volume Label", "Music Volume Value", "Music Volume Slider", "Music Mute Button", "Music Close Button",
                     "Master Label", "Master Value", "Master Slider", "SFX Label", "SFX Value", "SFX Slider", "Mute All Button",
                     "Language Label", "English Button", "Russian Button");
