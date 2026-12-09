@@ -13,6 +13,7 @@ namespace Veilward.Tests.EditMode
         private const string Bridge = WaveCheckpointCompatibility.BridgeTowerUpgradeContentId;
         private const string PriorBridge = WaveCheckpointCompatibility.BridgeContentId;
         private const string Observatory = WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId;
+        private const string IllustrationFile = "campaign-reward-lantern-shrine-v1";
         private string _root;
 
         [SetUp]
@@ -97,6 +98,56 @@ namespace Veilward.Tests.EditMode
                 Assert.That(campaign.TryRecordVictory(Bridge, i % 3 + 1), Is.True);
             });
             Assert.That(new CampaignProgressStore(_root).GetBestStars(Bridge), Is.EqualTo(3));
+        }
+
+        [Test]
+        public void RewardProgressUsesOneBestPerMissionAcrossReleasedVersions()
+        {
+            var campaign = new CampaignProgressStore(_root);
+            Assert.That(campaign.GetRewardProgress(), Is.EqualTo((0, false)));
+            Assert.That(Directory.Exists(_root), Is.False);
+            Assert.That(campaign.TryRecordVictory(WaveCheckpointCompatibility.ObservatorySwarmContentId, 3), Is.True);
+            Assert.That(campaign.TryRecordVictory(WaveCheckpointCompatibility.LegacySingleWaveContentId, 3), Is.True);
+            File.WriteAllText(Path.Combine(_root, "campaign-stars-v1-observatory-v99"), "3");
+            Assert.That(campaign.GetRewardProgress(), Is.EqualTo((0, false)));
+            Assert.That(campaign.TryRecordVictory(WaveCheckpointCompatibility.LegacyEightWaveContentId, 1), Is.True);
+            Assert.That(campaign.TryRecordVictory(Bridge, 1), Is.True);
+            Assert.That(campaign.TryRecordVictory(Observatory, 3), Is.True);
+            Assert.That(campaign.TryRecordVictory(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId, 2), Is.True);
+            File.WriteAllText(Path.Combine(_root, "campaign-stars-v1-" + PriorBridge), "31");
+            Assert.That(campaign.GetRewardProgress(), Is.EqualTo((5, false)));
+            Assert.That(campaign.GetBestStars(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId), Is.EqualTo(2));
+
+            Assert.That(campaign.TryRecordVictory(Bridge, 3), Is.True);
+            var marker = Path.Combine(_root, IllustrationFile);
+            Assert.That(File.ReadAllText(marker), Is.EqualTo("lantern-shrine"), "Victory writes the unlock before the map is read.");
+            Assert.That(campaign.GetRewardProgress(), Is.EqualTo((7, true)));
+            Assert.That(campaign.TryRecordVictory(Bridge, 3), Is.True);
+            Assert.That(campaign.TryRecordVictory(PriorBridge, 2), Is.True);
+            Assert.That(campaign.GetRewardProgress(), Is.EqualTo((7, true)));
+        }
+
+        [Test]
+        public void OldProfileOpensRewardAndRetriesBlockedMarkerWrite()
+        {
+            var marker = Path.Combine(_root, IllustrationFile);
+            Directory.CreateDirectory(marker);
+            File.WriteAllText(Path.Combine(_root, "campaign-stars-v1-" + Sanctuary), "3");
+            File.WriteAllText(Path.Combine(_root, "campaign-stars-v1-" + PriorBridge), "3");
+            Assert.That(new CampaignProgressStore(_root).GetRewardProgress(), Is.EqualTo((6, true)));
+            Directory.Delete(marker);
+            Assert.That(new CampaignProgressStore(_root).GetRewardProgress(), Is.EqualTo((6, true)));
+            Assert.That(File.Exists(marker), Is.True);
+
+            var slot = new WaveCheckpointStore(_root);
+            File.WriteAllText(slot.PrimaryPath, "slot");
+            Assert.That(slot.Delete(out var error), Is.True, error);
+            Assert.That(new CampaignProgressStore(_root).GetBestStars(Bridge), Is.Zero);
+            Assert.That(new CampaignProgressStore(_root).GetRewardProgress(), Is.EqualTo((6, true)));
+
+            // Повреждение отдельного рекорда после сохранения отметки не закрывает галерею.
+            File.WriteAllText(Path.Combine(_root, "campaign-stars-v1-" + PriorBridge), "corrupt");
+            Assert.That(new CampaignProgressStore(_root).GetRewardProgress(), Is.EqualTo((3, true)));
         }
     }
 }

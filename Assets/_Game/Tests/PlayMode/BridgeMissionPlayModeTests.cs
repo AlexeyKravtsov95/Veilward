@@ -676,6 +676,7 @@ namespace Veilward.Tests.PlayMode
             Directory.CreateDirectory(_store.RootDirectory);
             File.WriteAllText(CampaignPath, "bridge-between-islands");
             File.WriteAllText(Path.Combine(_store.RootDirectory, "campaign-observatory-v1"), "observatory");
+            SeedFourRewardStars();
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
             var menu = Object.FindFirstObjectByType<MainMenuController>();
@@ -688,13 +689,16 @@ namespace Veilward.Tests.PlayMode
 
             yield return PlayBridgeWithFlame();
             RecordCampaignVictory("Bridge FLAME", 5, 1);
+            Assert.That(Campaign.GetRewardProgress(), Is.EqualTo((5, false)));
             yield return RetryRatedBridge();
             yield return PlayBridgeWithGale();
             RecordCampaignVictory("Bridge GALE", 7, 2);
+            Assert.That(Campaign.GetRewardProgress(), Is.EqualTo((6, true)));
             yield return RetryRatedBridge();
             yield return PlayBridgeWithFlame();
             AssertVictoryStars(1);
             Assert.That(Campaign.GetBestStars(version), Is.EqualTo(2));
+            Assert.That(Campaign.GetRewardProgress(), Is.EqualTo((6, true)));
             yield return RetryRatedBridge();
 
             Choose(Battle, "flame");
@@ -716,6 +720,7 @@ namespace Veilward.Tests.PlayMode
             if (!_preserveProfile)
             {
                 Assert.That(Campaign.TryUnlockObservatory(), Is.True);
+                SeedFourRewardStars();
                 Assert.That(Campaign.TryRecordVictory(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId, 2), Is.True);
             }
             yield return AssertRatingAfterBootstrap();
@@ -733,6 +738,17 @@ namespace Veilward.Tests.PlayMode
             AssertMissionBest(CampaignMenuTestUi.View.Node(2), "mission.observatory", 0);
             Assert.That(menu.ContinueButton.interactable, Is.False);
             Assert.That(File.Exists(_store.PrimaryPath), Is.False);
+            var view = CampaignMenuTestUi.View;
+            Assert.That(view.IllustrationButton.interactable, Is.True);
+            view.CampaignButton.onClick.Invoke();
+            view.IllustrationButton.onClick.Invoke();
+            Assert.That(view.IsIllustrationOpen, Is.True);
+        }
+
+        private void SeedFourRewardStars()
+        {
+            Assert.That(Campaign.TryRecordVictory(WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId, 3), Is.True);
+            Assert.That(Campaign.TryRecordVictory(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId, 1), Is.True);
         }
 
         private IEnumerator RetryRatedBridge()

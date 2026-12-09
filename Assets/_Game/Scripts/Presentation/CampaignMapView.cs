@@ -22,6 +22,11 @@ namespace Veilward.Presentation
         [SerializeField] private Text missionRecord;
         [SerializeField] private Text startError;
         [SerializeField] private GameObject startErrorPanel;
+        [SerializeField] private GameObject mapContent;
+        [SerializeField] private Button illustrationButton;
+        [SerializeField] private Text illustrationButtonLabel;
+        [SerializeField] private GameObject illustrationPanel;
+        [SerializeField] private Button closeIllustrationButton;
 
         private CampaignMission[] _missions;
         private CampaignMapNode[] _nodes;
@@ -32,6 +37,10 @@ namespace Veilward.Presentation
         internal Button CampaignButton => campaignButton;
         internal Button BackButton => backButton;
         internal Button StartButton => startButton;
+        internal Button IllustrationButton => illustrationButton;
+        internal Text IllustrationButtonLabel => illustrationButtonLabel;
+        internal Button CloseIllustrationButton => closeIllustrationButton;
+        internal bool IsIllustrationOpen => illustrationPanel.activeSelf;
         internal Text MenuStars => menuStars;
         internal Text MissionTitle => missionTitle;
         internal Text MissionRecord => missionRecord;
@@ -56,18 +65,20 @@ namespace Veilward.Presentation
             campaignButton.onClick.AddListener(OpenMap);
             backButton.onClick.AddListener(CloseMap);
             startButton.onClick.AddListener(StartMission);
+            illustrationButton.onClick.AddListener(OpenIllustration);
+            closeIllustrationButton.onClick.AddListener(CloseIllustration);
         }
 
         private void Update()
         {
-            if (IsOpen && Keyboard.current?.escapeKey.wasPressedThisFrame == true)
-                CloseMap();
+            if (!IsOpen || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+            if (IsIllustrationOpen) CloseIllustration();
+            else CloseMap();
         }
 
         internal void Refresh(CampaignProgressStore progress)
         {
             if (_nodes == null) return;
-            var total = 0;
             var maximum = 0;
             for (var index = 0; index < _missions.Length; index++)
             {
@@ -75,10 +86,14 @@ namespace Veilward.Presentation
                 var best = mission.BestStars(progress);
                 var unlocked = mission.IsUnlocked(progress, index == 0 ? null : _missions[index - 1]);
                 _nodes[index].Show(UiStrings.Get(mission.DisplayKey), best, mission.MaximumStars, unlocked);
-                total += best;
                 maximum += mission.MaximumStars;
             }
-            menuStars.text = mapStars.text = UiStrings.Format("campaign.stars", total, maximum);
+            var (stars, illustrationUnlocked) = progress.GetRewardProgress();
+            menuStars.text = mapStars.text = UiStrings.Format("campaign.stars", stars, maximum);
+            illustrationButton.interactable = illustrationUnlocked;
+            illustrationButtonLabel.text = illustrationUnlocked
+                ? UiStrings.Get("campaign.illustration.view")
+                : UiStrings.Format("campaign.illustration.progress", stars, CampaignProgressStore.IllustrationStarThreshold);
             if (!_nodes[_selected].Button.interactable) _selected = 0;
             ShowSelection();
         }
@@ -94,15 +109,31 @@ namespace Veilward.Presentation
 
         private void CloseMap()
         {
-            if (!IsOpen) return;
+            if (!IsOpen || IsIllustrationOpen) return;
             map.SetActive(false);
             menu.SetActive(true);
             EventSystem.current?.SetSelectedGameObject(null);
         }
 
+        private void OpenIllustration()
+        {
+            if (!IsOpen || IsIllustrationOpen || !illustrationButton.IsInteractable()) return;
+            mapContent.SetActive(false);
+            illustrationPanel.SetActive(true);
+            EventSystem.current?.SetSelectedGameObject(null);
+        }
+
+        private void CloseIllustration()
+        {
+            if (!IsIllustrationOpen) return;
+            illustrationPanel.SetActive(false);
+            mapContent.SetActive(true);
+            EventSystem.current?.SetSelectedGameObject(null);
+        }
+
         private void SelectMission(int index)
         {
-            if (!IsOpen || !_nodes[index].Button.IsInteractable()) return;
+            if (!IsOpen || IsIllustrationOpen || !_nodes[index].Button.IsInteractable()) return;
             _selected = index;
             startErrorPanel.SetActive(false);
             ShowSelection();
@@ -122,7 +153,7 @@ namespace Veilward.Presentation
 
         private void StartMission()
         {
-            if (!IsOpen || !startButton.IsInteractable()) return;
+            if (!IsOpen || IsIllustrationOpen || !startButton.IsInteractable()) return;
             if (_start(_selected))
             {
                 startButton.interactable = false;

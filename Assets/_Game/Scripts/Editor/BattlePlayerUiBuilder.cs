@@ -174,9 +174,9 @@ namespace Veilward.Editor
             var mapPage = SafeRoot(canvas, "Campaign Map Page");
             CampaignBackdrop("Floating Islands Illustration", mapPage, "CampaignIslands.jpg", crop: false);
             var mapSafe = SafeRoot(mapPage, "Campaign Safe Area");
-            var mapView = BuildCampaignMap(mapSafe, menuPage, mapPage, campaignButton, menuStars);
+            var mapView = BuildCampaignMap(mapSafe, menuPage, mapPage, campaignButton, menuStars, out var illustrationSafe);
             var musicSafe = AddMainMenuMusicUi(canvas, safe, actions);
-            ApplySafeRoots(canvas, safe, mapSafe, musicSafe);
+            ApplySafeRoots(canvas, safe, mapSafe, illustrationSafe, musicSafe);
 
             if (Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() == null) CreateEventSystem();
             var menu = roots.Select(root => root.GetComponent<MainMenuController>()).FirstOrDefault(component => component != null);
@@ -218,7 +218,7 @@ namespace Veilward.Editor
         }
 
         private static CampaignMapView BuildCampaignMap(RectTransform safe, RectTransform menuPage, RectTransform mapPage,
-            Button campaignButton, Text menuStars)
+            Button campaignButton, Text menuStars, out RectTransform illustrationSafe)
         {
             var route = SafeRoot(safe, "Island Route").gameObject.AddComponent<CampaignRoute>();
             route.color = Gilt;
@@ -229,6 +229,19 @@ namespace Veilward.Editor
             BindLocalizedLabel(title, "campaign.title_map");
             var back = LocalizedAction("Campaign Back Button", safe, "campaign.back", TopLeft, 18, -14, 108, Secondary, 60, 20);
             var mapStars = StarTotal("Map Stars", safe, TopRight, -18, -19, 150);
+            var illustration = Action("Campaign Illustration Button", safe, "", TopRight, -18, -46, 224, Secondary, 60, 16);
+            illustration.interactable = false;
+            var illustrationPanel = Modal(mapPage, "Campaign Illustration", out illustrationSafe);
+            var close = LocalizedAction("Close Campaign Illustration", illustrationSafe, "campaign.back",
+                TopLeft, 18, -14, 108, Secondary, 60, 20);
+            var illustrationTitle = DisplayLabel("Illustration Title", illustrationSafe, Top, 0, -8, 320, 60, "", 35, Stone);
+            BindLocalizedLabel(illustrationTitle, "campaign.illustration.lantern_shrine");
+            var artwork = Image("Lantern Shrine Artwork", illustrationSafe, Center, 0, 0, 0, 0, Color.white, false);
+            artwork.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(UiArtPath + "MenuBackdrop.jpg")
+                ?? throw new InvalidOperationException("Missing Lantern Shrine illustration.");
+            artwork.preserveAspect = true;
+            Stretch(artwork.rectTransform, new Vector2(18, 14), new Vector2(-18, -78));
+
             var selection = Decoration("Mission Details", safe, Bottom, 0, 13, 468, 78, "PaperCard").rectTransform;
             var name = DisplayLabel("Selected Mission Title", selection, TopLeft, 20, -8, 282, 34, "", 27, PaperText, TextAnchor.MiddleLeft);
             var best = Label("Selected Mission Record", selection, Vector2.zero, 20, 9, 280, 28, "", 16, PaperMuted, bold: true);
@@ -241,7 +254,9 @@ namespace Veilward.Editor
             Bind(view, ("menu", menuPage.gameObject), ("map", mapPage.gameObject), ("campaignButton", campaignButton),
                 ("backButton", back), ("startButton", start), ("nodeTemplate", node), ("route", route),
                 ("menuStars", menuStars), ("mapStars", mapStars), ("missionTitle", name), ("missionRecord", best),
-                ("startError", error), ("startErrorPanel", errorBacking.gameObject));
+                ("startError", error), ("startErrorPanel", errorBacking.gameObject), ("mapContent", safe.gameObject),
+                ("illustrationButton", illustration), ("illustrationButtonLabel", illustration.GetComponentInChildren<Text>()),
+                ("illustrationPanel", illustrationPanel.gameObject), ("closeIllustrationButton", close));
             mapPage.gameObject.SetActive(false);
             return view;
         }

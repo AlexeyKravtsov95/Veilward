@@ -9,6 +9,9 @@ namespace Veilward.Infrastructure
     {
         private const string BridgeUnlock = "bridge-between-islands";
         private const string ObservatoryUnlock = "observatory";
+        private const string StarRecordPrefix = "campaign-stars-v1-";
+        private const string IllustrationUnlock = "lantern-shrine";
+        public const int IllustrationStarThreshold = 6;
         private static readonly object RecordLock = new object();
         private readonly string _rootDirectory;
 
@@ -20,6 +23,7 @@ namespace Veilward.Infrastructure
         // Отдельные отметки сохраняют исходный формат CAMP-01.
         private string BridgePath => Path.Combine(_rootDirectory, "campaign-progress-v1");
         private string ObservatoryPath => Path.Combine(_rootDirectory, "campaign-observatory-v1");
+        private string IllustrationPath => Path.Combine(_rootDirectory, "campaign-reward-lantern-shrine-v1");
         public bool IsBridgeUnlocked => IsUnlocked(BridgePath, BridgeUnlock);
         public bool IsObservatoryUnlocked => IsUnlocked(ObservatoryPath, ObservatoryUnlock);
         public bool TryUnlockBridge() => TryUnlock(BridgePath, BridgeUnlock);
@@ -33,6 +37,11 @@ namespace Veilward.Infrastructure
             catch (Exception exception) when (IsStorageError(exception)) { return 0; }
         }
 
+        public (int Stars, bool IllustrationUnlocked) GetRewardProgress()
+        {
+            lock (RecordLock) return ReadRewardProgress();
+        }
+
         public bool TryRecordVictory(string contentId, int stars)
         {
             if (!WaveCheckpointCompatibility.IsPlayableContent(contentId) || stars is < 1 or > BattleSimulation.MaximumVictoryStars) return false;
@@ -41,15 +50,51 @@ namespace Veilward.Infrastructure
             {
                 try
                 {
-                    if (ReadStars(path) >= stars) return true;
-                    return TryWrite(path, stars.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    if (ReadStars(path) < stars &&
+                        !TryWrite(path, stars.ToString(System.Globalization.CultureInfo.InvariantCulture))) return false;
+                    if (IsCampaignRecord(contentId)) ReadRewardProgress();
+                    return true;
                 }
                 catch (Exception exception) when (IsStorageError(exception)) { return false; }
             }
         }
 
+        private (int Stars, bool IllustrationUnlocked) ReadRewardProgress()
+        {
+            var sanctuary = 0;
+            var bridge = 0;
+            var observatory = 0;
+            try
+            {
+                foreach (var path in Directory.EnumerateFiles(_rootDirectory, StarRecordPrefix + "*"))
+                {
+                    var contentId = Path.GetFileName(path).Substring(StarRecordPrefix.Length);
+                    if (!IsCampaignRecord(contentId)) continue;
+                    var stars = GetBestStars(contentId);
+                    if (WaveCheckpointCompatibility.IsBridgeContent(contentId)) bridge = Math.Max(bridge, stars);
+                    else if (WaveCheckpointCompatibility.IsObservatoryContent(contentId)) observatory = Math.Max(observatory, stars);
+                    else sanctuary = Math.Max(sanctuary, stars);
+                }
+            }
+            catch (Exception exception) when (IsStorageError(exception)) { }
+
+            var total = sanctuary + bridge + observatory;
+            var unlocked = IsUnlocked(IllustrationPath, IllustrationUnlock);
+            if (!unlocked && total >= IllustrationStarThreshold)
+            {
+                // Сами сохранённые рекорды подтверждают доступ, даже если отметку ещё предстоит записать.
+                TryUnlock(IllustrationPath, IllustrationUnlock);
+                unlocked = true;
+            }
+            return (total, unlocked);
+        }
+
+        private static bool IsCampaignRecord(string contentId) =>
+            WaveCheckpointCompatibility.IsProductionContent(contentId) &&
+            contentId != WaveCheckpointCompatibility.LegacySingleWaveContentId;
+
         // Идентификатор контента однозначно задаёт миссию и версию её баланса.
-        private string RecordPath(string contentId) => Path.Combine(_rootDirectory, "campaign-stars-v1-" + contentId);
+        private string RecordPath(string contentId) => Path.Combine(_rootDirectory, StarRecordPrefix + contentId);
 
         private static int ReadStars(string path)
         {
