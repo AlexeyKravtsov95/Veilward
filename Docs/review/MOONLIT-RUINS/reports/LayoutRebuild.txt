@@ -1,0 +1,6 @@
+Passed  Rebuild_PreservesAuthoredCampaignLayout("Rebuild Campaign Menu")
+Rebuild Campaign Menu: Wind Garden (0.5630, 0.6780) → (0.5630, 0.6780)
+Rebuild Campaign Menu: Moonlit Ruins (0.8440, 0.2580) → (0.8440, 0.2580)
+Passed  Rebuild_PreservesAuthoredCampaignLayout("Rebuild Player UI")
+Rebuild Player UI: Wind Garden (0.5630, 0.6780) → (0.5630, 0.6780)
+Rebuild Player UI: Moonlit Ruins (0.8440, 0.2580) → (0.8440, 0.2580)

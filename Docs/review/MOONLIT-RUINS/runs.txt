@@ -1,0 +1,21 @@
+Unity 6000.3.28f1 · MoonlitRuinsMissionPlayModeTests · 30 simulation ticks/second.
+The two scripted runs do not cast Rift Seal. The leak control sells its towers from the final checkpoint.
+
+MR write moonlit-ruins-v1, wave=6, gold=97
+MR resumed boss dead with active flyer tick=345
+MR resumed wave=6 Victory towers=11 ticks=360 startGold=97 gold=226 kills=4 leaks=0 damage=0 heart=16
+MR long-fire wave=1 WaveComplete towers=3 ticks=311 startGold=40 gold=146 kills=6 leaks=0 damage=0 heart=16
+MR long-fire wave=2 WaveComplete towers=4 ticks=320 startGold=66 gold=190 kills=8 leaks=0 damage=0 heart=16
+MR long-fire wave=3 WaveComplete towers=5 ticks=391 startGold=110 gold=252 kills=10 leaks=0 damage=0 heart=16
+MR long-fire wave=4 WaveComplete towers=7 ticks=623 startGold=72 gold=241 kills=13 leaks=0 damage=0 heart=16
+MR long-fire wave=5 WaveComplete towers=9 ticks=679 startGold=71 gold=267 kills=16 leaks=0 damage=0 heart=16
+MR overtake tick=231 flyer=9.84 boss=7.70
+MR leak control Defeat heart=13→0 kills=0 tick=691
+MR long-fire boss dead with active flyer tick=345
+MR long-fire wave=6 Victory towers=11 ticks=360 startGold=97 gold=226 kills=4 leaks=0 damage=0 heart=16
+MR heart-defense wave=1 WaveComplete towers=4 ticks=598 startGold=0 gold=106 kills=6 leaks=0 damage=0 heart=16
+MR heart-defense wave=2 WaveComplete towers=5 ticks=579 startGold=36 gold=160 kills=8 leaks=0 damage=0 heart=16
+MR heart-defense wave=3 WaveComplete towers=6 ticks=591 startGold=90 gold=232 kills=10 leaks=0 damage=0 heart=16
+MR heart-defense wave=4 WaveComplete towers=8 ticks=942 startGold=62 gold=231 kills=13 leaks=0 damage=0 heart=16
+MR heart-defense wave=5 WaveComplete towers=9 ticks=1008 startGold=121 gold=317 kills=16 leaks=0 damage=0 heart=16
+MR heart-defense wave=6 Victory towers=11 ticks=586 startGold=147 gold=276 kills=4 leaks=0 damage=0 heart=16

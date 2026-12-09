@@ -62,6 +62,10 @@ namespace Veilward.Tests.EditMode
                 Assert.That(garden.FindPropertyRelative("titleKey").stringValue, Is.EqualTo("mission.wind_garden"));
                 var position = garden.FindPropertyRelative("mapPosition");
                 position.vector2Value += new Vector2(.013f, -.019f);
+                var ruins = missions.GetArrayElementAtIndex(5);
+                Assert.That(ruins.FindPropertyRelative("titleKey").stringValue, Is.EqualTo("mission.moonlit_ruins"));
+                var ruinsPosition = ruins.FindPropertyRelative("mapPosition");
+                ruinsPosition.vector2Value += new Vector2(-.021f, .017f);
                 menu.ApplyModifiedPropertiesWithoutUndo();
                 var expected = ReadPositions(missions);
                 Assert.That(EditorSceneManager.SaveScene(scene), Is.True);
@@ -72,6 +76,7 @@ namespace Veilward.Tests.EditMode
                 using var rebuilt = new SerializedObject(Object.FindFirstObjectByType<MainMenuController>());
                 var actual = ReadPositions(rebuilt.FindProperty("missions"));
                 TestContext.WriteLine($"{command}: Wind Garden {expected[3]:F4} → {actual[3]:F4}");
+                TestContext.WriteLine($"{command}: Moonlit Ruins {expected[5]:F4} → {actual[5]:F4}");
                 CollectionAssert.AreEqual(expected, actual);
             }
             finally

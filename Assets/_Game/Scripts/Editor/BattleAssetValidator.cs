@@ -88,7 +88,7 @@ namespace Veilward.Editor
                             RequireAssetPath(scenario, expected, $"Campaign mission {index + 1}", errors);
                         }
                         var position = mission.FindPropertyRelative("mapPosition").vector2Value;
-                        if (position.x is < .1f or > .9f || position.y is < .30f or > .72f || !positions.Add(position))
+                        if (position.x is < .1f or > .9f || position.y is < .23f or > .72f || !positions.Add(position))
                             errors.Add($"Campaign mission {index + 1} needs a unique map position in the playable area.");
                         if (string.IsNullOrWhiteSpace(mission.FindPropertyRelative("titleKey").stringValue))
                             errors.Add($"Campaign mission {index + 1} needs a localized title.");
@@ -403,6 +403,7 @@ namespace Veilward.Editor
                     "pauseController", "placementController", "checkpointController", "enemyInspector", "elementChoice", "abilityController", "bossHud", "sealHeart", "mainMenuButton", "reactionSummaryText", "reactionEffectMaterial",
                     "observatoryScenario", "observatoryEnvironment", "windGardenScenario", "windGardenEnvironment",
                     "mistTerracesScenario", "mistTerracesEnvironment",
+                    "moonlitRuinsScenario", "moonlitRuinsEnvironment",
                     "inkSwarmPrefab", "inkFlyerPrefab"
                 },
                 errors);
@@ -442,6 +443,9 @@ namespace Veilward.Editor
             ValidateCampaignEnvironment(references["mistTerracesScenario"], references["mistTerracesEnvironment"],
                 BattleSceneBuilder.MistTerracesConfigPath, BattleEnvironmentBuilder.MistTerracesPrefabPath,
                 WaveCheckpointCompatibility.MistTerracesContentId, "Mist Terraces", errors);
+            ValidateCampaignEnvironment(references["moonlitRuinsScenario"], references["moonlitRuinsEnvironment"],
+                BattleSceneBuilder.MoonlitRuinsConfigPath, BattleEnvironmentBuilder.MoonlitRuinsPrefabPath,
+                WaveCheckpointCompatibility.MoonlitRuinsContentId, "Moonlit Ruins", errors);
 
             RequireAssetPath(references["inkSwarmPrefab"], InkBattleArtBuilder.Prefabs + "Swarm.prefab", "Swarm prefab", errors);
             ValidatePrefabAsset(InkBattleArtBuilder.Prefabs + "Swarm.prefab", errors);

@@ -473,7 +473,8 @@ namespace Veilward.Editor
                 "scenario", "enemyPrefab", "inkShadePrefab", "inkArmoredShadePrefab", "inkSwarmPrefab", "inkFlyerPrefab", "inkWardenPrefab", "towerPrefab", "hudText", "worldCamera", "attackBeamMaterial",
                 "pauseController", "placementController", "checkpointController", "enemyInspector", "reactionSummaryText", "reactionEffectMaterial", "abilityController", "bossHud", "sealHeart", "spawnPortal", "openingFoxBanner",
                 "bridgeScenario", "sanctuaryEnvironment", "bridgeEnvironment", "observatoryScenario", "observatoryEnvironment",
-                "windGardenScenario", "windGardenEnvironment", "mistTerracesScenario", "mistTerracesEnvironment"
+                "windGardenScenario", "windGardenEnvironment", "mistTerracesScenario", "mistTerracesEnvironment",
+                "moonlitRuinsScenario", "moonlitRuinsEnvironment"
             };
             foreach (var propertyName in propertyNames)
             {
