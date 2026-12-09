@@ -25,6 +25,7 @@ namespace Veilward.Editor
         public const string BattlefieldPrefabsFolder = "Assets/_Game/Prefabs/Battlefield/";
         public const string SealHeartPrefabPath = BattlefieldPrefabsFolder + "P_Environment_SealHeart_Ink.prefab";
         public const string SpawnGatePrefabPath = BattlefieldPrefabsFolder + "P_Environment_SpawnGate_Ink.prefab";
+        internal const string WindGardenPrefabPath = BattlefieldPrefabsFolder + "P_Environment_WindGarden.prefab";
         internal const string ObservatoryPrefabPath = BattlefieldPrefabsFolder + "P_Environment_Observatory.prefab";
         internal const string BridgePrefabPath = BattlefieldPrefabsFolder + "P_Environment_BridgeBetweenIslands.prefab";
 
@@ -324,6 +325,64 @@ namespace Veilward.Editor
             finally { Object.DestroyImmediate(root); }
         }
 
+        internal static void SaveWindGardenEnvironment(BattleScenarioConfig config, Camera camera)
+        {
+            EnsureBattlefieldAssetsExist();
+            var simulation = config.CreateSimulation();
+            SaveMeshAsset("WindGardenRoute", CreateRoundedRouteMesh("WindGardenRoute", simulation.Path.Points));
+            var root = new GameObject("Wind Garden Environment");
+            try
+            {
+                var rotation = camera.transform.rotation;
+                CreateBattleBackdrop(root.transform, rotation);
+                var island = Child("Garden Island", root.transform);
+                // Общий transform сохраняет UV-переход травы в скалу на компактном контуре сада.
+                island.localPosition = new Vector3(.2f, 0f, .48f);
+                island.localScale = new Vector3(.92f, 1f, .76f);
+                CreateStaticMesh("Plateau", island, LoadMesh("SanctuaryIslandTop"), LoadMat("MAT_Bridge_IslandGrass"), false);
+                CreateStaticMesh("Cliff", island, LoadMesh("SanctuaryIslandCliff"), LoadMat("MAT_Battle_IslandCliff"), false);
+                CreateStaticMesh("Route", root.transform, LoadMesh("WindGardenRoute"), LoadMat("MAT_Battle_RoadFlagstone"), false);
+
+                var plantings = Child("Wind Garden Beds", root.transform);
+                var shrine = LoadShrineMaterial();
+                foreach (var (name, sprite, x, z, height, flip) in new[]
+                         {
+                             ("West Sakura", "PropSakuraBranch", -4.85f, 1.75f, 1.45f, false),
+                             ("North Bonsai", "PropBonsaiShrub", -2.6f, 2.85f, .84f, false),
+                             ("North Moss", "PropMossRocksA", -1.9f, 3.03f, .61f, false),
+                             ("North Fern", "PropFernTuft", -1.36f, 3.28f, .58f, true),
+                             ("West Inkstone", "PropRiverBoulders", -4.25f, 2.64f, .69f, false),
+                             ("West Fern", "PropFernTuft", -4.64f, 2.82f, .64f, true),
+                             ("Garden Lantern West", "PropStoneLantern", -3.72f, 1.58f, .52f, true),
+                             ("Garden Lantern East", "PropStoneLantern", -1.50f, 1.58f, .52f, false),
+                             ("East Sakura", "PropSakuraBranch", 5.85f, 1.55f, 1.17f, true),
+                             ("Gate Lantern", "PropStoneLantern", -5.95f, -2.25f, .62f, false),
+                             ("Bend Lantern", "PropStoneLantern", 5.45f, -2.15f, .57f, true),
+                             ("South Fern West", "PropFernTuft", -4.35f, -3.1f, .52f, true),
+                             ("South Moss", "PropMossRocksA", -.80f, -3.25f, .58f, false),
+                             ("South Fern", "PropFernTuft", .45f, -3.35f, .52f, true),
+                             ("South Bonsai", "PropBonsaiShrub", 3.8f, -3.05f, .79f, true)
+                         })
+                    PlaceDecorSprite(name, plantings, LoadSprite(sprite), shrine,
+                        new Vector3(x, BuildCellOverlay.IslandSurfaceY, z), rotation, height, flip);
+
+                var heart = CreateRouteLandmarks(simulation, root.transform, rotation,
+                    spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
+                // Дорога подходит к Сердцу с востока.
+                var stairs = heart.Find("Sanctuary Stairs");
+                var stepsPosition = stairs.localPosition;
+                stairs.localPosition = new Vector3(-stepsPosition.x, stepsPosition.y, stepsPosition.z);
+                stairs.localRotation = Quaternion.AngleAxis(180f, Vector3.up) * stairs.localRotation;
+                if (PrefabUtility.SaveAsPrefabAsset(root, WindGardenPrefabPath) == null)
+                    throw new InvalidOperationException("Failed to save Wind Garden environment.");
+                var route = LoadMesh("WindGardenRoute");
+                AssetDatabase.SaveAssetIfDirty(route);
+                EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(route));
+                EnemyModelBuilder.NormalizeSerializedWhitespace(WindGardenPrefabPath);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
         private static (Mesh, Material) ImportObservatoryProp(string part, int textureSize)
         {
             var name = "Environment_Observatory" + part;
@@ -399,7 +458,7 @@ namespace Veilward.Editor
             renderer.receiveShadows = false;
         }
 
-        private static void CreateRouteLandmarks(BattleSimulation simulation, Transform parent, Quaternion camRot,
+        private static Transform CreateRouteLandmarks(BattleSimulation simulation, Transform parent, Quaternion camRot,
             Vector3? spawnBillboardPosition = null)
         {
             var start = simulation.Path.GetPosition(0f);
@@ -424,6 +483,7 @@ namespace Veilward.Editor
             {
                 heartView.BillboardTransform.rotation = camRot;
             }
+            return heart;
         }
 
         public static void ApplyAtmosphere(Camera camera, Light sun)

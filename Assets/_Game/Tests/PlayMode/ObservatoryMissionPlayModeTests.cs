@@ -588,7 +588,7 @@ namespace Veilward.Tests.PlayMode
             }
 
             yield return null;
-            Assert.That(FindButton("Next Mission Button").gameObject.activeInHierarchy, Is.False);
+            Assert.That(FindButton("Next Mission Button").gameObject.activeInHierarchy, Is.True);
             yield return Capture(layout + "-victory");
         }
 

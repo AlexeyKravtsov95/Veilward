@@ -28,7 +28,7 @@ namespace Veilward.Presentation
             if (IsBridge) return progress.IsBridgeUnlocked;
             if (IsObservatory)
                 return SwarmPlaytest.Enabled || SwarmPlaytest.Comparison != null || progress.IsObservatoryUnlocked;
-            return previous == null || previous.BestStars(progress) > 0;
+            return previous == null || progress.HasReleasedVictory(previous.Scenario.ScenarioContentId);
         }
 
         public bool Matches(string contentId) =>

@@ -55,7 +55,7 @@ namespace Veilward.Tests.PlayMode
         public IEnumerator CleanProfile_CampaignBackAndEscapeKeepMenuAndCheckpointIntact()
         {
             Assert.That(Menu.ContinueButton.interactable, Is.False);
-            Assert.That(View.MenuStars.text, Is.EqualTo("0 / 9 stars"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 0 / 12"));
             Click(View.CampaignButton);
             yield return null;
             Assert.That(View.IsOpen, Is.True);
@@ -64,7 +64,7 @@ namespace Veilward.Tests.PlayMode
             Click(View.IllustrationButton);
             Assert.That(View.IsIllustrationOpen, Is.False);
             Assert.That(View.Node(0).IsSelected, Is.True);
-            Assert.That(View.Node(1).IsLocked && View.Node(2).IsLocked, Is.True);
+            Assert.That(View.Node(1).IsLocked && View.Node(2).IsLocked && View.Node(3).IsLocked, Is.True);
             Assert.That(View.StartButton.interactable, Is.True);
             Click(View.Node(1).Button);
             Assert.That(View.Node(0).IsSelected, Is.True);
@@ -113,7 +113,7 @@ namespace Veilward.Tests.PlayMode
             var durable = File.ReadAllBytes(_store.PrimaryPath);
             Menu.RefreshCheckpointStatus();
             Assert.That(Menu.ContinueButton.interactable, Is.True);
-            Assert.That(View.MenuStars.text, Is.EqualTo("8 / 9 stars"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 8 / 12"));
 
             var output = Environment.GetEnvironmentVariable("VEILWARD_CAMP_MAP_CAPTURE_DIR");
 #if UNITY_EDITOR
@@ -127,7 +127,8 @@ namespace Veilward.Tests.PlayMode
             Assert.That(View.Node(1).IsSelected, Is.True);
             Assert.That(View.Node(0).IsSelected, Is.False);
             Assert.That(View.Node(2).IsLocked, Is.True);
-            Assert.That(View.Node(2).BestStars, Is.Zero, "A previous Observatory version is excluded.");
+            Assert.That(View.Node(2).BestStars, Is.Zero, "The node displays the current version.");
+            Assert.That(View.Node(3).IsLocked, Is.False, "The fourth mission uses the recorded v2 victory.");
             Assert.That(View.MissionTitle.text, Is.EqualTo("Bridge Between Islands"));
             Assert.That(View.MissionRecord.text, Is.EqualTo("Best · 2 / 3"));
             Click(View.BackButton);
@@ -145,6 +146,33 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator WindGardenMap_ReleasedObservatoryRecordUnlocksFourthNode()
+        {
+            var progress = new CampaignProgressStore(_root);
+            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.ObservatorySwarmV2ContentId, 3), Is.True);
+            Menu.RefreshCheckpointStatus();
+            Assert.That(View.Node(3).IsLocked, Is.True);
+
+            Assert.That(progress.TryUnlockObservatory(), Is.True);
+            File.WriteAllText(Path.Combine(_root, "campaign-stars-v1-observatory-v2"), "3");
+            File.WriteAllText(Path.Combine(_root, "campaign-stars-v1-observatory-v3"), "2");
+            File.WriteAllText(Path.Combine(_root, "campaign-stars-v1-eight-wave-ability-boss-v4"), "3");
+            Menu.RefreshCheckpointStatus();
+            Assert.That(View.Node(3).IsLocked, Is.False);
+            Assert.That(View.Node(2).BestStars, Is.EqualTo(2));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 12"));
+            Assert.That(View.IllustrationButton.interactable, Is.True);
+#if UNITY_EDITOR
+            var output = Environment.GetEnvironmentVariable("VEILWARD_WIND_GARDEN_CAPTURE_DIR");
+            if (!string.IsNullOrEmpty(output)) yield return CaptureMatrix(output, selectedMission: 3);
+#endif
+            Click(View.CampaignButton);
+            yield return null;
+            Click(View.Node(3).Button);
+            Assert.That(View.MissionTitle.text, Is.EqualTo("Wind Garden"));
+        }
+
+        [UnityTest]
         public IEnumerator ExistingSixStarsUnlockIllustrationWhenTheMenuLoads()
         {
             const string sanctuary = WaveCheckpointCompatibility.ProductionAbilityBossContentId;
@@ -159,7 +187,7 @@ namespace Veilward.Tests.PlayMode
 
             Assert.That(File.Exists(marker), Is.True);
             Assert.That(File.ReadAllText(oldRecord), Is.EqualTo("3"));
-            Assert.That(View.MenuStars.text, Is.EqualTo("6 / 9 stars"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 12"));
             Assert.That(View.Node(0).BestStars, Is.Zero);
             Assert.That(Menu.ContinueButton.interactable, Is.False);
             Click(View.CampaignButton);
@@ -210,7 +238,7 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             Assert.That(View.IllustrationButton.interactable, Is.True);
             Assert.That(View.IllustrationButtonLabel.text, Is.EqualTo("View illustration"));
-            Assert.That(View.MenuStars.text, Is.EqualTo("6 / 9 stars"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 12"));
 #if UNITY_EDITOR
             if (!string.IsNullOrWhiteSpace(output)) yield return CaptureMatrix(output, "unlocked");
 #endif
@@ -269,7 +297,7 @@ namespace Veilward.Tests.PlayMode
         }
 
 #if UNITY_EDITOR
-        private static IEnumerator CaptureMatrix(string output, string rewardState = null)
+        private static IEnumerator CaptureMatrix(string output, string rewardState = null, int selectedMission = 1)
         {
             var editor = typeof(UnityEditor.Editor).Assembly;
             var sizes = editor.GetType("UnityEditor.GameViewSizes");
@@ -308,10 +336,13 @@ namespace Veilward.Tests.PlayMode
                             Click(View.CampaignButton, .12f);
                             yield return null;
                             VerifyTargets(View.BackButton, View.StartButton,
-                                View.Node(0).Button, View.Node(1).Button, View.Node(2).Button);
+                                View.Node(0).Button, View.Node(1).Button, View.Node(2).Button, View.Node(3).Button);
                             yield return null;
-                            Click(View.Node(rewardState == null ? 1 : 2).Button, .10f);
-                            for (var mission = 0; mission < 3; mission++)
+                            Click(View.Node(rewardState == null ? selectedMission : 2).Button, .10f);
+                            Assert.That(View.MenuStars.preferredWidth, Is.LessThanOrEqualTo(View.MenuStars.rectTransform.rect.width));
+                            var mapStars = GameObject.Find("Map Stars").GetComponent<Text>();
+                            Assert.That(mapStars.preferredWidth, Is.LessThanOrEqualTo(mapStars.rectTransform.rect.width));
+                            for (var mission = 0; mission < CampaignCatalog.MissionCount; mission++)
                             {
                                 var label = View.Node(mission).transform.Find("Mission Name Plate/Mission Name").GetComponent<Text>();
                                 Assert.That(label.preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width),

@@ -52,7 +52,7 @@ namespace Veilward.Infrastructure
                 {
                     if (ReadStars(path) < stars &&
                         !TryWrite(path, stars.ToString(System.Globalization.CultureInfo.InvariantCulture))) return false;
-                    if (IsCampaignRecord(contentId)) ReadRewardProgress();
+                    if (CampaignCatalog.MissionIndex(contentId) >= 0) ReadRewardProgress();
                     return true;
                 }
                 catch (Exception exception) when (IsStorageError(exception)) { return false; }
@@ -61,24 +61,10 @@ namespace Veilward.Infrastructure
 
         private (int Stars, bool IllustrationUnlocked) ReadRewardProgress()
         {
-            var sanctuary = 0;
-            var bridge = 0;
-            var observatory = 0;
-            try
-            {
-                foreach (var path in Directory.EnumerateFiles(_rootDirectory, StarRecordPrefix + "*"))
-                {
-                    var contentId = Path.GetFileName(path).Substring(StarRecordPrefix.Length);
-                    if (!IsCampaignRecord(contentId)) continue;
-                    var stars = GetBestStars(contentId);
-                    if (WaveCheckpointCompatibility.IsBridgeContent(contentId)) bridge = Math.Max(bridge, stars);
-                    else if (WaveCheckpointCompatibility.IsObservatoryContent(contentId)) observatory = Math.Max(observatory, stars);
-                    else sanctuary = Math.Max(sanctuary, stars);
-                }
-            }
-            catch (Exception exception) when (IsStorageError(exception)) { }
+            var total = 0;
+            for (var index = 0; index < CampaignCatalog.MissionCount; index++)
+                total += CampaignCatalog.BestStars(index, GetBestStars);
 
-            var total = sanctuary + bridge + observatory;
             var unlocked = IsUnlocked(IllustrationPath, IllustrationUnlock);
             if (!unlocked && total >= IllustrationStarThreshold)
             {
@@ -89,9 +75,11 @@ namespace Veilward.Infrastructure
             return (total, unlocked);
         }
 
-        private static bool IsCampaignRecord(string contentId) =>
-            WaveCheckpointCompatibility.IsProductionContent(contentId) &&
-            contentId != WaveCheckpointCompatibility.LegacySingleWaveContentId;
+        public bool HasReleasedVictory(string contentId)
+        {
+            var index = CampaignCatalog.MissionIndex(contentId);
+            return index >= 0 && CampaignCatalog.BestStars(index, GetBestStars) > 0;
+        }
 
         // Идентификатор контента однозначно задаёт миссию и версию её баланса.
         private string RecordPath(string contentId) => Path.Combine(_rootDirectory, StarRecordPrefix + contentId);

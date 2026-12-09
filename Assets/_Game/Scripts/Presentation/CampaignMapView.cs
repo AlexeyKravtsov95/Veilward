@@ -79,17 +79,15 @@ namespace Veilward.Presentation
         internal void Refresh(CampaignProgressStore progress)
         {
             if (_nodes == null) return;
-            var maximum = 0;
             for (var index = 0; index < _missions.Length; index++)
             {
                 var mission = _missions[index];
                 var best = mission.BestStars(progress);
                 var unlocked = mission.IsUnlocked(progress, index == 0 ? null : _missions[index - 1]);
                 _nodes[index].Show(UiStrings.Get(mission.DisplayKey), best, mission.MaximumStars, unlocked);
-                maximum += mission.MaximumStars;
             }
             var (stars, illustrationUnlocked) = progress.GetRewardProgress();
-            menuStars.text = mapStars.text = UiStrings.Format("campaign.stars", stars, maximum);
+            menuStars.text = mapStars.text = UiStrings.Format("campaign.stars", stars, CampaignCatalog.MaximumStars);
             illustrationButton.interactable = illustrationUnlocked;
             illustrationButtonLabel.text = illustrationUnlocked
                 ? UiStrings.Get("campaign.illustration.view")
