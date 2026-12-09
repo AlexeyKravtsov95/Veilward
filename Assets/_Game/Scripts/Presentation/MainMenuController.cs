@@ -35,6 +35,12 @@ namespace Veilward.Presentation
         private void Start()
         {
             ValidateReferences();
+            var comparison = SwarmPlaytest.ConsumeComparison();
+            if (comparison != null)
+            {
+                OpenSwarmComparison(comparison, UnityEngine.Application.persistentDataPath);
+                return;
+            }
             newGameButton.onClick.AddListener(StartNewGame);
             if (bridgeButton != null) bridgeButton.onClick.AddListener(StartBridge);
             if (observatoryButton != null) observatoryButton.onClick.AddListener(StartObservatory);
@@ -42,6 +48,14 @@ namespace Veilward.Presentation
             if (retryButton != null) retryButton.onClick.AddListener(RefreshCheckpointStatus);
             UiStrings.LanguageChanged += RefreshCheckpointStatus;
             RefreshCheckpointStatus();
+        }
+
+        internal void OpenSwarmComparison(ObservatorySwarmComparison comparison, string profileRoot)
+        {
+            BattleSessionContext.SetContinue(comparison.CreateStore(profileRoot),
+                comparison.CreateCheckpoint(observatoryScenario));
+            _leaving = true;
+            SceneManager.LoadScene(BattleSceneName, LoadSceneMode.Single);
         }
 
         private void OnDestroy()
@@ -79,7 +93,8 @@ namespace Veilward.Presentation
             SetMissionAccess(bridgeButton, bridgeScenario, progress, progress.IsBridgeUnlocked,
                 "mission.bridge", "mission.sanctuary");
             SetMissionAccess(observatoryButton, observatoryScenario, progress,
-                SwarmPlaytest.Enabled || progress.IsObservatoryUnlocked, ObservatoryMissionKey, "mission.bridge");
+                SwarmPlaytest.Enabled || SwarmPlaytest.Comparison != null || progress.IsObservatoryUnlocked,
+                ObservatoryMissionKey, "mission.bridge");
             _availableCheckpoint = null;
             ShowRetry(false);
             var loaded = _store.TryLoadForMenu(
@@ -178,7 +193,8 @@ namespace Veilward.Presentation
 
         private void StartObservatory()
         {
-            if (!_leaving && (SwarmPlaytest.Enabled || new CampaignProgressStore(_store.RootDirectory).IsObservatoryUnlocked))
+            if (!_leaving && (SwarmPlaytest.Enabled || SwarmPlaytest.Comparison != null ||
+                             new CampaignProgressStore(_store.RootDirectory).IsObservatoryUnlocked))
                 StartNewGame(observatoryScenario);
         }
 

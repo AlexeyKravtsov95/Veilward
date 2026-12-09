@@ -419,6 +419,7 @@ namespace Veilward.Editor
                         errors.Add("Observatory scenario requires its versioned content ID.");
                     observatory.CreateSessionSimulation(observatory.NewGameContentId);
                     observatory.CreateSessionSimulation(WaveCheckpointCompatibility.ObservatorySwarmContentId);
+                    observatory.CreateSessionSimulation(WaveCheckpointCompatibility.ObservatorySwarmV2ContentId);
                 }
                 catch (Exception exception) when (exception is ArgumentException || exception is InvalidOperationException)
                 {

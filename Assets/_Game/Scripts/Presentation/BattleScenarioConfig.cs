@@ -76,6 +76,7 @@ namespace Veilward.Presentation
         [SerializeField] private EnemySettings armoredShade;
         [SerializeField] private EnemySettings swarm;
         [SerializeField] private SpawnGroupSettings swarmReplacement;
+        [SerializeField, Min(1)] private int swarmV2Health;
 
         [Serializable]
         public sealed class EnemySettings
@@ -212,10 +213,10 @@ namespace Veilward.Presentation
         internal BattleSimulation CreateSessionSimulation(string contentId)
         {
             if (contentId == scenarioContentId) return CreateSimulation();
-            if (contentId == WaveCheckpointCompatibility.ObservatorySwarmContentId &&
+            if (WaveCheckpointCompatibility.IsObservatorySwarmContent(contentId) &&
                 scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId)
                 return CreateSimulationCore(null, historical: false, CreateProgressionRules(),
-                    TowerUpgradeBalance.Load(), includeSwarm: true);
+                    TowerUpgradeBalance.Load(), swarmContentId: contentId);
             if (contentId == NewGameContentId)
                 return CreateSimulationCore(null, historical: false, CreateProgressionRules(), TowerUpgradeBalance.Load());
             if (WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId))
@@ -234,13 +235,13 @@ namespace Veilward.Presentation
             var requestedId = ScenarioContentId == WaveCheckpointCompatibility.LegacyEightWaveContentId
                 ? WaveCheckpointCompatibility.NativeContentId : NewGameContentId;
             if (scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId &&
-                normalized?.scenarioContentId == WaveCheckpointCompatibility.ObservatorySwarmContentId)
-                requestedId = WaveCheckpointCompatibility.ObservatorySwarmContentId;
+                WaveCheckpointCompatibility.IsObservatorySwarmContent(normalized?.scenarioContentId))
+                requestedId = normalized.scenarioContentId;
             if (normalized == null || normalized.schemaVersion != WaveCheckpointStore.CurrentSchemaVersion ||
                 !WaveCheckpointCompatibility.TryNormalize(normalized, requestedId, out _, out var error))
                 throw new ArgumentException("Checkpoint is incompatible with this scenario.", nameof(normalized));
             if (normalized.scenarioContentId != scenarioContentId && normalized.scenarioContentId == requestedId &&
-                (requestedId == NewGameContentId || requestedId == WaveCheckpointCompatibility.ObservatorySwarmContentId))
+                (requestedId == NewGameContentId || WaveCheckpointCompatibility.IsObservatorySwarmContent(requestedId)))
                 return CreateSessionSimulation(requestedId);
             if (normalized.scenarioContentId != scenarioContentId &&
                 WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId))
@@ -346,7 +347,7 @@ namespace Veilward.Presentation
         }
 
         private BattleSimulation CreateSimulationCore(ReactionCatalog reactionCatalog, bool historical,
-            ElementUnlockRules rules = null, TowerUpgradeBalance upgradeBalance = null, bool includeSwarm = false)
+            ElementUnlockRules rules = null, TowerUpgradeBalance upgradeBalance = null, string swarmContentId = null)
         {
             var final = WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId);
             var customMap = WaveCheckpointCompatibility.IsBridgeContent(scenarioContentId) ||
@@ -453,12 +454,17 @@ namespace Veilward.Presentation
             }
 
             EnemyDefinition swarmEnemy = null;
-            if (includeSwarm)
+            if (swarmContentId != null)
             {
                 if (swarm == null || swarm.id != SwarmId || swarm.armor != 0 || swarm.maxHealth >= enemy.MaxHealth ||
                     swarmReplacement == null || swarmReplacement.enemyId != SwarmId)
                     throw new ArgumentException("The Observatory playtest requires a valid Swarm replacement.");
-                swarmEnemy = swarm.Create();
+                var health = swarmContentId == WaveCheckpointCompatibility.ObservatorySwarmV2ContentId
+                    ? swarmV2Health : swarm.maxHealth;
+                if (health >= enemy.MaxHealth)
+                    throw new ArgumentException("Swarm spirits must have less health than Shades.");
+                swarmEnemy = new EnemyDefinition(new EnemyDefinitionId(swarm.id),
+                    health, swarm.speed, swarm.leakDamage, swarm.reward, swarm.armor);
             }
             var sequence = new WaveDefinition[waves.Length];
             for (var index = 0; index < waves.Length; index++)
@@ -475,7 +481,7 @@ namespace Veilward.Presentation
                     for (var g = 0; g < groups.Length; g++)
                     {
                         var data = settings.groups[g] ?? throw new ArgumentException("Missing group settings.");
-                        if (includeSwarm && index == SwarmWaveIndex && data.enemyId == enemy.Id.Value)
+                        if (swarmEnemy != null && index == SwarmWaveIndex && data.enemyId == enemy.Id.Value)
                         {
                             groups[g] = new WaveSpawnGroup(swarmEnemy, swarmReplacement.count,
                                 swarmReplacement.firstSpawnTick, swarmReplacement.spawnIntervalTicks);

@@ -13,11 +13,15 @@ namespace Veilward.Infrastructure
         public const string BridgeTowerUpgradeContentId = "bridge-between-islands-v3";
         public const string ObservatoryTowerUpgradeContentId = "observatory-v2";
         public const string ObservatorySwarmContentId = "observatory-swarm-v1";
+        public const string ObservatorySwarmV2ContentId = "observatory-swarm-v2";
+
+        internal static bool IsObservatorySwarmContent(string id) =>
+            id == ObservatorySwarmContentId || id == ObservatorySwarmV2ContentId;
 
         public static bool IsBridgeContent(string id) =>
             id == LegacyBridgeContentId || id == BridgeContentId || id == BridgeTowerUpgradeContentId;
         public static bool IsObservatoryContent(string id) =>
-            id == ObservatoryContentId || id == ObservatoryTowerUpgradeContentId || id == ObservatorySwarmContentId;
+            id == ObservatoryContentId || id == ObservatoryTowerUpgradeContentId || IsObservatorySwarmContent(id);
         public static bool IsSanctuaryWithTutorial(string id) =>
             id == ProductionAbilityBossContentId || id == SanctuaryTowerUpgradeContentId;
 
@@ -54,7 +58,7 @@ namespace Veilward.Infrastructure
             id == ObservatoryContentId || id == ObservatoryTowerUpgradeContentId || id == NativeContentId ||
             id == LegacyEightWaveContentId || id == LegacySingleWaveContentId;
 
-        internal static bool IsPlayableContent(string id) => IsProductionContent(id) || id == ObservatorySwarmContentId;
+        internal static bool IsPlayableContent(string id) => IsProductionContent(id) || IsObservatorySwarmContent(id);
 
         public static bool TryNormalize(WaveCheckpointEnvelope source, string requestedScenarioContentId,
             out WaveCheckpointEnvelope normalized, out string error) =>

@@ -153,6 +153,7 @@ MonoBehaviour:
     count: 18
     firstSpawnTick: 12
     spawnIntervalTicks: 7
+  swarmV2Health: 44
   progression:
     rulesId: wave-unlocks-v1
     startingOptions: 0000000002000000
