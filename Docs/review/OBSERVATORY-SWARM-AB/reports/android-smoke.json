@@ -1,0 +1,44 @@
+{
+  "apkVersionCode": 316,
+  "androidRelease": "15",
+  "model": "Pixel Tablet",
+  "campaignAndLegacySavesUnchanged": true,
+  "runs": {
+    "original-single": {
+      "scenarioContentId": "observatory-v2",
+      "ticks": 723,
+      "heart": 12,
+      "kills": 14
+    },
+    "original-area": {
+      "scenarioContentId": "observatory-v2",
+      "ticks": 1219,
+      "heart": 14,
+      "kills": 16
+    },
+    "swarm-v1-single": {
+      "scenarioContentId": "observatory-swarm-v1",
+      "ticks": 649,
+      "heart": 14,
+      "kills": 22
+    },
+    "swarm-v1-area": {
+      "scenarioContentId": "observatory-swarm-v1",
+      "ticks": 826,
+      "heart": 14,
+      "kills": 22
+    },
+    "swarm-v2-single": {
+      "scenarioContentId": "observatory-swarm-v2",
+      "ticks": 699,
+      "heart": 6,
+      "kills": 14
+    },
+    "swarm-v2-area": {
+      "scenarioContentId": "observatory-swarm-v2",
+      "ticks": 850,
+      "heart": 14,
+      "kills": 22
+    }
+  }
+}
