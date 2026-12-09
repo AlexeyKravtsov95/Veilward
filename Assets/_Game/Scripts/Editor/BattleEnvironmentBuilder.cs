@@ -473,7 +473,7 @@ namespace Veilward.Editor
                 var island = Child("Ruined Sanctuary Island", root.transform);
                 island.localPosition = new Vector3(.1f, 0f, .15f);
                 island.localScale = new Vector3(.98f, 1f, .89f);
-                var plateau = MoonlitMaterial("Plateau", LoadMat("MAT_Battle_IslandTop"), new Color(.56f, .68f, .81f));
+                var plateau = MoonlitMaterial("Plateau", LoadMat("MAT_Bridge_IslandGrass"), new Color(.56f, .68f, .81f));
                 var cliff = MoonlitMaterial("Cliff", LoadMat("MAT_Battle_IslandCliff"), new Color(.57f, .67f, .86f));
                 var flagstone = MoonlitMaterial("Flagstone", LoadMat("MAT_Battle_RoadFlagstone"), new Color(.67f, .80f, 1f));
                 CreateStaticMesh("Plateau", island, LoadMesh("SanctuaryIslandTop"), plateau, false);

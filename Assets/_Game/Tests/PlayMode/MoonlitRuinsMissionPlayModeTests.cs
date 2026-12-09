@@ -191,7 +191,10 @@ namespace Veilward.Tests.PlayMode
             var battle = Battle;
             var environment = battle.SpawnPortal.transform.parent;
             var road = environment.Find("Route").gameObject.AddComponent<MeshCollider>();
-            var plateau = environment.Find("Ruined Sanctuary Island/Plateau").gameObject.AddComponent<MeshCollider>();
+            var plateauObject = environment.Find("Ruined Sanctuary Island/Plateau").gameObject;
+            Assert.That(plateauObject.GetComponent<MeshRenderer>().sharedMaterial.GetTexture("_BaseMap").name,
+                Is.EqualTo("BridgeIslandGrass"), "The plateau must use the texture without Sanctuary's baked road.");
+            var plateau = plateauObject.AddComponent<MeshCollider>();
             var path = battle.Simulation.Path;
             for (var distance = .05f; distance < path.TotalLength - .05f; distance += .05f)
             {
@@ -274,7 +277,12 @@ namespace Veilward.Tests.PlayMode
                 Is.InRange(sim.Path.TotalLength - 2f * boss.Definition.Speed * StepSeconds, sim.Path.TotalLength));
             Assert.That(sim.State.Kills, Is.EqualTo(saved.state.kills));
             TestContext.WriteLine($"MR leak control Defeat heart={healthBeforeStep}→0 kills=0 tick={sim.State.Tick - saved.state.tick}");
-            BattleSessionContext.SetContinue(_store, saved);
+            yield return ReloadFinalPreparation();
+        }
+
+        private IEnumerator ReloadFinalPreparation()
+        {
+            BattleSessionContext.SetContinue(_store, Checkpoint);
             yield return SceneManager.LoadSceneAsync("Battle");
             yield return WaitForBattle();
         }
@@ -285,12 +293,12 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             Assert.That(hud.IsVisible && !hud.HealthVisible, Is.True);
             Assert.That(hud.Notice, Does.StartWith("Rift Warden incoming"));
+
+            // Оба кадра показывают один чекпойнт без переходных эффектов предыдущей волны.
+            yield return ReloadFinalPreparation();
             yield return Capture("battle-final-preparation-en");
             UiStrings.SetLanguage(UiLanguage.Russian);
-            // Новый экземпляр HUD проверяет штатный путь локализации перед запуском финала.
-            BattleSessionContext.SetContinue(_store, Checkpoint);
-            yield return SceneManager.LoadSceneAsync("Battle");
-            yield return WaitForBattle();
+            yield return ReloadFinalPreparation();
             hud = Object.FindFirstObjectByType<BossHudController>();
             Assert.That(hud.IsVisible && !hud.HealthVisible, Is.True);
             Assert.That(hud.Notice, Does.StartWith("Идёт Страж Разрыва"));
@@ -327,10 +335,11 @@ namespace Veilward.Tests.PlayMode
             Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
             for (var frame = 0; frame < 1800 && sim.State.Phase == BattlePhase.Combat; frame++)
             {
+                var bossWasAlive = trackedBoss?.IsAlive == true;
                 battle.AdvanceFrame(StepSeconds);
                 if (!expectVictory) continue;
                 trackedBoss ??= sim.State.Enemies.FirstOrDefault(e => e.Definition.Id.Value == BossHudController.BossId);
-                if (trackedBoss == null || trackedBoss.IsAlive || bossFellWithFlyers ||
+                if (!bossWasAlive || trackedBoss.IsAlive ||
                     !sim.State.Enemies.Any(e => e.IsAlive && e.Definition.Id.Value == BattleScenarioConfig.FlyerId)) continue;
                 bossFellWithFlyers = true;
                 Assert.That(sim.State.Phase, Is.EqualTo(BattlePhase.Combat));
