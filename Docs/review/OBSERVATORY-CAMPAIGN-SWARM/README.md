@@ -45,8 +45,8 @@ Unity 6000.3.28f1, macOS arm64, активная платформа iOS. EditMod
 
 ```bash
 editor=/Applications/Unity/Hub/Editor/6000.3.28f1/Unity.app/Contents/MacOS/Unity
-report="$PWD/TestResults/observatory-campaign-swarm"
-mkdir -p "$report"
+mkdir -p "$PWD/TestResults"
+report="$(mktemp -d "$PWD/TestResults/observatory-campaign-swarm.XXXXXX")"
 PYTHONDONTWRITEBYTECODE=1 ./Scripts/run-static-checks.sh
 VEILWARD_SWARM_CAMPAIGN_RESTART_ROOT="$report/profile" \
   VEILWARD_OBSERVATORY_CAPTURE_DIR="$report/observatory" \
