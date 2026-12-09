@@ -1,0 +1,291 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using Veilward.Application;
+using Veilward.Domain;
+using Veilward.Infrastructure;
+using Veilward.Presentation;
+using Object = UnityEngine.Object;
+
+namespace Veilward.Tests.PlayMode
+{
+    public sealed class CampaignMapPlayModeTests
+    {
+        private string _root;
+        private WaveCheckpointStore _store;
+        private UiLanguage _previousLanguage;
+        private static CampaignMapView View => CampaignMenuTestUi.View;
+        private static MainMenuController Menu => Object.FindFirstObjectByType<MainMenuController>();
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            _previousLanguage = UiStrings.Language;
+            UiStrings.SetLanguage(UiLanguage.English);
+            _root = Path.Combine(Path.GetTempPath(), "veilward-campaign-map-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_root);
+            _store = new WaveCheckpointStore(_root);
+            MainMenuController.CheckpointStoreFactory = () => _store;
+            BattleSessionContext.Clear();
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+        }
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            UiStrings.SetLanguage(_previousLanguage);
+            MainMenuController.CheckpointStoreFactory = null;
+            BattleSessionContext.Clear();
+            yield return SceneManager.LoadSceneAsync("Battle");
+            Directory.Delete(_root, recursive: true);
+        }
+
+        [UnityTest]
+        public IEnumerator CleanProfile_CampaignBackAndEscapeKeepMenuAndCheckpointIntact()
+        {
+            Assert.That(Menu.ContinueButton.interactable, Is.False);
+            Assert.That(View.MenuStars.text, Is.EqualTo("0 / 9 stars"));
+            Click(View.CampaignButton);
+            yield return null;
+            Assert.That(View.IsOpen, Is.True);
+            Assert.That(View.Node(0).IsSelected, Is.True);
+            Assert.That(View.Node(1).IsLocked && View.Node(2).IsLocked, Is.True);
+            Assert.That(View.StartButton.interactable, Is.True);
+            Click(View.Node(1).Button);
+            Assert.That(View.Node(0).IsSelected, Is.True);
+            Assert.That(View.MissionTitle.text, Is.EqualTo("Sanctuary"));
+            Assert.That(View.MissionRecord.text, Is.EqualTo("No record yet"));
+            Click(View.BackButton);
+            yield return null;
+            Assert.That(View.IsOpen, Is.False);
+
+            Click(View.CampaignButton);
+            yield return null;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+                yield return null;
+                yield return null;
+                Assert.That(View.IsOpen, Is.False);
+                Assert.That(View.CampaignButton.gameObject.activeInHierarchy, Is.True);
+                Assert.That(File.Exists(_store.PrimaryPath), Is.False);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CurrentRecordsAndLegacyCheckpoint_MapIsReadOnlyAndContinueRestoresOldRules()
+        {
+            var progress = new CampaignProgressStore(_root);
+            Assert.That(progress.TryUnlockBridge(), Is.True);
+            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId, 3), Is.True);
+            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId, 2), Is.True);
+            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId, 3), Is.True);
+
+            var legacy = Menu.FirstMission.Scenario.CreateHistoricalAllOpenSimulation();
+            var checkpoint = new WaveCheckpointEnvelope
+            {
+                schemaVersion = 2,
+                scenarioContentId = WaveCheckpointCompatibility.LegacyEightWaveContentId,
+                state = legacy.ExportCheckpoint()
+            };
+            File.WriteAllText(_store.PrimaryPath, WaveCheckpointJson.Serialize(checkpoint));
+            File.Copy(_store.PrimaryPath, _store.BackupPath);
+            var durable = File.ReadAllBytes(_store.PrimaryPath);
+            Menu.RefreshCheckpointStatus();
+            Assert.That(Menu.ContinueButton.interactable, Is.True);
+            Assert.That(View.MenuStars.text, Is.EqualTo("5 / 9 stars"));
+
+            var output = Environment.GetEnvironmentVariable("VEILWARD_CAMP_MAP_CAPTURE_DIR");
+#if UNITY_EDITOR
+            if (!string.IsNullOrWhiteSpace(output))
+                yield return CaptureMatrix(output);
+#endif
+
+            Click(View.CampaignButton);
+            yield return null;
+            Click(View.Node(1).Button);
+            Assert.That(View.Node(1).IsSelected, Is.True);
+            Assert.That(View.Node(0).IsSelected, Is.False);
+            Assert.That(View.Node(2).IsLocked, Is.True);
+            Assert.That(View.Node(2).BestStars, Is.Zero, "A previous Observatory version is excluded.");
+            Assert.That(View.MissionTitle.text, Is.EqualTo("Bridge Between Islands"));
+            Assert.That(View.MissionRecord.text, Is.EqualTo("Best · 2 / 3"));
+            Click(View.BackButton);
+            yield return null;
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(durable));
+            Assert.That(File.ReadAllBytes(_store.BackupPath), Is.EqualTo(durable));
+            Click(Menu.ContinueButton);
+            yield return null;
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            Assert.That(battle.Simulation.State.ElementProgression.RulesId, Is.EqualTo("legacy-all-open-v1"));
+            Assert.That(battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Preparation));
+            Assert.That(WaveCheckpointJson.Deserialize(File.ReadAllText(_store.PrimaryPath)).scenarioContentId,
+                Is.EqualTo(WaveCheckpointCompatibility.LegacyEightWaveContentId));
+        }
+
+        [UnityTest]
+        public IEnumerator StartLaunchesSelectedMissionWithoutDroppingCampaignRecords()
+        {
+            var progress = new CampaignProgressStore(_root);
+            Assert.That(progress.TryUnlockObservatory(), Is.True);
+            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId, 2), Is.True);
+            Menu.RefreshCheckpointStatus();
+            Click(View.CampaignButton);
+            yield return null;
+            Click(View.Node(2).Button);
+            Assert.That(View.MissionTitle.text, Is.EqualTo("Observatory"));
+            Assert.That(View.MissionRecord.text, Is.EqualTo("Best · 2 / 3"));
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("MainMenu"));
+            var start = View.StartButton;
+            Click(start);
+            start.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("Battle"));
+            Assert.That(WaveCheckpointJson.Deserialize(File.ReadAllText(_store.PrimaryPath)).scenarioContentId,
+                Is.EqualTo(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId));
+            Assert.That(progress.GetBestStars(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId), Is.EqualTo(2));
+        }
+
+        private static void Click(Button button, float horizontal = .5f)
+        {
+            Canvas.ForceUpdateCanvases();
+            var rect = (RectTransform)button.transform;
+            var local = new Vector2(Mathf.Lerp(rect.rect.xMin, rect.rect.xMax, horizontal), rect.rect.center.y);
+            var pointer = new PointerEventData(EventSystem.current)
+            {
+                button = PointerEventData.InputButton.Left,
+                position = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(local))
+            };
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(pointer, hits);
+            Assert.That(hits, Is.Not.Empty, $"{button.name} at {pointer.position}, depth={button.targetGraphic.depth}");
+            Assert.That(hits[0].gameObject, Is.EqualTo(button.gameObject), button.name);
+            ExecuteEvents.Execute(hits[0].gameObject, pointer, ExecuteEvents.pointerClickHandler);
+        }
+
+#if UNITY_EDITOR
+        private static IEnumerator CaptureMatrix(string output)
+        {
+            var editor = typeof(UnityEditor.Editor).Assembly;
+            var sizes = editor.GetType("UnityEditor.GameViewSizes");
+            var instance = typeof(UnityEditor.ScriptableSingleton<>).MakeGenericType(sizes)
+                .GetProperty("instance").GetValue(null);
+            var group = sizes.GetMethod("GetGroup").Invoke(instance, new[] { sizes.GetProperty("currentGroupType").GetValue(instance) });
+            var groupType = group.GetType();
+            var fixedResolution = Enum.Parse(editor.GetType("UnityEditor.GameViewSizeType"), "FixedResolution");
+            var view = UnityEditor.EditorWindow.GetWindow(editor.GetType("UnityEditor.GameView"));
+            var selection = view.GetType().GetProperty("selectedSizeIndex", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            var prior = selection.GetValue(view);
+            Directory.CreateDirectory(output);
+            try
+            {
+                foreach (var (aspect, width, height) in new[] { ("20x9", 1600, 720), ("16x10", 1600, 1000) })
+                {
+                    var index = (int)groupType.GetMethod("GetTotalCount").Invoke(group, null);
+                    var size = Activator.CreateInstance(editor.GetType("UnityEditor.GameViewSize"), fixedResolution,
+                        width, height, $"Campaign map {aspect}");
+                    groupType.GetMethod("AddCustomSize").Invoke(group, new[] { size });
+                    try
+                    {
+                        selection.SetValue(view, index);
+                        view.Focus();
+                        for (var frame = 0; frame < 60 && (Screen.width != width || Screen.height != height); frame++)
+                            yield return null;
+                        Assert.That((Screen.width, Screen.height), Is.EqualTo((width, height)));
+                        foreach (var language in new[] { UiLanguage.English, UiLanguage.Russian })
+                        {
+                            UiStrings.SetLanguage(language);
+                            var locale = language == UiLanguage.Russian ? "ru" : "en";
+                            VerifyTargets(Menu.ContinueButton, View.CampaignButton,
+                                Object.FindFirstObjectByType<MusicSettingsPanel>().OpenButton);
+                            yield return Capture($"{aspect}-{locale}-menu");
+                            yield return null;
+                            Click(View.CampaignButton, .12f);
+                            yield return null;
+                            VerifyTargets(View.BackButton, View.StartButton,
+                                View.Node(0).Button, View.Node(1).Button, View.Node(2).Button);
+                            yield return null;
+                            Click(View.Node(1).Button, .10f);
+                            for (var mission = 0; mission < 3; mission++)
+                            {
+                                var label = View.Node(mission).transform.Find("Mission Name Plate/Mission Name").GetComponent<Text>();
+                                Assert.That(label.preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width),
+                                    $"'{label.text}' at {aspect}-{locale}");
+                            }
+                            yield return Capture($"{aspect}-{locale}-map");
+                            yield return null;
+                            Click(View.BackButton);
+                            yield return null;
+                        }
+                    }
+                    finally
+                    {
+                        selection.SetValue(view, prior);
+                        groupType.GetMethod("RemoveCustomSize").Invoke(group, new object[] { index });
+                    }
+                }
+            }
+            finally
+            {
+                UiStrings.SetLanguage(UiLanguage.English);
+            }
+
+            IEnumerator Capture(string name)
+            {
+                yield return new WaitForEndOfFrame();
+                var screen = ScreenCapture.CaptureScreenshotAsTexture();
+                Assert.That((screen.width, screen.height), Is.EqualTo((Screen.width, Screen.height)));
+                File.WriteAllBytes(Path.Combine(output, name + ".png"), screen.EncodeToPNG());
+                Object.Destroy(screen);
+            }
+        }
+#endif
+
+        private static void VerifyTargets(params Button[] buttons)
+        {
+            var canvas = buttons[0].GetComponentInParent<Canvas>();
+            var fitter = canvas.GetComponent<BattleHudSafeArea>();
+            var screen = new Vector2(Screen.width, Screen.height);
+            var inset = new Rect(screen.x * .055f, screen.y * .05f, screen.x * .89f, screen.y * .93f);
+            var apply = typeof(BattleHudSafeArea).GetMethod("ApplySafeArea", BindingFlags.Instance | BindingFlags.NonPublic);
+            var corners = new Vector3[4];
+            try
+            {
+                apply.Invoke(fitter, new object[] { inset, screen, 1f });
+                Canvas.ForceUpdateCanvases();
+                foreach (var button in buttons)
+                {
+                    ((RectTransform)button.transform).GetWorldCorners(corners);
+                    var min = RectTransformUtility.WorldToScreenPoint(null, corners[0]);
+                    var max = RectTransformUtility.WorldToScreenPoint(null, corners[2]);
+                    Assert.That(inset.Contains(min) && inset.Contains(max), Is.True, button.name);
+                    Assert.That(Mathf.Min(max.x - min.x, max.y - min.y) / canvas.scaleFactor,
+                        Is.GreaterThanOrEqualTo(44), button.name);
+                }
+            }
+            finally
+            {
+                apply.Invoke(fitter, new object[] { Screen.safeArea, screen, 1f });
+                Canvas.ForceUpdateCanvases();
+            }
+        }
+    }
+}

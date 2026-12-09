@@ -38,15 +38,13 @@ namespace Veilward.Editor
         private const float ElementIconSlotHeight = 36f;
         private const float ElementLabelWidth = 80f;
         private const float ElementLabelHeight = 20f;
-        // Единая геометрия левого слота иконки и центрированной текстовой области кнопок Continue / New Game (#134).
+        // Левый слот иконки сохраняет текст «Продолжить» по центру кнопки.
         private const float MainMenuIconSlotInset = 21f;
         private const float MainMenuIconSlotSize = 38f;
         private const float MainMenuLabelHorizontalInset = 62f;
         private const float MainMenuLabelVerticalInset = 4f;
         private const float MainMenuFlameIconSize = 33f;
         private static readonly Vector2 MainMenuFlameOpticalOffset = new Vector2(0.41f, -0.62f);
-        private const float MainMenuGateIconSize = 34f;
-        private static readonly Vector2 MainMenuGateOpticalOffset = new Vector2(0f, 1.49f);
         private const float CheckpointStripHeight = 64;
         private const float CheckpointRetryWidth = 100;
         private const int CheckpointStripInset = 14;
@@ -77,16 +75,7 @@ namespace Veilward.Editor
             }
             EditorSceneManager.SaveScene(scene);
 
-            scene = EditorSceneManager.OpenScene(MainMenuScenePath);
-            var menu = Object.FindFirstObjectByType<MainMenuController>();
-            using (var serialized = new SerializedObject(menu))
-            {
-                var newGame = (Button)serialized.FindProperty("newGameButton").objectReferenceValue;
-                var status = (Text)serialized.FindProperty("statusText").objectReferenceValue;
-                Bind(menu, ("bridgeScenario", LoadBridgeConfig()), ("bridgeButton", AddBridgeAction(newGame, status)),
-                    ("observatoryScenario", LoadObservatoryConfig()), ("observatoryButton", AddObservatoryAction(newGame, status)));
-            }
-            EditorSceneManager.SaveScene(scene);
+
         }
 
         private static BattleScenarioConfig LoadBridgeConfig() =>
@@ -134,7 +123,8 @@ namespace Veilward.Editor
             BuildMainMenu();
         }
 
-        private static void BuildMainMenu()
+        [MenuItem("VEILWARD/Rebuild Campaign Menu")]
+        public static void BuildMainMenu()
         {
             var scene = EditorSceneManager.OpenScene(MainMenuScenePath);
             var roots = scene.GetRootGameObjects();
@@ -153,40 +143,40 @@ namespace Veilward.Editor
             }
 
             var canvas = UiCanvas("Main Menu Canvas");
-            var backdrop = Image("Shrine Illustration", canvas, Center, 0, 0, 0, 0, Color.white, false);
-            backdrop.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(UiArtPath + "MenuBackdrop.jpg")
-                ?? throw new InvalidOperationException("Missing shrine illustration.");
-            Stretch(backdrop.rectTransform);
-            var crop = backdrop.gameObject.AddComponent<AspectRatioFitter>();
-            crop.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-            crop.aspectRatio = backdrop.sprite.rect.width / backdrop.sprite.rect.height;
+            var menuPage = SafeRoot(canvas, "Menu Page");
+            CampaignBackdrop("Shrine Illustration", menuPage, "CampaignMenu.jpg", crop: true);
+            var safe = SafeRoot(menuPage, "Menu Safe Area");
+            var actions = Rect("Title and Actions", safe, Left, 28, 0, 330, 348);
+            Decoration("Fox Crest", actions, Top, 0, -2, 55, 48, "FoxCrest");
+            BindLocalizedLabel(DisplayLabel("Title", actions, Top, 0, -44, 330, 70, "", 60, Stone), "campaign.title");
+            BindLocalizedLabel(Label("Subtitle", actions, Top, 0, -106, 320, 22, "", 14, Gilt, TextAnchor.MiddleCenter, true), "campaign.subtitle");
 
-            var safe = SafeRoot(canvas, "Menu Safe Area");
-            var actions = Rect("Title and Actions", safe, Left, 26, 0, 320, 352);
-            Decoration("Fox Crest", actions, Top, 0, -1, 82, 72, "FoxCrest");
-            BindLocalizedLabel(DisplayLabel("Title", actions, Top, 0, -62, 320, 65, "", 62, Stone), "campaign.title");
-            BindLocalizedLabel(Label("Subtitle", actions, Top, 0, -125, 310, 22, "", 13, Gilt, TextAnchor.MiddleCenter, true), "campaign.subtitle");
-            var continueButton = LocalizedAction("Continue Button", actions, "campaign.continue", Top, 0, -156, 270, Primary, fontSize: 22);
+            var continueButton = LocalizedAction("Continue Button", actions, "campaign.continue", Top, 0, -140, 294, Primary, fontSize: 28);
             MainMenuButtonIcon(continueButton, VeilwardGlyph.Flame, Gilt, MainMenuFlameIconSize, MainMenuFlameOpticalOffset);
             continueButton.interactable = false;
-            var newGame = Action("New Game Button", actions, "", Top, 0, -221, 270, Secondary, fontSize: 22);
-            MainMenuButtonDecoration(newGame, "Gate", MainMenuGateIconSize, MainMenuGateOpticalOffset);
+            var campaignButton = LocalizedAction("Campaign Button", actions, "campaign.title_map", Top, 0, -207, 294, Secondary, fontSize: 28);
+            var campaignSlot = CreateMainMenuIconSlot(campaignButton);
+            Decoration("Symbol", campaignSlot, Center, 0, 1.49f, 34, 34, "Gate");
+            ApplyMainMenuLabelInsets(campaignButton);
+            var menuStars = StarTotal("Campaign Stars", actions, Top, 0, -267, 159);
 
-            var checkpoint = Decoration("Checkpoint strip", actions, Top, 0, -286, 274, CheckpointStripHeight, "InkStrip").rectTransform;
-            var status = Label("Status Text", checkpoint, Center, 0, 0, 0, 0, "", 13, Stone, TextAnchor.MiddleCenter);
+            var checkpoint = Decoration("Checkpoint strip", actions, Top, 0, -296, 294, CheckpointStripHeight, "InkStrip").rectTransform;
+            var status = Label("Status Text", checkpoint, Center, 0, 0, 0, 0, "", 14, Stone, TextAnchor.MiddleCenter);
             var retry = LocalizedAction("Retry Load Button", checkpoint, "action.retry", Right, -CheckpointStripInset, 0, CheckpointRetryWidth, Option);
             ConfigureMainMenuCheckpointLayout(checkpoint, status, retry);
-            var bridge = AddBridgeAction(newGame, status);
-            var observatory = AddObservatoryAction(newGame, status);
+
+            var mapPage = SafeRoot(canvas, "Campaign Map Page");
+            CampaignBackdrop("Floating Islands Illustration", mapPage, "CampaignIslands.jpg", crop: false);
+            var mapSafe = SafeRoot(mapPage, "Campaign Safe Area");
+            var mapView = BuildCampaignMap(mapSafe, menuPage, mapPage, campaignButton, menuStars);
             var musicSafe = AddMainMenuMusicUi(canvas, safe, actions);
-            ApplySafeRoots(canvas, safe, musicSafe);
+            ApplySafeRoots(canvas, safe, mapSafe, musicSafe);
+
             if (Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() == null) CreateEventSystem();
             var menu = roots.Select(root => root.GetComponent<MainMenuController>()).FirstOrDefault(component => component != null);
             if (menu == null) menu = new GameObject("Main Menu Controller").AddComponent<MainMenuController>();
-            Bind(menu, ("scenario", AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath)),
-                ("newGameButton", newGame), ("continueButton", continueButton), ("statusText", status), ("retryButton", retry),
-                ("bridgeScenario", LoadBridgeConfig()), ("bridgeButton", bridge),
-                ("observatoryScenario", LoadObservatoryConfig()), ("observatoryButton", observatory));
+            Bind(menu, ("continueButton", continueButton), ("statusText", status), ("retryButton", retry), ("campaignMap", mapView));
+            InitializeCampaignMissions(menu);
             foreach (var root in roots)
             {
                 if (root.GetComponent<Canvas>() != null || root.GetComponent<VeilwardMusicPlayer>() != null)
@@ -198,63 +188,115 @@ namespace Veilward.Editor
             EditorSceneManager.SaveScene(scene);
         }
 
-        private static Button AddBridgeAction(Button newGame, Text status)
+        private static void InitializeCampaignMissions(MainMenuController menu)
         {
-            var actions = (RectTransform)newGame.transform.parent;
-            actions.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 372);
-            ((RectTransform)actions.Find("Fox Crest")).sizeDelta = new Vector2(69, 60);
-            ((RectTransform)actions.Find("Title")).anchoredPosition = new Vector2(0, -42);
-            ((RectTransform)actions.Find("Subtitle")).anchoredPosition = new Vector2(0, -96);
-            ((RectTransform)actions.Find("Continue Button")).anchoredPosition = new Vector2(0, -121);
-            ((RectTransform)newGame.transform).anchoredPosition = new Vector2(0, -183);
-            var sanctuaryLabel = newGame.GetComponentInChildren<Text>();
-            ((RectTransform)status.transform.parent).anchoredPosition = new Vector2(0, -307);
-            var existing = actions.Find("Bridge Mission Button");
-            var bridge = existing != null ? existing.GetComponent<Button>() :
-                Action("Bridge Mission Button", actions, "", Top, 0, -245, 270, Secondary, fontSize: 22);
-            ((RectTransform)bridge.transform).anchoredPosition = new Vector2(0, -245);
-            var bridgeLabel = bridge.GetComponentInChildren<Text>();
-            bridgeLabel.font = sanctuaryLabel.font;
-            bridgeLabel.fontSize = sanctuaryLabel.fontSize;
-            bridgeLabel.fontStyle = sanctuaryLabel.fontStyle;
-            bridgeLabel.verticalOverflow = sanctuaryLabel.verticalOverflow;
-            bridge.interactable = false;
-            return bridge;
+            using var data = new SerializedObject(menu);
+            var list = data.FindProperty("missions");
+            if (list.arraySize > 0) return;
+            var initial = new[]
+            {
+                (AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath), "mission.sanctuary", new Vector2(.20f, .43f)),
+                (LoadBridgeConfig(), "mission.bridge", new Vector2(.50f, .46f)),
+                (LoadObservatoryConfig(), "mission.observatory", new Vector2(.80f, .43f))
+            };
+            list.arraySize = initial.Length;
+            for (var index = 0; index < initial.Length; index++)
+            {
+                var (config, title, position) = initial[index];
+                var entry = list.GetArrayElementAtIndex(index);
+                entry.FindPropertyRelative("scenario").objectReferenceValue = config;
+                entry.FindPropertyRelative("titleKey").stringValue = title;
+                entry.FindPropertyRelative("mapPosition").vector2Value = position;
+            }
+            data.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static Button AddObservatoryAction(Button newGame, Text status)
+        private static CampaignMapView BuildCampaignMap(RectTransform safe, RectTransform menuPage, RectTransform mapPage,
+            Button campaignButton, Text menuStars)
         {
-            var actions = (RectTransform)newGame.transform.parent;
-            actions.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 376);
-            var crest = (RectTransform)actions.Find("Fox Crest");
-            crest.sizeDelta = new Vector2(48, 42);
-            crest.anchoredPosition = new Vector2(-112, -5);
-            var title = actions.Find("Title").GetComponent<Text>();
-            title.fontSize = 48;
-            title.rectTransform.sizeDelta = new Vector2(236, 48);
-            title.rectTransform.anchoredPosition = new Vector2(20, 0);
-            ((RectTransform)actions.Find("Subtitle")).anchoredPosition = new Vector2(0, -47);
-            var existing = actions.Find("Observatory Mission Button");
-            var observatory = existing != null ? existing.GetComponent<Button>() :
-                Action("Observatory Mission Button", actions, "",
-                    Top, 0, -249, 270, Secondary, h: 58, fontSize: 20);
-            SetMenuActionRect(actions.Find("Continue Button"), -72);
-            SetMenuActionRect(newGame.transform, -131);
-            SetMenuActionRect(actions.Find("Bridge Mission Button"), -190);
-            SetMenuActionRect(observatory.transform, -249);
-            ((RectTransform)status.transform.parent).anchoredPosition = new Vector2(0, -308);
-            observatory.interactable = false;
-            return observatory;
+            var route = SafeRoot(safe, "Island Route").gameObject.AddComponent<CampaignRoute>();
+            route.color = Gilt;
+            route.raycastTarget = false;
+            var node = BuildCampaignNode(safe);
+
+            var title = DisplayLabel("Campaign Title", safe, Top, 0, -8, 320, 60, "", 45, Stone);
+            BindLocalizedLabel(title, "campaign.title_map");
+            var back = LocalizedAction("Campaign Back Button", safe, "campaign.back", TopLeft, 18, -14, 108, Secondary, 60, 20);
+            var mapStars = StarTotal("Map Stars", safe, TopRight, -18, -19, 150);
+            var selection = Decoration("Mission Details", safe, Bottom, 0, 13, 468, 78, "PaperCard").rectTransform;
+            var name = DisplayLabel("Selected Mission Title", selection, TopLeft, 20, -8, 282, 34, "", 27, PaperText, TextAnchor.MiddleLeft);
+            var best = Label("Selected Mission Record", selection, Vector2.zero, 20, 9, 280, 28, "", 16, PaperMuted, bold: true);
+            var start = LocalizedAction("Start Mission Button", selection, "campaign.start", Right, -16, 0, 136, Primary, 60, 25);
+            var errorBacking = Decoration("Mission Start Error", safe, Bottom, 0, 94, 440, 42, "InkStrip");
+            var error = Label("Mission Start Error Text", errorBacking.transform, Center, 0, 0, 410, 42, "", 15, Stone, TextAnchor.MiddleCenter);
+            errorBacking.gameObject.SetActive(false);
+
+            var view = safe.GetComponentInParent<Canvas>().gameObject.AddComponent<CampaignMapView>();
+            Bind(view, ("menu", menuPage.gameObject), ("map", mapPage.gameObject), ("campaignButton", campaignButton),
+                ("backButton", back), ("startButton", start), ("nodeTemplate", node), ("route", route),
+                ("menuStars", menuStars), ("mapStars", mapStars), ("missionTitle", name), ("missionRecord", best),
+                ("startError", error), ("startErrorPanel", errorBacking.gameObject));
+            mapPage.gameObject.SetActive(false);
+            return view;
         }
 
-        private static void SetMenuActionRect(Transform action, float y)
+        private static CampaignMapNode BuildCampaignNode(RectTransform parent)
         {
-            var rect = (RectTransform)action;
-            rect.anchoredPosition = new Vector2(0, y);
-            rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 58);
-            var label = action.GetComponentInChildren<Text>();
-            label.fontSize = 20;
-            label.lineSpacing = .84f;
+            var target = Image("Mission Node Template", parent, Center, 0, 0, 60, 60, new Color32(38, 26, 40, 255), true);
+            var node = target.gameObject.AddComponent<CampaignMapNode>();
+            var button = target.gameObject.AddComponent<Button>();
+            var disc = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
+            target.sprite = disc;
+            var selected = Image("Selected Ring", target.transform, Center, 0, 0, 57, 57, new Color32(255, 242, 188, 255), false);
+            selected.sprite = disc;
+            var medal = Image("Medallion", target.transform, Center, 0, 0, 47, 47, Gilt, false);
+            medal.sprite = disc;
+            button.targetGraphic = target;
+            var colors = button.colors;
+            colors.disabledColor = Color.white;
+            colors.highlightedColor = new Color(1f, 1f, .87f);
+            button.colors = colors;
+
+            var number = DisplayLabel("Mission Number", target.transform, Center, 0, 0, 43, 43, "", 30, PaperText);
+            var locked = Icon("Mission Lock", target.transform, Center, 0, 0, 28, VeilwardGlyph.Lock, Stone);
+            var plaque = Decoration("Mission Name Plate", target.transform, Top, 0, 33, 192, 33, "PaperButton");
+            var name = Label("Mission Name", plaque.transform, Center, 0, 0, 184, 32, "", 14, PaperText, TextAnchor.MiddleCenter, true);
+            var starBacking = Decoration("Mission Stars Plate", target.transform, Bottom, 0, -18, 88, 27, "InkStrip");
+            var stars = Label("Mission Stars", starBacking.transform, Center, 0, 0, 84, 26, "", 22, Gilt, TextAnchor.MiddleCenter);
+            Bind(node, ("button", button), ("medallion", medal), ("selectedRing", selected.gameObject),
+                ("lockIcon", locked.gameObject), ("number", number), ("missionName", name), ("stars", stars),
+                ("starBacking", starBacking.gameObject));
+            target.gameObject.SetActive(false);
+            return node;
+        }
+
+        private static Text StarTotal(string name, Transform parent, Vector2 anchor, float x, float y, float width)
+        {
+            var strip = Decoration(name + " Plate", parent, anchor, x, y, width, 33, "InkStrip");
+            Label(name + " Icon", strip.transform, Left, 13, 0, 23, 30, "★", 22, Gilt, TextAnchor.MiddleCenter);
+            return Label(name, strip.transform, Left, 38, 0, width - 49, 30, "", 16, Stone, bold: true);
+        }
+
+        private static void CampaignBackdrop(string name, Transform parent, string file, bool crop)
+        {
+            var path = UiArtPath + file;
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path)
+                ?? throw new InvalidOperationException("Missing campaign illustration: " + path);
+            if (importer.textureType != TextureImporterType.Sprite)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.mipmapEnabled = false;
+                importer.SaveAndReimport();
+            }
+            var image = Image(name, parent, Center, 0, 0, 0, 0, Color.white, false);
+            image.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            Stretch(image.rectTransform);
+            if (!crop) return;
+            var fitter = image.gameObject.AddComponent<AspectRatioFitter>();
+            fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fitter.aspectRatio = image.sprite.rect.width / image.sprite.rect.height;
         }
 
         private static Button AddResultRetry(Button menuButton)
@@ -342,7 +384,7 @@ namespace Veilward.Editor
             foxMessage.verticalOverflow = VerticalWrapMode.Overflow;
             BindLocalizedLabel(Label("Opening Fox Close", foxBanner, TopRight, -8, -4, 18, 18, "", 14, Gilt,
                 TextAnchor.MiddleCenter, bold: true), "common.dismiss_symbol");
-            var foxHit = Image("Opening Fox Dismiss", foxBanner, Right, 0, 0, 60, 60, Color.clear, true);
+            var foxHit = Image("Opening Fox Dismiss", foxBanner, Right, 0, 0, 60, 60, new Color32(0, 0, 0, 1), true);
             var foxDismiss = foxHit.gameObject.AddComponent<Button>();
             foxDismiss.targetGraphic = foxHit;
             foxDismiss.transition = Selectable.Transition.None;
@@ -648,13 +690,6 @@ namespace Veilward.Editor
         {
             var slot = CreateMainMenuIconSlot(button);
             Icon("Symbol", slot, Center, opticalOffset.x, opticalOffset.y, size, glyph, color);
-            ApplyMainMenuLabelInsets(button);
-        }
-
-        private static void MainMenuButtonDecoration(Button button, string artwork, float size, Vector2 opticalOffset)
-        {
-            var slot = CreateMainMenuIconSlot(button);
-            Decoration("Symbol", slot, Center, opticalOffset.x, opticalOffset.y, size, size, artwork);
             ApplyMainMenuLabelInsets(button);
         }
 

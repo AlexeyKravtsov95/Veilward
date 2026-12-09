@@ -54,7 +54,7 @@ namespace Veilward.Tests.PlayMode
         }
         internal static BattleSimulation StartHistoricalV2(MainMenuController menu, WaveCheckpointStore store)
         {
-            var config = (BattleScenarioConfig)typeof(MainMenuController).GetField("scenario", Flags).GetValue(menu);
+            var config = menu.FirstMission.Scenario;
             Assert.That(config.ScenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.ProductionAbilityBossContentId));
             var simulation = config.CreateSessionSimulation(WaveCheckpointCompatibility.BalancedAbilityBossContentId);
             Assert.That(store.TrySave(AbilityBossTrace.Envelope(simulation), simulation.TryValidateCheckpoint, out var error),
@@ -70,7 +70,7 @@ namespace Veilward.Tests.PlayMode
         {
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
-            Object.FindFirstObjectByType<MainMenuController>().NewGameButton.onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return null;
             yield return null;
 

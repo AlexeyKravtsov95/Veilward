@@ -213,7 +213,9 @@ namespace Veilward.Tests.PlayMode
             Assert.That(StableState(), Is.EqualTo(stable));
 
             yield return ReturnThroughPause();
-            Click(Find<Button>("New Game Button"));
+            CampaignMenuTestUi.Open();
+            yield return null;
+            Click(CampaignMenuTestUi.View.StartButton);
             yield return LoadedBattle();
             yield return Choose("gale");
             AssertSpeed(1, available: true);
@@ -294,7 +296,9 @@ namespace Veilward.Tests.PlayMode
         {
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
-            Click(Find<Button>("New Game Button"));
+            CampaignMenuTestUi.Open();
+            yield return null;
+            Click(CampaignMenuTestUi.View.StartButton);
             yield return LoadedBattle();
         }
 

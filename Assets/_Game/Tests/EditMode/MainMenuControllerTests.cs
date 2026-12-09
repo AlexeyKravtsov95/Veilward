@@ -240,14 +240,14 @@ namespace Veilward.Tests.EditMode
             var menuObject = new GameObject("Main Menu");
             _objects.Add(menuObject);
             var menu = menuObject.AddComponent<MainMenuController>();
-            var newGame = CreateButton("New Game Button");
             var continueButton = CreateButton("Continue Button");
             var statusObject = new GameObject("Status Text");
             _objects.Add(statusObject);
             var status = statusObject.AddComponent<UnityEngine.UI.Text>();
             var serialized = new SerializedObject(menu);
-            serialized.FindProperty("scenario").objectReferenceValue = _scenario;
-            serialized.FindProperty("newGameButton").objectReferenceValue = newGame;
+            var missions = serialized.FindProperty("missions");
+            missions.arraySize = 1;
+            missions.GetArrayElementAtIndex(0).FindPropertyRelative("scenario").objectReferenceValue = _scenario;
             serialized.FindProperty("continueButton").objectReferenceValue = continueButton;
             serialized.FindProperty("statusText").objectReferenceValue = status;
             serialized.ApplyModifiedPropertiesWithoutUndo();

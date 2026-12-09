@@ -53,7 +53,7 @@ P2.4a–d merged в PR #65–68; D-01…D-07 приняты владельцем
 
 ## UI.1 — интерфейс миссии (#48)
 
-Main Menu и Battle используют игровые карточки uGUI, компактный HUD и общую safe area. `F3` в Editor и Development Build открывает диагностику боя. [Спецификация, touch targets и регрессии](Docs/UI1_PRODUCTION_UI.md).
+Main Menu и Battle используют игровые карточки uGUI, компактный HUD и общую safe area. В Main Menu доступны «Продолжить», карта кампании с тремя миссиями и отдельные настройки. `F3` в Editor и Development Build открывает диагностику боя. [Критерии карты кампании](Docs/CAMP_MENU_MAP.md) · [Спецификация, touch targets и регрессии](Docs/UI1_PRODUCTION_UI.md)
 
 ## Окружение
 

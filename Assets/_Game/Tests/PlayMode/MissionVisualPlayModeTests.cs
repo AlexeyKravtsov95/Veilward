@@ -47,7 +47,6 @@ namespace Veilward.Tests.PlayMode
                 {
                     yield return SceneManager.LoadSceneAsync("MainMenu");
                     yield return null;
-                    var menu = Object.FindFirstObjectByType<MainMenuController>();
                     if (audio == null)
                     {
                         audio = VeilwardMusicPlayer.Instance;
@@ -55,10 +54,7 @@ namespace Veilward.Tests.PlayMode
                         previousAudio = audio.Preferences;
                         audio.SetPreferences(new AudioPreferences(1f, AudioPreferences.DefaultMusic, false));
                     }
-                    var entry = name == "bridge" ? menu.BridgeButton :
-                        name == "observatory" ? menu.ObservatoryButton : menu.NewGameButton;
-                    Assert.That(entry.interactable, Is.True, name);
-                    entry.onClick.Invoke();
+                    CampaignMenuTestUi.Start(name == "bridge" ? 1 : name == "observatory" ? 2 : 0);
                     yield return null;
                     yield return null;
                     var battle = Object.FindFirstObjectByType<BattleSceneController>();

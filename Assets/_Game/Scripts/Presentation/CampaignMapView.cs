@@ -1,0 +1,137 @@
+using System;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using Veilward.Infrastructure;
+
+namespace Veilward.Presentation
+{
+    public sealed class CampaignMapView : MonoBehaviour
+    {
+        [SerializeField] private GameObject menu;
+        [SerializeField] private GameObject map;
+        [SerializeField] private Button campaignButton;
+        [SerializeField] private Button backButton;
+        [SerializeField] private Button startButton;
+        [SerializeField] private CampaignMapNode nodeTemplate;
+        [SerializeField] private CampaignRoute route;
+        [SerializeField] private Text menuStars;
+        [SerializeField] private Text mapStars;
+        [SerializeField] private Text missionTitle;
+        [SerializeField] private Text missionRecord;
+        [SerializeField] private Text startError;
+        [SerializeField] private GameObject startErrorPanel;
+
+        private CampaignMission[] _missions;
+        private CampaignMapNode[] _nodes;
+        private Func<int, bool> _start;
+        private int _selected;
+
+        internal bool IsOpen => map.activeSelf;
+        internal Button CampaignButton => campaignButton;
+        internal Button BackButton => backButton;
+        internal Button StartButton => startButton;
+        internal Text MenuStars => menuStars;
+        internal Text MissionTitle => missionTitle;
+        internal Text MissionRecord => missionRecord;
+        internal CampaignMapNode Node(int index) => _nodes[index];
+
+        internal void Initialize(CampaignMission[] missions, Func<int, bool> start)
+        {
+            _missions = missions;
+            _start = start;
+            _nodes = new CampaignMapNode[missions.Length];
+            var positions = new Vector2[missions.Length];
+            for (var index = 0; index < missions.Length; index++)
+            {
+                var capturedIndex = index;
+                var node = Instantiate(nodeTemplate, nodeTemplate.transform.parent);
+                node.gameObject.name = $"Mission Node {index + 1}";
+                positions[index] = missions[index].MapPosition;
+                node.Initialize(positions[index], index + 1, () => SelectMission(capturedIndex));
+                _nodes[index] = node;
+            }
+            route.SetPositions(positions);
+            campaignButton.onClick.AddListener(OpenMap);
+            backButton.onClick.AddListener(CloseMap);
+            startButton.onClick.AddListener(StartMission);
+        }
+
+        private void Update()
+        {
+            if (IsOpen && Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+                CloseMap();
+        }
+
+        internal void Refresh(CampaignProgressStore progress)
+        {
+            if (_nodes == null) return;
+            var total = 0;
+            var maximum = 0;
+            for (var index = 0; index < _missions.Length; index++)
+            {
+                var mission = _missions[index];
+                var best = mission.BestStars(progress);
+                var unlocked = mission.IsUnlocked(progress, index == 0 ? null : _missions[index - 1]);
+                _nodes[index].Show(UiStrings.Get(mission.DisplayKey), best, mission.MaximumStars, unlocked);
+                total += best;
+                maximum += mission.MaximumStars;
+            }
+            menuStars.text = mapStars.text = UiStrings.Format("campaign.stars", total, maximum);
+            if (!_nodes[_selected].Button.interactable) _selected = 0;
+            ShowSelection();
+        }
+
+        private void OpenMap()
+        {
+            if (IsOpen || !campaignButton.IsInteractable()) return;
+            menu.SetActive(false);
+            map.SetActive(true);
+            startErrorPanel.SetActive(false);
+            EventSystem.current?.SetSelectedGameObject(null);
+        }
+
+        private void CloseMap()
+        {
+            if (!IsOpen) return;
+            map.SetActive(false);
+            menu.SetActive(true);
+            EventSystem.current?.SetSelectedGameObject(null);
+        }
+
+        private void SelectMission(int index)
+        {
+            if (!IsOpen || !_nodes[index].Button.IsInteractable()) return;
+            _selected = index;
+            startErrorPanel.SetActive(false);
+            ShowSelection();
+        }
+
+        private void ShowSelection()
+        {
+            for (var index = 0; index < _nodes.Length; index++)
+                _nodes[index].SetSelected(index == _selected);
+            var node = _nodes[_selected];
+            missionTitle.text = node.Title;
+            missionRecord.text = node.BestStars > 0
+                ? UiStrings.Format("campaign.best", node.BestStars, _missions[_selected].MaximumStars)
+                : UiStrings.Get("campaign.no_record");
+            startButton.interactable = node.Button.interactable;
+        }
+
+        private void StartMission()
+        {
+            if (!IsOpen || !startButton.IsInteractable()) return;
+            if (_start(_selected))
+            {
+                startButton.interactable = false;
+                return;
+            }
+
+            if (!startButton.IsInteractable()) return;
+            startError.text = UiStrings.Get("campaign.save.reset_failed");
+            startErrorPanel.SetActive(true);
+        }
+    }
+}

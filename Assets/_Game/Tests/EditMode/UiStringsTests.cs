@@ -117,7 +117,7 @@ namespace Veilward.Tests.EditMode
         public void RegLoc01_RejectsEmptyOrDuplicateEntries(string json) =>
             Assert.Throws<FormatException>(() => UiStrings.Parse(json));
 
-        [TestCase("MainMenu", 13)]
+        [TestCase("MainMenu", 17)]
         [TestCase("Battle", 30)]
         public void RegLoc01_ProductionSceneLabelsResolveTheirKeys(string sceneName, int expectedBindings)
         {
@@ -134,7 +134,10 @@ namespace Veilward.Tests.EditMode
                     Assert.That(UiStrings.Get(binding.Key), Is.Not.Empty);
                 }
                 foreach (var label in labels)
-                    Assert.That(label.text, Is.Empty, label.name);
+                {
+                    var expected = label.name is "Campaign Stars Icon" or "Map Stars Icon" ? "★" : string.Empty;
+                    Assert.That(label.text, Is.EqualTo(expected), label.name);
+                }
             }
             finally
             {

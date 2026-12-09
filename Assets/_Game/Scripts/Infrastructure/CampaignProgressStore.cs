@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Security;
+using Veilward.Domain;
 
 namespace Veilward.Infrastructure
 {
@@ -34,7 +35,7 @@ namespace Veilward.Infrastructure
 
         public bool TryRecordVictory(string contentId, int stars)
         {
-            if (!WaveCheckpointCompatibility.IsPlayableContent(contentId) || stars is < 1 or > 3) return false;
+            if (!WaveCheckpointCompatibility.IsPlayableContent(contentId) || stars is < 1 or > BattleSimulation.MaximumVictoryStars) return false;
             var path = RecordPath(contentId);
             lock (RecordLock)
             {

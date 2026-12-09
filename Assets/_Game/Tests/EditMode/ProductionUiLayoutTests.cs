@@ -133,7 +133,8 @@ namespace Veilward.Tests.EditMode
                 var screen = new Vector2(width, height);
                 EditorSceneManager.OpenScene("Assets/_Game/Scenes/MainMenu.unity");
                 var (menu, menuScale) = SimulateScreen(area, screen);
-                VerifyTargets(menu, menuScale / dpr, "Continue Button", "New Game Button", "Bridge Mission Button", "Observatory Mission Button", "Status Text", "Retry Load Button");
+                VerifyTargets(menu, menuScale / dpr, "Continue Button", "Campaign Button", "Status Text", "Retry Load Button");
+                VerifyTargets(menu, menuScale / dpr, "Campaign Back Button", "Start Mission Button");
 
                 EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
                 var (battle, battleScale) = SimulateScreen(area, screen);
@@ -205,19 +206,19 @@ namespace Veilward.Tests.EditMode
                 Canvas.ForceUpdateCanvases();
 
                 var continueBtn = Find(root, "Continue Button");
-                var newGameBtn = Find(root, "New Game Button");
+                var newGameBtn = Find(root, "Campaign Button");
                 Assert.That(continueBtn.rect.width, Is.EqualTo(newGameBtn.rect.width).Within(0.01f));
                 Assert.That(continueBtn.rect.height, Is.EqualTo(newGameBtn.rect.height).Within(0.01f));
 
                 var continueInRoot = BoundsIn(root, continueBtn);
                 var newGameInRoot = BoundsIn(root, newGameBtn);
                 Assert.That(continueInRoot.center.x, Is.EqualTo(newGameInRoot.center.x).Within(0.05f),
-                    "Continue and New Game buttons must share the same horizontal center.");
+                    "Continue and Campaign buttons must share the same horizontal center.");
 
                 var continueSlot = continueBtn.Find("Icon Slot") as RectTransform;
                 var newGameSlot = newGameBtn.Find("Icon Slot") as RectTransform;
                 Assert.That(continueSlot, Is.Not.Null, "Continue Button must have a dedicated left Icon Slot.");
-                Assert.That(newGameSlot, Is.Not.Null, "New Game Button must have a dedicated left Icon Slot.");
+                Assert.That(newGameSlot, Is.Not.Null, "Campaign Button must have a dedicated left Icon Slot.");
 
                 var continueSlotBounds = BoundsRelativeToButtonCenter(continueBtn, continueSlot);
                 var newGameSlotBounds = BoundsRelativeToButtonCenter(newGameBtn, newGameSlot);
@@ -275,10 +276,10 @@ namespace Veilward.Tests.EditMode
                 Assert.That(continueLabel.fontSize, Is.EqualTo(newGameLabel.fontSize));
                 Assert.That(continueLabel.rectTransform.offsetMin,
                     Is.EqualTo(newGameLabel.rectTransform.offsetMin).Using(Vector2Comparer),
-                    "Continue and New Game labels must share identical bottom-left insets.");
+                    "Continue and Campaign labels must share identical bottom-left insets.");
                 Assert.That(continueLabel.rectTransform.offsetMax,
                     Is.EqualTo(newGameLabel.rectTransform.offsetMax).Using(Vector2Comparer),
-                    "Continue and New Game labels must share identical top-right insets.");
+                    "Continue and Campaign labels must share identical top-right insets.");
 
                 var continueLabelBounds = BoundsRelativeToButtonCenter(continueBtn, continueLabel.rectTransform);
                 var newGameLabelBounds = BoundsRelativeToButtonCenter(newGameBtn, newGameLabel.rectTransform);

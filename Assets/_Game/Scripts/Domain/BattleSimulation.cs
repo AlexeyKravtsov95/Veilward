@@ -25,12 +25,14 @@ namespace Veilward.Domain
         private int _nextSpawnIndex;
         private long _waveStartTick;
 
+        public const int MaximumVictoryStars = 3;
+
         public int VictoryStars => RateResult(State.Phase, State.BaseHealth, _initialBaseHealth);
 
         internal static int RateResult(BattlePhase phase, int remainingHealth, int startingHealth)
         {
             if (phase != BattlePhase.Victory) return 0;
-            if (remainingHealth == startingHealth) return 3;
+            if (remainingHealth == startingHealth) return MaximumVictoryStars;
             return (long)remainingHealth * 2 >= startingHealth ? 2 : 1;
         }
 

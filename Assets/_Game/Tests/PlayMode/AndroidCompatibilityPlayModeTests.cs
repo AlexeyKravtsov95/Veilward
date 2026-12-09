@@ -143,7 +143,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(musicPanel.HandleBackAction(), Is.True, "Back closes MainMenu Music modal.");
             Assert.That(musicPanel.IsOpen, Is.False);
 
-            Find<Button>("New Game Button").onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return null;
             yield return null;
 
@@ -286,7 +286,7 @@ namespace Veilward.Tests.PlayMode
             // 1. New Game -> pending start-resonance -> reload MainMenu (simulates force-stop) -> Continue
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
-            Find<Button>("New Game Button").onClick.Invoke();
+            CampaignMenuTestUi.Start();
             yield return null;
             yield return null;
 
