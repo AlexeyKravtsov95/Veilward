@@ -1096,6 +1096,9 @@ namespace Veilward.Presentation
             }
         }
 
+        internal SpriteRenderer GetFlyingBody(EnemyId id) =>
+            _enemyViews.TryGetValue(id, out var view) && view.Model != null ? view.Model.FlyingBody : null;
+
         public Transform SelectEnemyPrefab(EnemyDefinitionId id)
         {
             if (id.Value == BattleScenarioConfig.FlyerId)

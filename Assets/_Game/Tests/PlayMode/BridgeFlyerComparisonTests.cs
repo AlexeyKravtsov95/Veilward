@@ -132,8 +132,6 @@ namespace Veilward.Tests.PlayMode
                     {
                         Assert.That(banner.IsVisible, Is.False);
                         yield return Capture(name + "-gate");
-                        if (preset.HasFlyers)
-                            yield return CheckInspector(battle, preset.IsMixed);
                     }
                     if (tick == 155)
                     {
@@ -145,6 +143,8 @@ namespace Veilward.Tests.PlayMode
                                 e.DistanceAlongPath is > 4f and < 10f), Is.True);
                         }
                         yield return Capture(name + "-bridge");
+                        if (preset.HasFlyers)
+                            yield return CheckInspector(battle, preset.IsMixed);
                     }
                     if (preset.IsMixed && preset.HasFlyers && tick is >= 145 and <= 175 && tick % 2 == 1)
                         yield return Capture($"motion-{tick:D3}");
@@ -197,14 +197,34 @@ namespace Veilward.Tests.PlayMode
         private static IEnumerator CheckInspector(BattleSceneController battle, bool capture)
         {
             var sim = battle.Simulation;
-            var flyer = sim.State.Enemies.First(e => e.Definition.Id.Value == BattleScenarioConfig.FlyerId);
+            var flyer = sim.State.Enemies.First(e => e.Definition.Id.Value == BattleScenarioConfig.FlyerId &&
+                e.DistanceAlongPath is > 5f and < 10f);
             Assert.That(sim.State.Enemies.Any(e => e.Definition.Id.Value == BattleScenarioConfig.ArmoredShadeId), Is.True);
             var prefab = battle.SelectEnemyPrefab(flyer.Definition.Id);
             Assert.That(prefab.name, Is.EqualTo("Flyer"));
             Assert.That(prefab.GetComponentInChildren<InkEnemyView>(), Is.Not.Null);
             var inspector = battle.GetComponent<EnemyInspectorController>();
-            var point = sim.Path.GetPosition(flyer.DistanceAlongPath);
-            var screen = Camera.main.WorldToScreenPoint(new Vector3(point.X, .6f, point.Y));
+            var body = battle.GetFlyingBody(flyer.Id);
+            Assert.That(body, Is.Not.Null);
+            var bounds = body.sprite.bounds;
+            // Точка на правом крыле в исходном рисунке каждой фазы взмаха.
+            var wingY = body.sprite.name switch
+            {
+                "FlyerStride0" => .59f,
+                "FlyerStride1" => .82f,
+                "FlyerStride2" => .33f,
+                _ => throw new InvalidOperationException("Unexpected Flyer stride sprite.")
+            };
+            var wing = new Vector3(Mathf.Lerp(bounds.min.x, bounds.max.x, .84f),
+                Mathf.Lerp(bounds.min.y, bounds.max.y, wingY), 0);
+            var camera = Camera.main;
+            var screen = camera.WorldToScreenPoint(body.transform.TransformPoint(wing));
+            var path = sim.Path.GetPosition(flyer.DistanceAlongPath);
+            var groundAnchor = camera.WorldToScreenPoint(new Vector3(path.X, .6f, path.Y));
+            var groundDistance = Vector2.Distance(screen, groundAnchor);
+            TestContext.WriteLine($"Flyer wing is {groundDistance:F1}px from the ground anchor.");
+            if (camera.pixelWidth >= 1600 && camera.pixelHeight >= 900)
+                Assert.That(groundDistance, Is.GreaterThan(32f));
             Assert.That(inspector.TrySelectAt(screen), Is.True);
             Assert.That(inspector.SelectedEnemyId, Is.EqualTo(flyer.Id));
             Assert.That(inspector.Details, Does.StartWith("FLYER"));

@@ -47,8 +47,8 @@ namespace Veilward.Presentation
             if (panel == null || worldCamera == null || battle?.Simulation == null) return;
             var rect = panel.transform as RectTransform;
             if (rect == null) return;
-            var pos = battle.Simulation.Path.GetPosition(enemy.DistanceAlongPath);
-            var onLeftHalf = worldCamera.WorldToViewportPoint(new Vector3(pos.X, .6f, pos.Y)).x < .5f;
+            var anchor = InspectionAnchor(enemy, battle.GetFlyingBody(enemy.Id));
+            var onLeftHalf = worldCamera.WorldToViewportPoint(anchor).x < .5f;
             if (onLeftHalf)
             {
                 rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0f);
@@ -64,19 +64,42 @@ namespace Veilward.Presentation
         {
             if (!battle.CanAcceptInput(BattleInputOwner.Inspector)) return false;
             var enemies = battle.Simulation.State.Enemies;
-            EnemyState nearest = null; var best = 32f * 32f;
+            const float tapRadiusSquared = 32f * 32f;
+            EnemyState nearest = null;
+            var best = float.PositiveInfinity;
             for (var i = 0; i < enemies.Count; i++)
             {
                 var enemy = enemies[i]; if (!enemy.IsAlive) continue;
-                var p = battle.Simulation.Path.GetPosition(enemy.DistanceAlongPath);
-                var screen = worldCamera.WorldToScreenPoint(new Vector3(p.X, .6f, p.Y));
+                var flyingBody = battle.GetFlyingBody(enemy.Id);
+                var screen = worldCamera.WorldToScreenPoint(InspectionAnchor(enemy, flyingBody));
                 if (screen.z <= 0) continue;
                 var distance = ((Vector2)screen - screenPosition).sqrMagnitude;
+                if (distance >= tapRadiusSquared && !HitsFlyingBody(flyingBody, screenPosition)) continue;
                 if (distance < best || (distance == best && nearest != null && enemy.Id.Value < nearest.Id.Value))
                 { nearest = enemy; best = distance; }
             }
             return nearest != null && Select(nearest.Id);
         }
+        private Vector3 InspectionAnchor(EnemyState enemy, SpriteRenderer flyingBody)
+        {
+            if (flyingBody != null) return flyingBody.bounds.center;
+            var position = battle.Simulation.Path.GetPosition(enemy.DistanceAlongPath);
+            return new Vector3(position.X, .6f, position.Y);
+        }
+
+        private bool HitsFlyingBody(SpriteRenderer flyingBody, Vector2 screenPosition)
+        {
+            if (flyingBody == null) return false;
+            // Плоскость спрайта движется вместе со взмахом, подъёмом и наклоном.
+            var pose = flyingBody.transform;
+            var ray = worldCamera.ScreenPointToRay(screenPosition);
+            if (!new Plane(pose.forward, pose.position).Raycast(ray, out var distance)) return false;
+            var local = pose.InverseTransformPoint(ray.GetPoint(distance));
+            var bounds = flyingBody.localBounds;
+            return local.x >= bounds.min.x && local.x <= bounds.max.x &&
+                   local.y >= bounds.min.y && local.y <= bounds.max.y;
+        }
+
         public void Close()
         {
             if (battle != null && !battle.CanAcceptInput(BattleInputOwner.Inspector)) return;

@@ -28,6 +28,8 @@
 | Камень | [Ворота](frames/original-heavy-gate.webp) · [Мост](frames/original-heavy-bridge.webp) | [Ворота](frames/flyer-v1-heavy-gate.webp) · [Мост](frames/flyer-v1-heavy-bridge.webp) |
 | Камень + Ветер | [Ворота](frames/original-mixed-gate.webp) · [Мост](frames/original-mixed-bridge.webp) | [Ворота](frames/flyer-v1-mixed-gate.webp) · [Мост](frames/flyer-v1-mixed-bridge.webp) |
 
+В регрессии инспектора тап сделан по видимому крылу на пролёте. Область выбора следует за положением и наклоном спрайта. Проверены имя Flyer и смена языка на «Летун» при открытом инспекторе. Штатная панель инспектора может перекрывать Летуна около середины экрана. Кадры сравнения силуэтов сняты при закрытой панели.
+
 [Движение на пролёте](frames/flyer-bridge-motion.mp4) · [Подсказка](frames/flyer-v1-mixed-preparation-ru.webp) · [Инспектор](frames/flyer-v1-mixed-inspector-ru.webp)
 
 Исходник Летуна — [оригинальные контуры, нарисованные Codex для VEILWARD](../../../ArtSource/InkAndLanterns/render_flyer.py), 9 декабря 2026 года. Внешних изображений и моделей в исходнике нет. Повторный рендер дал побайтно те же три PNG 192×192. Импорт ASTC 6×6 для iPhone, ссылки на слои и prefab проверены в Unity. Материалы, глубина и stencil-проход используются из существующей линейки «Чернила и фонари».
@@ -61,7 +63,9 @@ unity open "$PWD" --wait --build-target iOS --args="-veilward-bridge-flyer-ab fl
 
 ### PlayMode
 
-198/198 тестов, 0 ошибок, пропусков и inconclusive. В первом полном запуске старый тест `Ar2b03` вызвал приватную фабрику через reflection с устаревшим числом аргументов. Тест переведён на типизированный API с той же конфигурацией. После правки перезапущен полный набор. [XML](reports/PlayMode.xml.gz)
+Финальный полный прогон из переднего плана Editor прошёл 198/198. Ошибок, пропусков и inconclusive нет. Точки тапа по крылу оказались в 48,3 px от проекции маршрута в обоих пресетах с Летунами. Независимое ревью подтвердило исправление. [Финальный XML](reports/PlayMode.xml.gz)
+
+В первом полном запуске старый тест `Ar2b03` вызвал приватную фабрику через reflection с устаревшим числом аргументов. После перехода на типизированный API с той же конфигурацией полный набор прошёл 198/198. Первый полный прогон после правки тапа дал 196/198. Целевой тест прошёл, две штатные проверки завершились на таймауте удаления эффекта и на незавершённом переходе громкости. Их assertions сохранены. [Диагностический XML](reports/PlayMode-timing.xml.gz)
 
 ### Команды Quality Gates и пересборки вида
 
@@ -74,12 +78,22 @@ mkdir -p "$report"
 PYTHONDONTWRITEBYTECODE=1 ./Scripts/run-static-checks.sh
 "$editor" -batchmode -nographics --burst-disable-compilation -projectPath "$PWD" -buildTarget iOS \
   -runTests -testPlatform EditMode -testResults "$report/EditMode.xml" -logFile "$report/EditMode.log"
-VEILWARD_BRIDGE_FLYER_CAPTURE_DIR="$report/frames-final" caffeinate -dis "$editor" \
-  -projectPath "$PWD" -buildTarget iOS -runTests -testPlatform PlayMode \
-  -testResults "$report/PlayMode.xml" -logFile "$report/PlayMode.log" -screen-width 1600 -screen-height 900
+unity_app=/Applications/Unity/Hub/Editor/6000.3.28f1/Unity.app
+caffeinate -dis open -W -a "$unity_app" --args -projectPath "$PWD" -buildTarget iOS \
+  -runTests -testPlatform PlayMode -testResults "$report/PlayMode.xml" -logFile "$report/PlayMode.log" \
+  -screen-width 1600 -screen-height 900
 python3 Scripts/verify_unity_test_results.py "$report/EditMode.xml"
 python3 Scripts/verify_unity_test_results.py "$report/PlayMode.xml"
 git diff --check origin/main
+```
+
+Для повторной съёмки кадров достаточно целевого PlayMode.
+
+```bash
+VEILWARD_BRIDGE_FLYER_CAPTURE_DIR="$report/frames-reviewed" caffeinate -dis "$editor" \
+  -projectPath "$PWD" -buildTarget iOS -runTests -testPlatform PlayMode \
+  -testFilter FlyerComparison_RecordsMatchedWaveAndLeavesCampaignUntouched \
+  -testResults "$report/flyer.xml" -logFile "$report/flyer.log" -screen-width 1600 -screen-height 900
 ```
 
 ```bash
