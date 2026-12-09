@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -40,6 +41,54 @@ namespace Veilward.Tests.EditMode
                 EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
                 foreach (var pair in before) CollectionAssert.AreEqual(pair.Value, File.ReadAllBytes(pair.Key), pair.Key);
             }
+        }
+
+        [TestCase("Rebuild Campaign Menu")]
+        [TestCase("Rebuild Player UI")]
+        public void Rebuild_PreservesAuthoredCampaignLayout(string command)
+        {
+            const string menuPath = "Assets/_Game/Scenes/MainMenu.unity";
+            const string battlePath = "Assets/_Game/Scenes/Battle.unity";
+            var menuBytes = File.ReadAllBytes(menuPath);
+            var battleBytes = File.ReadAllBytes(battlePath);
+            var setup = EditorSceneManager.GetSceneManagerSetup();
+
+            try
+            {
+                var scene = EditorSceneManager.OpenScene(menuPath);
+                using var menu = new SerializedObject(Object.FindFirstObjectByType<MainMenuController>());
+                var missions = menu.FindProperty("missions");
+                var garden = missions.GetArrayElementAtIndex(3);
+                Assert.That(garden.FindPropertyRelative("titleKey").stringValue, Is.EqualTo("mission.wind_garden"));
+                var position = garden.FindPropertyRelative("mapPosition");
+                position.vector2Value += new Vector2(.013f, -.019f);
+                menu.ApplyModifiedPropertiesWithoutUndo();
+                var expected = ReadPositions(missions);
+                Assert.That(EditorSceneManager.SaveScene(scene), Is.True);
+
+                Assert.That(EditorApplication.ExecuteMenuItem("VEILWARD/" + command), Is.True);
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                EditorSceneManager.OpenScene(menuPath);
+                using var rebuilt = new SerializedObject(Object.FindFirstObjectByType<MainMenuController>());
+                var actual = ReadPositions(rebuilt.FindProperty("missions"));
+                TestContext.WriteLine($"{command}: Wind Garden {expected[3]:F4} → {actual[3]:F4}");
+                CollectionAssert.AreEqual(expected, actual);
+            }
+            finally
+            {
+                File.WriteAllBytes(menuPath, menuBytes);
+                File.WriteAllBytes(battlePath, battleBytes);
+                AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                if (setup.Any(scene => scene.isLoaded && scene.isActive && !string.IsNullOrEmpty(scene.path)))
+                    EditorSceneManager.RestoreSceneManagerSetup(setup);
+                else
+                    EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            }
+
+            static Vector2[] ReadPositions(SerializedProperty missions) =>
+                Enumerable.Range(0, missions.arraySize)
+                    .Select(index => missions.GetArrayElementAtIndex(index).FindPropertyRelative("mapPosition").vector2Value)
+                    .ToArray();
         }
 
         [TestCase(4, false)]

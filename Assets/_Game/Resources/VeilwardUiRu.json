@@ -136,6 +136,7 @@
     {"key": "mission.bridge", "value": "Мост между островами"},
     {"key": "mission.observatory", "value": "Обсерватория"},
     {"key": "mission.wind_garden", "value": "Сад ветров"},
+    {"key": "mission.mist_terraces", "value": "Туманные террасы"},
     {"key": "mission.observatory_swarm", "value": "Обсерватория · тест Роя"},
     {"key": "mission.sanctuary", "value": "Святилище"},
     {"key": "music.mute", "value": "Выкл. звук"},

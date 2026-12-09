@@ -30,6 +30,7 @@ namespace Veilward.Editor
 
         private const string UiArtPath = "Assets/_Game/Art/UI/InkAndLanterns/";
         internal const string WindGardenConfigPath = "Assets/_Game/Configs/WindGarden.asset";
+        internal const string MistTerracesConfigPath = "Assets/_Game/Configs/MistTerraces.asset";
         private const string ObservatoryConfigPath = "Assets/_Game/Configs/Observatory.asset";
         private const string BridgeConfigPath = "Assets/_Game/Configs/BridgeBetweenIslandsV2.asset";
         private const string Primary = "CoralButton";
@@ -63,6 +64,10 @@ namespace Veilward.Editor
         public static void RebuildWindGardenMission()
             => RebuildCampaignMission(BattleEnvironmentBuilder.SaveWindGardenEnvironment, LoadWindGardenConfig);
 
+        [MenuItem("VEILWARD/Rebuild Mist Terraces Mission")]
+        public static void RebuildMistTerracesMission()
+            => RebuildCampaignMission(BattleEnvironmentBuilder.SaveMistTerracesEnvironment, LoadMistTerracesConfig);
+
         private static void RebuildCampaignMission(System.Action<BattleScenarioConfig, Camera> build,
             System.Func<BattleScenarioConfig> loadConfig)
         {
@@ -95,6 +100,10 @@ namespace Veilward.Editor
             AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(WindGardenConfigPath)
             ?? throw new InvalidOperationException("Missing Wind Garden scenario.");
 
+        private static BattleScenarioConfig LoadMistTerracesConfig() =>
+            AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(MistTerracesConfigPath)
+            ?? throw new InvalidOperationException("Missing Mist Terraces scenario.");
+
         private static void BindMissionEnvironments(BattleSceneController battle)
         {
             var sanctuary = battle.gameObject.scene.GetRootGameObjects()
@@ -105,9 +114,12 @@ namespace Veilward.Editor
                 ?? throw new InvalidOperationException("Rebuild Observatory Mission to create its environment.");
             var windGarden = AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.WindGardenPrefabPath)
                 ?? throw new InvalidOperationException("Rebuild Wind Garden Mission to create its environment.");
+            var mistTerraces = AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.MistTerracesPrefabPath)
+                ?? throw new InvalidOperationException("Rebuild Mist Terraces Mission to create its environment.");
             Bind(battle, ("bridgeScenario", LoadBridgeConfig()), ("sanctuaryEnvironment", sanctuary), ("bridgeEnvironment", bridge),
                 ("observatoryScenario", LoadObservatoryConfig()), ("observatoryEnvironment", observatory),
-                ("windGardenScenario", LoadWindGardenConfig()), ("windGardenEnvironment", windGarden));
+                ("windGardenScenario", LoadWindGardenConfig()), ("windGardenEnvironment", windGarden),
+                ("mistTerracesScenario", LoadMistTerracesConfig()), ("mistTerracesEnvironment", mistTerraces));
         }
 
         [MenuItem("VEILWARD/Rebuild Player UI")]
@@ -213,9 +225,10 @@ namespace Veilward.Editor
             var initial = new[]
             {
                 (AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath), "mission.sanctuary", new Vector2(.20f, .43f)),
-                (LoadBridgeConfig(), "mission.bridge", new Vector2(.50f, .46f)),
-                (LoadObservatoryConfig(), "mission.observatory", new Vector2(.80f, .43f)),
-                (LoadWindGardenConfig(), "mission.wind_garden", new Vector2(.66f, .58f))
+                (LoadBridgeConfig(), "mission.bridge", new Vector2(.50f, .442f)),
+                (LoadObservatoryConfig(), "mission.observatory", new Vector2(.685f, .37f)),
+                (LoadWindGardenConfig(), "mission.wind_garden", new Vector2(.55f, .697f)),
+                (LoadMistTerracesConfig(), "mission.mist_terraces", new Vector2(.852f, .51f))
             };
             var existing = list.arraySize;
             if (existing >= initial.Length) return;
@@ -309,7 +322,7 @@ namespace Veilward.Editor
         {
             var strip = Decoration(name + " Plate", parent, anchor, x, y, width, 33, "InkStrip");
             Label(name + " Icon", strip.transform, Left, 13, 0, 23, 30, "★", 22, Gilt, TextAnchor.MiddleCenter);
-            return Label(name, strip.transform, Left, 38, 0, width - 49, 30, "", 16, Stone, bold: true);
+            return Label(name, strip.transform, Left, 38, 0, width - 49, 30, "", 15, Stone, bold: true);
         }
 
         private static void CampaignBackdrop(string name, Transform parent, string file, bool crop)

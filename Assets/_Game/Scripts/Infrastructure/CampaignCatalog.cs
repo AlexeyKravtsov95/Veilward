@@ -12,7 +12,8 @@ namespace Veilward.Infrastructure
                 AbilityBossContentId, NativeContentId, LegacyEightWaveContentId },
             new[] { BridgeTowerUpgradeContentId, BridgeContentId, LegacyBridgeContentId },
             new[] { ObservatoryCampaignSwarmContentId, ObservatoryTowerUpgradeContentId, ObservatoryContentId },
-            new[] { WindGardenContentId }
+            new[] { WindGardenContentId },
+            new[] { MistTerracesContentId }
         };
 
         public static int MissionCount => Missions.Length;

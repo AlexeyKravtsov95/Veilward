@@ -1,0 +1,7 @@
+Assets/_Game/Art/Models/Battlefield/MistTerracesRoute.asset: OK
+Assets/_Game/Art/Models/Battlefield/MistTerracesRoute.asset.meta: OK
+Assets/_Game/Configs/MistTerraces.asset: OK
+Assets/_Game/Configs/MistTerraces.asset.meta: OK
+Assets/_Game/Prefabs/Battlefield/P_Environment_MistTerraces.prefab: OK
+Assets/_Game/Prefabs/Battlefield/P_Environment_MistTerraces.prefab.meta: OK
+Assets/_Game/Scenes/Battle.unity: OK
