@@ -418,6 +418,7 @@ namespace Veilward.Editor
                     if (observatory.ScenarioContentId != WaveCheckpointCompatibility.ObservatoryContentId)
                         errors.Add("Observatory scenario requires its versioned content ID.");
                     observatory.CreateSessionSimulation(observatory.NewGameContentId);
+                    observatory.CreateSessionSimulation(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId);
                     observatory.CreateSessionSimulation(WaveCheckpointCompatibility.ObservatorySwarmContentId);
                     observatory.CreateSessionSimulation(WaveCheckpointCompatibility.ObservatorySwarmV2ContentId);
                 }

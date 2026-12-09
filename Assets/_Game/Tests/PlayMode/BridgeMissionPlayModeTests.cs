@@ -75,6 +75,9 @@ namespace Veilward.Tests.PlayMode
         [UnityTest]
         public IEnumerator Campaign_NewGameToObservatoryVictory()
         {
+            UseSwarmCampaignRestartProfile("VEILWARD_SWARM_CAMPAIGN_RESTART_ROOT");
+            Assert.That(Campaign.TryRecordVictory(WaveCheckpointCompatibility.ObservatoryContentId, 1), Is.True);
+            Assert.That(Campaign.TryRecordVictory(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId, 2), Is.True);
             if (Environment.GetEnvironmentVariable("VEILWARD_CAMP02_CAPTURE_LANGUAGE") == "ru")
                 UiStrings.SetLanguage(UiLanguage.Russian);
             var output = Environment.GetEnvironmentVariable("VEILWARD_FULL_CAMPAIGN_CAPTURE_DIR");
@@ -106,11 +109,13 @@ namespace Veilward.Tests.PlayMode
             yield return CaptureRatedUi("victory", () => AssertVictoryStars(2));
             yield return OpenNextMission();
             AssertFreshObservatory();
+            TestContext.WriteLine($"SWARM-03 Bridge next mission id={Envelope.scenarioContentId}");
 
             yield return ObservatoryMissionPlayModeTests.PlayTerraceFromPreparation(_store);
             AssertResult(UiStrings.Get("battle.victory"));
             Assert.That(Envelope.state.phase, Is.EqualTo(BattlePhase.Victory));
             RecordCampaignVictory("Observatory", 14, 3);
+            AssertObservatoryLegacyRecords();
             yield return CaptureGameView(output, "04-observatory-victory");
 
             Battle.ReturnToMenu();
@@ -122,6 +127,48 @@ namespace Veilward.Tests.PlayMode
             AssertCampaignCards(menu);
             yield return CaptureGameView(output, "05-campaign-complete-menu");
             yield return CaptureRatedUi("campaign", () => AssertCampaignCards(menu));
+        }
+
+        [UnityTest]
+        public IEnumerator CampaignSwarm_BootstrapReadsVictoryRecordFromDisk()
+        {
+            UseSwarmCampaignRestartProfile("VEILWARD_SWARM_CAMPAIGN_REOPEN_ROOT");
+            if (!_preserveProfile)
+            {
+                Assert.That(Campaign.TryUnlockObservatory(), Is.True);
+                Assert.That(Campaign.TryRecordVictory(WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId, 3), Is.True);
+                Assert.That(Campaign.TryRecordVictory(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId, 2), Is.True);
+                Assert.That(Campaign.TryRecordVictory(WaveCheckpointCompatibility.ObservatoryContentId, 1), Is.True);
+                Assert.That(Campaign.TryRecordVictory(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId, 2), Is.True);
+                Assert.That(Campaign.TryRecordVictory(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId, 3), Is.True);
+            }
+            yield return SceneManager.LoadSceneAsync("Bootstrap");
+            for (var frame = 0; frame < 60 && SceneManager.GetActiveScene().name != "MainMenu"; frame++)
+                yield return null;
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            AssertBridgeAndObservatoryAvailable(menu);
+            AssertCampaignCards(menu);
+            AssertObservatoryLegacyRecords();
+            Assert.That(menu.ContinueButton.interactable, Is.False);
+            const string id = WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId;
+            TestContext.WriteLine($"SWARM-03 Bootstrap record={id} stars={Campaign.GetBestStars(id)}");
+            yield return CaptureGameView(Environment.GetEnvironmentVariable("VEILWARD_FULL_CAMPAIGN_CAPTURE_DIR"),
+                "06-restarted-campaign-menu");
+        }
+
+        private void AssertObservatoryLegacyRecords()
+        {
+            Assert.That(Campaign.GetBestStars(WaveCheckpointCompatibility.ObservatoryContentId), Is.EqualTo(1));
+            Assert.That(Campaign.GetBestStars(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId), Is.EqualTo(2));
+        }
+
+        private void UseSwarmCampaignRestartProfile(string variable)
+        {
+            var root = Environment.GetEnvironmentVariable(variable);
+            if (string.IsNullOrEmpty(root)) return;
+            _store = new WaveCheckpointStore(root);
+            _preserveProfile = true;
         }
 
         private static void AssertCampaignCards(MainMenuController menu)
@@ -137,7 +184,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(state.BaseHealth, Is.EqualTo(expectedHealth));
             AssertVictoryStars(expectedStars);
             Assert.That(Campaign.GetBestStars(Envelope.scenarioContentId), Is.EqualTo(expectedStars));
-            TestContext.WriteLine($"CAMPAIGN {mission} {state.Phase} waves={state.WaveCount} " +
+            TestContext.WriteLine($"CAMPAIGN {mission} {state.Phase} id={Envelope.scenarioContentId} waves={state.WaveCount} " +
                 $"heart={state.BaseHealth} stars={expectedStars} gold={state.Gold} kills={state.Kills}");
         }
 
@@ -882,7 +929,7 @@ namespace Veilward.Tests.PlayMode
 
         private void AssertFreshObservatory()
         {
-            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId));
+            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId));
             Assert.That(Battle.Simulation.State.WaveIndex, Is.Zero);
             Assert.That(Battle.Simulation.State.Towers, Is.Empty);
             Assert.That(Battle.SpawnPortal.transform.position.x, Is.EqualTo(-6));
