@@ -102,10 +102,13 @@ namespace Veilward.Presentation
             public int[] choiceWaves;
         }
 
+        private bool IsCustomMap => WaveCheckpointCompatibility.IsBridgeContent(scenarioContentId) ||
+            scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId ||
+            scenarioContentId == WaveCheckpointCompatibility.WindGardenContentId;
+
         private ElementUnlockRules CreateProgressionRules()
         {
-            var customMap = WaveCheckpointCompatibility.IsBridgeContent(scenarioContentId) ||
-                scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId;
+            var customMap = IsCustomMap;
             if ((!customMap && scenarioContentId != WaveCheckpointCompatibility.NativeContentId &&
                  !WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId)) || progression == null ||
                 progression.rulesId != "wave-unlocks-v1" || waves == null || waves.Length != (customMap ? 6 : 8) ||
@@ -210,7 +213,8 @@ namespace Veilward.Presentation
             if (scenarioContentId == WaveCheckpointCompatibility.LegacySingleWaveContentId &&
                 sharedScenario == null)
                 return CreateSimulationCore(null, historical: false);
-            return CreateSimulationCore(null, historical: false, CreateProgressionRules());
+            return CreateSimulationCore(null, historical: false, CreateProgressionRules(),
+                scenarioContentId == WaveCheckpointCompatibility.WindGardenContentId ? TowerUpgradeBalance.Load() : null);
         }
 
         internal BattleSimulation CreateSessionSimulation(string contentId)
@@ -255,7 +259,8 @@ namespace Veilward.Presentation
             if (normalized == null || normalized.schemaVersion != WaveCheckpointStore.CurrentSchemaVersion ||
                 !WaveCheckpointCompatibility.TryNormalize(normalized, requestedId, out _, out var error))
                 throw new ArgumentException("Checkpoint is incompatible with this scenario.", nameof(normalized));
-            if (scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId)
+            if (scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId ||
+                scenarioContentId == WaveCheckpointCompatibility.WindGardenContentId)
                 return CreateSessionSimulation(normalized.scenarioContentId);
             if (normalized.scenarioContentId != scenarioContentId && normalized.scenarioContentId == NewGameContentId)
                 return CreateSessionSimulation(requestedId);
@@ -365,8 +370,7 @@ namespace Veilward.Presentation
             ElementUnlockRules rules = null, TowerUpgradeBalance upgradeBalance = null, string swarmContentId = null, bool bridgeFlyers = false)
         {
             var final = WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId);
-            var customMap = WaveCheckpointCompatibility.IsBridgeContent(scenarioContentId) ||
-                scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId;
+            var customMap = IsCustomMap;
             var armoredBridge = scenarioContentId == WaveCheckpointCompatibility.BridgeContentId;
             if (final) ValidateFinalMission();
             var shared = sharedScenario != null ? sharedScenario : this;
@@ -375,7 +379,7 @@ namespace Veilward.Presentation
                 throw new ArgumentException("This mission requires shared catalogs, build cells, Warden and Rift Seal.");
             EnemyDefinition armoredEnemy = null;
             if (armoredBridge) GetHistoricalBridge();
-            if (armoredBridge || scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId)
+            if (customMap && scenarioContentId != WaveCheckpointCompatibility.LegacyBridgeContentId)
             {
                 if (armoredShade == null || armoredShade.id != ArmoredShadeId || armoredShade.armor <= 0 ||
                     armoredShade.speed >= shared.speed)

@@ -894,7 +894,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
   m_AnchoredPosition: {x: 38, y: 0}
-  m_SizeDelta: {x: 101, y: 30}
+  m_SizeDelta: {x: 216, y: 30}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!114 &221678347
 MonoBehaviour:
@@ -1127,7 +1127,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
   m_AnchoredPosition: {x: 38, y: 0}
-  m_SizeDelta: {x: 110, y: 30}
+  m_SizeDelta: {x: 216, y: 30}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!114 &280155823
 MonoBehaviour:
@@ -2298,7 +2298,7 @@ RectTransform:
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: -18, y: -19}
-  m_SizeDelta: {x: 150, y: 33}
+  m_SizeDelta: {x: 265, y: 33}
   m_Pivot: {x: 1, y: 1}
 --- !u!114 &551003361
 MonoBehaviour:
@@ -2375,7 +2375,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
   m_AnchoredPosition: {x: 0, y: -267}
-  m_SizeDelta: {x: 159, y: 33}
+  m_SizeDelta: {x: 265, y: 33}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &600832831
 MonoBehaviour:
@@ -3011,6 +3011,9 @@ MonoBehaviour:
   - scenario: {fileID: 11400000, guid: 431e8a10062d34688b0f79585489e12e, type: 2}
     titleKey: mission.observatory
     mapPosition: {x: 0.8, y: 0.43}
+  - scenario: {fileID: 11400000, guid: f8acef7de3db146eea0793ac7f8b39b6, type: 2}
+    titleKey: mission.wind_garden
+    mapPosition: {x: 0.66, y: 0.58}
   continueButton: {fileID: 2129827447}
   statusText: {fileID: 368681163}
   retryButton: {fileID: 1946416720}

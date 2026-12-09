@@ -1,0 +1,17 @@
+Unity 6000.3.28f1 · PlayMode.xml · WindGardenMissionPlayModeTests
+ticks and sealTick are relative to the start of the wave. sealTick=0 means no cast.
+
+WG straight wave=1 WaveComplete towers=2 ticks=358 spent=245 earned=88 gold=88 kills=4 leaks=0 damage=0 heart=14 peak=3 mixedPeak=0 sealTick=0
+WG straight wave=2 WaveComplete towers=3 ticks=401 spent=70 earned=106 gold=124 kills=6 leaks=0 damage=0 heart=14 peak=3 mixedPeak=0 sealTick=0
+WG straight wave=3 WaveComplete towers=4 ticks=590 spent=70 earned=133 gold=187 kills=9 leaks=0 damage=0 heart=14 peak=5 mixedPeak=0 sealTick=0
+WG straight wave=4 WaveComplete towers=6 ticks=467 spent=180 earned=151 gold=158 kills=11 leaks=0 damage=0 heart=14 peak=8 mixedPeak=8 sealTick=260
+WG straight wave=5 WaveComplete towers=7 ticks=763 spent=70 earned=178 gold=266 kills=14 leaks=1 damage=1 heart=13 peak=10 mixedPeak=10 sealTick=393
+WG straight control=6 no seal Victory heart=11 kills=17 ticks=675
+WG straight wave=6 Victory towers=9 ticks=555 spent=265 earned=223 gold=224 kills=19 leaks=0 damage=0 heart=13 peak=12 mixedPeak=12 sealTick=260
+
+WG bend wave=1 WaveComplete towers=2 ticks=638 spent=140 earned=88 gold=193 kills=4 leaks=0 damage=0 heart=14 peak=4 mixedPeak=0 sealTick=0
+WG bend wave=2 WaveComplete towers=3 ticks=662 spent=70 earned=106 gold=229 kills=6 leaks=0 damage=0 heart=14 peak=6 mixedPeak=0 sealTick=0
+WG bend wave=3 WaveComplete towers=4 ticks=626 spent=70 earned=133 gold=292 kills=9 leaks=0 damage=0 heart=14 peak=7 mixedPeak=0 sealTick=0
+WG bend wave=4 WaveComplete towers=6 ticks=846 spent=170 earned=142 gold=264 kills=10 leaks=1 damage=2 heart=12 peak=10 mixedPeak=10 sealTick=0
+WG bend wave=5 WaveComplete towers=7 ticks=900 spent=110 earned=178 gold=332 kills=14 leaks=1 damage=2 heart=10 peak=13 mixedPeak=13 sealTick=0
+WG bend wave=6 Victory towers=8 ticks=884 spent=110 earned=223 gold=445 kills=19 leaks=0 damage=0 heart=10 peak=15 mixedPeak=15 sealTick=0

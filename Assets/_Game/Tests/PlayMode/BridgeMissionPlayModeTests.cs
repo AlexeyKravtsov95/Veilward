@@ -130,6 +130,30 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator WindGarden_CleanCampaignUnlocksFourthMissionFromObservatoryVictory()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            Assert.That(CampaignMenuTestUi.View.Node(3).IsLocked, Is.True);
+            CampaignMenuTestUi.Start(0);
+            yield return null;
+            yield return null;
+            PlaySanctuaryToVictory();
+            yield return null;
+            yield return OpenNextMission();
+            yield return PlayBridgeWithGale();
+            yield return OpenNextMission();
+            AssertFreshObservatory();
+            Assert.That(Campaign.HasReleasedVictory(WaveCheckpointCompatibility.ObservatoryContentId), Is.False);
+            yield return ObservatoryMissionPlayModeTests.PlayTerraceFromPreparation(_store);
+            Assert.That(Campaign.GetBestStars(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId), Is.EqualTo(3));
+            yield return OpenNextMission();
+            Assert.That(Envelope.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.WindGardenContentId));
+            Assert.That(Envelope.state.waveIndex, Is.Zero);
+            Assert.That(Battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Preparation));
+        }
+
+        [UnityTest]
         public IEnumerator CampaignSwarm_BootstrapReadsVictoryRecordFromDisk()
         {
             UseSwarmCampaignRestartProfile("VEILWARD_SWARM_CAMPAIGN_REOPEN_ROOT");

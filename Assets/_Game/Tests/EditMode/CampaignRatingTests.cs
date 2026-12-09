@@ -127,6 +127,30 @@ namespace Veilward.Tests.EditMode
             Assert.That(campaign.GetRewardProgress(), Is.EqualTo((7, true)));
         }
 
+        [TestCase(WaveCheckpointCompatibility.ObservatoryContentId)]
+        [TestCase(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId)]
+        [TestCase(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId)]
+        public void ReleasedObservatoryWinUnlocksGardenAndGardenContributesOneBest(string observatory)
+        {
+            var campaign = new CampaignProgressStore(_root);
+            Assert.That(campaign.HasReleasedVictory(Observatory), Is.False);
+            Assert.That(campaign.TryRecordVictory(WaveCheckpointCompatibility.ObservatorySwarmV2ContentId, 3), Is.True);
+            Assert.That(campaign.HasReleasedVictory(Observatory), Is.False);
+            Assert.That(campaign.TryRecordVictory(observatory, 3), Is.True);
+            Assert.That(campaign.HasReleasedVictory(Observatory), Is.True);
+            Assert.That(campaign.GetRewardProgress(), Is.EqualTo((3, false)));
+
+            const string garden = WaveCheckpointCompatibility.WindGardenContentId;
+            Assert.That(campaign.TryRecordVictory(garden, 3), Is.True);
+            Assert.That(campaign.TryRecordVictory(garden, 1), Is.True);
+            Assert.That(campaign.GetBestStars(garden), Is.EqualTo(3));
+            Assert.That(campaign.GetRewardProgress(), Is.EqualTo((6, true)));
+            Assert.That(campaign.TryRecordVictory(Sanctuary, 3), Is.True);
+            Assert.That(campaign.TryRecordVictory(Bridge, 3), Is.True);
+            Assert.That(CampaignCatalog.MaximumStars, Is.EqualTo(12));
+            Assert.That(campaign.GetRewardProgress(), Is.EqualTo((CampaignCatalog.MaximumStars, true)));
+        }
+
         [Test]
         public void OldProfileOpensRewardAndRetriesBlockedMarkerWrite()
         {

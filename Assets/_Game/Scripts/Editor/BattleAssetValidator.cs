@@ -71,15 +71,16 @@ namespace Veilward.Editor
                     RequireReferences(menus[0], new[] { "continueButton", "statusText", "retryButton", "campaignMap" }, errors);
                     using var data = new SerializedObject(menus[0]);
                     var missions = data.FindProperty("missions");
-                    if (missions.arraySize < 3) errors.Add("Main Menu requires the three campaign missions.");
+                    if (missions.arraySize != CampaignCatalog.MissionCount)
+                        errors.Add("Main Menu requires all missions from the campaign catalog.");
                     var positions = new HashSet<Vector2>();
                     for (var index = 0; index < missions.arraySize; index++)
                     {
                         var mission = missions.GetArrayElementAtIndex(index);
                         var scenario = mission.FindPropertyRelative("scenario").objectReferenceValue;
                         if (scenario is not BattleScenarioConfig config ||
-                            !Veilward.Infrastructure.WaveCheckpointCompatibility.IsProductionContent(config.ScenarioContentId))
-                            errors.Add($"Campaign mission {index + 1} needs a production scenario.");
+                            CampaignCatalog.MissionIndex(config.ScenarioContentId) != index)
+                            errors.Add($"Campaign mission {index + 1} does not match the catalog order.");
                         if (index == 0) RequireProductionContent(scenario, errors);
                         if (index < 3)
                         {
@@ -87,7 +88,7 @@ namespace Veilward.Editor
                             RequireAssetPath(scenario, expected, $"Campaign mission {index + 1}", errors);
                         }
                         var position = mission.FindPropertyRelative("mapPosition").vector2Value;
-                        if (position.x is < .1f or > .9f || position.y is < .30f or > .65f || !positions.Add(position))
+                        if (position.x is < .1f or > .9f || position.y is < .30f or > .72f || !positions.Add(position))
                             errors.Add($"Campaign mission {index + 1} needs a unique map position in the playable area.");
                         if (string.IsNullOrWhiteSpace(mission.FindPropertyRelative("titleKey").stringValue))
                             errors.Add($"Campaign mission {index + 1} needs a localized title.");
@@ -400,7 +401,8 @@ namespace Veilward.Editor
                 {
                     "scenario", "enemyPrefab", "towerPrefab", "hudText", "worldCamera", "attackBeamMaterial",
                     "pauseController", "placementController", "checkpointController", "enemyInspector", "elementChoice", "abilityController", "bossHud", "sealHeart", "mainMenuButton", "reactionSummaryText", "reactionEffectMaterial",
-                    "observatoryScenario", "observatoryEnvironment", "inkSwarmPrefab", "inkFlyerPrefab"
+                    "observatoryScenario", "observatoryEnvironment", "windGardenScenario", "windGardenEnvironment",
+                    "inkSwarmPrefab", "inkFlyerPrefab"
                 },
                 errors);
             RequireAssetPath(references["scenario"], ConfigPath, "scenario", errors);
@@ -433,6 +435,24 @@ namespace Veilward.Editor
             RequireAssetPath(references["observatoryScenario"], ObservatoryConfigPath, "Observatory scenario", errors);
             RequireAssetPath(references["observatoryEnvironment"], BattleEnvironmentBuilder.ObservatoryPrefabPath,
                 "Observatory environment", errors);
+            RequireAssetPath(references["windGardenScenario"], BattleSceneBuilder.WindGardenConfigPath, "Wind Garden scenario", errors);
+            RequireAssetPath(references["windGardenEnvironment"], BattleEnvironmentBuilder.WindGardenPrefabPath,
+                "Wind Garden environment", errors);
+            ValidatePrefabAsset(BattleEnvironmentBuilder.WindGardenPrefabPath, errors);
+            if (references["windGardenScenario"] is BattleScenarioConfig windGarden)
+            {
+                try
+                {
+                    if (windGarden.ScenarioContentId != WaveCheckpointCompatibility.WindGardenContentId)
+                        errors.Add("Wind Garden scenario requires its versioned content ID.");
+                    windGarden.CreateSimulation();
+                }
+                catch (Exception exception) when (exception is ArgumentException || exception is InvalidOperationException)
+                {
+                    errors.Add($"Wind Garden scenario cannot create a simulation: {exception.Message}");
+                }
+            }
+
             RequireAssetPath(references["inkSwarmPrefab"], InkBattleArtBuilder.Prefabs + "Swarm.prefab", "Swarm prefab", errors);
             ValidatePrefabAsset(InkBattleArtBuilder.Prefabs + "Swarm.prefab", errors);
             RequireAssetPath(references["inkFlyerPrefab"], InkBattleArtBuilder.Prefabs + "Flyer.prefab", "Flyer prefab", errors);

@@ -29,6 +29,7 @@ namespace Veilward.Editor
         private static readonly Vector2 BottomRight = Vector2.right;
 
         private const string UiArtPath = "Assets/_Game/Art/UI/InkAndLanterns/";
+        internal const string WindGardenConfigPath = "Assets/_Game/Configs/WindGarden.asset";
         private const string ObservatoryConfigPath = "Assets/_Game/Configs/Observatory.asset";
         private const string BridgeConfigPath = "Assets/_Game/Configs/BridgeBetweenIslandsV2.asset";
         private const string Primary = "CoralButton";
@@ -58,6 +59,10 @@ namespace Veilward.Editor
         public static void RebuildObservatoryMission()
             => RebuildCampaignMission(BattleEnvironmentBuilder.SaveObservatoryEnvironment, LoadObservatoryConfig);
 
+        [MenuItem("VEILWARD/Rebuild Wind Garden Mission")]
+        public static void RebuildWindGardenMission()
+            => RebuildCampaignMission(BattleEnvironmentBuilder.SaveWindGardenEnvironment, LoadWindGardenConfig);
+
         private static void RebuildCampaignMission(System.Action<BattleScenarioConfig, Camera> build,
             System.Func<BattleScenarioConfig> loadConfig)
         {
@@ -86,6 +91,10 @@ namespace Veilward.Editor
             AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ObservatoryConfigPath)
             ?? throw new InvalidOperationException("Missing Observatory scenario.");
 
+        private static BattleScenarioConfig LoadWindGardenConfig() =>
+            AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(WindGardenConfigPath)
+            ?? throw new InvalidOperationException("Missing Wind Garden scenario.");
+
         private static void BindMissionEnvironments(BattleSceneController battle)
         {
             var sanctuary = battle.gameObject.scene.GetRootGameObjects()
@@ -94,8 +103,11 @@ namespace Veilward.Editor
                 ?? throw new InvalidOperationException("Rebuild Bridge Mission to create the bridge environment.");
             var observatory = AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.ObservatoryPrefabPath)
                 ?? throw new InvalidOperationException("Rebuild Observatory Mission to create its environment.");
+            var windGarden = AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.WindGardenPrefabPath)
+                ?? throw new InvalidOperationException("Rebuild Wind Garden Mission to create its environment.");
             Bind(battle, ("bridgeScenario", LoadBridgeConfig()), ("sanctuaryEnvironment", sanctuary), ("bridgeEnvironment", bridge),
-                ("observatoryScenario", LoadObservatoryConfig()), ("observatoryEnvironment", observatory));
+                ("observatoryScenario", LoadObservatoryConfig()), ("observatoryEnvironment", observatory),
+                ("windGardenScenario", LoadWindGardenConfig()), ("windGardenEnvironment", windGarden));
         }
 
         [MenuItem("VEILWARD/Rebuild Player UI")]
@@ -164,7 +176,7 @@ namespace Veilward.Editor
             var campaignSlot = CreateMainMenuIconSlot(campaignButton);
             Decoration("Symbol", campaignSlot, Center, 0, 1.49f, 34, 34, "Gate");
             ApplyMainMenuLabelInsets(campaignButton);
-            var menuStars = StarTotal("Campaign Stars", actions, Top, 0, -267, 159);
+            var menuStars = StarTotal("Campaign Stars", actions, Top, 0, -267, 265);
 
             var checkpoint = Decoration("Checkpoint strip", actions, Top, 0, -296, 294, CheckpointStripHeight, "InkStrip").rectTransform;
             var status = Label("Status Text", checkpoint, Center, 0, 0, 0, 0, "", 14, Stone, TextAnchor.MiddleCenter);
@@ -198,15 +210,17 @@ namespace Veilward.Editor
         {
             using var data = new SerializedObject(menu);
             var list = data.FindProperty("missions");
-            if (list.arraySize > 0) return;
             var initial = new[]
             {
                 (AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath), "mission.sanctuary", new Vector2(.20f, .43f)),
                 (LoadBridgeConfig(), "mission.bridge", new Vector2(.50f, .46f)),
-                (LoadObservatoryConfig(), "mission.observatory", new Vector2(.80f, .43f))
+                (LoadObservatoryConfig(), "mission.observatory", new Vector2(.80f, .43f)),
+                (LoadWindGardenConfig(), "mission.wind_garden", new Vector2(.66f, .58f))
             };
+            var existing = list.arraySize;
+            if (existing >= initial.Length) return;
             list.arraySize = initial.Length;
-            for (var index = 0; index < initial.Length; index++)
+            for (var index = existing; index < initial.Length; index++)
             {
                 var (config, title, position) = initial[index];
                 var entry = list.GetArrayElementAtIndex(index);
@@ -228,7 +242,7 @@ namespace Veilward.Editor
             var title = DisplayLabel("Campaign Title", safe, Top, 0, -8, 320, 60, "", 45, Stone);
             BindLocalizedLabel(title, "campaign.title_map");
             var back = LocalizedAction("Campaign Back Button", safe, "campaign.back", TopLeft, 18, -14, 108, Secondary, 60, 20);
-            var mapStars = StarTotal("Map Stars", safe, TopRight, -18, -19, 150);
+            var mapStars = StarTotal("Map Stars", safe, TopRight, -18, -19, 265);
             var illustration = Action("Campaign Illustration Button", safe, "", TopRight, -18, -46, 224, Secondary, 60, 16);
             illustration.interactable = false;
             var illustrationPanel = Modal(mapPage, "Campaign Illustration", out illustrationSafe);

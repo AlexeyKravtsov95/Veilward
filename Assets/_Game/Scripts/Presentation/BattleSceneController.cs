@@ -21,6 +21,8 @@ namespace Veilward.Presentation
         [SerializeField] private BattleScenarioConfig scenario;
         [SerializeField] private BattleScenarioConfig bridgeScenario;
         [SerializeField] private BattleScenarioConfig observatoryScenario;
+        [SerializeField] private BattleScenarioConfig windGardenScenario;
+        [SerializeField] private GameObject windGardenEnvironment;
         [SerializeField] private GameObject sanctuaryEnvironment;
         [SerializeField] private GameObject bridgeEnvironment;
         [SerializeField] private GameObject observatoryEnvironment;
@@ -89,8 +91,13 @@ namespace Veilward.Presentation
         private string _battleContentId;
         private bool _campaignSaveAttempted;
 
-        private BattleScenarioConfig NextScenario =>
-            scenario == observatoryScenario ? null : scenario == bridgeScenario ? observatoryScenario : bridgeScenario;
+        private BattleScenarioConfig NextScenario => CampaignCatalog.MissionIndex(_battleContentId) switch
+        {
+            0 => bridgeScenario,
+            1 => observatoryScenario,
+            2 => windGardenScenario,
+            _ => null
+        };
 
         private bool HasCampaignVictory => _sessionStore != null && _simulation?.State.Phase == BattlePhase.Victory;
         internal bool OffersNextMission => HasCampaignVictory && NextScenario != null;
@@ -186,6 +193,8 @@ namespace Veilward.Presentation
                 SelectMission(bridgeScenario, bridgeEnvironment);
             else if (WaveCheckpointCompatibility.IsObservatoryContent(session?.ScenarioContentId))
                 SelectMission(observatoryScenario, observatoryEnvironment);
+            else if (session?.ScenarioContentId == WaveCheckpointCompatibility.WindGardenContentId)
+                SelectMission(windGardenScenario, windGardenEnvironment);
             WaveCheckpointEnvelope checkpoint = null;
             if (session?.Checkpoint != null &&
                 !WaveCheckpointCompatibility.TryNormalize(session.Checkpoint,
@@ -357,13 +366,20 @@ namespace Veilward.Presentation
             if (_campaignSaveAttempted && CampaignSaveErrorKey == null) return true;
             _campaignSaveAttempted = true;
             var progress = new CampaignProgressStore(_sessionStore.RootDirectory);
-            if (OffersNextMission && !(scenario == bridgeScenario ? progress.TryUnlockObservatory() : progress.TryUnlockBridge()))
+            if (OffersNextMission && !SaveLegacyUnlock(progress))
                 CampaignSaveErrorKey = "result.save.unlock_failed";
             else if (!progress.TryRecordVictory(_battleContentId, _simulation.VictoryStars))
                 CampaignSaveErrorKey = "result.save.record_failed";
             else
                 CampaignSaveErrorKey = null;
             return CampaignSaveErrorKey == null;
+        }
+
+        private bool SaveLegacyUnlock(CampaignProgressStore progress)
+        {
+            if (NextScenario == bridgeScenario) return progress.TryUnlockBridge();
+            if (NextScenario == observatoryScenario) return progress.TryUnlockObservatory();
+            return true;
         }
 
         private void ObserveBattleProgress()
