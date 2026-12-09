@@ -1,6 +1,6 @@
 # «Туманные террасы» · приёмка миссии 5
 
-База `3c92970` (merge #172). Unity 6000.3.28f1, iOS в Editor, Game View на Metal, macOS 27.0.1 (26A434), arm64, Apple M4 Pro. [Спецификация MT-01–05](../../MIST_TERRACES.md)
+База `3c92970` (merge #172). Unity 6000.3.28f1, iOS в Editor, Game View на Metal, macOS 27.0.1 (26A434), arm64, Apple M4 Pro. [Спецификация MT-01–06](../../MIST_TERRACES.md)
 
 ## VERIFIED
 
@@ -112,6 +112,30 @@ git diff --check origin/main
 ```
 
 Пересборка меню назначает Unity fileID заново. Сохранены существующие ID и ссылки сцены, перенесены только позиции узлов, запись миссии и размеры шрифта счётчиков. После EditMode восстановлена посторонняя сериализация от штатного теста пересборки. Play Mode пройден с итоговыми ссылками и конфигурацией. PNG перекодированы в WebP командой `cwebp -q 88 -m 6`.
+
+### Сохранение раскладки при пересборке
+
+Тест временно сдвигает Сад ветров с `(0.550, 0.697)` на `(0.563, 0.678)` в `MainMenu.unity`. Каждый сценарий отдельно запускает штатную команду и сравнивает координаты всех пяти узлов после повторного открытия сцены. Тест восстанавливает байты MainMenu и Battle. Кадры выше относятся к той же сохранённой раскладке.
+
+| Команда | До правки | После правки |
+| --- | --- | --- |
+| `VEILWARD/Rebuild Campaign Menu` | `(0.550, 0.697)` | `(0.563, 0.678)` |
+| `VEILWARD/Rebuild Player UI` | `(0.550, 0.697)` | `(0.563, 0.678)` |
+
+Оба сценария воспроизвели сброс до правки и прошли после неё. [Ожидаемые падения](reports/layout-rebuild/BeforeFix.xml.gz) · [Результаты после правки](reports/layout-rebuild/AfterFix.xml.gz)
+
+Повторные полные проверки правки прошли. Static 38/38, EditMode 1497/1497 и PlayMode 221/221, без пропусков. `git diff --check` прошёл, Git blob `MainMenu.unity` совпал с `68f9259`. [Static](reports/layout-rebuild/Static.txt) · [EditMode](reports/layout-rebuild/EditMode.xml.gz) · [PlayMode](reports/layout-rebuild/PlayMode.xml.gz)
+
+В окружении выше целевой прогон выполняется так.
+
+```bash
+layout_results="$results/rebuild-layout"
+mkdir -p "$layout_results"
+"$editor" -batchmode -nographics -projectPath "$PWD" -buildTarget iOS \
+  -runTests -testPlatform EditMode -testFilter BattleSceneBuilderTests.Rebuild_PreservesAuthoredCampaignLayout \
+  -testResults "$layout_results/AfterFix.xml" -logFile "$layout_results/AfterFix.log"
+python3 Scripts/verify_unity_test_results.py "$layout_results/AfterFix.xml"
+```
 
 ## NOT VERIFIED / BLOCKED
 

@@ -231,7 +231,8 @@ namespace Veilward.Editor
                 (LoadMistTerracesConfig(), "mission.mist_terraces", new Vector2(.852f, .51f))
             };
             var existing = list.arraySize;
-            if (existing < initial.Length) list.arraySize = initial.Length;
+            if (existing >= initial.Length) return;
+            list.arraySize = initial.Length;
             for (var index = existing; index < initial.Length; index++)
             {
                 var (config, title, position) = initial[index];
@@ -239,14 +240,6 @@ namespace Veilward.Editor
                 entry.FindPropertyRelative("scenario").objectReferenceValue = config;
                 entry.FindPropertyRelative("titleKey").stringValue = title;
                 entry.FindPropertyRelative("mapPosition").vector2Value = position;
-            }
-            // Обновляем позиции стандартных поздних узлов в ранее сгенерированной сцене.
-            for (var index = 1; index < System.Math.Min(existing, initial.Length); index++)
-            {
-                var entry = list.GetArrayElementAtIndex(index);
-                var (config, _, position) = initial[index];
-                if (entry.FindPropertyRelative("scenario").objectReferenceValue == config)
-                    entry.FindPropertyRelative("mapPosition").vector2Value = position;
             }
             data.ApplyModifiedPropertiesWithoutUndo();
         }
