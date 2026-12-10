@@ -79,6 +79,7 @@ for run in Rebuild RebuildAgain; do
     -nographics -buildTarget iOS -executeMethod Veilward.Editor.BattleSceneBuilder.RebuildLastSealMission
   shasum -c Docs/review/THE-LAST-SEAL/rebuild.sha256
 done
+awk '{print $2}' Docs/review/THE-LAST-SEAL/rebuild.sha256 | tar -cf "$results/generated-assets.tar" -T -
 
 unity run . --log-file "$results/Validate.log" --no-tail -- \
   -nographics -buildTarget iOS -executeMethod Veilward.Editor.IosBuild.ValidateProject
@@ -107,7 +108,7 @@ run_play Continue "$profile" no -testFilter LastSealMissionPlayModeTests.Restart
 run_play Completed "$profile" no -testFilter LastSealMissionPlayModeTests.Restart_CompletedRecordWithoutCombatSlot
 run_play PlayMode "" no
 
-awk '{print $2}' Docs/review/THE-LAST-SEAL/rebuild.sha256 | tar -cf "$results/generated-assets.tar" -T -
+tar -xf "$results/generated-assets.tar"
 unity test . --mode EditMode --output "$results/EditMode.xml" -- \
   -nographics -buildTarget iOS -logFile "$results/EditMode.log"
 python3 Scripts/verify_unity_test_results.py "$results/EditMode.xml"
