@@ -288,7 +288,7 @@ namespace Veilward.Presentation
             var available = tutorial != null && tutorial.CanManageTutorial;
             tutorialButton.gameObject.SetActive(available);
             if (!available) return;
-            var key = !tutorial.SpeedUnlocked ? "tutorial.skip" :
+            var key = tutorial.IsTutorialInProgress ? "tutorial.skip" :
                 tutorial.IsGuiding ? "tutorial.hide" : "tutorial.replay";
             SetText(tutorialButton.GetComponentInChildren<Text>(), UiStrings.Get(key));
         }

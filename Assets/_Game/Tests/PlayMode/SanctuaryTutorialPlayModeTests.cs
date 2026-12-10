@@ -54,13 +54,13 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator FlameFirstRun_TriggersSteamAndUnlocksSpeed()
+        public IEnumerator FlameFirstRun_TriggersSteam()
         {
             yield return PlayFirstReaction("flame", ReactionKind.Steam);
         }
 
         [UnityTest]
-        public IEnumerator GaleFirstRun_TriggersStormAndUnlocksSpeed()
+        public IEnumerator GaleFirstRun_TriggersStorm()
         {
             yield return PlayFirstReaction("gale", ReactionKind.Storm);
         }
@@ -72,7 +72,7 @@ namespace Veilward.Tests.PlayMode
             AssertSpeed(1, available: false);
             yield return Choose(starter);
             AssertHint("tutorial.build");
-            AssertSpeed(1, available: false);
+            AssertSpeed(1, available: true);
             if (starter == "flame") yield return Capture("01-first-build");
             yield return Build(starter, FirstCell);
             AssertHint("tutorial.start_wave");
@@ -80,7 +80,7 @@ namespace Veilward.Tests.PlayMode
             Click(Find<Button>("Start Wave Button"));
             yield return null;
             AssertHint("tutorial.seal");
-            AssertSpeed(1, available: false);
+            AssertSpeed(1, available: true);
             AdvanceCombat();
             yield return null;
             Click(Find<Button>("Next Wave Button"));
@@ -117,7 +117,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(StableState(), Is.EqualTo(stable));
             Click(Find<Button>("Resume Button"));
             yield return null;
-            AssertSpeed(1, available: false);
+            AssertSpeed(1, available: true);
 
             var tideCell = starter == "flame" ? new GridCoordinate(-1, 0) : new GridCoordinate(2, 0);
             yield return Build("tide", tideCell);
@@ -138,10 +138,11 @@ namespace Veilward.Tests.PlayMode
             TestContext.WriteLine($"{starter} → {expected} · tick {pair.Event.Tick} · {pair.GetHit(0).AppliedHpLoss} HP");
             yield return null;
             AssertHint("tutorial.reaction_done");
+            Assert.That(Battle.OpeningFoxBanner.IsTutorialInProgress, Is.False);
             AssertSpeed(1, available: true);
             Click(Speed);
             AssertSpeed(2, available: true);
-            if (starter == "flame") yield return Capture("03-unlocked-x2");
+            if (starter == "flame") yield return Capture("03-reaction-x2");
 
             yield return ReturnThroughPause();
             Click(Find<Button>("Continue Button"));
@@ -163,7 +164,7 @@ namespace Veilward.Tests.PlayMode
             Click(Find<Button>("Opening Fox Dismiss"));
             yield return null;
             Assert.That(Battle.OpeningFoxBanner.IsVisible, Is.False);
-            AssertSpeed(1, available: false);
+            AssertSpeed(1, available: true);
             var stable = StableState();
             var gold = Battle.Simulation.State.Gold;
 
@@ -172,7 +173,7 @@ namespace Veilward.Tests.PlayMode
             Click(Find<Button>("Continue Button"));
             yield return LoadedBattle();
             AssertHint("tutorial.start_wave");
-            AssertSpeed(1, available: false);
+            AssertSpeed(1, available: true);
             Assert.That(StableState(), Is.EqualTo(stable));
             Assert.That(Battle.Simulation.State.Gold, Is.EqualTo(gold));
 

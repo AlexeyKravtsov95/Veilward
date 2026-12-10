@@ -138,8 +138,7 @@ namespace Veilward.Presentation
         public int BattleSpeed { get; private set; } = 1;
         public bool IsBattleSpeedAvailable => !BridgeTrialComplete && _simulation?.State.Phase is
             BattlePhase.Preparation or BattlePhase.Combat or BattlePhase.WaveComplete;
-        public bool CanToggleBattleSpeed => !_leaving && IsBattleSpeedAvailable &&
-            (openingFoxBanner == null || openingFoxBanner.SpeedUnlocked) && CanAcceptInput();
+        public bool CanToggleBattleSpeed => !_leaving && IsBattleSpeedAvailable && CanAcceptInput();
 
         public bool TryToggleBattleSpeed()
         {
@@ -325,7 +324,7 @@ namespace Veilward.Presentation
                 spawnPortal.Face(worldCamera);
                 spawnPortal.ResetVisuals();
             }
-            _observedSoundPhase = _simulation.State.Phase;
+            _observedPhase = _simulation.State.Phase;
             // Синхронный Cast может завершить волну в кадре без fixed Step.
             ObserveBattleProgress();
             SynchronizeViews();
@@ -345,13 +344,14 @@ namespace Veilward.Presentation
             spawnPortal = environment.GetComponentInChildren<SpawnPortalView>();
         }
 
-        private BattlePhase _observedSoundPhase;
+        private BattlePhase _observedPhase;
 
-        private void ObserveSoundPhase()
+        private void ObservePhaseTransition()
         {
             var phase = _simulation.State.Phase;
-            if (phase == _observedSoundPhase) return;
-            _observedSoundPhase = phase;
+            if (phase == _observedPhase) return;
+            if (_observedPhase == BattlePhase.Combat) BattleSpeed = 1;
+            _observedPhase = phase;
             switch (phase)
             {
                 case BattlePhase.Combat: VeilwardMusicPlayer.Instance?.PlayEffect(SoundCue.WaveStart); break;
@@ -422,7 +422,7 @@ namespace Veilward.Presentation
         private void ObserveBattleProgress()
         {
             if (_leaving) return;
-            ObserveSoundPhase();
+            ObservePhaseTransition();
             // Сохраняем прежний чекпойнт при сбое записи прогресса или очистки слота.
             if (!_campaignSaveAttempted && HasCampaignVictory) EnsureCampaignProgressSaved();
             if (CampaignSaveErrorKey == null && !NextMissionResetFailed && checkpointController != null)
@@ -573,7 +573,7 @@ namespace Veilward.Presentation
             var result = _simulation.StartWave();
             if (result == WaveTransitionResult.Started)
             {
-                ObserveSoundPhase();
+                ObservePhaseTransition();
                 if (spawnPortal != null) spawnPortal.TriggerWaveActivation();
             }
             if (checkpointController != null)
@@ -661,7 +661,10 @@ namespace Veilward.Presentation
                 if (bossHud != null) bossHud.Refresh();
                 _simulation.Step();
                 ProcessAttackEvents();
+                var previousSpeed = BattleSpeed;
                 ObserveBattleProgress();
+                // После конца волны остаток реального кадра идёт уже на ×1.
+                if (BattleSpeed != previousSpeed) remaining /= previousSpeed;
             }
 
             if (remaining > 0f) AdvancePresentation(remaining);
@@ -891,7 +894,7 @@ namespace Veilward.Presentation
 
         public void ResetPresentation()
         {
-            if (_simulation != null) _observedSoundPhase = _simulation.State.Phase;
+            if (_simulation != null) _observedPhase = _simulation.State.Phase;
             VeilwardMusicPlayer.Instance?.ClearEffects();
             BattleSpeed = 1;
             _flameProjectiles?.Clear();

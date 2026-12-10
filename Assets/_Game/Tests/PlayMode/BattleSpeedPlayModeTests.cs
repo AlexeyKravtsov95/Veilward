@@ -23,7 +23,7 @@ namespace Veilward.Tests.PlayMode
     {
         private const float StepSeconds = 1f / SimulationTiming.TicksPerSecond;
         private const float HalfStep = StepSeconds / 2f;
-        private const string Output = "TestResults/GAMEPLAY.1";
+        private const string Output = "TestResults/wave-speed-mission-health";
         private WaveCheckpointStore _store;
 
         private static BattleSceneController Battle => Object.FindFirstObjectByType<BattleSceneController>();
@@ -58,19 +58,11 @@ namespace Veilward.Tests.PlayMode
             SpeedButton.onClick.Invoke();
             Assert.That(Battle.BattleSpeed, Is.EqualTo(1));
             Choose("flame");
-            yield return SkipTutorialIfLocked();
             Assert.That(Battle.PlaceTower(new TowerDefinitionId("flame"), new GridCoordinate(-1, -1)).Success, Is.True);
-            Assert.That(Battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
             yield return null;
             AssertHud("×1");
-
-            var battle = Battle;
-            var pause = battle.GetComponent<BattlePauseController>();
-            var tick = battle.Simulation.State.Tick;
-            var start = Time.realtimeSinceStartup;
-            yield return new WaitForSecondsRealtime(.55f);
-            var rate1 = (battle.Simulation.State.Tick - tick) / (Time.realtimeSinceStartup - start);
-            yield return Capture("hud-x1");
+            Assert.That(SpeedButton.interactable && Battle.OpeningFoxBanner.IsGuiding, Is.True);
+            yield return Capture("01-preparation-x1");
 
             Canvas.ForceUpdateCanvases();
             var rect = (RectTransform)SpeedButton.transform;
@@ -87,16 +79,27 @@ namespace Veilward.Tests.PlayMode
             Assert.That(hits[0].gameObject, Is.SameAs(SpeedButton.gameObject));
             Assert.That(ExecuteEvents.Execute(hits[0].gameObject, pointer, ExecuteEvents.pointerClickHandler), Is.True);
             AssertHud("×2");
-            yield return null;
-            tick = battle.Simulation.State.Tick;
-            start = Time.realtimeSinceStartup;
-            yield return new WaitForSecondsRealtime(.55f);
-            var rate2 = (battle.Simulation.State.Tick - tick) / (Time.realtimeSinceStartup - start);
+            yield return Capture("02-preparation-x2");
+
+            var battle = Battle;
+            var pause = battle.GetComponent<BattlePauseController>();
+            ButtonNamed("Start Wave Button").onClick.Invoke();
+            Assert.That(battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Combat));
+            AssertHud("×2");
+            float rate2 = 0;
+            yield return MeasureTickRate(battle, measured => rate2 = measured);
+            yield return Capture("03-combat-x2");
+
+            Assert.That(ExecuteEvents.Execute(SpeedButton.gameObject, pointer, ExecuteEvents.pointerClickHandler), Is.True);
+            AssertHud("×1");
+            float rate1 = 0;
+            yield return MeasureTickRate(battle, measured => rate1 = measured);
+            TestContext.WriteLine(FormattableString.Invariant($"Active frame rates: {rate1:F2} and {rate2:F2} ticks/s."));
             Assert.That(rate1, Is.InRange(24f, 36f));
             Assert.That(rate2 / rate1, Is.InRange(1.75f, 2.25f));
-            TestContext.WriteLine(FormattableString.Invariant($"Wall clock rates: {rate1:F2} and {rate2:F2} ticks/s."));
-            yield return Capture("hud-x2");
+            yield return Capture("04-combat-x1");
 
+            SpeedButton.onClick.Invoke();
             ButtonNamed("Pause Button").onClick.Invoke();
             Assert.That(pause.IsPaused, Is.True);
             yield return null;
@@ -132,9 +135,25 @@ namespace Veilward.Tests.PlayMode
             AssertHud("×1");
             Assert.That(Battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Preparation));
             Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(saved));
-
             SpeedButton.onClick.Invoke();
             AssertHud("×2");
+            ButtonNamed("Start Wave Button").onClick.Invoke();
+            battle = Battle;
+            for (var frame = 0; frame < 1000 && battle.Simulation.State.Phase == BattlePhase.Combat; frame++)
+                battle.AdvanceFrame(StepSeconds);
+            Assert.That(battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.WaveComplete));
+            Assert.That(battle.BattleSpeed, Is.EqualTo(1));
+            yield return null;
+            AssertHud("×1");
+            yield return Capture("05-wave-complete-x1");
+
+            SpeedButton.onClick.Invoke();
+            ButtonNamed("Next Wave Button").onClick.Invoke();
+            yield return null;
+            Assert.That(battle.Simulation.State.WaveIndex, Is.EqualTo(1));
+            AssertHud("×2");
+            Assert.That(Battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Preparation));
+
             Battle.ReturnToMenu();
             yield return null;
             yield return null;
@@ -144,12 +163,25 @@ namespace Veilward.Tests.PlayMode
             AssertHud("×1");
         }
 
+        private static IEnumerator MeasureTickRate(BattleSceneController battle, Action<float> record)
+        {
+            // Синхронизируем замер с Update и учитываем только delta, который получает бой.
+            yield return null;
+            var startTick = battle.Simulation.State.Tick;
+            var elapsed = 0f;
+            while (elapsed < .55f)
+            {
+                yield return null;
+                elapsed += Mathf.Min(Time.deltaTime, .25f);
+            }
+            record((battle.Simulation.State.Tick - startTick) / elapsed);
+        }
+
         [UnityTest]
         public IEnumerator FastFrame_AdvancesProjectileOnlyAfterItsSpawnTick()
         {
             yield return NewGame();
             Choose("flame");
-            yield return SkipTutorialIfLocked();
             var battle = Battle;
             battle.enabled = false;
             Assert.That(battle.PlaceTower(new TowerDefinitionId("flame"), new GridCoordinate(-1, -1)).Success, Is.True);
@@ -191,11 +223,9 @@ namespace Veilward.Tests.PlayMode
                 Assert.That(File.ReadAllText(_store.PrimaryPath),
                     Does.Contain(WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId));
                 Choose(script.start);
-                yield return SkipTutorialIfLocked();
                 // Каждый прогон получает одинаковую начальную фазу clock. Дальше дробный остаток живёт через смену скорости.
                 battle.FreezePresentationClock();
                 battle.AdvanceFrame(0f);
-                if (mode == "x2") SpeedButton.onClick.Invoke();
                 var result = new ReplayResult();
                 var ability = battle.GetComponent<AbilityController>();
                 var pause = battle.GetComponent<BattlePauseController>();
@@ -203,6 +233,8 @@ namespace Veilward.Tests.PlayMode
                 while (simulation.State.Phase == BattlePhase.Preparation)
                 {
                     var wave = simulation.State.WaveIndex + 1;
+                    Assert.That(battle.BattleSpeed, Is.EqualTo(1));
+                    if (mode == "x2") SpeedButton.onClick.Invoke();
                     foreach (var cmd in script.commands.Where(command => command.wave == wave))
                     {
                         Assert.That(cmd.op, Is.EqualTo("place"));
@@ -212,6 +244,7 @@ namespace Veilward.Tests.PlayMode
 
                     result.Checkpoints.Add(File.ReadAllBytes(_store.PrimaryPath));
                     Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                    Assert.That(battle.BattleSpeed, Is.EqualTo(mode == "x2" ? 2 : 1));
                     while (simulation.State.Phase == BattlePhase.Combat)
                     {
                         var tick = simulation.State.Tick;
@@ -254,6 +287,7 @@ namespace Veilward.Tests.PlayMode
                             RecordReactions(result, reactionEffects, simulation.State.Tick);
                     }
 
+                    Assert.That(battle.BattleSpeed, Is.EqualTo(1));
                     var checkpoint = File.ReadAllBytes(_store.PrimaryPath);
                     result.Checkpoints.Add(checkpoint);
                     result.Waves.Add($"{wave}|{simulation.State.Tick}|{simulation.State.BaseHealth}|{simulation.State.Gold}|{simulation.State.Kills}|{AbilityBossTrace.Hash(checkpoint)}");
@@ -261,7 +295,6 @@ namespace Veilward.Tests.PlayMode
                     if (battle.ActiveModalOwner == BattleInputOwner.ElementChoice)
                         Choose(wave == 3 ? script.after3 : script.after6);
                     Assert.That(battle.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
-                    Assert.That(battle.BattleSpeed, Is.EqualTo(mode == "x2" ? 2 : 1));
                     yield return null;
                 }
                 Assert.That(simulation.State.Phase, Is.EqualTo(BattlePhase.Victory));
@@ -331,17 +364,6 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             yield return null;
             Assert.That(Battle.Simulation, Is.Not.Null);
-        }
-
-        private static IEnumerator SkipTutorialIfLocked()
-        {
-            if (Battle.CanToggleBattleSpeed) yield break;
-            ButtonNamed("Pause Button").onClick.Invoke();
-            yield return null;
-            ButtonNamed("Tutorial Action Button").onClick.Invoke();
-            ButtonNamed("Resume Button").onClick.Invoke();
-            yield return null;
-            Assert.That(Battle.CanToggleBattleSpeed, Is.True);
         }
 
         private static void Choose(string option)

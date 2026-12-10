@@ -130,6 +130,88 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ElevenHeartSanctuaryVictory_BridgeStartsFreshAndContinueRestoresDamage()
+        {
+            var output = Environment.GetEnvironmentVariable("VEILWARD_MISSION_HEALTH_CAPTURE_DIR");
+            yield return StartMission(bridge: false);
+            PlaySanctuaryToVictory(battle =>
+            {
+                // Воспроизводим 11 ОЗ через валидный слот подготовки. Финальная волна играется штатно.
+                var preparation = Envelope;
+                preparation.state = battle.Simulation.ExportCheckpoint();
+                preparation.state.baseHealth = 11;
+                battle.GetComponent<BattleCheckpointController>().RestoreCheckpoint(preparation);
+                if (!string.IsNullOrEmpty(output))
+                {
+                    Directory.CreateDirectory(output);
+                    File.WriteAllText(Path.Combine(output, "sanctuary-w8-preparation.json"),
+                        WaveCheckpointJson.Serialize(preparation));
+                }
+            });
+            yield return null;
+            Assert.That(Battle.BattleSpeed, Is.EqualTo(1));
+            AssertResult(UiStrings.Get("battle.victory"));
+            AssertHeart(BattlePhase.Victory, 7, 11);
+            yield return CaptureGameView(output, "06-sanctuary-victory-11");
+
+            yield return OpenNextMission();
+            AssertFreshBridge();
+            AssertHeart(BattlePhase.Preparation, 0, 12);
+            yield return BridgeFirstWave();
+            yield return CaptureGameView(output, "07-bridge-next-mission-12");
+
+            Battle.ReturnToMenu();
+            yield return null;
+            yield return null;
+            CampaignMenuTestUi.Start(1);
+            yield return null;
+            yield return null;
+            AssertFreshBridge();
+            AssertHeart(BattlePhase.Preparation, 0, 12);
+            yield return BridgeFirstWave();
+            yield return CaptureGameView(output, "08-bridge-map-12");
+            yield return null;
+            FinishCombat(Battle);
+            yield return null;
+            yield return null;
+            var damagedHealth = Battle.Simulation.State.BaseHealth;
+            Assert.That(damagedHealth, Is.InRange(1, 11));
+            AssertHeart(BattlePhase.WaveComplete, 0, damagedHealth);
+            var saved = File.ReadAllBytes(_store.PrimaryPath);
+            Battle.ReturnToMenu();
+            yield return null;
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            Assert.That(menu.ContinueButton.interactable, Is.True);
+            menu.ContinueButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            AssertHeart(BattlePhase.WaveComplete, 0, damagedHealth);
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(saved));
+            yield return CaptureGameView(output, "09-bridge-continue-damage");
+            TestContext.WriteLine($"Sanctuary Victory 11; Bridge W1 Next Mission 12, Map 12; Continue {damagedHealth}.");
+        }
+
+        private IEnumerator BridgeFirstWave()
+        {
+            Assert.That(Battle.BattleSpeed, Is.EqualTo(1));
+            Choose(Battle, "flame");
+            Find<Button>("Start Wave Button").onClick.Invoke();
+            yield return null;
+            AssertHeart(BattlePhase.Combat, 0, 12);
+        }
+
+        private void AssertHeart(BattlePhase phase, int waveIndex, int health)
+        {
+            var state = Battle.Simulation.State;
+            Assert.That(state.Phase, Is.EqualTo(phase));
+            Assert.That(state.WaveIndex, Is.EqualTo(waveIndex));
+            Assert.That(state.BaseHealth, Is.EqualTo(health));
+            Assert.That(Find<Text>("Heart Value").text, Is.EqualTo(health.ToString()));
+            Assert.That(Envelope.state.baseHealth, Is.EqualTo(health));
+        }
+
+        [UnityTest]
         public IEnumerator WindGarden_CleanCampaignUnlocksFourthMissionFromObservatoryVictory()
         {
             yield return SceneManager.LoadSceneAsync("MainMenu");
@@ -1103,7 +1185,7 @@ namespace Veilward.Tests.PlayMode
             }
         }
 
-        private static void PlaySanctuaryToVictory()
+        private static void PlaySanctuaryToVictory(Action<BattleSceneController> prepareFinalWave = null)
         {
             var battle = Battle;
             var simulation = battle.Simulation;
@@ -1114,6 +1196,7 @@ namespace Veilward.Tests.PlayMode
             {
                 foreach (var cmd in script.commands.Where(command => command.wave == wave))
                     Place(battle, cmd.type, (cmd.x, cmd.y));
+                if (wave == 8) prepareFinalWave?.Invoke(battle);
                 StartCombat(battle);
                 for (var frame = 0; frame < 1300 && simulation.State.Phase == BattlePhase.Combat; frame++)
                 {
@@ -1142,6 +1225,7 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             yield return null;
             Assert.That(Battle, Is.Not.SameAs(terminalBattle));
+            Assert.That(Battle.BattleSpeed, Is.EqualTo(1));
             Assert.That(Battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Preparation));
             Assert.That(Battle.Simulation.State.WaveIndex, Is.Zero);
             Assert.That(Battle.Simulation.State.WaveCount, Is.EqualTo(bridge ? 6 : 8));

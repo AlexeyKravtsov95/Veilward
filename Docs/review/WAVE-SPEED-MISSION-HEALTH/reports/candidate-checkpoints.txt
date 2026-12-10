@@ -1,0 +1,5 @@
+victory          eight-wave-ability-boss-v4    phase=2 wave=8 health=11 sha256=4d56f824ba45a392b90eec052f87458a265fc4b90c0190cb4261e3a7741a62f9
+next             bridge-between-islands-v3     phase=0 wave=1 health=12 sha256=517e39e12cae9aef5e75f4194994e447351c52f283beac69b9898aa15ddc75b3
+map              bridge-between-islands-v3     phase=0 wave=1 health=12 sha256=517e39e12cae9aef5e75f4194994e447351c52f283beac69b9898aa15ddc75b3
+before-continue  bridge-between-islands-v3     phase=4 wave=1 health= 8 sha256=9e743d1b7cb6a2d7212f32adb21b1ed12bb5f1487673545da61cef4fc4a270d8
+after-continue   bridge-between-islands-v3     phase=4 wave=1 health= 8 sha256=9e743d1b7cb6a2d7212f32adb21b1ed12bb5f1487673545da61cef4fc4a270d8

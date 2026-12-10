@@ -249,7 +249,7 @@
     {"key": "tutorial.manage_tower", "value": "Коснись башни, чтобы улучшить или продать её."},
     {"key": "tutorial.pair.flame", "value": "Для Пара поставь Прилив рядом с Пламенем. Обе башни должны бить по дороге."},
     {"key": "tutorial.pair.gale", "value": "Для Грозы поставь Прилив рядом с Ветром. Обе башни должны бить по дороге."},
-    {"key": "tutorial.reaction_done", "value": "Реакция сработала! Доступна скорость ×2."},
+    {"key": "tutorial.reaction_done", "value": "Стихийная реакция сработала!"},
     {"key": "tutorial.reaction_rules", "value": "Радиусы башен должны перекрываться на дороге. У каждой реакции свой откат на врага."},
     {"key": "tutorial.reactions", "value": "Реакции"},
     {"key": "tutorial.replay", "value": "Показать советы"},
