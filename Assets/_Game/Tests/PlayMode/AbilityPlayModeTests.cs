@@ -121,8 +121,10 @@ namespace Veilward.Tests.PlayMode
             var durable = new Veilward.Infrastructure.WaveCheckpointEnvelope { schemaVersion=4, scenarioContentId=Content, state=fresh.ExportCheckpoint() };
             System.IO.Directory.CreateDirectory(store.TempPath);
             LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Checkpoint save failed:"));
+            Assert.That(_battle.TryToggleBattleSpeed(), Is.True);
             _ability.BeginPreview(); _ability.SelectTarget(Center); Confirm();
             Assert.That(s.State.Phase, Is.EqualTo(Veilward.Domain.BattlePhase.WaveComplete)); Assert.That(s.State.Kills, Is.EqualTo(1));
+            Assert.That(_battle.BattleSpeed, Is.EqualTo(1));
             Assert.That(s.State.Gold, Is.EqualTo(175)); Assert.That(checkpoint.LastSaveSucceeded, Is.False);
             var sequence = s.AbilityState.NextCastSequence;
             System.IO.Directory.Delete(store.TempPath); Button("Retry Save Button").onClick.Invoke();

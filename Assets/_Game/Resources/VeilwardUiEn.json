@@ -249,7 +249,7 @@
     {"key": "tutorial.manage_tower", "value": "Tap a tower to upgrade it or sell it for some gold back."},
     {"key": "tutorial.pair.flame", "value": "Build Tide beside Flame for Steam. Overlap ranges on the road."},
     {"key": "tutorial.pair.gale", "value": "Build Tide beside Gale for Storm. Aim for groups on the road."},
-    {"key": "tutorial.reaction_done", "value": "Reaction triggered! Battle speed ×2 unlocked."},
+    {"key": "tutorial.reaction_done", "value": "Elemental reaction triggered!"},
     {"key": "tutorial.reaction_rules", "value": "Let both towers cover the same road. Each enemy has a cooldown for each reaction."},
     {"key": "tutorial.reactions", "value": "Reactions"},
     {"key": "tutorial.replay", "value": "Replay Tips"},

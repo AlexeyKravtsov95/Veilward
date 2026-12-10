@@ -29,7 +29,7 @@ namespace Veilward.Presentation
         public string Message => messageText != null ? messageText.text : string.Empty;
         internal bool CanManageTutorial => _store != null;
         internal bool IsGuiding => _guiding;
-        internal bool SpeedUnlocked => _progress != TutorialProgress.InProgress;
+        internal bool IsTutorialInProgress => _progress == TutorialProgress.InProgress;
 
         internal bool TryGetFirstBuildCell(BattleGrid grid, out GridCoordinate cell)
         {
@@ -74,7 +74,7 @@ namespace Veilward.Presentation
         internal void ManageTutorial()
         {
             if (!CanManageTutorial || !battle.IsPaused) return;
-            if (!SpeedUnlocked)
+            if (IsTutorialInProgress)
             {
                 Record(TutorialProgress.Skipped);
                 _guiding = false;
@@ -99,7 +99,7 @@ namespace Veilward.Presentation
 
             _sawReaction = true;
             _reactionWave = battle.Simulation.State.WaveIndex;
-            if (!SpeedUnlocked) Record(TutorialProgress.Completed);
+            if (IsTutorialInProgress) Record(TutorialProgress.Completed);
         }
 
         private void Record(TutorialProgress progress)
