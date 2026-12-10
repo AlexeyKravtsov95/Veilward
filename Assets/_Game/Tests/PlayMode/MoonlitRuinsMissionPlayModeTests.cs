@@ -122,12 +122,41 @@ namespace Veilward.Tests.PlayMode
             Assert.That(new CampaignProgressStore(_store.RootDirectory).GetBestStars(ContentId), Is.EqualTo(3));
             yield return Capture("battle-" + strategy + "-victory");
             yield return null;
-            Assert.That(FindButton("Next Mission Button").gameObject.activeInHierarchy, Is.False);
-            var retry = FindButton("Retry Battle Button");
-            Assert.That(retry.isActiveAndEnabled && retry.interactable, Is.True);
-            retry.onClick.Invoke();
-            yield return WaitForBattle();
-            AssertFresh();
+            var next = FindButton("Next Mission Button");
+            Assert.That(next.isActiveAndEnabled && next.interactable, Is.True);
+            Assert.That(Checkpoint.state.phase, Is.EqualTo(BattlePhase.Victory));
+            if (longFire)
+            {
+                next.onClick.Invoke();
+                yield return WaitForBattle();
+                Assert.That(Checkpoint.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.StormPassContentId));
+                Assert.That(Battle.Simulation.State.WaveIndex, Is.Zero);
+                Assert.That(Battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Preparation));
+            }
+            else
+            {
+                var oldVictory = File.ReadAllBytes(_store.PrimaryPath);
+                var retry = FindButton("Retry Battle Button");
+                Assert.That(retry.isActiveAndEnabled && retry.interactable, Is.True);
+                retry.onClick.Invoke();
+                yield return WaitForBattle();
+                AssertFresh();
+
+                File.Delete(Path.Combine(_store.RootDirectory, "campaign-stars-v1-" + ContentId));
+                File.WriteAllBytes(_store.BackupPath, oldVictory);
+                yield return SceneManager.LoadSceneAsync("MainMenu");
+                yield return null;
+                CampaignMenuTestUi.Open();
+                var map = CampaignMenuTestUi.View;
+                map.NextPageButton.onClick.Invoke();
+                Assert.That(map.Node(6).IsLocked, Is.False);
+                Assert.That(new CampaignProgressStore(_store.RootDirectory).GetBestStars(ContentId), Is.EqualTo(3));
+                map.Node(6).Button.onClick.Invoke();
+                map.StartButton.onClick.Invoke();
+                yield return WaitForBattle();
+                Assert.That(Checkpoint.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.StormPassContentId));
+                Assert.That(Battle.Simulation.State.WaveIndex, Is.Zero);
+            }
         }
 
         [UnityTest]

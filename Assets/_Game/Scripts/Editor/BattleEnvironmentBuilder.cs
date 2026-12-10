@@ -26,6 +26,7 @@ namespace Veilward.Editor
         public const string SealHeartPrefabPath = BattlefieldPrefabsFolder + "P_Environment_SealHeart_Ink.prefab";
         public const string SpawnGatePrefabPath = BattlefieldPrefabsFolder + "P_Environment_SpawnGate_Ink.prefab";
         internal const string WindGardenPrefabPath = BattlefieldPrefabsFolder + "P_Environment_WindGarden.prefab";
+        internal const string StormPassPrefabPath = BattlefieldPrefabsFolder + "P_Environment_StormPass.prefab";
         internal const string MoonlitRuinsPrefabPath = BattlefieldPrefabsFolder + "P_Environment_MoonlitRuins.prefab";
         internal const string MistTerracesPrefabPath = BattlefieldPrefabsFolder + "P_Environment_MistTerraces.prefab";
         internal const string ObservatoryPrefabPath = BattlefieldPrefabsFolder + "P_Environment_Observatory.prefab";
@@ -529,6 +530,81 @@ namespace Veilward.Editor
             finally { Object.DestroyImmediate(root); }
         }
 
+        internal static void SaveStormPassEnvironment(BattleScenarioConfig config, Camera camera)
+        {
+            EnsureBattlefieldAssetsExist();
+            var simulation = config.CreateSimulation();
+            const string routeName = "StormPassRoute";
+            const string plateauName = "StormPassPlateau";
+            const string cliffName = "StormPassCliff";
+            var rim = new[]
+            {
+                new Vector2(6.65f, .35f), new Vector2(6.15f, 1.65f), new Vector2(4.65f, 2.50f),
+                new Vector2(2.50f, 2.18f), new Vector2(.48f, 2.55f), new Vector2(-1.90f, 2.35f),
+                new Vector2(-3.55f, 2.72f), new Vector2(-5.65f, 1.85f), new Vector2(-6.95f, .75f),
+                new Vector2(-7.20f, -1.32f), new Vector2(-6.35f, -2.35f), new Vector2(-4.42f, -2.47f),
+                new Vector2(-2.33f, -1.95f), new Vector2(-.65f, -2.95f), new Vector2(1.63f, -3.48f),
+                new Vector2(3.72f, -3.15f), new Vector2(5.52f, -2.60f), new Vector2(6.45f, -1.38f)
+            };
+            SaveMeshAsset(routeName, CreateRoundedRouteMesh(routeName, simulation.Path.Points));
+            var plateauMesh = CreateIslandTopMesh(rim);
+            plateauMesh.name = plateauName;
+            SaveMeshAsset(plateauName, plateauMesh);
+            var cliffMesh = CreateIslandCliffMesh(rim);
+            cliffMesh.name = cliffName;
+            SaveMeshAsset(cliffName, cliffMesh);
+
+            var root = new GameObject("Storm Pass Environment");
+            try
+            {
+                var rotation = camera.transform.rotation;
+                CreateBattleBackdrop(root.transform, rotation);
+                var backdrop = root.transform.Find("Sanctuary Backdrop");
+                TintBackdrop("Backdrop Sky", "Sky", new Color(.37f, .53f, .63f));
+                TintBackdrop("Backdrop Clouds Mid", "Clouds", new Color(.51f, .65f, .72f));
+                TintBackdrop("Backdrop Mist Near", "Mist", new Color(.54f, .72f, .76f));
+
+                var plateau = TintMaterial("MAT_StormPass_Plateau", LoadMat("MAT_Bridge_IslandGrass"), new Color(.50f, .70f, .68f));
+                var cliff = TintMaterial("MAT_StormPass_Cliff", LoadMat("MAT_Battle_IslandCliff"), new Color(.50f, .65f, .72f));
+                var stone = TintMaterial("MAT_StormPass_Flagstone", LoadMat("MAT_Battle_RoadFlagstone"), new Color(.78f, .90f, .96f));
+                CreateStaticMesh("Plateau", root.transform, LoadMesh(plateauName), plateau, false);
+                CreateStaticMesh("Cliff", root.transform, LoadMesh(cliffName), cliff, false);
+                CreateStaticMesh("Route", root.transform, LoadMesh(routeName), stone, false);
+
+                var ridge = Child("Wind-cut Ridge", root.transform);
+                var boulders = LoadSprite("PropRiverBoulders");
+                var lantern = LoadSprite("PropStoneLantern");
+                var props = LoadShrineMaterial();
+                foreach (var (name, x, z, height, flip) in new[]
+                         {
+                             ("West Ridge", -5.2f, 1.42f, .96f, false),
+                             ("North Shoulder", -3.83f, 1.76f, .79f, true),
+                             ("Central Ridge", -1.69f, 2.01f, 1.26f, false),
+                             ("Central Shoulder", -.65f, 2.02f, .86f, true),
+                             ("East Ridge", 2.52f, 1.46f, 1.12f, false),
+                             ("East Shoulder", 3.53f, 1.42f, .70f, true),
+                             ("South Spur", 1.53f, -3.05f, .58f, true)
+                         })
+                    PlaceDecorSprite(name, ridge, boulders, props,
+                        new Vector3(x, BuildCellOverlay.IslandSurfaceY, z), rotation, height, flip);
+                PlaceDecorSprite("Heart Lantern", ridge, lantern, props,
+                    new Vector3(5.90f, BuildCellOverlay.IslandSurfaceY, 1.02f), rotation, .62f, false);
+
+                CreateRouteLandmarks(simulation, root.transform, rotation,
+                    spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
+                if (PrefabUtility.SaveAsPrefabAsset(root, StormPassPrefabPath) == null)
+                    throw new InvalidOperationException("Failed to save Storm Pass environment.");
+                EnemyModelBuilder.NormalizeSerializedWhitespace(StormPassPrefabPath);
+
+                void TintBackdrop(string layer, string materialName, Color tint)
+                {
+                    var renderer = backdrop.Find(layer).GetComponent<MeshRenderer>();
+                    renderer.sharedMaterial = TintMaterial("MAT_StormPass_" + materialName, renderer.sharedMaterial, tint);
+                }
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
         private static void TintMoonlitBackdrop(Transform backdrop, string layer, string materialName, Color tint)
         {
             var renderer = backdrop.Find(layer).GetComponent<MeshRenderer>();
@@ -536,8 +612,11 @@ namespace Veilward.Editor
         }
 
         private static Material MoonlitMaterial(string name, Material source, Color tint, Rect? textureWindow = null)
+            => TintMaterial("MAT_MoonlitRuins_" + name, source, tint, textureWindow);
+
+        private static Material TintMaterial(string name, Material source, Color tint, Rect? textureWindow = null)
         {
-            var path = BattlefieldMaterialsFolder + "MAT_MoonlitRuins_" + name + ".mat";
+            var path = BattlefieldMaterialsFolder + name + ".mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
             {

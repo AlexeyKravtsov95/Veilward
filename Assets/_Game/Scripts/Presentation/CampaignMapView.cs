@@ -9,6 +9,9 @@ namespace Veilward.Presentation
 {
     public sealed class CampaignMapView : MonoBehaviour
     {
+        private const int FirstPageSize = 6;
+        private const int FollowingPageSize = 4;
+
         [SerializeField] private GameObject menu;
         [SerializeField] private GameObject map;
         [SerializeField] private Button campaignButton;
@@ -28,14 +31,27 @@ namespace Veilward.Presentation
         [SerializeField] private GameObject illustrationPanel;
         [SerializeField] private Button closeIllustrationButton;
 
+        [SerializeField] private Button previousPage;
+        [SerializeField] private Button nextPage;
+        [SerializeField] private Text pageCounter;
+
         private CampaignMission[] _missions;
         private CampaignMapNode[] _nodes;
         private Func<int, bool> _start;
-        private int _selected;
+        private int _page;
+        private int[] _selectionByPage;
+        private int Selected => _selectionByPage[_page];
+
+        internal static bool IsPageStart(int index) =>
+            index == 0 || (index >= FirstPageSize && (index - FirstPageSize) % FollowingPageSize == 0);
+
+        private static int PageStart(int page) => page == 0 ? 0 : FirstPageSize + (page - 1) * FollowingPageSize;
 
         internal bool IsOpen => map.activeSelf;
         internal Button CampaignButton => campaignButton;
         internal Button BackButton => backButton;
+        internal Button PreviousPageButton => previousPage;
+        internal Button NextPageButton => nextPage;
         internal Button StartButton => startButton;
         internal Button IllustrationButton => illustrationButton;
         internal Text IllustrationButtonLabel => illustrationButtonLabel;
@@ -51,17 +67,21 @@ namespace Veilward.Presentation
             _missions = missions;
             _start = start;
             _nodes = new CampaignMapNode[missions.Length];
-            var positions = new Vector2[missions.Length];
+            var pageCount = 1 + Mathf.CeilToInt(Mathf.Max(0, missions.Length - FirstPageSize) / (float)FollowingPageSize);
+            _selectionByPage = new int[pageCount];
+            for (var page = 0; page < pageCount; page++) _selectionByPage[page] = PageStart(page);
             for (var index = 0; index < missions.Length; index++)
             {
                 var capturedIndex = index;
                 var node = Instantiate(nodeTemplate, nodeTemplate.transform.parent);
                 node.gameObject.name = $"Mission Node {index + 1}";
-                positions[index] = missions[index].MapPosition;
-                node.Initialize(positions[index], index + 1, () => SelectMission(capturedIndex));
+                node.Initialize(missions[index].MapPosition, index + 1, () => SelectMission(capturedIndex));
                 _nodes[index] = node;
             }
-            route.SetPositions(positions);
+            previousPage.onClick.AddListener(() => ChangePage(-1));
+            nextPage.onClick.AddListener(() => ChangePage(1));
+            pageCounter.transform.parent.gameObject.SetActive(pageCount > 1);
+            ShowPage();
             campaignButton.onClick.AddListener(OpenMap);
             backButton.onClick.AddListener(CloseMap);
             startButton.onClick.AddListener(StartMission);
@@ -92,7 +112,10 @@ namespace Veilward.Presentation
             illustrationButtonLabel.text = illustrationUnlocked
                 ? UiStrings.Get("campaign.illustration.view")
                 : UiStrings.Format("campaign.illustration.progress", stars, CampaignProgressStore.IllustrationStarThreshold);
-            if (!_nodes[_selected].Button.interactable) _selected = 0;
+            for (var page = 0; page < _selectionByPage.Length; page++)
+                if (!_nodes[_selectionByPage[page]].Button.interactable)
+                    _selectionByPage[page] = PageStart(page);
+            ShowPageCounter();
             ShowSelection();
         }
 
@@ -129,10 +152,41 @@ namespace Veilward.Presentation
             EventSystem.current?.SetSelectedGameObject(null);
         }
 
+        private void ChangePage(int direction)
+        {
+            var page = _page + direction;
+            if (!IsOpen || IsIllustrationOpen || page < 0 || page >= _selectionByPage.Length) return;
+            _page = page;
+            startErrorPanel.SetActive(false);
+            EventSystem.current?.SetSelectedGameObject(null);
+            ShowPage();
+            ShowSelection();
+        }
+
+        private void ShowPage()
+        {
+            var start = PageStart(_page);
+            var end = Mathf.Min(PageStart(_page + 1), _nodes.Length);
+            var positions = new Vector2[end - start];
+            for (var index = 0; index < _nodes.Length; index++)
+            {
+                var visible = index >= start && index < end;
+                _nodes[index].gameObject.SetActive(visible);
+                if (visible) positions[index - start] = _missions[index].MapPosition;
+            }
+            route.SetPositions(positions);
+            previousPage.interactable = _page > 0;
+            nextPage.interactable = _page + 1 < _selectionByPage.Length;
+            ShowPageCounter();
+        }
+
+        private void ShowPageCounter() =>
+            pageCounter.text = UiStrings.Format("campaign.page", _page + 1, _selectionByPage.Length);
+
         private void SelectMission(int index)
         {
-            if (!IsOpen || IsIllustrationOpen || !_nodes[index].Button.IsInteractable()) return;
-            _selected = index;
+            if (!IsOpen || IsIllustrationOpen || !_nodes[index].Button.isActiveAndEnabled || !_nodes[index].Button.IsInteractable()) return;
+            _selectionByPage[_page] = index;
             startErrorPanel.SetActive(false);
             ShowSelection();
         }
@@ -140,11 +194,11 @@ namespace Veilward.Presentation
         private void ShowSelection()
         {
             for (var index = 0; index < _nodes.Length; index++)
-                _nodes[index].SetSelected(index == _selected);
-            var node = _nodes[_selected];
+                _nodes[index].SetSelected(index == Selected);
+            var node = _nodes[Selected];
             missionTitle.text = node.Title;
             missionRecord.text = node.BestStars > 0
-                ? UiStrings.Format("campaign.best", node.BestStars, _missions[_selected].MaximumStars)
+                ? UiStrings.Format("campaign.best", node.BestStars, _missions[Selected].MaximumStars)
                 : UiStrings.Get("campaign.no_record");
             startButton.interactable = node.Button.interactable;
         }
@@ -152,7 +206,7 @@ namespace Veilward.Presentation
         private void StartMission()
         {
             if (!IsOpen || IsIllustrationOpen || !startButton.IsInteractable()) return;
-            if (_start(_selected))
+            if (_start(Selected))
             {
                 startButton.interactable = false;
                 return;
