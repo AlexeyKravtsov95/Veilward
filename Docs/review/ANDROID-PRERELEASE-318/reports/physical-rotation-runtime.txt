@@ -1,0 +1,5 @@
+    mCurrentAppOrientation=SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+    mUserRotationMode=USER_ROTATION_FREE mUserRotation=ROTATION_0 mCameraRotationMode=0 mAllowAllRotations=false
+    mSensorRotation=-1
+      Viewport INTERNAL: displayId=0, uniqueId=local:4627039422300187648, port=0, orientation=3, logicalFrame=[0, 0, 1600, 720], physicalFrame=[0, 0, 1600, 720], deviceSize=[1600, 720], isActive=[1]
+  mCurrentFocus=Window{3ba0201 u0 com.veilward.spiritdefense/com.unity3d.player.UnityPlayerGameActivity}

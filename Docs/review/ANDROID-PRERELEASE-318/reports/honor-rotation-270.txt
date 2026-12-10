@@ -1,0 +1,2 @@
+    mCurrentAppOrientation=SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+    mUserRotationMode=USER_ROTATION_LOCKED mUserRotation=ROTATION_270 mCameraRotationMode=0 mAllowAllRotations=unknown

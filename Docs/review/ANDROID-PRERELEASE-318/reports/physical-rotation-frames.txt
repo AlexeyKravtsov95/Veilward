@@ -1,0 +1,10 @@
+      Viewport INTERNAL: displayId=0, uniqueId=local:4627039422300187648, port=0, orientation=3, logicalFrame=[0, 0, 1600, 720], physicalFrame=[0, 0, 1600, 720], deviceSize=[1600, 720], isActive=[1]
+318-map-en-physical270-page1
+      Viewport INTERNAL: displayId=0, uniqueId=local:4627039422300187648, port=0, orientation=3, logicalFrame=[0, 0, 1600, 720], physicalFrame=[0, 0, 1600, 720], deviceSize=[1600, 720], isActive=[1]
+318-map-en-physical270-page2
+      Viewport INTERNAL: displayId=0, uniqueId=local:4627039422300187648, port=0, orientation=3, logicalFrame=[0, 0, 1600, 720], physicalFrame=[0, 0, 1600, 720], deviceSize=[1600, 720], isActive=[1]
+318-map-ru-physical270-page1
+      Viewport INTERNAL: displayId=0, uniqueId=local:4627039422300187648, port=0, orientation=3, logicalFrame=[0, 0, 1600, 720], physicalFrame=[0, 0, 1600, 720], deviceSize=[1600, 720], isActive=[1]
+318-map-ru-physical270-page2
+      Viewport INTERNAL: displayId=0, uniqueId=local:4627039422300187648, port=0, orientation=3, logicalFrame=[0, 0, 1600, 720], physicalFrame=[0, 0, 1600, 720], deviceSize=[1600, 720], isActive=[1]
+318-physical270-restored-en

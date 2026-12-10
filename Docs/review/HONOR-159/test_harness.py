@@ -32,6 +32,14 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(period, 16666666)
         self.assertEqual(rows, [(5, 6, 7)])
 
+    def test_surface_layer_names_on_android_14_and_16(self):
+        layer = f"SurfaceView[{capture.PACKAGE}/com.unity3d.player.UnityPlayerGameActivity](BLAST)#483"
+        requested_layer = f"1e52f1f {layer}"
+        unrelated = requested_layer.replace(capture.PACKAGE, "com.veilward.spiritdefense")
+        dump = f"{layer}\nRequestedLayerState{{{requested_layer} parentId=482}}\n"
+        dump += f"RequestedLayerState{{{unrelated} parentId=479}}\n"
+        self.assertEqual(capture.LAYER.findall(dump), [layer, requested_layer])
+
     def test_ordinary_relaunch_has_no_seed_extra(self):
         commands = []
 

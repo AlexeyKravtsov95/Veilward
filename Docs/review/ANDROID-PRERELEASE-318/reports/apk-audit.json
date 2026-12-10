@@ -1,0 +1,35 @@
+{
+  "apkSha256": "8ad8f16d7e0d4e6088c943922cb5061d90463ce1061e20f36505f30a1ce0ef43",
+  "apkSizeBytes": 67992062,
+  "apksignerSchemes": [
+    "v2"
+  ],
+  "apksignerVerified": true,
+  "entryCount": 516,
+  "landscapeFeature": false,
+  "launchableActivity": "com.unity3d.player.UnityPlayerGameActivity",
+  "minSdk": 29,
+  "nativeAbis": [
+    "arm64-v8a"
+  ],
+  "nativeCode": [
+    "arm64-v8a"
+  ],
+  "nativeLibraries": [
+    "lib/arm64-v8a/lib_burst_generated.so",
+    "lib/arm64-v8a/libc++_shared.so",
+    "lib/arm64-v8a/libgame.so",
+    "lib/arm64-v8a/libil2cpp.so",
+    "lib/arm64-v8a/libmain.so",
+    "lib/arm64-v8a/libunity.so"
+  ],
+  "packageName": "com.veilward.spiritdefense",
+  "portraitFeature": false,
+  "screenOrientation": 11,
+  "signerDn": "C=US, O=Android, CN=Android Debug",
+  "targetSdk": 36,
+  "usesGlEs": "0x30000",
+  "versionCode": 318,
+  "versionName": "0.1.0",
+  "zipIntegrity": "PASS"
+}

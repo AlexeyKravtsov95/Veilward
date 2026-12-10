@@ -14,7 +14,11 @@ from pathlib import Path
 
 PACKAGE = "com.veilward.spiritdefense.honor159"
 REMOTE = f"/sdcard/Android/data/{PACKAGE}/files/honor159-data"
-LAYER = re.compile(r"^SurfaceView\[" + re.escape(PACKAGE) + r"/[^\n]*?\]\(BLAST\)#\d+$", re.MULTILINE)
+LAYER = re.compile(
+    r"^(?:RequestedLayerState\{)?((?:[0-9a-f]+ )?SurfaceView\[" + re.escape(PACKAGE)
+    + r"/[^\n]*?\]\(BLAST\)#\d+)(?: parentId=[^\n]*\})?$",
+    re.MULTILINE,
+)
 INVALID_FENCE = (1 << 63) - 1
 
 
