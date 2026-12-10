@@ -322,10 +322,10 @@ namespace Veilward.Editor
             var title = DisplayLabel("Campaign Title", safe, Top, 0, -8, 320, 60, "", 45, Stone);
             BindLocalizedLabel(title, "campaign.title_map");
             var back = LocalizedAction("Campaign Back Button", safe, "campaign.back", TopLeft, 18, -14, 108, Secondary, 60, 20);
-            var pages = Decoration("Campaign Pages", safe, TopLeft, 131, -14, 151, 60, "InkStrip").rectTransform;
-            var previousPage = LocalizedAction("Previous Campaign Page", pages, "campaign.previous_page", Left, 2, 0, 60, Secondary, 60, 28);
-            var nextPage = LocalizedAction("Next Campaign Page", pages, "campaign.next_page", Right, -2, 0, 60, Secondary, 60, 28);
-            var pageCount = Label("Campaign Page Counter", pages, Center, 0, 0, 27, 44, "", 13, Stone,
+            var pages = Decoration("Campaign Pages", safe, Vector2.zero, 18, 13, 64, 154, "InkStrip").rectTransform;
+            var previousPage = LocalizedAction("Previous Campaign Page", pages, "campaign.previous_page", Top, 0, -2, 60, Secondary, 60, 28);
+            var nextPage = LocalizedAction("Next Campaign Page", pages, "campaign.next_page", Bottom, 0, 2, 60, Secondary, 60, 28);
+            var pageCount = Label("Campaign Page Counter", pages, Center, 0, 0, 60, 28, "", 15, Stone,
                 TextAnchor.MiddleCenter);
             var mapStars = StarTotal("Map Stars", safe, TopRight, -18, -19, 265);
             var illustration = Action("Campaign Illustration Button", safe, "", TopRight, -18, -46, 224, Secondary, 60, 16);
@@ -454,12 +454,12 @@ namespace Veilward.Editor
             var crystal = AddSanctuaryMapCrystal((RectTransform)map.Find("Floating Islands Illustration"));
             Bind(view, ("sanctuaryCrystal", crystal.gameObject));
             var pages = (RectTransform)map.Find("Campaign Safe Area/Campaign Pages");
-            SetRect(pages, TopLeft, new Vector2(131, -14), new Vector2(151, 60));
-            SetRect((RectTransform)pages.Find("Previous Campaign Page"), Left, new Vector2(2, 0), new Vector2(60, 60));
-            SetRect((RectTransform)pages.Find("Next Campaign Page"), Right, new Vector2(-2, 0), new Vector2(60, 60));
+            SetRect(pages, Vector2.zero, new Vector2(18, 13), new Vector2(64, 154));
+            SetRect((RectTransform)pages.Find("Previous Campaign Page"), Top, new Vector2(0, -2), new Vector2(60, 60));
+            SetRect((RectTransform)pages.Find("Next Campaign Page"), Bottom, new Vector2(0, 2), new Vector2(60, 60));
             var counter = pages.Find("Campaign Page Counter").GetComponent<Text>();
-            counter.rectTransform.sizeDelta = new Vector2(27, 44);
-            counter.fontSize = 13;
+            counter.rectTransform.sizeDelta = new Vector2(60, 28);
+            counter.fontSize = 15;
             EditorSceneManager.SaveScene(menu);
         }
 

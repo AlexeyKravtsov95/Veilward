@@ -80,6 +80,8 @@ namespace Veilward.Tests.EditMode
                 var menuLogicalScale = menuScale / dpr;
                 VerifyTargets(menuRoot, menuLogicalScale, "Continue Button", "Campaign Button", "Status Text", "Retry Load Button", "Music Button");
                 VerifyTargets(menuRoot, menuLogicalScale, "Music Title", "Music Volume Label", "Music Volume Value", "Music Volume Slider", "Music Mute Button", "Music Close Button");
+                VerifyTargets(menuRoot, menuLogicalScale, "Campaign Title", "Mission Details",
+                    "Previous Campaign Page", "Campaign Page Counter", "Next Campaign Page");
 
                 // 2. Battle HUD, Build Strip, Tower, Inspector, Ability, Modals
                 EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");

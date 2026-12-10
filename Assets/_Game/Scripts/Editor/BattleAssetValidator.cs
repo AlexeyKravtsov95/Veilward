@@ -100,7 +100,7 @@ namespace Veilward.Editor
                     else RequireReferences(maps[0], new[] { "menu", "map", "campaignButton", "backButton", "startButton",
                         "nodeTemplate", "route", "menuStars", "mapStars", "missionTitle", "missionRecord", "startError",
                         "startErrorPanel", "mapContent", "illustrationButton", "illustrationButtonLabel",
-                        "illustrationPanel", "closeIllustrationButton", "previousPage", "nextPage", "pageCounter" }, errors);
+                        "illustrationPanel", "closeIllustrationButton", "previousPage", "nextPage", "pageCounter", "sanctuaryCrystal" }, errors);
                 }
 
                 var canvases = FindComponents<Canvas>(roots);

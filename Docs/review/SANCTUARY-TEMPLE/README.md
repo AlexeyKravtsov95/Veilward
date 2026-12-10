@@ -32,9 +32,9 @@
 
 ### Импорт и регрессии
 
-- Blender → FBX → Blender сохранил метровый масштаб, pivot на уровне дороги, нормали и габариты. В модели 2 856 треугольников, один набор UV и один материал с атласом 512×512. Unity импортировал FBX с конвертацией осей и ссылкой на Universal Render Pipeline/Unlit. Модель не добавляет коллайдеры, динамические источники света или Render Features. [Исходники, происхождение и пересборка](../../../ArtSource/Blender/SanctuaryTemple/README.md) · [Roundtrip](reports/Blender-Roundtrip.txt)
+- Blender → FBX → Blender сохранил метровый масштаб, pivot на уровне дороги и габариты. В обеих сетках проверена длина нормалей. В модели 2 856 треугольников, один набор UV и один материал с атласом 512×512. Unity импортировал FBX с конвертацией осей и ссылкой на Universal Render Pipeline/Unlit. [Исходники, происхождение и пересборка](../../../ArtSource/Blender/SanctuaryTemple/README.md) · [Roundtrip](reports/Blender-Roundtrip.txt)
 - В Play Mode проверены переход с карты в первую миссию, ссылки храма и оригинального спрайта Сердца, два поворота маршрута, финиш, стартовые 20 ОЗ и 150 золота, потеря одного ОЗ и визуальный импульс. Полный suite проверяет доступность четырёх клеток рядом с Сердцем, управление башнями, паузу и Continue.
-- Мост запускается со своим Сердцем и 12 ОЗ. Карта использует прежние фон и координаты узлов. Переключатель страниц перенесён от крыши к верхнему ряду. Название выбранного Святилища показано на панели выбора, освобождая вид на его ступени.
+- Мост запускается со своим Сердцем и 12 ОЗ. Карта использует прежние фон и координаты узлов. Пагинация вынесена в нижний левый угол, заголовок и кнопки помещаются с боковыми отступами узкого Android-профиля `1920×1080`. Название выбранного Святилища показано на панели выбора, освобождая вид на его ступени.
 
 ### Результаты проверок
 
@@ -52,18 +52,18 @@ report="$PWD/TestResults/SANCTUARY-TEMPLE"
 editor=/Applications/Unity/Hub/Editor/6000.3.28f1/Unity.app/Contents/MacOS/Unity
 mkdir -p "$report"
 "$editor" -batchmode -nographics -projectPath "$PWD" -buildTarget iOS --burst-disable-compilation \
-  -runTests -testPlatform EditMode -testResults "$report/Final-EditMode.xml" -logFile "$report/Final-EditMode.log"
+  -runTests -testPlatform EditMode -testResults "$report/Reviewed-EditMode.xml" -logFile "$report/Reviewed-EditMode.log"
 run_play() {
   caffeinate -dis "$editor" -projectPath "$PWD" -buildTarget iOS --burst-disable-compilation \
     -runTests -testPlatform PlayMode -screen-width 1600 -screen-height 900 "$@"
 }
-VEILWARD_TEMPLE_CAPTURE_DIR="$report/after" VEILWARD_TEMPLE_CLIP_DIR="$report/clip" \
-  run_play -testResults "$report/PlayMode-audio-timing.xml" -logFile "$report/PlayMode-audio-timing.log"
-VEILWARD_TEMPLE_CAPTURE_DIR="$report/final-profiles" VEILWARD_TEMPLE_CAPTURE_PROFILES=1 \
-  run_play -testFilter SanctuaryTemplePlayModeTests -testResults "$report/Final-Profiles.xml" -logFile "$report/Final-Profiles.log"
-python3 Scripts/verify_unity_test_results.py "$report/Final-EditMode.xml"
-python3 Scripts/verify_unity_test_results.py "$report/PlayMode-audio-timing.xml" # FAIL четырёх аудиопроверок
-python3 Scripts/verify_unity_test_results.py "$report/Final-Profiles.xml"
+VEILWARD_TEMPLE_CAPTURE_DIR="$report/reviewed-after" VEILWARD_TEMPLE_CLIP_DIR="$report/reviewed-clip" \
+  run_play -testResults "$report/Reviewed-PlayMode.xml" -logFile "$report/Reviewed-PlayMode.log"
+VEILWARD_TEMPLE_CAPTURE_DIR="$report/reviewed-profiles" VEILWARD_TEMPLE_CAPTURE_PROFILES=1 \
+  run_play -testFilter SanctuaryTemplePlayModeTests -testResults "$report/Reviewed-Profiles.xml" -logFile "$report/Reviewed-Profiles.log"
+python3 Scripts/verify_unity_test_results.py "$report/Reviewed-EditMode.xml"
+python3 Scripts/verify_unity_test_results.py "$report/Reviewed-PlayMode.xml" # FAIL четырёх аудиопроверок
+python3 Scripts/verify_unity_test_results.py "$report/Reviewed-Profiles.xml"
 PYTHONDONTWRITEBYTECODE=1 ./Scripts/run-static-checks.sh
 git diff --check origin/main
 ```
