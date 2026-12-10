@@ -18,6 +18,7 @@ namespace Veilward.Infrastructure
         public const string MoonlitRuinsContentId = "moonlit-ruins-v1";
         public const string StormPassContentId = "storm-pass-v1";
         public const string SunkenArchiveContentId = "sunken-archive-v1";
+        public const string CrimsonGateContentId = "crimson-gate-v1";
         public const string ObservatorySwarmContentId = "observatory-swarm-v1";
         public const string ObservatorySwarmV2ContentId = "observatory-swarm-v2";
 
@@ -94,7 +95,8 @@ namespace Veilward.Infrastructure
                 return false;
             var usesAbility = id == SyntheticAbilityContentId || IsAbilityBossContent(id) || IsBridgeContent(id) ||
                 IsObservatoryContent(id) || id == WindGardenContentId || id == MistTerracesContentId ||
-                id == MoonlitRuinsContentId || id == StormPassContentId || id == SunkenArchiveContentId;
+                id == MoonlitRuinsContentId || id == StormPassContentId || id == SunkenArchiveContentId ||
+                id == CrimsonGateContentId;
             var native = id == NativeContentId || usesAbility;
             if (native && source.schemaVersion < (usesAbility ? 4 : 3)) return false;
             var progression = source.state.elementProgression;

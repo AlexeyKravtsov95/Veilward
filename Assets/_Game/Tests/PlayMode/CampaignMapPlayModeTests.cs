@@ -55,7 +55,7 @@ namespace Veilward.Tests.PlayMode
         public IEnumerator CleanProfile_CampaignBackAndEscapeKeepMenuAndCheckpointIntact()
         {
             Assert.That(Menu.ContinueButton.interactable, Is.False);
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 0 / 24"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 0 / 27"));
             Click(View.CampaignButton);
             yield return null;
             Assert.That(View.IsOpen, Is.True);
@@ -114,7 +114,7 @@ namespace Veilward.Tests.PlayMode
             var durable = File.ReadAllBytes(_store.PrimaryPath);
             Menu.RefreshCheckpointStatus();
             Assert.That(Menu.ContinueButton.interactable, Is.True);
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 8 / 24"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 8 / 27"));
 
             var output = Environment.GetEnvironmentVariable("VEILWARD_CAMP_MAP_CAPTURE_DIR");
 #if UNITY_EDITOR
@@ -161,7 +161,7 @@ namespace Veilward.Tests.PlayMode
             Menu.RefreshCheckpointStatus();
             Assert.That(View.Node(3).IsLocked, Is.False);
             Assert.That(View.Node(2).BestStars, Is.EqualTo(2));
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 24"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 27"));
             Assert.That(View.IllustrationButton.interactable, Is.True);
 #if UNITY_EDITOR
             var output = Environment.GetEnvironmentVariable("VEILWARD_WIND_GARDEN_CAPTURE_DIR");
@@ -208,21 +208,21 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             Assert.That(View.Node(4).BestStars, Is.EqualTo(3));
             Assert.That(View.Node(5).IsLocked, Is.False);
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 15 / 24"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 15 / 27"));
 #if UNITY_EDITOR
             if (!string.IsNullOrEmpty(output)) yield return CaptureMatrix(Path.Combine(output, "matched"), selectedMission: 4);
 #endif
             Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.MoonlitRuinsContentId, 3), Is.True);
             Menu.RefreshCheckpointStatus();
             Assert.That(View.Node(5).BestStars, Is.EqualTo(3));
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 18 / 24"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 18 / 27"));
 #if UNITY_EDITOR
             if (!string.IsNullOrEmpty(output)) yield return CaptureMatrix(Path.Combine(output, "completed"), selectedMission: 5);
 #endif
         }
 
         [UnityTest]
-        public IEnumerator ArchiveMap_PagesPreserveSelectionAndOnlyExposeReleasedNodes()
+        public IEnumerator CrimsonGateMap_PagesPreserveSelectionAndOnlyExposeReleasedNodes()
         {
             Click(View.CampaignButton);
             yield return null;
@@ -231,10 +231,11 @@ namespace Veilward.Tests.PlayMode
             AssertVisibleNodes(0, 6);
             Click(View.NextPageButton);
             yield return null;
-            AssertVisibleNodes(6, 2);
+            AssertVisibleNodes(6, 3);
             Assert.That(View.NextPageButton.interactable, Is.False);
             Assert.That(View.Node(6).IsLocked, Is.True);
             Assert.That(View.Node(7).IsLocked, Is.True);
+            Assert.That(View.Node(8).IsLocked, Is.True);
             Assert.That(View.StartButton.interactable, Is.False);
             Click(View.PreviousPageButton);
             yield return null;
@@ -260,13 +261,19 @@ namespace Veilward.Tests.PlayMode
             Assert.That(View.Node(7).IsLocked, Is.False);
             Click(View.Node(7).Button);
             Assert.That(View.Node(7).IsSelected, Is.True);
+            Assert.That(View.Node(8).IsLocked, Is.True);
+            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.SunkenArchiveContentId, 3), Is.True);
+            Menu.RefreshCheckpointStatus();
+            Assert.That(View.Node(8).IsLocked, Is.False);
+            Click(View.Node(8).Button);
+            Assert.That(View.Node(8).IsSelected, Is.True);
             Click(View.IllustrationButton);
             yield return null;
             Assert.That(View.IsIllustrationOpen, Is.True);
             Click(View.CloseIllustrationButton);
             yield return null;
-            AssertVisibleNodes(6, 2);
-            Assert.That(View.Node(7).IsSelected, Is.True);
+            AssertVisibleNodes(6, 3);
+            Assert.That(View.Node(8).IsSelected, Is.True);
             Click(View.PreviousPageButton);
             yield return null;
             Assert.That(View.Node(5).IsSelected, Is.True);
@@ -274,7 +281,7 @@ namespace Veilward.Tests.PlayMode
             Click(View.BackButton);
             yield return null;
 #if UNITY_EDITOR
-            var output = Environment.GetEnvironmentVariable("VEILWARD_ARCHIVE_MAP_CAPTURE_DIR");
+            var output = Environment.GetEnvironmentVariable("VEILWARD_CRIMSON_GATE_MAP_CAPTURE_DIR");
             if (!string.IsNullOrEmpty(output))
             {
                 Assert.That(progress.TryUnlockBridge(), Is.True);
@@ -315,7 +322,7 @@ namespace Veilward.Tests.PlayMode
 
             Assert.That(File.Exists(marker), Is.True);
             Assert.That(File.ReadAllText(oldRecord), Is.EqualTo("3"));
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 24"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 27"));
             Assert.That(View.Node(0).BestStars, Is.Zero);
             Assert.That(Menu.ContinueButton.interactable, Is.False);
             Click(View.CampaignButton);
@@ -366,7 +373,7 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             Assert.That(View.IllustrationButton.interactable, Is.True);
             Assert.That(View.IllustrationButtonLabel.text, Is.EqualTo("View illustration"));
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 24"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 27"));
 #if UNITY_EDITOR
             if (!string.IsNullOrWhiteSpace(output)) yield return CaptureMatrix(output, "unlocked");
 #endif
@@ -501,11 +508,11 @@ namespace Veilward.Tests.PlayMode
                                     yield return null;
                                     Click(View.NextPageButton);
                                     yield return null;
-                                    AssertVisibleNodes(6, 2);
+                                    AssertVisibleNodes(6, 3);
                                     VerifyTargets(View.PreviousPageButton, View.NextPageButton, View.StartButton,
-                                        View.Node(6).Button, View.Node(7).Button);
-                                    Click(View.Node(7).Button);
-                                    var expected = language == UiLanguage.Russian ? "Затопленный архив" : "Sunken Archive";
+                                        View.Node(6).Button, View.Node(7).Button, View.Node(8).Button);
+                                    Click(View.Node(8).Button);
+                                    var expected = language == UiLanguage.Russian ? "Алые врата" : "Crimson Gate";
                                     var pageControls = (RectTransform)View.NextPageButton.transform.parent;
                                     var passTitle = View.Node(6).transform.Find("Mission Name Plate/Mission Name").GetComponent<Text>();
                                     var archiveTitle = View.Node(7).transform.Find("Mission Name Plate/Mission Name").GetComponent<Text>();
@@ -518,6 +525,13 @@ namespace Veilward.Tests.PlayMode
                                     Assert.That(ScreenBounds(archivePlate, archivePlate.rect.size)
                                         .Overlaps(ScreenBounds(illustration, illustration.rect.size)), Is.False,
                                         $"Sunken Archive overlaps the illustration button at {aspect}-{locale}");
+                                    var gatePlate = (RectTransform)View.Node(8).transform.Find("Mission Name Plate");
+                                    var gateBounds = ScreenBounds(gatePlate, gatePlate.rect.size);
+                                    var start = (RectTransform)View.StartButton.transform;
+                                    Assert.That(gateBounds.Overlaps(ScreenBounds(start, start.rect.size)), Is.False,
+                                        $"Crimson Gate overlaps Start at {aspect}-{locale}");
+                                    Assert.That(gateBounds.Overlaps(ScreenBounds(archivePlate, archivePlate.rect.size)), Is.False,
+                                        $"Crimson Gate overlaps Sunken Archive at {aspect}-{locale}");
                                     Assert.That(View.MissionTitle.text, Is.EqualTo(expected));
                                     Assert.That(View.MissionTitle.preferredWidth, Is.LessThanOrEqualTo(View.MissionTitle.rectTransform.rect.width));
                                     yield return Capture($"{aspect}-{locale}-page-2");

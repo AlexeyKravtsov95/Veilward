@@ -99,14 +99,49 @@ namespace Veilward.Tests.PlayMode
             Assert.That(new CampaignProgressStore(_store.RootDirectory).GetBestStars(ContentId), Is.EqualTo(3));
             yield return Capture("battle-" + strategy + "-victory");
             yield return null;
-            Assert.That(battle.OffersNextMission, Is.False);
-            var retry = Object.FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                .Single(button => button.name == "Retry Battle Button");
+            Assert.That(battle.OffersNextMission, Is.True);
+            var buttons = Object.FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            if (steam)
+            {
+                var next = buttons.Single(button => button.name == "Next Mission Button");
+                Assert.That(next.isActiveAndEnabled && next.interactable, Is.True);
+                next.onClick.Invoke();
+                yield return null;
+                yield return null;
+                AssertCrimsonGateLoaded();
+                yield break;
+            }
+
+            var victory = File.ReadAllBytes(_store.PrimaryPath);
+            var retry = buttons.Single(button => button.name == "Retry Battle Button");
             Assert.That(retry.isActiveAndEnabled && retry.interactable, Is.True);
             retry.onClick.Invoke();
             yield return null;
             yield return null;
             AssertFresh();
+
+            File.Delete(Path.Combine(_store.RootDirectory, "campaign-stars-v1-" + ContentId));
+            File.WriteAllBytes(_store.BackupPath, victory);
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            CampaignMenuTestUi.Open();
+            var map = CampaignMenuTestUi.View;
+            map.NextPageButton.onClick.Invoke();
+            Assert.That(map.Node(8).IsLocked, Is.False);
+            Assert.That(new CampaignProgressStore(_store.RootDirectory).GetBestStars(ContentId), Is.EqualTo(3));
+            map.Node(8).Button.onClick.Invoke();
+            map.StartButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            AssertCrimsonGateLoaded();
+        }
+
+        private void AssertCrimsonGateLoaded()
+        {
+            Assert.That(Checkpoint.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.CrimsonGateContentId));
+            Assert.That(Battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Preparation));
+            Assert.That(Battle.Simulation.State.WaveIndex, Is.Zero);
+            Assert.That(Battle.SpawnPortal.transform.parent.name, Does.StartWith("P_Environment_CrimsonGate"));
         }
 
         [UnityTest]

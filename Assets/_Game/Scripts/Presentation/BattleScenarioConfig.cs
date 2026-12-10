@@ -109,11 +109,15 @@ namespace Veilward.Presentation
             IsStandaloneCampaignMap;
 
         private bool IsStandaloneCampaignMap => scenarioContentId == WaveCheckpointCompatibility.WindGardenContentId ||
-            HasCampaignFlyers || scenarioContentId == WaveCheckpointCompatibility.SunkenArchiveContentId;
+            HasCampaignFlyers || HasGroupedSwarm;
+
+        private bool HasGroupedSwarm => scenarioContentId == WaveCheckpointCompatibility.SunkenArchiveContentId ||
+            scenarioContentId == WaveCheckpointCompatibility.CrimsonGateContentId;
 
         private bool HasCampaignFlyers => scenarioContentId == WaveCheckpointCompatibility.MistTerracesContentId ||
             scenarioContentId == WaveCheckpointCompatibility.MoonlitRuinsContentId ||
-            scenarioContentId == WaveCheckpointCompatibility.StormPassContentId;
+            scenarioContentId == WaveCheckpointCompatibility.StormPassContentId ||
+            scenarioContentId == WaveCheckpointCompatibility.CrimsonGateContentId;
 
         private ElementUnlockRules CreateProgressionRules()
         {
@@ -494,11 +498,11 @@ namespace Veilward.Presentation
                     health, swarm.speed, swarm.leakDamage, swarm.reward, swarm.armor);
             }
             EnemyDefinition groupedSwarm = null;
-            if (scenarioContentId == WaveCheckpointCompatibility.SunkenArchiveContentId)
+            if (HasGroupedSwarm)
             {
                 if (swarm == null || swarm.id != SwarmId || swarm.armor != 0 ||
                     swarm.maxHealth >= enemy.MaxHealth || swarm.speed <= enemy.Speed)
-                    throw new ArgumentException("Sunken Archive requires light, unarmored Swarm enemies.");
+                    throw new ArgumentException("This mission requires light, unarmored Swarm enemies.");
                 groupedSwarm = swarm.Create();
             }
             var flyerEnemy = HasCampaignFlyers ? CreateFlyer(enemy) : null;

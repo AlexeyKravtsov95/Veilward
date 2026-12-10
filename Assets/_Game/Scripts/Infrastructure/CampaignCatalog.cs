@@ -16,7 +16,8 @@ namespace Veilward.Infrastructure
             new[] { MistTerracesContentId },
             new[] { MoonlitRuinsContentId },
             new[] { StormPassContentId },
-            new[] { SunkenArchiveContentId }
+            new[] { SunkenArchiveContentId },
+            new[] { CrimsonGateContentId }
         };
 
         public static int MissionCount => Missions.Length;
