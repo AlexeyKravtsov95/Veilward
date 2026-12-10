@@ -71,7 +71,7 @@
 - Полный графический PlayMode **237/237**. Целевой прогон **18/18**. Запись и новый процесс Continue **1/1** каждый. В отчётах ноль падений, пропусков и неопределённых результатов. [PlayMode](reports/PlayMode.xml.gz) · [Целевой PlayMode](reports/Focused.xml.gz)
 - `IosBuild.ValidateProject` проверил сцены и ссылки. При повторной сборке совпали 26/26 файлов после удаления концевых пробелов в новых текстовых ассетах. `git diff --check` прошёл.
 
-После добавления SA-05 прошли Static **38/38**, EditMode **1498/1498** и целевой PlayMode **1/1**. В двух полных прогонах новый сценарий также прошёл. В каждом полном прогоне **237/238**. Первый остановила проверка времени затухания музыки, второй — проверка отображения попаданий гибридов во время анимации. [Static](reports/Static-Bend.txt) · [EditMode](reports/EditMode-Bend.xml.gz) · [Первый PlayMode](reports/PlayMode-Bend-First.xml.gz) · [Второй PlayMode](reports/PlayMode-Bend-Second.xml.gz)
+После добавления SA-05 прошли Static **38/38**, EditMode **1498/1498**, целевой PlayMode **1/1** и полный графический PlayMode **238/238**. Первые два полных прогона дали **237/238**. В одном упала проверка времени затухания музыки, в другом — проверка отображения попаданий гибридов во время анимации. Оба падения произошли до выполнения SA-05. Событие перехода совпало во всех прогонах. [Static](reports/Static-Bend.txt) · [EditMode](reports/EditMode-Bend.xml.gz) · [Полный PlayMode](reports/PlayMode-Bend.xml.gz) · [Первый прогон](reports/PlayMode-Bend-First.xml.gz) · [Второй прогон](reports/PlayMode-Bend-Second.xml.gz)
 
 ### Воспроизведение
 
