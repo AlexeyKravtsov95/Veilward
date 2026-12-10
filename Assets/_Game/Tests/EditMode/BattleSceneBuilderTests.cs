@@ -5,7 +5,9 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using Veilward.Domain;
 using Veilward.Editor;
+using Veilward.Infrastructure;
 using Veilward.Presentation;
 
 namespace Veilward.Tests.EditMode
@@ -43,6 +45,55 @@ namespace Veilward.Tests.EditMode
             }
         }
 
+        [Test]
+        public void SunkenArchive_UsesReleasedSwarmAndReactionsInSixWaves()
+        {
+            var archive = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/SunkenArchive.asset")
+                .CreateSessionSimulation(WaveCheckpointCompatibility.SunkenArchiveContentId);
+            var observatory = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/Observatory.asset")
+                .CreateSessionSimulation(WaveCheckpointCompatibility.ObservatorySwarmV2ContentId);
+            var reference = observatory.Waves[4].Groups.Single(group => group.Enemy.Id.Value == BattleScenarioConfig.SwarmId);
+            var groupIds = archive.Waves.Select(wave => wave.Groups.Single().Enemy.Id.Value);
+            Assert.That(groupIds, Is.EqualTo(new[] { "shade", "shade", "swarm", "armored-shade", "swarm", "armored-shade" }));
+            foreach (var index in new[] { 2, 4 })
+            {
+                var group = archive.Waves[index].Groups.Single();
+                Assert.That(group.SpawnIntervalTicks, Is.EqualTo(reference.SpawnIntervalTicks));
+                Assert.That((group.Enemy.MaxHealth, group.Enemy.Speed, group.Enemy.Armor, group.Enemy.LeakDamage, group.Enemy.Reward),
+                    Is.EqualTo((reference.Enemy.MaxHealth, reference.Enemy.Speed, reference.Enemy.Armor,
+                        reference.Enemy.LeakDamage, reference.Enemy.Reward)));
+                Assert.That(group.Count, Is.LessThan(reference.Count));
+            }
+            Assert.That(archive.Waves[2].Count, Is.LessThan(archive.Waves[4].Count));
+            foreach (var index in new[] { 3, 5 })
+            {
+                var group = archive.Waves[index].Groups.Single();
+                Assert.That(group.Enemy.Armor, Is.Positive);
+                Assert.That(group.SpawnIntervalTicks * group.Enemy.Speed / SimulationTiming.TicksPerSecond,
+                    Is.GreaterThan(archive.ReactionCatalog.Get(ReactionKind.Storm).Payload.Range));
+            }
+
+            foreach (var kind in new[] { ReactionKind.Steam, ReactionKind.Storm })
+            {
+                var actual = archive.ReactionCatalog.Get(kind);
+                var released = observatory.ReactionCatalog.Get(kind);
+                Assert.That((actual.Payload.DamagePercent, actual.Payload.Range, actual.Payload.TargetLimit, actual.CooldownTicks),
+                    Is.EqualTo((released.Payload.DamagePercent, released.Payload.Range, released.Payload.TargetLimit, released.CooldownTicks)));
+            }
+
+            var path = archive.Path.Points;
+            var entry = path[3];
+            var exit = path[4];
+            var laneSeparation = Mathf.Abs(entry.Y - exit.Y);
+            Assert.That(path[2].Y, Is.EqualTo(entry.Y));
+            Assert.That(path[5].Y, Is.EqualTo(exit.Y));
+            Assert.That(path[2].X, Is.LessThan(entry.X));
+            Assert.That(path[5].X, Is.LessThan(exit.X));
+            Assert.That(entry.X, Is.EqualTo(exit.X));
+            Assert.That(laneSeparation, Is.GreaterThan(0));
+            Assert.That(laneSeparation, Is.LessThanOrEqualTo(archive.ReactionCatalog.Get(ReactionKind.Storm).Payload.Range));
+        }
+
         [TestCase("Rebuild Campaign Menu")]
         [TestCase("Rebuild Player UI")]
         public void Rebuild_PreservesAuthoredCampaignLayout(string command)
@@ -70,6 +121,10 @@ namespace Veilward.Tests.EditMode
                 Assert.That(pass.FindPropertyRelative("titleKey").stringValue, Is.EqualTo("mission.storm_pass"));
                 var passPosition = pass.FindPropertyRelative("mapPosition");
                 passPosition.vector2Value += new Vector2(.025f, -.012f);
+                var archive = missions.GetArrayElementAtIndex(7);
+                Assert.That(archive.FindPropertyRelative("titleKey").stringValue, Is.EqualTo("mission.sunken_archive"));
+                var archivePosition = archive.FindPropertyRelative("mapPosition");
+                archivePosition.vector2Value += new Vector2(-.023f, .013f);
                 menu.ApplyModifiedPropertiesWithoutUndo();
                 var expected = ReadPositions(missions);
                 Assert.That(EditorSceneManager.SaveScene(scene), Is.True);
@@ -81,6 +136,7 @@ namespace Veilward.Tests.EditMode
                 var actual = ReadPositions(rebuilt.FindProperty("missions"));
                 TestContext.WriteLine($"{command}: Wind Garden {expected[3]:F4} → {actual[3]:F4}");
                 TestContext.WriteLine($"{command}: Moonlit Ruins {expected[5]:F4} → {actual[5]:F4}");
+                TestContext.WriteLine($"{command}: Sunken Archive {expected[7]:F4} → {actual[7]:F4}");
                 CollectionAssert.AreEqual(expected, actual);
             }
             finally

@@ -6057,6 +6057,8 @@ MonoBehaviour:
   moonlitRuinsEnvironment: {fileID: 5714954824145656141, guid: 16fbcae3fb5424107bb0a85c35d1470b, type: 3}
   stormPassScenario: {fileID: 11400000, guid: c8ad1692f826540ee99c9fc061b07c59, type: 2}
   stormPassEnvironment: {fileID: 5906653807940147593, guid: b4e0d28d27c384ceeb2364c8585044b6, type: 3}
+  sunkenArchiveScenario: {fileID: 11400000, guid: 2d619cea06a5a44d4bbf65a792ec9af6, type: 2}
+  sunkenArchiveEnvironment: {fileID: 1180137646971742714, guid: beef19839b48e4ab08a8e08a37b8079a, type: 3}
   sanctuaryEnvironment: {fileID: 985130788}
   bridgeEnvironment: {fileID: 3082885852259297665, guid: 3e6f6deba9cf647dbbdcf4511fe9192c, type: 3}
   observatoryEnvironment: {fileID: 8164594502230078114, guid: b499f0555ad81461b9fb0e641012a003, type: 3}

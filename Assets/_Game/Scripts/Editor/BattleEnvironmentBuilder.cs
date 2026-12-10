@@ -27,6 +27,7 @@ namespace Veilward.Editor
         public const string SpawnGatePrefabPath = BattlefieldPrefabsFolder + "P_Environment_SpawnGate_Ink.prefab";
         internal const string WindGardenPrefabPath = BattlefieldPrefabsFolder + "P_Environment_WindGarden.prefab";
         internal const string StormPassPrefabPath = BattlefieldPrefabsFolder + "P_Environment_StormPass.prefab";
+        internal const string SunkenArchivePrefabPath = BattlefieldPrefabsFolder + "P_Environment_SunkenArchive.prefab";
         internal const string MoonlitRuinsPrefabPath = BattlefieldPrefabsFolder + "P_Environment_MoonlitRuins.prefab";
         internal const string MistTerracesPrefabPath = BattlefieldPrefabsFolder + "P_Environment_MistTerraces.prefab";
         internal const string ObservatoryPrefabPath = BattlefieldPrefabsFolder + "P_Environment_Observatory.prefab";
@@ -603,6 +604,146 @@ namespace Veilward.Editor
                 }
             }
             finally { Object.DestroyImmediate(root); }
+        }
+
+        internal static void SaveSunkenArchiveEnvironment(BattleScenarioConfig config, Camera camera)
+        {
+            EnsureBattlefieldAssetsExist();
+            var simulation = config.CreateSimulation();
+            const string routeName = "SunkenArchiveRoute";
+            const string plateauName = "SunkenArchivePlateau";
+            const string cliffName = "SunkenArchiveCliff";
+            var rim = new[]
+            {
+                new Vector2(6.76f, .20f), new Vector2(6.15f, 1.65f), new Vector2(4.67f, 3.08f),
+                new Vector2(2.40f, 3.25f), new Vector2(-1.75f, 3.21f), new Vector2(-4.52f, 2.96f),
+                new Vector2(-6.40f, 1.86f), new Vector2(-7.21f, -.44f), new Vector2(-6.37f, -2.80f),
+                new Vector2(-4.75f, -3.72f), new Vector2(-1.60f, -3.96f), new Vector2(1.40f, -3.98f),
+                new Vector2(3.95f, -3.81f), new Vector2(5.41f, -2.82f), new Vector2(6.48f, -1.49f)
+            };
+            SaveMeshAsset(routeName, CreateRoundedRouteMesh(routeName, simulation.Path.Points));
+            var plateauMesh = CreateIslandTopMesh(rim);
+            plateauMesh.name = plateauName;
+            SaveMeshAsset(plateauName, plateauMesh);
+            var cliffMesh = CreateIslandCliffMesh(rim);
+            cliffMesh.name = cliffName;
+            SaveMeshAsset(cliffName, cliffMesh);
+
+            var root = new GameObject("Sunken Archive Environment");
+            try
+            {
+                var rotation = camera.transform.rotation;
+                CreateBattleBackdrop(root.transform, rotation);
+                var plateau = TintMaterial("MAT_SunkenArchive_Plateau", LoadMat("MAT_Bridge_IslandGrass"), new Color(.65f, .77f, .69f));
+                var cliff = TintMaterial("MAT_SunkenArchive_Cliff", LoadMat("MAT_Battle_IslandCliff"), new Color(.65f, .74f, .72f));
+                var road = TintMaterial("MAT_SunkenArchive_Flagstone", LoadMat("MAT_Battle_RoadFlagstone"), new Color(.97f, .93f, .81f));
+                var masonry = TintMaterial("MAT_SunkenArchive_Masonry", LoadMat("MAT_Battle_IslandCliff"),
+                    new Color(.66f, .80f, .80f), new Rect(.14f, .18f, .26f, .27f));
+                CreateStaticMesh("Plateau", root.transform, LoadMesh(plateauName), plateau, false);
+                CreateStaticMesh("Cliff", root.transform, LoadMesh(cliffName), cliff, false);
+                CreateStaticMesh("Route", root.transform, LoadMesh(routeName), road, false);
+
+                var water = EnsureArchiveWater();
+                var quad = LoadMesh("SanctuaryBackdropQuad");
+                var horizontal = Quaternion.Euler(90f, 0f, 0f);
+                var basin = TintMaterial("MAT_SunkenArchive_Basin", water, new Color(.75f, .88f, .91f),
+                    new Rect(.17f, .38f, 3.8f, 3.8f));
+                CreateBackdropPlane("Lower Basin", root.transform, quad, basin, new Vector3(0f, -1.28f, 0f),
+                    horizontal, new Vector3(42f, 40f, 1f));
+
+                var pools = Child("Flooded Reading Rooms", root.transform);
+                AddPool("West Reading Room", -4.46f, -2.19f, 1.95f, 1.30f);
+                AddPool("South Reading Room", .44f, -2.00f, 3.70f, .90f);
+                AddPool("North Stacks", .18f, 2.24f, 7.24f, 1.22f);
+
+                var shelves = Child("Stone Stacks", root.transform);
+                AddStack("West Stack", -2.70f, 2.38f, 1.25f);
+                AddStack("Index Stack", -.85f, 2.44f, 1.42f);
+                AddStack("Map Stack", 1.05f, 2.47f, 1.15f);
+                AddStack("East Stack", 2.99f, 2.34f, .83f);
+                TerraceBlock("Fallen Shelf", pools, masonry, new Vector3(-4.72f, .01f, -2.22f), new Vector3(.92f, .15f, .30f));
+                pools.Find("Fallen Shelf").localRotation = Quaternion.Euler(0f, -24f, 3f);
+
+                var lantern = LoadSprite("PropStoneLantern");
+                var shrine = LoadShrineMaterial();
+                PlaceDecorSprite("Gallery Lantern", shelves, lantern, shrine,
+                    new Vector3(1.63f, BuildCellOverlay.IslandSurfaceY, 1.39f), rotation, .50f, false);
+                PlaceDecorSprite("Heart Lantern", shelves, lantern, shrine,
+                    new Vector3(5.90f, BuildCellOverlay.IslandSurfaceY, .83f), rotation, .55f, true);
+                var mossRocks = LoadSprite("PropMossRocksA");
+                PlaceDecorSprite("West Moss Rocks", shelves, mossRocks, shrine,
+                    new Vector3(-5.84f, BuildCellOverlay.IslandSurfaceY, .77f), rotation, .51f, true);
+                PlaceDecorSprite("South Moss Rocks", shelves, mossRocks, shrine,
+                    new Vector3(-3.92f, BuildCellOverlay.IslandSurfaceY, -3.27f), rotation, .39f, false);
+                PlaceDecorSprite("East Fern", shelves, LoadSprite("PropFernTuft"), shrine,
+                    new Vector3(5.18f, BuildCellOverlay.IslandSurfaceY, -1.69f), rotation, .47f, true);
+
+                CreateRouteLandmarks(simulation, root.transform, rotation,
+                    spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
+                if (PrefabUtility.SaveAsPrefabAsset(root, SunkenArchivePrefabPath) == null)
+                    throw new InvalidOperationException("Failed to save Sunken Archive environment.");
+                EnemyModelBuilder.NormalizeSerializedWhitespace(SunkenArchivePrefabPath);
+
+                void AddPool(string name, float x, float z, float width, float depth)
+                {
+                    var pool = Child(name, pools);
+                    pool.localPosition = new Vector3(x, BuildCellOverlay.IslandSurfaceY, z);
+                    CreateBackdropPlane(name + " Water", pool, quad, water,
+                        pool.position + Vector3.up * .008f, horizontal, new Vector3(width, depth, 1f));
+                    foreach (var (side, longEdge, end) in new[] { (-1f, "South", "West"), (1f, "North", "East") })
+                    {
+                        TerraceBlock($"{name} {longEdge} Coping", pool, masonry,
+                            new Vector3(0f, .035f, side * depth * .5f), new Vector3(width + .12f, .10f, .10f));
+                        TerraceBlock($"{name} {end} Coping", pool, masonry,
+                            new Vector3(side * width * .5f, .035f, 0f), new Vector3(.10f, .10f, depth - .10f));
+                    }
+                }
+
+                void AddStack(string name, float x, float z, float height)
+                {
+                    var shelf = Child(name, shelves);
+                    shelf.localPosition = new Vector3(x, BuildCellOverlay.IslandSurfaceY, z);
+                    foreach (var (side, label) in new[] { (-1f, "West"), (1f, "East") })
+                        TerraceBlock($"{name} {label} Pier", shelf, masonry,
+                            new Vector3(.60f * side, height * .5f, 0f), new Vector3(.23f, height, .49f));
+                    for (var level = 0; level < 3; level++)
+                        TerraceBlock($"{name} Shelf {level + 1}", shelf, masonry, new Vector3(0f, height * (.23f + .31f * level), 0f),
+                            new Vector3(level == 2 ? 1.51f : 1.33f, .11f, level == 2 ? .56f : .45f));
+                    TerraceBlock(name + " Stone Folio", shelf, masonry,
+                        new Vector3(-.26f, height * .39f, -.04f), new Vector3(.19f, height * .23f, .28f));
+                }
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        private static Material EnsureArchiveWater()
+        {
+            const string name = "SunkenArchiveWater";
+            const int size = 128;
+            var path = BattlefieldTexturesFolder + name + ".png";
+            var texture = new Texture2D(size, size, TextureFormat.RGB24, true);
+            var pixels = new Color[size * size];
+            var deep = new Color(.09f, .24f, .29f);
+            var ripple = new Color(.27f, .54f, .54f);
+            for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+            {
+                var u = 2f * Mathf.PI * x / size;
+                var v = 2f * Mathf.PI * y / size;
+                var band = Mathf.Pow(.5f + .5f * Mathf.Sin(9f * v + 1.5f * Mathf.Sin(u + 2f * v)), 12);
+                var crest = .5f + .5f * Mathf.Cos(3f * u - 2f * v);
+                var swell = .5f + .5f * Mathf.Sin(u - 3f * v);
+                pixels[y * size + x] = Color.Lerp(deep, ripple, .10f + .19f * swell + .51f * band * crest);
+            }
+            texture.SetPixels(pixels);
+            File.WriteAllBytes(path, texture.EncodeToPNG());
+            Object.DestroyImmediate(texture);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            ConfigureBattlefieldTexture(name, TextureWrapMode.Repeat, size, alpha: false);
+            var material = EnsureUnlitMaterial("MAT_SunkenArchive_Water", LoadTex(name), false, (int)RenderQueue.Geometry);
+            AssetDatabase.SaveAssetIfDirty(material);
+            EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(material));
+            return material;
         }
 
         private static void TintMoonlitBackdrop(Transform backdrop, string layer, string materialName, Color tint)

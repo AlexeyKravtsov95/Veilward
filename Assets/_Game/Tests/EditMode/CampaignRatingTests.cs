@@ -149,7 +149,7 @@ namespace Veilward.Tests.EditMode
             Assert.That(campaign.TryRecordVictory(Bridge, 3), Is.True);
             Assert.That(campaign.GetRewardProgress(), Is.EqualTo((12, true)));
             const string terraces = WaveCheckpointCompatibility.MistTerracesContentId;
-            Assert.That(CampaignCatalog.MaximumStars, Is.EqualTo(21));
+            Assert.That(CampaignCatalog.MaximumStars, Is.EqualTo(24));
             Assert.That(campaign.TryRecordVictory(terraces, 3), Is.True);
             Assert.That(campaign.TryRecordVictory(terraces, 3), Is.True);
             Assert.That(campaign.GetRewardProgress(), Is.EqualTo((15, true)));
@@ -160,6 +160,10 @@ namespace Veilward.Tests.EditMode
             const string pass = WaveCheckpointCompatibility.StormPassContentId;
             Assert.That(campaign.TryRecordVictory(pass, 3), Is.True);
             Assert.That(campaign.TryRecordVictory(pass, 2), Is.True);
+            Assert.That(campaign.GetRewardProgress(), Is.EqualTo((21, true)));
+            const string archive = WaveCheckpointCompatibility.SunkenArchiveContentId;
+            Assert.That(campaign.TryRecordVictory(archive, 3), Is.True);
+            Assert.That(campaign.TryRecordVictory(archive, 2), Is.True);
             Assert.That(campaign.GetRewardProgress(), Is.EqualTo((CampaignCatalog.MaximumStars, true)));
         }
 

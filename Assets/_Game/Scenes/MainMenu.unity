@@ -3026,6 +3026,9 @@ MonoBehaviour:
   - scenario: {fileID: 11400000, guid: c8ad1692f826540ee99c9fc061b07c59, type: 2}
     titleKey: mission.storm_pass
     mapPosition: {x: 0.38, y: 0.48}
+  - scenario: {fileID: 11400000, guid: 2d619cea06a5a44d4bbf65a792ec9af6, type: 2}
+    titleKey: mission.sunken_archive
+    mapPosition: {x: 0.72, y: 0.54}
   continueButton: {fileID: 2129827447}
   statusText: {fileID: 368681163}
   retryButton: {fileID: 1946416720}

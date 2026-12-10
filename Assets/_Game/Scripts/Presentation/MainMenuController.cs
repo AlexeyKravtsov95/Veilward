@@ -161,14 +161,11 @@ namespace Veilward.Presentation
         private bool TryImportSavedVictory(WaveCheckpointEnvelope checkpoint, CampaignProgressStore progress)
         {
             var contentId = checkpoint.scenarioContentId;
+            // У Святилища и Моста собственные отметки открытия кампании.
             if (checkpoint.state.phase != BattlePhase.Victory ||
-                (!WaveCheckpointCompatibility.IsObservatoryCampaignContent(contentId) &&
-                 contentId != WaveCheckpointCompatibility.WindGardenContentId &&
-                 contentId != WaveCheckpointCompatibility.MistTerracesContentId &&
-                 contentId != WaveCheckpointCompatibility.MoonlitRuinsContentId) ||
+                CampaignCatalog.MissionIndex(contentId) < 2 ||
                 progress.GetBestStars(contentId) == BattleSimulation.MaximumVictoryStars) return true;
 
-            // Восстанавливаем рекорд предыдущей финальной миссии из сохранённой победы.
             var simulation = CreateCheckpointSimulation(checkpoint);
             simulation.RestoreCheckpoint(checkpoint.state);
             return progress.TryRecordVictory(contentId, simulation.VictoryStars);

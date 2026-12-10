@@ -125,13 +125,44 @@ namespace Veilward.Tests.PlayMode
             Assert.That(new CampaignProgressStore(_store.RootDirectory).GetBestStars(ContentId), Is.EqualTo(stars));
             if (central) CompareWithoutCentralUpgrade();
             yield return Capture($"battle-{strategy}-victory");
-            var retry = Object.FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                .Single(button => button.name == "Retry Battle Button");
-            Assert.That(retry.isActiveAndEnabled && retry.interactable, Is.True);
-            retry.onClick.Invoke();
+            yield return null;
+            if (central)
+            {
+                var next = FindButton("Next Mission Button");
+                Assert.That(next.isActiveAndEnabled && next.interactable, Is.True);
+                next.onClick.Invoke();
+            }
+            else
+            {
+                var victory = File.ReadAllBytes(_store.PrimaryPath);
+                var retry = FindButton("Retry Battle Button");
+                Assert.That(retry.isActiveAndEnabled && retry.interactable, Is.True);
+                retry.onClick.Invoke();
+                yield return WaitForBattle();
+                AssertFresh();
+
+                File.Delete(Path.Combine(_store.RootDirectory, "campaign-stars-v1-" + ContentId));
+                File.WriteAllBytes(_store.BackupPath, victory);
+                yield return SceneManager.LoadSceneAsync("MainMenu");
+                yield return null;
+                CampaignMenuTestUi.Open();
+                var map = CampaignMenuTestUi.View;
+                map.NextPageButton.onClick.Invoke();
+                Assert.That(map.Node(7).IsLocked, Is.False);
+                Assert.That(new CampaignProgressStore(_store.RootDirectory).GetBestStars(ContentId), Is.EqualTo(3));
+                map.Node(7).Button.onClick.Invoke();
+                map.StartButton.onClick.Invoke();
+            }
             yield return WaitForBattle();
-            AssertFresh();
+            Assert.That(Checkpoint.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.SunkenArchiveContentId));
+            Assert.That(Battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Preparation));
+            Assert.That(Battle.Simulation.State.WaveIndex, Is.Zero);
+            Assert.That(Battle.SpawnPortal.transform.parent.name, Does.StartWith("P_Environment_SunkenArchive"));
         }
+
+        private static Button FindButton(string name) =>
+            Object.FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Single(button => button.name == name);
 
         [UnityTest]
         public IEnumerator Restart_WritePreparationBeforeFinal()

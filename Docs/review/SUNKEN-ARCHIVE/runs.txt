@@ -1,0 +1,32 @@
+Restart_ContinuesExactPreparationAndFinishes
+SA checkpoint wave=1 WaveComplete tick=562 towers=2 gold=65->178 kills=5 leaks=0 heart=16
+SA checkpoint wave=2 WaveComplete tick=558 towers=2 gold=73->204 kills=7 leaks=0 heart=16
+SA checkpoint wave=3 WaveComplete tick=474 towers=3 gold=134->250 kills=8 leaks=0 heart=16
+SA checkpoint wave=4 WaveComplete tick=1002 towers=5 gold=80->220 kills=8 leaks=0 heart=16
+SA checkpoint wave=5 WaveComplete tick=300 towers=5 gold=55->195 kills=12 leaks=0 heart=16
+SA resumed wave=6 Victory tick=1256 towers=7 gold=55->240 kills=13 leaks=0 heart=16
+
+Restart_WritePreparationBeforeFinal
+SA checkpoint wave=1 WaveComplete tick=562 towers=2 gold=65->178 kills=5 leaks=0 heart=16
+SA checkpoint wave=2 WaveComplete tick=558 towers=2 gold=73->204 kills=7 leaks=0 heart=16
+SA checkpoint wave=3 WaveComplete tick=474 towers=3 gold=134->250 kills=8 leaks=0 heart=16
+SA checkpoint wave=4 WaveComplete tick=1002 towers=5 gold=80->220 kills=8 leaks=0 heart=16
+SA checkpoint wave=5 WaveComplete tick=300 towers=5 gold=55->195 kills=12 leaks=0 heart=16
+
+SixWaves_TwoDeploymentsWithoutSeal("steam")
+SA steam wave=1 WaveComplete tick=562 towers=2 gold=65->178 kills=5 leaks=0 heart=16
+SA steam wave=2 WaveComplete tick=558 towers=2 gold=73->204 kills=7 leaks=0 heart=16
+SA steam wave=3 WaveComplete tick=474 towers=3 gold=134->250 kills=8 leaks=0 heart=16
+SA steam wave=4 WaveComplete tick=1002 towers=5 gold=80->220 kills=8 leaks=0 heart=16
+SA steam reaction=Steam/StatusPair wave=5 tick=105 primary=31@(-2.60,1.00) tower=2 hits=31@(-2.60,1.00) −12 HP, 32@(-2.84,1.00) −12 HP, 33@(-3.27,1.00) −12 HP, 34@(-3.69,1.00) −12 HP
+SA steam wave=5 WaveComplete tick=300 towers=5 gold=55->195 kills=12 leaks=0 heart=16
+SA steam wave=6 Victory tick=1256 towers=7 gold=55->240 kills=13 leaks=0 heart=16
+
+SixWaves_TwoDeploymentsWithoutSeal("storm")
+SA storm wave=1 WaveComplete tick=544 towers=2 gold=45->158 kills=5 leaks=0 heart=16
+SA storm wave=2 WaveComplete tick=500 towers=3 gold=78->209 kills=7 leaks=0 heart=16
+SA storm wave=3 WaveComplete tick=266 towers=3 gold=89->205 kills=8 leaks=0 heart=16
+SA storm wave=4 WaveComplete tick=1430 towers=5 gold=35->175 kills=8 leaks=0 heart=16
+SA storm reaction=Storm/StatusPair wave=5 tick=66 primary=31@(-4.00,0.22) tower=4 hits=32@(-4.00,-0.21) −7 HP, 33@(-4.00,-0.63) −7 HP
+SA storm wave=5 WaveComplete tick=273 towers=6 gold=95->235 kills=12 leaks=0 heart=16
+SA storm wave=6 Victory tick=1619 towers=6 gold=70->255 kills=13 leaks=0 heart=16

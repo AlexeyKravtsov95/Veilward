@@ -405,7 +405,7 @@ namespace Veilward.Editor
                     "observatoryScenario", "observatoryEnvironment", "windGardenScenario", "windGardenEnvironment",
                     "mistTerracesScenario", "mistTerracesEnvironment",
                     "moonlitRuinsScenario", "moonlitRuinsEnvironment", "stormPassScenario", "stormPassEnvironment",
-                    "inkSwarmPrefab", "inkFlyerPrefab"
+                    "sunkenArchiveScenario", "sunkenArchiveEnvironment", "inkSwarmPrefab", "inkFlyerPrefab"
                 },
                 errors);
             RequireAssetPath(references["scenario"], ConfigPath, "scenario", errors);
@@ -450,6 +450,9 @@ namespace Veilward.Editor
             ValidateCampaignEnvironment(references["stormPassScenario"], references["stormPassEnvironment"],
                 BattleSceneBuilder.StormPassConfigPath, BattleEnvironmentBuilder.StormPassPrefabPath,
                 WaveCheckpointCompatibility.StormPassContentId, "Storm Pass", errors);
+            ValidateCampaignEnvironment(references["sunkenArchiveScenario"], references["sunkenArchiveEnvironment"],
+                BattleSceneBuilder.SunkenArchiveConfigPath, BattleEnvironmentBuilder.SunkenArchivePrefabPath,
+                WaveCheckpointCompatibility.SunkenArchiveContentId, "Sunken Archive", errors);
 
             RequireAssetPath(references["inkSwarmPrefab"], InkBattleArtBuilder.Prefabs + "Swarm.prefab", "Swarm prefab", errors);
             ValidatePrefabAsset(InkBattleArtBuilder.Prefabs + "Swarm.prefab", errors);

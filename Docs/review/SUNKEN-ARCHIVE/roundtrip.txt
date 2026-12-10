@@ -1,0 +1,7 @@
+Unity 6000.3.28f1. Цель iOS. Два последовательных запуска:
+unity run . --log-file TestResults/SunkenArchive/RebuildRoundtrip.log --no-tail -- -nographics -buildTarget iOS -executeMethod Veilward.Editor.BattleSceneBuilder.RebuildSunkenArchiveMission
+
+26/26 файлов совпали после удаления концевых пробелов в новых текстовых ассетах.
+Обе сцены и PNG ряби совпали побайтно. В сравнение вошли конфигурация,
+три меша, шесть материалов, префаб, текстура, их .meta и две сцены.
+Контрольные суммы зафиксированы в rebuild.sha256.
