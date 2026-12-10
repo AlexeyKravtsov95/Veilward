@@ -94,6 +94,36 @@ namespace Veilward.Tests.EditMode
             Assert.That(laneSeparation, Is.LessThanOrEqualTo(archive.ReactionCatalog.Get(ReactionKind.Storm).Payload.Range));
         }
 
+        [Test]
+        public void CrimsonGate_UsesReleasedEnemiesAndRiftSealInSixWaves()
+        {
+            var gateConfig = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/CrimsonGate.asset");
+            var gate = gateConfig.CreateSessionSimulation(WaveCheckpointCompatibility.CrimsonGateContentId);
+            var archive = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/SunkenArchive.asset")
+                .CreateSimulation();
+            var pass = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/StormPass.asset")
+                .CreateSimulation();
+            Assert.That(gate.Waves.Count, Is.EqualTo(6));
+            Assert.That(gate.AbilityDefinition, Is.SameAs(AbilityDefinition.RiftSeal));
+            var final = gate.Waves[5].Groups;
+            Assert.That(final.Select(group => group.Enemy.Id.Value),
+                Is.EqualTo(new[] { "armored-shade", "swarm", "flyer" }));
+            var releasedFlyer = pass.Waves.SelectMany(wave => wave.Groups)
+                .First(group => group.Enemy.Id.Value == BattleScenarioConfig.FlyerId);
+            var reference = new[] { archive.Waves[5].Groups.Single(), archive.Waves[4].Groups.Single(), releasedFlyer };
+            for (var index = 0; index < final.Count; index++)
+            {
+                var enemy = final[index].Enemy;
+                var released = reference[index].Enemy;
+                Assert.That((enemy.MaxHealth, enemy.Armor, enemy.Speed, enemy.LeakDamage, enemy.Reward),
+                    Is.EqualTo((released.MaxHealth, released.Armor, released.Speed, released.LeakDamage, released.Reward)));
+            }
+            Assert.That(final[0].FirstSpawnTick + (final[0].Count - 1) * final[0].SpawnIntervalTicks,
+                Is.LessThan(final[1].FirstSpawnTick));
+            Assert.That(final[2].FirstSpawnTick, Is.InRange(final[1].FirstSpawnTick,
+                final[1].FirstSpawnTick + (final[1].Count - 1) * final[1].SpawnIntervalTicks));
+        }
+
         [TestCase("Rebuild Campaign Menu")]
         [TestCase("Rebuild Player UI")]
         public void Rebuild_PreservesAuthoredCampaignLayout(string command)
@@ -125,6 +155,10 @@ namespace Veilward.Tests.EditMode
                 Assert.That(archive.FindPropertyRelative("titleKey").stringValue, Is.EqualTo("mission.sunken_archive"));
                 var archivePosition = archive.FindPropertyRelative("mapPosition");
                 archivePosition.vector2Value += new Vector2(-.023f, .013f);
+                var gate = missions.GetArrayElementAtIndex(8);
+                Assert.That(gate.FindPropertyRelative("titleKey").stringValue, Is.EqualTo("mission.crimson_gate"));
+                var gatePosition = gate.FindPropertyRelative("mapPosition");
+                gatePosition.vector2Value += new Vector2(.019f, -.024f);
                 menu.ApplyModifiedPropertiesWithoutUndo();
                 var expected = ReadPositions(missions);
                 Assert.That(EditorSceneManager.SaveScene(scene), Is.True);
@@ -137,6 +171,7 @@ namespace Veilward.Tests.EditMode
                 TestContext.WriteLine($"{command}: Wind Garden {expected[3]:F4} → {actual[3]:F4}");
                 TestContext.WriteLine($"{command}: Moonlit Ruins {expected[5]:F4} → {actual[5]:F4}");
                 TestContext.WriteLine($"{command}: Sunken Archive {expected[7]:F4} → {actual[7]:F4}");
+                TestContext.WriteLine($"{command}: Crimson Gate {expected[8]:F4} → {actual[8]:F4}");
                 CollectionAssert.AreEqual(expected, actual);
             }
             finally

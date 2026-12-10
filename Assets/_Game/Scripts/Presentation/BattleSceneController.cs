@@ -31,6 +31,8 @@ namespace Veilward.Presentation
         [SerializeField] private GameObject stormPassEnvironment;
         [SerializeField] private BattleScenarioConfig sunkenArchiveScenario;
         [SerializeField] private GameObject sunkenArchiveEnvironment;
+        [SerializeField] private BattleScenarioConfig crimsonGateScenario;
+        [SerializeField] private GameObject crimsonGateEnvironment;
         [SerializeField] private GameObject sanctuaryEnvironment;
         [SerializeField] private GameObject bridgeEnvironment;
         [SerializeField] private GameObject observatoryEnvironment;
@@ -108,6 +110,7 @@ namespace Veilward.Presentation
             4 => moonlitRuinsScenario,
             5 => stormPassScenario,
             6 => sunkenArchiveScenario,
+            7 => crimsonGateScenario,
             _ => null
         };
 
@@ -216,6 +219,8 @@ namespace Veilward.Presentation
                 SelectMission(stormPassScenario, stormPassEnvironment);
             else if (session?.ScenarioContentId == WaveCheckpointCompatibility.SunkenArchiveContentId)
                 SelectMission(sunkenArchiveScenario, sunkenArchiveEnvironment);
+            else if (session?.ScenarioContentId == WaveCheckpointCompatibility.CrimsonGateContentId)
+                SelectMission(crimsonGateScenario, crimsonGateEnvironment);
             WaveCheckpointEnvelope checkpoint = null;
             if (session?.Checkpoint != null &&
                 !WaveCheckpointCompatibility.TryNormalize(session.Checkpoint,

@@ -142,6 +142,7 @@
     {"key": "mission.mist_terraces", "value": "Туманные террасы"},
     {"key": "mission.moonlit_ruins", "value": "Лунные руины"},
     {"key": "mission.storm_pass", "value": "Грозовой перевал"},
+    {"key": "mission.crimson_gate", "value": "Алые врата"},
     {"key": "mission.sunken_archive", "value": "Затопленный архив"},
     {"key": "mission.observatory_swarm", "value": "Обсерватория · тест Роя"},
     {"key": "mission.sanctuary", "value": "Святилище"},

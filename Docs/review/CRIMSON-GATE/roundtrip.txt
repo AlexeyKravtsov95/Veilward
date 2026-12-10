@@ -1,0 +1,15 @@
+Unity 6000.3.28f1. Цель iOS. Два последовательных запуска:
+unity run . --log-file TestResults/CrimsonGate/RebuildRoundtrip.log --no-tail -- -nographics -buildTarget iOS -executeMethod Veilward.Editor.BattleSceneBuilder.RebuildCrimsonGateMission
+
+Побайтно совпали 28/28 файлов, включая обе сцены, конфигурацию, префаб, четыре меша, семь материалов и их .meta.
+Контрольные суммы зафиксированы в rebuild.sha256. Имена деталей парапетов уникальны, что сохраняет local file ID при пересборке.
+
+Обе команды пересборки сохранили все девять позиций узлов. Ниже значения, намеренно изменённые в тесте, до и после пересборок.
+Rebuild Campaign Menu: Wind Garden (0.5630, 0.6780) → (0.5630, 0.6780)
+Rebuild Campaign Menu: Moonlit Ruins (0.8440, 0.2580) → (0.8440, 0.2580)
+Rebuild Campaign Menu: Sunken Archive (0.6970, 0.5530) → (0.6970, 0.5530)
+Rebuild Campaign Menu: Crimson Gate (0.8290, 0.2560) → (0.8290, 0.2560)
+Rebuild Player UI: Wind Garden (0.5630, 0.6780) → (0.5630, 0.6780)
+Rebuild Player UI: Moonlit Ruins (0.8440, 0.2580) → (0.8440, 0.2580)
+Rebuild Player UI: Sunken Archive (0.6970, 0.5530) → (0.6970, 0.5530)
+Rebuild Player UI: Crimson Gate (0.8290, 0.2560) → (0.8290, 0.2560)

@@ -1,0 +1,40 @@
+FinalWave_DifferentDeploymentWinsWithoutSeal
+CG no-seal wave=1 WaveComplete tick=412 towers=2 gold=45->190 kills=5 leaks=0 heart=16
+CG no-seal wave=2 WaveComplete tick=459 towers=3 gold=110->282 kills=8 leaks=0 heart=16
+CG no-seal wave=3 WaveComplete tick=262 towers=3 gold=162->316 kills=9 leaks=0 heart=16
+CG no-seal wave=4 WaveComplete tick=673 towers=4 gold=41->186 kills=5 leaks=0 heart=16
+CG no-seal wave=5 WaveComplete tick=271 towers=5 gold=126->328 kills=15 leaks=0 heart=16
+CG no-seal wave=6 Victory tick=676 towers=6 gold=88->353 kills=23 leaks=6 heart=8
+
+FinalWave_EarlyAndLateSealUseTheSameTowers
+CG late wave=1 WaveComplete tick=382 towers=2 gold=45->190 kills=5 leaks=0 heart=16
+CG late wave=2 WaveComplete tick=386 towers=3 gold=110->282 kills=8 leaks=0 heart=16
+CG late wave=3 WaveComplete tick=196 towers=3 gold=162->316 kills=9 leaks=0 heart=16
+CG late wave=4 WaveComplete tick=638 towers=4 gold=41->186 kills=5 leaks=0 heart=16
+CG late wave=5 WaveComplete tick=234 towers=5 gold=126->328 kills=15 leaks=0 heart=16
+CG late cast wave=6 tick=291 absoluteTick=2127 center=(-3.00,0.00) hits=armored-shade#46@(-2.64,1.00) −115 HP lethal=False, armored-shade#47@(-3.00,0.48) −115 HP lethal=False, swarm#49@(-2.18,1.00) −33 HP lethal=True, swarm#50@(-2.54,1.00) −44 HP lethal=True, swarm#51@(-2.90,1.00) −44 HP lethal=True, swarm#52@(-3.00,0.73) −44 HP lethal=True, swarm#54@(-3.00,0.37) −44 HP lethal=True, swarm#55@(-3.00,0.00) −44 HP lethal=True, swarm#57@(-3.00,-0.36) −44 HP lethal=True, swarm#59@(-3.00,-0.72) −44 HP lethal=True, swarm#60@(-3.09,-1.00) −44 HP lethal=True, flyer#61@(-2.72,1.00) −50 HP lethal=True, swarm#62@(-3.45,-1.00) −44 HP lethal=True, swarm#63@(-3.82,-1.00) −44 HP lethal=True, flyer#64@(-3.00,-0.04) −50 HP lethal=True, flyer#67@(-3.36,-1.00) −50 HP lethal=True
+CG late wave=6 Victory tick=400 towers=6 gold=88->395 kills=29 leaks=0 heart=16
+CG early wave=1 WaveComplete tick=382 towers=2 gold=45->190 kills=5 leaks=0 heart=16
+CG early wave=2 WaveComplete tick=386 towers=3 gold=110->282 kills=8 leaks=0 heart=16
+CG early wave=3 WaveComplete tick=196 towers=3 gold=162->316 kills=9 leaks=0 heart=16
+CG early wave=4 WaveComplete tick=638 towers=4 gold=41->186 kills=5 leaks=0 heart=16
+CG early wave=5 WaveComplete tick=234 towers=5 gold=126->328 kills=15 leaks=0 heart=16
+CG early cast wave=6 tick=125 absoluteTick=1961 center=(-3.80,-0.50) hits=armored-shade#44@(-3.43,-1.00) −115 HP lethal=False, armored-shade#45@(-4.31,-1.00) −115 HP lethal=False, armored-shade#46@(-5.18,-1.00) −115 HP lethal=False
+CG early wave=6 tick=291 cooldown=434 arrival=swarm#49,swarm#50,swarm#51,swarm#52,swarm#54,swarm#55,swarm#57,swarm#59,swarm#60,flyer#61,swarm#62,swarm#63,flyer#64,flyer#67
+CG early wave=6 Victory tick=539 towers=6 gold=88->371 kills=25 leaks=4 heart=12
+
+Restart_ContinuesExactPreparationAndFinishes
+CG checkpoint wave=1 WaveComplete tick=382 towers=2 gold=45->190 kills=5 leaks=0 heart=16
+CG checkpoint wave=2 WaveComplete tick=386 towers=3 gold=110->282 kills=8 leaks=0 heart=16
+CG checkpoint wave=3 WaveComplete tick=196 towers=3 gold=162->316 kills=9 leaks=0 heart=16
+CG checkpoint wave=4 WaveComplete tick=638 towers=4 gold=41->186 kills=5 leaks=0 heart=16
+CG checkpoint wave=5 WaveComplete tick=234 towers=5 gold=126->328 kills=15 leaks=0 heart=16
+CG late cast wave=6 tick=291 absoluteTick=2127 center=(-3.00,0.00) hits=armored-shade#46@(-2.64,1.00) −115 HP lethal=False, armored-shade#47@(-3.00,0.48) −115 HP lethal=False, swarm#49@(-2.18,1.00) −33 HP lethal=True, swarm#50@(-2.54,1.00) −44 HP lethal=True, swarm#51@(-2.90,1.00) −44 HP lethal=True, swarm#52@(-3.00,0.73) −44 HP lethal=True, swarm#54@(-3.00,0.37) −44 HP lethal=True, swarm#55@(-3.00,0.00) −44 HP lethal=True, swarm#57@(-3.00,-0.36) −44 HP lethal=True, swarm#59@(-3.00,-0.72) −44 HP lethal=True, swarm#60@(-3.09,-1.00) −44 HP lethal=True, flyer#61@(-2.72,1.00) −50 HP lethal=True, swarm#62@(-3.45,-1.00) −44 HP lethal=True, swarm#63@(-3.82,-1.00) −44 HP lethal=True, flyer#64@(-3.00,-0.04) −50 HP lethal=True, flyer#67@(-3.36,-1.00) −50 HP lethal=True
+CG late wave=6 Victory tick=400 towers=6 gold=88->395 kills=29 leaks=0 heart=16
+
+Restart_WritePreparationBeforeFinal
+CG checkpoint wave=1 WaveComplete tick=382 towers=2 gold=45->190 kills=5 leaks=0 heart=16
+CG checkpoint wave=2 WaveComplete tick=386 towers=3 gold=110->282 kills=8 leaks=0 heart=16
+CG checkpoint wave=3 WaveComplete tick=196 towers=3 gold=162->316 kills=9 leaks=0 heart=16
+CG checkpoint wave=4 WaveComplete tick=638 towers=4 gold=41->186 kills=5 leaks=0 heart=16
+CG checkpoint wave=5 WaveComplete tick=234 towers=5 gold=126->328 kills=15 leaks=0 heart=16

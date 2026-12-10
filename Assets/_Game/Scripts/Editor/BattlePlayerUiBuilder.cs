@@ -34,6 +34,7 @@ namespace Veilward.Editor
         internal const string MoonlitRuinsConfigPath = "Assets/_Game/Configs/MoonlitRuins.asset";
         internal const string StormPassConfigPath = "Assets/_Game/Configs/StormPass.asset";
         internal const string SunkenArchiveConfigPath = "Assets/_Game/Configs/SunkenArchive.asset";
+        internal const string CrimsonGateConfigPath = "Assets/_Game/Configs/CrimsonGate.asset";
         private const string ObservatoryConfigPath = "Assets/_Game/Configs/Observatory.asset";
         private const string BridgeConfigPath = "Assets/_Game/Configs/BridgeBetweenIslandsV2.asset";
         private const string Primary = "CoralButton";
@@ -83,6 +84,10 @@ namespace Veilward.Editor
         public static void RebuildSunkenArchiveMission()
             => RebuildCampaignMission(BattleEnvironmentBuilder.SaveSunkenArchiveEnvironment, LoadSunkenArchiveConfig);
 
+        [MenuItem("VEILWARD/Rebuild Crimson Gate Mission")]
+        public static void RebuildCrimsonGateMission()
+            => RebuildCampaignMission(BattleEnvironmentBuilder.SaveCrimsonGateEnvironment, LoadCrimsonGateConfig);
+
         private static void RebuildCampaignMission(System.Action<BattleScenarioConfig, Camera> build,
             System.Func<BattleScenarioConfig> loadConfig)
         {
@@ -131,6 +136,10 @@ namespace Veilward.Editor
             AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(SunkenArchiveConfigPath)
             ?? throw new InvalidOperationException("Missing Sunken Archive scenario.");
 
+        private static BattleScenarioConfig LoadCrimsonGateConfig() =>
+            AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(CrimsonGateConfigPath)
+            ?? throw new InvalidOperationException("Missing Crimson Gate scenario.");
+
         private static void BindMissionEnvironments(BattleSceneController battle)
         {
             var sanctuary = battle.gameObject.scene.GetRootGameObjects()
@@ -149,13 +158,16 @@ namespace Veilward.Editor
                 ?? throw new InvalidOperationException("Rebuild Storm Pass Mission to create its environment.");
             var sunkenArchive = AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.SunkenArchivePrefabPath)
                 ?? throw new InvalidOperationException("Rebuild Sunken Archive Mission to create its environment.");
+            var crimsonGate = AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.CrimsonGatePrefabPath)
+                ?? throw new InvalidOperationException("Rebuild Crimson Gate Mission to create its environment.");
             Bind(battle, ("bridgeScenario", LoadBridgeConfig()), ("sanctuaryEnvironment", sanctuary), ("bridgeEnvironment", bridge),
                 ("observatoryScenario", LoadObservatoryConfig()), ("observatoryEnvironment", observatory),
                 ("windGardenScenario", LoadWindGardenConfig()), ("windGardenEnvironment", windGarden),
                 ("mistTerracesScenario", LoadMistTerracesConfig()), ("mistTerracesEnvironment", mistTerraces),
                 ("moonlitRuinsScenario", LoadMoonlitRuinsConfig()), ("moonlitRuinsEnvironment", moonlitRuins),
                 ("stormPassScenario", LoadStormPassConfig()), ("stormPassEnvironment", stormPass),
-                ("sunkenArchiveScenario", LoadSunkenArchiveConfig()), ("sunkenArchiveEnvironment", sunkenArchive));
+                ("sunkenArchiveScenario", LoadSunkenArchiveConfig()), ("sunkenArchiveEnvironment", sunkenArchive),
+                ("crimsonGateScenario", LoadCrimsonGateConfig()), ("crimsonGateEnvironment", crimsonGate));
         }
 
         [MenuItem("VEILWARD/Rebuild Player UI")]
@@ -267,7 +279,8 @@ namespace Veilward.Editor
                 (LoadMistTerracesConfig(), "mission.mist_terraces", new Vector2(.852f, .51f)),
                 (LoadMoonlitRuinsConfig(), "mission.moonlit_ruins", new Vector2(.865f, .241f)),
                 (LoadStormPassConfig(), "mission.storm_pass", new Vector2(.38f, .48f)),
-                (LoadSunkenArchiveConfig(), "mission.sunken_archive", new Vector2(.72f, .54f))
+                (LoadSunkenArchiveConfig(), "mission.sunken_archive", new Vector2(.72f, .54f)),
+                (LoadCrimsonGateConfig(), "mission.crimson_gate", new Vector2(.81f, .28f))
             };
             var existing = list.arraySize;
             if (existing >= initial.Length) return;
