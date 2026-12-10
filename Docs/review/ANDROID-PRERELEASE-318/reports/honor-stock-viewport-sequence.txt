@@ -1,0 +1,20 @@
+318-stock-map-ru-sideA-page1
+      Viewport INTERNAL: displayId=0, uniqueId=local:4630946290005947265, port=129, orientation=1, logicalFrame=[0, 0, 1920, 1200], physicalFrame=[0, 0, 1920, 1200], deviceSize=[1920, 1200], isActive=[1]
+318-stock-map-ru-sideA-page2
+      Viewport INTERNAL: displayId=0, uniqueId=local:4630946290005947265, port=129, orientation=1, logicalFrame=[0, 0, 1920, 1200], physicalFrame=[0, 0, 1920, 1200], deviceSize=[1920, 1200], isActive=[1]
+318-stock-map-long-back
+      Viewport INTERNAL: displayId=0, uniqueId=local:4630946290005947265, port=129, orientation=1, logicalFrame=[0, 0, 1920, 1200], physicalFrame=[0, 0, 1920, 1200], deviceSize=[1920, 1200], isActive=[1]
+318-stock-map-en-sideA-page1
+      Viewport INTERNAL: displayId=0, uniqueId=local:4630946290005947265, port=129, orientation=1, logicalFrame=[0, 0, 1920, 1200], physicalFrame=[0, 0, 1920, 1200], deviceSize=[1920, 1200], isActive=[1]
+318-stock-map-en-sideA-page2
+      Viewport INTERNAL: displayId=0, uniqueId=local:4630946290005947265, port=129, orientation=1, logicalFrame=[0, 0, 1920, 1200], physicalFrame=[0, 0, 1920, 1200], deviceSize=[1920, 1200], isActive=[1]
+318-stock-map-en-sideB-page1
+      Viewport INTERNAL: displayId=0, uniqueId=local:4630946290005947265, port=129, orientation=3, logicalFrame=[0, 0, 1920, 1200], physicalFrame=[0, 0, 1920, 1200], deviceSize=[1920, 1200], isActive=[1]
+318-stock-map-en-sideB-page2
+      Viewport INTERNAL: displayId=0, uniqueId=local:4630946290005947265, port=129, orientation=3, logicalFrame=[0, 0, 1920, 1200], physicalFrame=[0, 0, 1920, 1200], deviceSize=[1920, 1200], isActive=[1]
+318-stock-map-ru-sideB-page1
+      Viewport INTERNAL: displayId=0, uniqueId=local:4630946290005947265, port=129, orientation=3, logicalFrame=[0, 0, 1920, 1200], physicalFrame=[0, 0, 1920, 1200], deviceSize=[1920, 1200], isActive=[1]
+318-stock-map-ru-sideB-page2
+      Viewport INTERNAL: displayId=0, uniqueId=local:4630946290005947265, port=129, orientation=3, logicalFrame=[0, 0, 1920, 1200], physicalFrame=[0, 0, 1920, 1200], deviceSize=[1920, 1200], isActive=[1]
+318-stock-final-menu
+      Viewport INTERNAL: displayId=0, uniqueId=local:4630946290005947265, port=129, orientation=3, logicalFrame=[0, 0, 1920, 1200], physicalFrame=[0, 0, 1920, 1200], deviceSize=[1920, 1200], isActive=[1]

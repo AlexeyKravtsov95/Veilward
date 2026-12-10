@@ -1,0 +1,167 @@
+using System.Collections;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using Veilward.Application;
+using Veilward.Domain;
+using Veilward.Infrastructure;
+using Veilward.Presentation;
+
+namespace Veilward.Tests.PlayMode
+{
+    public sealed partial class BridgeMissionPlayModeTests
+    {
+        private static string PrereleaseEvidence => System.Environment.GetEnvironmentVariable("VEILWARD_PRERELEASE_EVIDENCE");
+
+        [UnityTest]
+        public IEnumerator Prerelease_CleanProfile_AllTenVictories()
+        {
+            UiStrings.SetLanguage(UiLanguage.English);
+            Assert.That(Campaign.GetRewardProgress(), Is.EqualTo((0, false)));
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            CampaignMenuTestUi.Open();
+            var view = CampaignMenuTestUi.View;
+            Assert.That(view.IllustrationButton.interactable, Is.False);
+            for (var index = 1; index < 10; index++)
+                Assert.That(view.Node(index).IsLocked, Is.True, $"node {index+1}");
+            yield return CapturePrerelease("map-page-1-clean");
+            view.NextPageButton.onClick.Invoke();
+            yield return CapturePrerelease("map-page-2-clean");
+            view.PreviousPageButton.onClick.Invoke();
+            CampaignMenuTestUi.Start(0);
+            yield return null;
+            yield return null;
+
+            PlaySanctuaryToVictory();
+            yield return RecordPrereleaseVictory(1);
+            yield return OpenNextMission();
+            yield return PlayBridgeWithGale();
+            yield return RecordPrereleaseVictory(2);
+            Assert.That(Campaign.GetRewardProgress(), Is.EqualTo((5, false)));
+            yield return OpenNextMission();
+            yield return ObservatoryMissionPlayModeTests.PlayTerraceFromPreparation(_store);
+            yield return RecordPrereleaseVictory(3);
+            Assert.That(Campaign.GetRewardProgress(), Is.EqualTo((8, true)));
+            Battle.ReturnToMenu();
+            yield return null;
+            yield return null;
+            CampaignMenuTestUi.Open();
+            view = CampaignMenuTestUi.View;
+            for (var index = 0; index < 4; index++)
+                Assert.That(view.Node(index).IsLocked, Is.False);
+            Assert.That(view.Node(4).IsLocked, Is.True);
+            Assert.That(view.IllustrationButton.interactable, Is.True);
+            view.IllustrationButton.onClick.Invoke();
+            yield return CapturePrerelease("illustration-first-unlock");
+            Assert.That(view.IsIllustrationOpen, Is.True);
+            view.CloseIllustrationButton.onClick.Invoke();
+            CampaignMenuTestUi.Start(3);
+            yield return null;
+            yield return null;
+
+            yield return PlayPrereleaseSixWaves(4, "flame", "tide", typeof(WindGardenMissionPlayModeTests), "Bend");
+            yield return OpenNextMission();
+            yield return PlayPrereleaseSixWaves(5, "gale", "stone", typeof(MistTerracesMissionPlayModeTests), "Intercept");
+            yield return OpenNextMission();
+            yield return PlayPrereleaseSixWaves(6, "gale", "stone", typeof(MoonlitRuinsMissionPlayModeTests), "LongFire");
+            yield return OpenNextMission();
+            yield return PlayPrereleaseSixWaves(7, "flame", "stone", typeof(StormPassMissionPlayModeTests), "CentralUpgrade");
+            yield return OpenNextMission();
+            yield return PlayPrereleaseSixWaves(8, "flame", "tide", typeof(SunkenArchiveMissionPlayModeTests), "SteamPlan");
+            yield return OpenNextMission();
+            yield return PlayPrereleaseSixWaves(9, "gale", "tide", typeof(CrimsonGateMissionPlayModeTests), "NoSealPlan");
+            yield return OpenNextMission();
+            yield return PlayPrereleaseSixWaves(10, "gale", "tide", typeof(LastSealMissionPlayModeTests), "StormPlan");
+
+            Assert.That(Campaign.IsCampaignCompleted, Is.True);
+            Assert.That(Find<Text>("Result Title").text, Is.EqualTo("Campaign Complete"));
+            var stars = Campaign.GetRewardProgress().Stars;
+            Assert.That(Battle.CompletedCampaignStars, Is.EqualTo(stars));
+            yield return CapturePrerelease("campaign-complete-en");
+            UiStrings.SetLanguage(UiLanguage.Russian);
+            yield return CapturePrerelease("campaign-complete-ru");
+            Find<Button>("Result Menu Button").onClick.Invoke();
+            yield return null;
+            yield return null;
+            view = CampaignMenuTestUi.View;
+            Assert.That(view.IsOpen && view.Node(9).IsSelected, Is.True);
+            for (var index = 0; index < 10; index++)
+                Assert.That(view.Node(index).IsLocked, Is.False, $"node {index+1}");
+            yield return CapturePrerelease("map-page-2-complete-ru");
+            view.PreviousPageButton.onClick.Invoke();
+            yield return CapturePrerelease("map-page-1-complete-ru");
+        }
+
+        private IEnumerator PlayPrereleaseSixWaves(int mission, string first, string second, System.Type fixture, string strategy)
+        {
+            var commands = ((int Wave, string Tower, int X, int Y)[])fixture
+                .GetField(strategy, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+            var battle = Battle;
+            Assert.That(CampaignCatalog.MissionIndex(Envelope.scenarioContentId), Is.EqualTo(mission - 1));
+            Assert.That(battle.Simulation.State.WaveIndex, Is.Zero);
+            Choose(battle, first);
+            battle.OpeningFoxBanner.Dismiss();
+            battle.FreezePresentationClock();
+            for (var wave = 1; wave <= 6; wave++)
+            {
+                foreach (var (_, tower, x, y) in commands.Where(c => c.Wave == wave))
+                {
+                    if (tower != null) Place(battle, tower, (x, y));
+                    else
+                    {
+                        var id = battle.Simulation.State.Towers.Single(t => t.Coordinate == new GridCoordinate(x, y)).Id;
+                        Assert.That(battle.UpgradeTower(id).Success, Is.True, $"mission {mission}, wave {wave}, upgrade {x},{y}");
+                    }
+                }
+
+                if (mission == 10 && wave == 6)
+                {
+                    var path = Path.Combine(PrereleaseEvidence, "final-preparation");
+                    Directory.CreateDirectory(path);
+                    foreach (var file in Directory.GetFiles(_store.RootDirectory))
+                        File.Copy(file, Path.Combine(path, Path.GetFileName(file)), true);
+                    yield return (IEnumerator)fixture.GetMethod("Fight", BindingFlags.NonPublic | BindingFlags.Static)
+                        .Invoke(null, new object[] { true, false });
+                }
+                else
+                {
+                    Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                    for (var tick = 0; tick < 1800 && battle.Simulation.State.Phase == BattlePhase.Combat; tick++)
+                        battle.AdvanceFrame(StepSeconds);
+                }
+
+                var state = battle.Simulation.State;
+                TestContext.WriteLine($"QA318 mission={mission} wave={wave} heart={state.BaseHealth} gold={state.Gold} kills={state.Kills} phase={state.Phase}");
+                Assert.That(state.Phase, Is.EqualTo(wave < 6 ? BattlePhase.WaveComplete : BattlePhase.Victory), $"mission {mission}, wave {wave}");
+                if (wave == 3) Choose(battle, second);
+                if (wave < 6)
+                    Assert.That(battle.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+            }
+
+            yield return RecordPrereleaseVictory(mission);
+        }
+
+        private IEnumerator RecordPrereleaseVictory(int mission)
+        {
+            var sim = Battle.Simulation;
+            var envelope = Envelope;
+            Assert.That(sim.State.Phase, Is.EqualTo(BattlePhase.Victory));
+            Assert.That(envelope.state.phase, Is.EqualTo(BattlePhase.Victory));
+            Assert.That(Campaign.GetBestStars(envelope.scenarioContentId), Is.EqualTo(sim.VictoryStars));
+            var rewards = Campaign.GetRewardProgress();
+            var result = $"mission={mission} id={envelope.scenarioContentId} heart={sim.State.BaseHealth} stars={sim.VictoryStars} total={rewards.Stars} illustration={rewards.IllustrationUnlocked}";
+            TestContext.WriteLine($"QA318 {result}");
+            File.AppendAllLines(Path.Combine(PrereleaseEvidence, "campaign-results.txt"), new[] { result });
+            yield return CapturePrerelease($"mission-{mission:D2}-victory");
+        }
+
+        private static IEnumerator CapturePrerelease(string name) =>
+            CampaignMenuTestUi.Capture(Path.Combine(PrereleaseEvidence, "campaign-frames"), name);
+    }
+}

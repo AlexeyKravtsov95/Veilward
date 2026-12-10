@@ -1,0 +1,6 @@
+[ro.build.display.id]: [KM5n-15.1.2.170SP05(RU001PF001AZ)]
+[ro.build.version.release]: [15]
+[ro.build.version.release_or_codename]: [15]
+[ro.build.version.release_or_preview_display]: [15]
+[ro.build.version.sdk]: [35]
+[ro.product.marketname]: [TECNO SPARK 40]

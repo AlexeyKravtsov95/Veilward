@@ -1,0 +1,5 @@
+[V] will control stream=3 (STREAM_MUSIC)
+[V] will get volume
+[V] Connecting to AudioService
+[V] volume is 3 in range [0..15]
+  AudioPlaybackConfiguration piid:559 deviceIds:[1] type:AAudio u/pid:10219/14612 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_UNKNOWN source=DEFAULT flags=0x0 tags= bundle=null sessionId:577 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x3, sampleRate=24000}

@@ -1,0 +1,10 @@
+mission=1 id=eight-wave-ability-boss-v4 heart=20 stars=3 total=3 illustration=False
+mission=2 id=bridge-between-islands-v3 heart=7 stars=2 total=5 illustration=False
+mission=3 id=observatory-v3 heart=14 stars=3 total=8 illustration=True
+mission=4 id=wind-garden-v1 heart=10 stars=2 total=10 illustration=True
+mission=5 id=mist-terraces-v1 heart=14 stars=3 total=13 illustration=True
+mission=6 id=moonlit-ruins-v1 heart=16 stars=3 total=16 illustration=True
+mission=7 id=storm-pass-v1 heart=16 stars=3 total=19 illustration=True
+mission=8 id=sunken-archive-v1 heart=16 stars=3 total=22 illustration=True
+mission=9 id=crimson-gate-v1 heart=8 stars=2 total=24 illustration=True
+mission=10 id=last-seal-v1 heart=16 stars=3 total=27 illustration=True

@@ -1,0 +1,143 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using Veilward.Application;
+using Veilward.Domain;
+using Veilward.Infrastructure;
+using Veilward.Presentation;
+
+namespace Veilward.Tests.PlayMode
+{
+    public sealed partial class BridgeMissionPlayModeTests
+    {
+        [UnityTest]
+        public IEnumerator Prerelease_NeighboringPlacementSensitivity()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var rows = new[]
+            {
+                (2, "gale", "stone", typeof(BridgeMissionPlayModeTests), ""),
+                (3, "flame", "tide", typeof(ObservatoryMissionPlayModeTests), "TerracePlacements"),
+                (4, "flame", "tide", typeof(WindGardenMissionPlayModeTests), "Bend"),
+                (5, "gale", "stone", typeof(MistTerracesMissionPlayModeTests), "Intercept"),
+                (6, "gale", "stone", typeof(MoonlitRuinsMissionPlayModeTests), "LongFire"),
+                (7, "flame", "stone", typeof(StormPassMissionPlayModeTests), "CentralUpgrade"),
+                (8, "flame", "tide", typeof(SunkenArchiveMissionPlayModeTests), "SteamPlan"),
+                (9, "gale", "tide", typeof(CrimsonGateMissionPlayModeTests), "NoSealPlan"),
+                (10, "gale", "tide", typeof(LastSealMissionPlayModeTests), "StormPlan")
+            };
+            var menu = UnityEngine.Object.FindFirstObjectByType<MainMenuController>();
+            var missions = (CampaignMission[])typeof(MainMenuController)
+                .GetField("missions", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(menu);
+            foreach (var (mission, first, second, fixture, name) in rows)
+            {
+                var config = missions[mission - 1].Scenario;
+                (int Wave, string Tower, int X, int Y)[] commands = mission == 2 ? new[]
+                {
+                    (1, "gale", 2, 1), (1, "gale", 4, 1), (2, "gale", 3, -1), (3, "gale", 5, 1),
+                    (4, "stone", -2, -1), (5, "stone", 4, 3)
+                } : ((int Wave, string Tower, int X, int Y)[])fixture
+                    .GetField(name, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+                var prototype = config.CreateSessionSimulation(config.NewGameContentId);
+                var map = prototype.Grid.Map;
+                var cells = Enumerable.Range(map.Origin.X, map.Width)
+                    .SelectMany(x => Enumerable.Range(map.Origin.Y, map.Height).Select(y => new GridCoordinate(x, y)))
+                    .Where(cell => prototype.Grid.GetState(cell) == GridCellState.Available).ToArray();
+                var baseline = TryPlacement(config, mission, first, second, commands, null, null);
+                Assert.That(baseline.Phase, Is.EqualTo(BattlePhase.Victory), $"baseline mission {mission}");
+                WritePlacement(mission, "baseline", "-", baseline);
+                foreach (var move in commands.Where(c => c.Tower != null && c.Wave <= 4))
+                {
+                    var substitutions = cells.Where(cell => !commands.Any(c => c.X == cell.X && c.Y == cell.Y) &&
+                        Math.Abs(move.X - cell.X) + Math.Abs(move.Y - cell.Y) <= 2);
+                    foreach (var next in substitutions)
+                    {
+                        var origin = new GridCoordinate(move.X, move.Y);
+                        WritePlacement(mission, $"{move.Tower}/W{move.Wave}/{origin}", next.ToString(),
+                            TryPlacement(config, mission, first, second, commands, origin, next));
+                    }
+                }
+            }
+        }
+
+        private static (BattlePhase Phase, int Health, int Wave, string Failure) TryPlacement(
+            BattleScenarioConfig config, int mission, string first, string second,
+            (int Wave, string Tower, int X, int Y)[] commands, GridCoordinate? oldCell, GridCoordinate? newCell)
+        {
+            var sim = config.CreateSessionSimulation(config.NewGameContentId);
+            Assert.That(sim.ChooseElement(new ChooseElementCommand(sim.State.ElementProgression.PendingChoiceId, first)).Success, Is.True);
+            for (var wave = 1; wave <= 6; wave++)
+            {
+                foreach (var (_, tower, x, y) in commands.Where(c => c.Wave == wave))
+                {
+                    var cell = new GridCoordinate(x, y);
+                    if (cell == oldCell) cell = newCell.Value;
+                    if (tower == null)
+                    {
+                        var existing = sim.State.Towers.Single(t => t.Coordinate == cell);
+                        var upgrade = sim.UpgradeTower(existing.Id);
+                        if (!upgrade.Success) return (sim.State.Phase, sim.State.BaseHealth, wave, $"Upgrade:{upgrade.FailureReason}");
+                    }
+                    else
+                    {
+                        var placement = sim.PlaceTower(new PlaceTowerCommand(new TowerDefinitionId(tower), cell));
+                        if (!placement.Success) return (sim.State.Phase, sim.State.BaseHealth, wave, $"Place:{placement.FailureReason}");
+                    }
+                }
+
+                if (mission == 3 && !oldCell.HasValue && wave is 5 or 6)
+                {
+                    var checkpoint = new WaveCheckpointEnvelope
+                    {
+                        schemaVersion = WaveCheckpointStore.CurrentSchemaVersion,
+                        scenarioContentId = config.NewGameContentId,
+                        state = sim.ExportCheckpoint()
+                    };
+                    Assert.That(sim.TryValidateCheckpoint(checkpoint.state, out var error), Is.True, error);
+                    File.WriteAllText(Path.Combine(PrereleaseEvidence, $"observatory-v3-w{wave}-preparation.json"), WaveCheckpointJson.Serialize(checkpoint, pretty: true));
+                }
+                Assert.That(sim.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                var origin = sim.State.Tick;
+                var cast = false;
+                for (var frame = 0; frame < 2000 && sim.State.Phase == BattlePhase.Combat; frame++)
+                {
+                    if (wave == 6 && !cast && mission is 2 or 3 or 10)
+                    {
+                        var warden = sim.State.Enemies.FirstOrDefault(e => e.IsAlive && e.Definition.Id.Value == "rift-warden");
+                        var trigger = warden != null && (mission == 10 ? sim.State.Tick - origin == 391 :
+                            warden.DistanceAlongPath >= (mission == 2 ? 10.4f : 14f));
+                        if (trigger)
+                        {
+                            cast = sim.CastAbility(new CastAbilityCommand(AbilityDefinition.RiftSeal.Id,
+                                sim.Path.GetPosition(warden.DistanceAlongPath), sim.State.WaveIndex,
+                                sim.State.Tick, sim.AbilityState.NextCastSequence)).Succeeded;
+                        }
+                    }
+                    sim.Step();
+                }
+                if (sim.State.Phase != BattlePhase.WaveComplete)
+                    return (sim.State.Phase, sim.State.BaseHealth, wave, "");
+                if (wave == 3)
+                    Assert.That(sim.ChooseElement(new ChooseElementCommand(sim.State.ElementProgression.PendingChoiceId, second)).Success, Is.True);
+                Assert.That(sim.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+            }
+
+            return (sim.State.Phase, sim.State.BaseHealth, sim.State.WaveIndex + 1, "");
+        }
+
+        private static void WritePlacement(int mission, string from, string to,
+            (BattlePhase Phase, int Health, int Wave, string Failure) result)
+        {
+            var row = $"{mission}\t{from}\t{to}\t{result.Phase}\t{result.Health}\t{result.Wave}\t{result.Failure}";
+            TestContext.WriteLine(row);
+            File.AppendAllLines(Path.Combine(PrereleaseEvidence, "placement-sensitivity.tsv"), new[] { row });
+        }
+    }
+}

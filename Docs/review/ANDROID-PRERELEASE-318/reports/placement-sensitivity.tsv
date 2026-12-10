@@ -1,0 +1,35 @@
+mission	from	to	phase	heart	wave	failure
+2	baseline	-	Victory	7	6	—
+2	gale/W1/(2, 1)	(2, -1)	Victory	5	6	—
+2	gale/W1/(4, 1)	(4, -1)	Victory	5	6	—
+2	gale/W2/(3, -1)	(2, -1)	Victory	5	6	—
+2	gale/W2/(3, -1)	(4, -1)	Victory	7	6	—
+2	gale/W3/(5, 1)	(5, 3)	Victory	4	6	—
+2	gale/W3/(5, 1)	(6, 2)	Victory	4	6	—
+2	stone/W4/(-2, -1)	(-4, -1)	Victory	7	6	—
+2	stone/W4/(-2, -1)	(-2, 1)	Victory	2	6	—
+3	baseline	-	Victory	14	6	—
+3	flame/W1/(2, -1)	(4, -1)	Victory	14	6	—
+4	baseline	-	Victory	10	6	—
+5	baseline	-	Victory	14	6	—
+5	gale/W1/(-5, 0)	(-5, -2)	Victory	14	6	—
+6	baseline	-	Victory	16	6	—
+6	gale/W1/(-4, 0)	(-4, -2)	Victory	16	6	—
+6	stone/W4/(2, -1)	(2, 0)	Victory	16	6	—
+6	stone/W4/(2, -1)	(4, -1)	Victory	16	6	—
+7	baseline	-	Victory	16	6	—
+7	flame/W1/(-1, 0)	(1, 0)	Victory	15	6	—
+7	flame/W3/(4, -1)	(2, -1)	Victory	16	6	—
+7	stone/W4/(1, -1)	(1, 0)	Victory	15	6	—
+7	stone/W4/(1, -1)	(2, -1)	Victory	16	6	—
+8	baseline	-	Victory	16	6	—
+8	flame/W1/(-3, 0)	(-5, 0)	Victory	16	6	—
+9	baseline	-	Victory	8	6	—
+9	gale/W1/(-2, 0)	(-4, 0)	Victory	4	6	—
+9	gale/W2/(1, 0)	(2, 0)	Victory	6	6	—
+9	storm/W4/(0, 0)	(2, 0)	Victory	3	6	—
+10	baseline	-	Victory	16	6	—
+10	gale/W1/(-4, 0)	(-5, 0)	Victory	16	6	—
+10	gale/W1/(-4, 0)	(-4, 2)	Victory	14	6	—
+10	gale/W2/(-1, 0)	(1, 0)	Defeat	0	6	—
+10	storm/W4/(-2, 2)	(-4, 2)	Victory	16	6	—

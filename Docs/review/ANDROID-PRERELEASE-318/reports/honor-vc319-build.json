@@ -1,0 +1,30 @@
+{
+  "sourceSHA": "f4057e041f5fb04feb6dac6ca81b34ee18056cf1",
+  "version": "0.1.0",
+  "versionCode": 319,
+  "applicationId": "com.veilward.spiritdefense.honor159",
+  "unityVersion": "6000.3.28f1",
+  "minSdk": 29,
+  "targetSdk": 36,
+  "abi": "arm64-v8a",
+  "targetArchitectures": "ARM64",
+  "scriptingBackend": "IL2CPP",
+  "graphicsApis": [
+    "OpenGLES3"
+  ],
+  "scenes": [
+    "Assets/_Game/Scenes/Bootstrap.unity",
+    "Assets/_Game/Scenes/MainMenu.unity",
+    "Assets/_Game/Scenes/Battle.unity"
+  ],
+  "contentId": "eight-wave-ability-boss-v4",
+  "scenarioPath": "Assets/_Game/Configs/EightWaveAbilityBossV3.asset",
+  "signingMode": "debug-local",
+  "developmentBuild": false,
+  "apkFileName": "veilward-0.1.0-vc319.apk",
+  "apkSizeBytes": 68004174,
+  "apkSha256": "576efe6995fea06c42a7601ea63be6c4d525254c817fd8d43db3cb0b3ab70500",
+  "profile": "honor159-qa-release",
+  "purpose": "Honor Pad X8a stress test #159",
+  "artifactRecovery": "Gradle assembleRelease succeeded. Recovered and verified its signed launcher-release.apk after Unity export copy failed with ENOSPC."
+}

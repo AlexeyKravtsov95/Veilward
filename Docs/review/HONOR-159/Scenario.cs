@@ -40,7 +40,7 @@
             var root = UnityEngine.Application.persistentDataPath;
             _store = new WaveCheckpointStore(root);
             var sanctuary = FindConfig(WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId);
-            var observatory = FindConfig(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId);
+            var observatory = FindConfig(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId);
             if (mode == "sanctuary" || mode == "observatory")
             {
                 var config = mode == "sanctuary" ? sanctuary : observatory;
