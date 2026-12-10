@@ -25,6 +25,8 @@ namespace Veilward.Presentation
         [SerializeField] private GameObject windGardenEnvironment;
         [SerializeField] private BattleScenarioConfig mistTerracesScenario;
         [SerializeField] private GameObject mistTerracesEnvironment;
+        [SerializeField] private BattleScenarioConfig moonlitRuinsScenario;
+        [SerializeField] private GameObject moonlitRuinsEnvironment;
         [SerializeField] private GameObject sanctuaryEnvironment;
         [SerializeField] private GameObject bridgeEnvironment;
         [SerializeField] private GameObject observatoryEnvironment;
@@ -99,6 +101,7 @@ namespace Veilward.Presentation
             1 => observatoryScenario,
             2 => windGardenScenario,
             3 => mistTerracesScenario,
+            4 => moonlitRuinsScenario,
             _ => null
         };
 
@@ -201,6 +204,8 @@ namespace Veilward.Presentation
                 SelectMission(windGardenScenario, windGardenEnvironment);
             else if (session?.ScenarioContentId == WaveCheckpointCompatibility.MistTerracesContentId)
                 SelectMission(mistTerracesScenario, mistTerracesEnvironment);
+            else if (session?.ScenarioContentId == WaveCheckpointCompatibility.MoonlitRuinsContentId)
+                SelectMission(moonlitRuinsScenario, moonlitRuinsEnvironment);
             WaveCheckpointEnvelope checkpoint = null;
             if (session?.Checkpoint != null &&
                 !WaveCheckpointCompatibility.TryNormalize(session.Checkpoint,
@@ -554,6 +559,7 @@ namespace Veilward.Presentation
             if (result == WaveTransitionResult.Continued)
             {
                 checkpointController?.SaveCurrentState();
+                bossHud?.Refresh();
                 openingFoxBanner?.Refresh();
             }
 

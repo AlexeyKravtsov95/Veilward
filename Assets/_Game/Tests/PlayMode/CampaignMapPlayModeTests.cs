@@ -55,7 +55,7 @@ namespace Veilward.Tests.PlayMode
         public IEnumerator CleanProfile_CampaignBackAndEscapeKeepMenuAndCheckpointIntact()
         {
             Assert.That(Menu.ContinueButton.interactable, Is.False);
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 0 / 15"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 0 / 18"));
             Click(View.CampaignButton);
             yield return null;
             Assert.That(View.IsOpen, Is.True);
@@ -64,7 +64,8 @@ namespace Veilward.Tests.PlayMode
             Click(View.IllustrationButton);
             Assert.That(View.IsIllustrationOpen, Is.False);
             Assert.That(View.Node(0).IsSelected, Is.True);
-            Assert.That(View.Node(1).IsLocked && View.Node(2).IsLocked && View.Node(3).IsLocked && View.Node(4).IsLocked, Is.True);
+            for (var index = 1; index < CampaignCatalog.MissionCount; index++)
+                Assert.That(View.Node(index).IsLocked, Is.True, $"mission {index + 1}");
             Assert.That(View.StartButton.interactable, Is.True);
             Click(View.Node(1).Button);
             Assert.That(View.Node(0).IsSelected, Is.True);
@@ -113,7 +114,7 @@ namespace Veilward.Tests.PlayMode
             var durable = File.ReadAllBytes(_store.PrimaryPath);
             Menu.RefreshCheckpointStatus();
             Assert.That(Menu.ContinueButton.interactable, Is.True);
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 8 / 15"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 8 / 18"));
 
             var output = Environment.GetEnvironmentVariable("VEILWARD_CAMP_MAP_CAPTURE_DIR");
 #if UNITY_EDITOR
@@ -160,7 +161,7 @@ namespace Veilward.Tests.PlayMode
             Menu.RefreshCheckpointStatus();
             Assert.That(View.Node(3).IsLocked, Is.False);
             Assert.That(View.Node(2).BestStars, Is.EqualTo(2));
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 15"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 18"));
             Assert.That(View.IllustrationButton.interactable, Is.True);
 #if UNITY_EDITOR
             var output = Environment.GetEnvironmentVariable("VEILWARD_WIND_GARDEN_CAPTURE_DIR");
@@ -173,13 +174,13 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator MistTerracesMap_UsesSavedGardenVictoryAndRendersAllFiveNodes()
+        public IEnumerator MoonlitRuinsMap_UsesSavedTerracesVictoryAndRendersAllSixNodes()
         {
 #if UNITY_EDITOR
-            var output = Environment.GetEnvironmentVariable("VEILWARD_MIST_MAP_CAPTURE_DIR");
+            var output = Environment.GetEnvironmentVariable("VEILWARD_MOONLIT_MAP_CAPTURE_DIR");
             if (!string.IsNullOrEmpty(output)) yield return CaptureMatrix(Path.Combine(output, "locked"), selectedMission: 0);
 #endif
-            Assert.That(View.Node(4).IsLocked, Is.True);
+            Assert.That(View.Node(4).IsLocked && View.Node(5).IsLocked, Is.True);
             var progress = new CampaignProgressStore(_root);
             Assert.That(progress.TryUnlockBridge(), Is.True);
             Assert.That(progress.TryUnlockObservatory(), Is.True);
@@ -195,17 +196,28 @@ namespace Veilward.Tests.PlayMode
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
             Assert.That(View.Node(4).IsLocked, Is.False);
+            Assert.That(View.Node(5).IsLocked, Is.True);
             for (var index = 0; index < ids.Length; index++)
                 Assert.That(View.Node(index).BestStars, Is.EqualTo(3));
 #if UNITY_EDITOR
             if (!string.IsNullOrEmpty(output)) yield return CaptureMatrix(Path.Combine(output, "available"), selectedMission: 4);
 #endif
-            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.MistTerracesContentId, 3), Is.True);
-            Menu.RefreshCheckpointStatus();
+            File.WriteAllText(Path.Combine(_root, "campaign-stars-v1-" +
+                WaveCheckpointCompatibility.MistTerracesContentId), "3");
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
             Assert.That(View.Node(4).BestStars, Is.EqualTo(3));
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 15 / 15"));
+            Assert.That(View.Node(5).IsLocked, Is.False);
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 15 / 18"));
 #if UNITY_EDITOR
-            if (!string.IsNullOrEmpty(output)) yield return CaptureMatrix(Path.Combine(output, "completed"), selectedMission: 4);
+            if (!string.IsNullOrEmpty(output)) yield return CaptureMatrix(Path.Combine(output, "matched"), selectedMission: 4);
+#endif
+            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.MoonlitRuinsContentId, 3), Is.True);
+            Menu.RefreshCheckpointStatus();
+            Assert.That(View.Node(5).BestStars, Is.EqualTo(3));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 18 / 18"));
+#if UNITY_EDITOR
+            if (!string.IsNullOrEmpty(output)) yield return CaptureMatrix(Path.Combine(output, "completed"), selectedMission: 5);
 #endif
         }
 
@@ -224,7 +236,7 @@ namespace Veilward.Tests.PlayMode
 
             Assert.That(File.Exists(marker), Is.True);
             Assert.That(File.ReadAllText(oldRecord), Is.EqualTo("3"));
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 15"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 18"));
             Assert.That(View.Node(0).BestStars, Is.Zero);
             Assert.That(Menu.ContinueButton.interactable, Is.False);
             Click(View.CampaignButton);
@@ -275,7 +287,7 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             Assert.That(View.IllustrationButton.interactable, Is.True);
             Assert.That(View.IllustrationButtonLabel.text, Is.EqualTo("View illustration"));
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 15"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 18"));
 #if UNITY_EDITOR
             if (!string.IsNullOrWhiteSpace(output)) yield return CaptureMatrix(output, "unlocked");
 #endif
@@ -373,7 +385,7 @@ namespace Veilward.Tests.PlayMode
                             Click(View.CampaignButton, .12f);
                             yield return null;
                             VerifyTargets(View.BackButton, View.StartButton,
-                                View.Node(0).Button, View.Node(1).Button, View.Node(2).Button, View.Node(3).Button, View.Node(4).Button);
+                                View.Node(0).Button, View.Node(1).Button, View.Node(2).Button, View.Node(3).Button, View.Node(4).Button, View.Node(5).Button);
                             yield return null;
                             Click(View.Node(rewardState == null ? selectedMission : 2).Button, .10f);
                             Assert.That(View.MenuStars.preferredWidth, Is.LessThanOrEqualTo(View.MenuStars.rectTransform.rect.width));
@@ -384,6 +396,19 @@ namespace Veilward.Tests.PlayMode
                                 var label = View.Node(mission).transform.Find("Mission Name Plate/Mission Name").GetComponent<Text>();
                                 Assert.That(label.preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width),
                                     $"'{label.text}' at {aspect}-{locale}");
+                            }
+                            var ruins = View.Node(5).transform;
+                            var terracesStars = View.Node(4).transform.Find("Mission Stars Plate/Mission Stars").GetComponent<Text>();
+                            var ruinsName = ruins.Find("Mission Name Plate/Mission Name").GetComponent<Text>();
+                            if (terracesStars.gameObject.activeInHierarchy)
+                                Assert.That(TextBounds(ruinsName).Overlaps(TextBounds(terracesStars)), Is.False,
+                                    $"Moonlit Ruins title overlaps Mist Terraces stars at {aspect}-{locale}");
+                            var ruinsStars = ruins.Find("Mission Stars Plate/Mission Stars").GetComponent<Text>();
+                            if (ruinsStars.gameObject.activeInHierarchy)
+                            {
+                                var startRect = (RectTransform)View.StartButton.transform;
+                                Assert.That(TextBounds(ruinsStars).Overlaps(ScreenBounds(startRect, startRect.rect.size)), Is.False,
+                                    $"Moonlit Ruins stars overlap Start at {aspect}-{locale}");
                             }
                             if (rewardState == null)
                             {
@@ -420,6 +445,17 @@ namespace Veilward.Tests.PlayMode
             finally
             {
                 UiStrings.SetLanguage(UiLanguage.English);
+            }
+
+            static Rect TextBounds(Text label) =>
+                ScreenBounds(label.rectTransform, new Vector2(label.preferredWidth, label.preferredHeight));
+
+            static Rect ScreenBounds(RectTransform element, Vector2 size)
+            {
+                var center = element.rect.center;
+                var min = RectTransformUtility.WorldToScreenPoint(null, element.TransformPoint(center - size * .5f));
+                var max = RectTransformUtility.WorldToScreenPoint(null, element.TransformPoint(center + size * .5f));
+                return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
             }
 
             IEnumerator Capture(string name)

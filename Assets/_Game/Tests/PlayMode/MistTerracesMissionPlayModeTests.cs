@@ -140,7 +140,26 @@ namespace Veilward.Tests.PlayMode
             yield return Capture($"battle-{strategy}-victory");
             var retry = FindButton("Retry Battle Button");
             Assert.That(retry.isActiveAndEnabled && retry.interactable, Is.True);
-            Assert.That(FindButton("Next Mission Button").gameObject.activeInHierarchy, Is.False);
+            var next = FindButton("Next Mission Button");
+            Assert.That(next.isActiveAndEnabled && next.interactable, Is.True);
+            if (intercept)
+            {
+                var victory = Checkpoint;
+                Assert.That(victory.state.phase, Is.EqualTo(BattlePhase.Victory));
+                next.onClick.Invoke();
+                yield return WaitForBattle();
+                Assert.That(Checkpoint.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.MoonlitRuinsContentId));
+                Assert.That(Checkpoint.state.waveIndex, Is.Zero);
+
+                // Старый профиль с победой только в резервном слоте и без отдельного рекорда.
+                File.Delete(Path.Combine(_store.RootDirectory, "campaign-stars-v1-" + ContentId));
+                File.WriteAllText(_store.BackupPath, WaveCheckpointJson.Serialize(victory));
+                yield return SceneManager.LoadSceneAsync("MainMenu");
+                yield return null;
+                Assert.That(CampaignMenuTestUi.View.Node(5).IsLocked, Is.False);
+                Assert.That(Progress.GetBestStars(ContentId), Is.EqualTo(3));
+                yield break;
+            }
             retry.onClick.Invoke();
             yield return WaitForBattle();
             AssertFresh();

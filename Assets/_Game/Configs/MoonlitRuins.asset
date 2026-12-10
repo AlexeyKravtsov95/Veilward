@@ -1,0 +1,183 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf3ac9c767ec04a47a46fe8950941e7e, type: 3}
+  m_Name: MoonlitRuins
+  m_EditorClassIdentifier: Veilward::Veilward.Presentation.BattleScenarioConfig
+  scenarioContentId: moonlit-ruins-v1
+  baseHealth: 16
+  enemyId: shade
+  maxHealth: 100
+  enemyArmor: 0
+  speed: 1.5
+  leakDamage: 1
+  enemyCount: 5
+  firstSpawnTick: 0
+  spawnIntervalTicks: 30
+  waypoints:
+  - {x: -6, y: -1}
+  - {x: -3, y: -1}
+  - {x: -3, y: 2}
+  - {x: 1, y: 2}
+  - {x: 1, y: -2}
+  - {x: 5, y: -2}
+  - {x: 5, y: 1}
+  - {x: 3, y: 1}
+  gridWidth: 13
+  gridHeight: 8
+  gridOrigin: {x: -6, y: -4}
+  cellSize: 1
+  buildCells:
+  - {x: -5, y: 0}
+  - {x: -4, y: 0}
+  - {x: -4, y: -2}
+  - {x: -2, y: 0}
+  - {x: -2, y: 1}
+  - {x: -1, y: 1}
+  - {x: 0, y: 0}
+  - {x: 0, y: 1}
+  - {x: 2, y: -1}
+  - {x: 2, y: 0}
+  - {x: 3, y: -1}
+  - {x: 4, y: -1}
+  - {x: 4, y: 0}
+  - {x: 4, y: 2}
+  - {x: 6, y: -1}
+  - {x: 6, y: 0}
+  startingGold: 280
+  towerId: test-tower
+  towerPrice: 60
+  towerRange: 2.5
+  towerFireRate: 1
+  towerDamage: 10
+  towerUpgrades:
+  - price: 50
+    range: 3
+    fireRate: 2
+    damage: 35
+  - price: 80
+    range: 3
+    fireRate: 2
+    damage: 50
+  towerArchetypes: []
+  reactions: []
+  sharedScenario: {fileID: 11400000, guid: 43af8410231b84d758a17683659e9e7a, type: 2}
+  enemyReward: 9
+  waveCompletionBonus: 52
+  waves:
+  - enemyCount: 6
+    groups:
+    - enemyId: shade
+      count: 6
+      firstSpawnTick: 0
+      spawnIntervalTicks: 46
+    enemySpeedOverride: 1.15
+    firstSpawnTick: 0
+    spawnIntervalTicks: 46
+  - enemyCount: 8
+    groups:
+    - enemyId: shade
+      count: 8
+      firstSpawnTick: 0
+      spawnIntervalTicks: 34
+    enemySpeedOverride: 1.42
+    firstSpawnTick: 0
+    spawnIntervalTicks: 34
+  - enemyCount: 10
+    groups:
+    - enemyId: shade
+      count: 10
+      firstSpawnTick: 0
+      spawnIntervalTicks: 34
+    enemySpeedOverride: 1.52
+    firstSpawnTick: 0
+    spawnIntervalTicks: 34
+  - enemyCount: 13
+    groups:
+    - enemyId: shade
+      count: 7
+      firstSpawnTick: 10
+      spawnIntervalTicks: 32
+    - enemyId: armored-shade
+      count: 3
+      firstSpawnTick: 0
+      spawnIntervalTicks: 86
+    - enemyId: flyer
+      count: 3
+      firstSpawnTick: 58
+      spawnIntervalTicks: 60
+    enemySpeedOverride: 1.69
+    firstSpawnTick: 10
+    spawnIntervalTicks: 32
+  - enemyCount: 16
+    groups:
+    - enemyId: shade
+      count: 7
+      firstSpawnTick: 20
+      spawnIntervalTicks: 33
+    - enemyId: armored-shade
+      count: 5
+      firstSpawnTick: 0
+      spawnIntervalTicks: 72
+    - enemyId: flyer
+      count: 4
+      firstSpawnTick: 50
+      spawnIntervalTicks: 55
+    enemySpeedOverride: 1.91
+    firstSpawnTick: 20
+    spawnIntervalTicks: 33
+  - enemyCount: 4
+    groups:
+    - enemyId: rift-warden
+      count: 1
+      firstSpawnTick: 0
+      spawnIntervalTicks: 1
+    - enemyId: flyer
+      count: 3
+      firstSpawnTick: 150
+      spawnIntervalTicks: 95
+    enemySpeedOverride: 0
+    firstSpawnTick: 0
+    spawnIntervalTicks: 1
+  historicalScenario: {fileID: 0}
+  historicalBossScenario: {fileID: 0}
+  abilityRulesId: rift-seal-v1
+  boss:
+    id: rift-warden
+    maxHealth: 600
+    speed: 1
+    armor: 5
+    leakDamage: 20
+    reward: 50
+  armoredShade:
+    id: armored-shade
+    maxHealth: 140
+    speed: 0.82
+    armor: 8
+    leakDamage: 2
+    reward: 9
+  swarm:
+    id:
+    maxHealth: 0
+    speed: 0
+    armor: 0
+    leakDamage: 0
+    reward: 0
+  swarmReplacement:
+    enemyId:
+    count: 0
+    firstSpawnTick: 0
+    spawnIntervalTicks: 0
+  swarmV2Health: 0
+  progression:
+    rulesId: wave-unlocks-v1
+    startingOptions: 0000000002000000
+    choiceWaves: 03000000

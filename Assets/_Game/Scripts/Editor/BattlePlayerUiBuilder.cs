@@ -31,6 +31,7 @@ namespace Veilward.Editor
         private const string UiArtPath = "Assets/_Game/Art/UI/InkAndLanterns/";
         internal const string WindGardenConfigPath = "Assets/_Game/Configs/WindGarden.asset";
         internal const string MistTerracesConfigPath = "Assets/_Game/Configs/MistTerraces.asset";
+        internal const string MoonlitRuinsConfigPath = "Assets/_Game/Configs/MoonlitRuins.asset";
         private const string ObservatoryConfigPath = "Assets/_Game/Configs/Observatory.asset";
         private const string BridgeConfigPath = "Assets/_Game/Configs/BridgeBetweenIslandsV2.asset";
         private const string Primary = "CoralButton";
@@ -68,6 +69,10 @@ namespace Veilward.Editor
         public static void RebuildMistTerracesMission()
             => RebuildCampaignMission(BattleEnvironmentBuilder.SaveMistTerracesEnvironment, LoadMistTerracesConfig);
 
+        [MenuItem("VEILWARD/Rebuild Moonlit Ruins Mission")]
+        public static void RebuildMoonlitRuinsMission()
+            => RebuildCampaignMission(BattleEnvironmentBuilder.SaveMoonlitRuinsEnvironment, LoadMoonlitRuinsConfig);
+
         private static void RebuildCampaignMission(System.Action<BattleScenarioConfig, Camera> build,
             System.Func<BattleScenarioConfig> loadConfig)
         {
@@ -104,6 +109,10 @@ namespace Veilward.Editor
             AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(MistTerracesConfigPath)
             ?? throw new InvalidOperationException("Missing Mist Terraces scenario.");
 
+        private static BattleScenarioConfig LoadMoonlitRuinsConfig() =>
+            AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(MoonlitRuinsConfigPath)
+            ?? throw new InvalidOperationException("Missing Moonlit Ruins scenario.");
+
         private static void BindMissionEnvironments(BattleSceneController battle)
         {
             var sanctuary = battle.gameObject.scene.GetRootGameObjects()
@@ -116,10 +125,13 @@ namespace Veilward.Editor
                 ?? throw new InvalidOperationException("Rebuild Wind Garden Mission to create its environment.");
             var mistTerraces = AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.MistTerracesPrefabPath)
                 ?? throw new InvalidOperationException("Rebuild Mist Terraces Mission to create its environment.");
+            var moonlitRuins = AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.MoonlitRuinsPrefabPath)
+                ?? throw new InvalidOperationException("Rebuild Moonlit Ruins Mission to create its environment.");
             Bind(battle, ("bridgeScenario", LoadBridgeConfig()), ("sanctuaryEnvironment", sanctuary), ("bridgeEnvironment", bridge),
                 ("observatoryScenario", LoadObservatoryConfig()), ("observatoryEnvironment", observatory),
                 ("windGardenScenario", LoadWindGardenConfig()), ("windGardenEnvironment", windGarden),
-                ("mistTerracesScenario", LoadMistTerracesConfig()), ("mistTerracesEnvironment", mistTerraces));
+                ("mistTerracesScenario", LoadMistTerracesConfig()), ("mistTerracesEnvironment", mistTerraces),
+                ("moonlitRuinsScenario", LoadMoonlitRuinsConfig()), ("moonlitRuinsEnvironment", moonlitRuins));
         }
 
         [MenuItem("VEILWARD/Rebuild Player UI")]
@@ -228,7 +240,8 @@ namespace Veilward.Editor
                 (LoadBridgeConfig(), "mission.bridge", new Vector2(.50f, .442f)),
                 (LoadObservatoryConfig(), "mission.observatory", new Vector2(.685f, .37f)),
                 (LoadWindGardenConfig(), "mission.wind_garden", new Vector2(.55f, .697f)),
-                (LoadMistTerracesConfig(), "mission.mist_terraces", new Vector2(.852f, .51f))
+                (LoadMistTerracesConfig(), "mission.mist_terraces", new Vector2(.852f, .51f)),
+                (LoadMoonlitRuinsConfig(), "mission.moonlit_ruins", new Vector2(.865f, .241f))
             };
             var existing = list.arraySize;
             if (existing >= initial.Length) return;

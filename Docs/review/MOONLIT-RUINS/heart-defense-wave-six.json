@@ -1,0 +1,138 @@
+{
+    "schemaVersion": 4,
+    "scenarioContentId": "moonlit-ruins-v1",
+    "state": {
+        "phase": 0,
+        "waveIndex": 5,
+        "tick": 3718,
+        "baseHealth": 16,
+        "gold": 147,
+        "kills": 53,
+        "nextEnemyId": 54,
+        "nextTowerId": 12,
+        "towers": [
+            {
+                "towerId": 1,
+                "towerTypeId": "flame",
+                "x": -4,
+                "y": 0,
+                "level": 1,
+                "investedGold": 70,
+                "nextAttackTick": 3281
+            },
+            {
+                "towerId": 2,
+                "towerTypeId": "flame",
+                "x": -2,
+                "y": 0,
+                "level": 1,
+                "investedGold": 70,
+                "nextAttackTick": 3348
+            },
+            {
+                "towerId": 3,
+                "towerTypeId": "flame",
+                "x": 0,
+                "y": 0,
+                "level": 1,
+                "investedGold": 70,
+                "nextAttackTick": 3592
+            },
+            {
+                "towerId": 4,
+                "towerTypeId": "flame",
+                "x": 4,
+                "y": 0,
+                "level": 1,
+                "investedGold": 70,
+                "nextAttackTick": 3731
+            },
+            {
+                "towerId": 5,
+                "towerTypeId": "flame",
+                "x": -1,
+                "y": 1,
+                "level": 1,
+                "investedGold": 70,
+                "nextAttackTick": 3499
+            },
+            {
+                "towerId": 6,
+                "towerTypeId": "flame",
+                "x": 4,
+                "y": -1,
+                "level": 1,
+                "investedGold": 70,
+                "nextAttackTick": 3721
+            },
+            {
+                "towerId": 7,
+                "towerTypeId": "tide",
+                "x": -2,
+                "y": 1,
+                "level": 1,
+                "investedGold": 60,
+                "nextAttackTick": 3507
+            },
+            {
+                "towerId": 8,
+                "towerTypeId": "steam",
+                "x": 4,
+                "y": 2,
+                "level": 1,
+                "investedGold": 110,
+                "nextAttackTick": 3756
+            },
+            {
+                "towerId": 9,
+                "towerTypeId": "steam",
+                "x": 3,
+                "y": -1,
+                "level": 1,
+                "investedGold": 110,
+                "nextAttackTick": 3725
+            },
+            {
+                "towerId": 10,
+                "towerTypeId": "steam",
+                "x": 6,
+                "y": 0,
+                "level": 1,
+                "investedGold": 110,
+                "nextAttackTick": 0
+            },
+            {
+                "towerId": 11,
+                "towerTypeId": "tide",
+                "x": 2,
+                "y": 0,
+                "level": 1,
+                "investedGold": 60,
+                "nextAttackTick": 0
+            }
+        ],
+        "elementProgression": {
+            "rulesId": "wave-unlocks-v1",
+            "startResonanceId": "flame",
+            "unlockedElementIds": [
+                "flame",
+                "tide"
+            ],
+            "choicesEarned": 1,
+            "choicesSpent": 1,
+            "spentChoices": [
+                {
+                    "choiceId": "after-wave-3",
+                    "elementId": "tide"
+                }
+            ],
+            "pendingChoiceId": "none"
+        },
+        "ability": {
+            "rulesId": "rift-seal-v1",
+            "abilityId": "rift-seal",
+            "cooldownRemainingTicks": 0,
+            "nextCastSequence": 1
+        }
+    }
+}

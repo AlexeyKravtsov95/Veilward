@@ -3017,6 +3017,9 @@ MonoBehaviour:
   - scenario: {fileID: 11400000, guid: 2141a269ba1e94515adbd9c9d69e7309, type: 2}
     titleKey: mission.mist_terraces
     mapPosition: {x: 0.852, y: 0.51}
+  - scenario: {fileID: 11400000, guid: 89e99350c161d4bf8aa491e11bb88ca0, type: 2}
+    titleKey: mission.moonlit_ruins
+    mapPosition: {x: 0.865, y: 0.241}
   continueButton: {fileID: 2129827447}
   statusText: {fileID: 368681163}
   retryButton: {fileID: 1946416720}

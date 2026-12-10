@@ -26,6 +26,7 @@ namespace Veilward.Editor
         public const string SealHeartPrefabPath = BattlefieldPrefabsFolder + "P_Environment_SealHeart_Ink.prefab";
         public const string SpawnGatePrefabPath = BattlefieldPrefabsFolder + "P_Environment_SpawnGate_Ink.prefab";
         internal const string WindGardenPrefabPath = BattlefieldPrefabsFolder + "P_Environment_WindGarden.prefab";
+        internal const string MoonlitRuinsPrefabPath = BattlefieldPrefabsFolder + "P_Environment_MoonlitRuins.prefab";
         internal const string MistTerracesPrefabPath = BattlefieldPrefabsFolder + "P_Environment_MistTerraces.prefab";
         internal const string ObservatoryPrefabPath = BattlefieldPrefabsFolder + "P_Environment_Observatory.prefab";
         internal const string BridgePrefabPath = BattlefieldPrefabsFolder + "P_Environment_BridgeBetweenIslands.prefab";
@@ -447,6 +448,147 @@ namespace Veilward.Editor
                 EnemyModelBuilder.NormalizeSerializedWhitespace(MistTerracesPrefabPath);
             }
             finally { Object.DestroyImmediate(root); }
+        }
+
+        internal static void SaveMoonlitRuinsEnvironment(BattleScenarioConfig config, Camera camera)
+        {
+            EnsureBattlefieldAssetsExist();
+            var simulation = config.CreateSimulation();
+            const string meshName = "MoonlitRuinsRoute";
+            SaveMeshAsset(meshName, CreateRoundedRouteMesh(meshName, simulation.Path.Points));
+            var route = LoadMesh(meshName);
+            var root = new GameObject("Moonlit Ruins Environment");
+            try
+            {
+                var rotation = camera.transform.rotation;
+                CreateBattleBackdrop(root.transform, rotation);
+                var backdrop = root.transform.Find("Sanctuary Backdrop");
+                TintMoonlitBackdrop(backdrop, "Backdrop Sky", "Sky", new Color(.40f, .51f, .79f));
+                TintMoonlitBackdrop(backdrop, "Backdrop Clouds Mid", "Clouds", new Color(.60f, .70f, .92f));
+                TintMoonlitBackdrop(backdrop, "Backdrop Mist Near", "Mist", new Color(.51f, .65f, .90f));
+                var moonPosition = CameraLookTarget + rotation * new Vector3(1.70f, 3.55f, 35f);
+                CreateBackdropPlane("Moon", backdrop, LoadMesh("SanctuaryBackdropQuad"), EnsureMoonlitMoon(),
+                    moonPosition, rotation, new Vector3(3.35f, 3.35f, 1f));
+
+                var island = Child("Ruined Sanctuary Island", root.transform);
+                island.localPosition = new Vector3(.1f, 0f, .15f);
+                island.localScale = new Vector3(.98f, 1f, .89f);
+                var plateau = MoonlitMaterial("Plateau", LoadMat("MAT_Bridge_IslandGrass"), new Color(.56f, .68f, .81f));
+                var cliff = MoonlitMaterial("Cliff", LoadMat("MAT_Battle_IslandCliff"), new Color(.57f, .67f, .86f));
+                var flagstone = MoonlitMaterial("Flagstone", LoadMat("MAT_Battle_RoadFlagstone"), new Color(.67f, .80f, 1f));
+                CreateStaticMesh("Plateau", island, LoadMesh("SanctuaryIslandTop"), plateau, false);
+                CreateStaticMesh("Cliff", island, LoadMesh("SanctuaryIslandCliff"), cliff, false);
+                CreateStaticMesh("Route", root.transform, route, flagstone, false);
+
+                var stone = MoonlitMaterial("Masonry", cliff, new Color(.68f, .75f, .88f),
+                    new Rect(.14f, .14f, .26f, .32f));
+                var ruins = Child("Collapsed Sanctuary Walls", root.transform);
+                foreach (var (name, x, z, width, height, depth, yaw, tilt) in new[]
+                         {
+                             ("West Pier Footing", -4.74f, 1.87f, .72f, .19f, .81f, -8f, 0f),
+                             ("North Pier Footing", -4.66f, 3.28f, .77f, .16f, .80f, 5f, 0f),
+                             ("West Pier", -4.74f, 1.87f, .49f, 1.23f, .55f, -8f, -7f),
+                             ("North Pier", -4.66f, 3.28f, .56f, 1.52f, .57f, 5f, 2f),
+                             ("Fallen Lintel", -4.61f, 2.67f, .42f, .26f, 1.66f, 10f, -9f),
+                             ("Broken Apse", -2.18f, 3.42f, 1.49f, .52f, .44f, 6f, 0f),
+                             ("Apse Coping", -2.21f, 3.42f, .72f, .18f, .49f, 2f, -13f),
+                             ("North Altar", -.25f, 3.38f, 1.13f, .66f, .61f, -4f, 4f),
+                             ("Separated Masonry", .60f, 3.53f, .53f, .27f, .41f, 22f, -8f),
+                             ("East Pier Base", 5.86f, 2.65f, .79f, .21f, .76f, 6f, 0f),
+                             ("East Pier", 5.88f, 2.64f, .48f, 1.22f, .45f, 8f, 9f),
+                             ("South Wall", -1.02f, -3.60f, 1.58f, .37f, .47f, 4f, 0f),
+                             ("South Rubble", .29f, -3.72f, .59f, .25f, .39f, -23f, -9f)
+                         })
+                {
+                    TerraceBlock(name, ruins, stone, new Vector3(x, BuildCellOverlay.IslandSurfaceY + height * .5f, z),
+                        new Vector3(width, height, depth));
+                    ruins.Find(name).localRotation = Quaternion.Euler(0f, yaw, tilt);
+                }
+
+                var shrine = LoadShrineMaterial();
+                PlaceDecorSprite("Broken West Footing", ruins, LoadSprite("PropRiverBoulders"), shrine,
+                    new Vector3(-5.43f, BuildCellOverlay.IslandSurfaceY, 1.55f), rotation, .38f, false);
+                PlaceDecorSprite("Fallen Apse Stones", ruins, LoadSprite("PropRiverBoulders"), shrine,
+                    new Vector3(-1.32f, BuildCellOverlay.IslandSurfaceY, 3.12f), rotation, .43f, true);
+                PlaceDecorSprite("Heart Lantern", ruins, LoadSprite("PropStoneLantern"), shrine,
+                    new Vector3(5.85f, BuildCellOverlay.IslandSurfaceY, 1.90f), rotation, .53f, false);
+
+                var heart = CreateRouteLandmarks(simulation, root.transform, rotation,
+                    spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
+                var stairs = heart.Find("Sanctuary Stairs");
+                var stepsPosition = stairs.localPosition;
+                stairs.localPosition = new Vector3(-stepsPosition.x, stepsPosition.y, stepsPosition.z);
+                stairs.localRotation = Quaternion.AngleAxis(180f, Vector3.up) * stairs.localRotation;
+
+                if (PrefabUtility.SaveAsPrefabAsset(root, MoonlitRuinsPrefabPath) == null)
+                    throw new InvalidOperationException("Failed to save Moonlit Ruins environment.");
+                AssetDatabase.SaveAssetIfDirty(route);
+                EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(route));
+                EnemyModelBuilder.NormalizeSerializedWhitespace(MoonlitRuinsPrefabPath);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        private static void TintMoonlitBackdrop(Transform backdrop, string layer, string materialName, Color tint)
+        {
+            var renderer = backdrop.Find(layer).GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = MoonlitMaterial(materialName, renderer.sharedMaterial, tint);
+        }
+
+        private static Material MoonlitMaterial(string name, Material source, Color tint, Rect? textureWindow = null)
+        {
+            var path = BattlefieldMaterialsFolder + "MAT_MoonlitRuins_" + name + ".mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(source);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.CopyPropertiesFromMaterial(source);
+            material.SetColor("_BaseColor", tint);
+            // Эти свойства Unity синхронизирует при импорте URP Unlit.
+            material.SetColor("_Color", tint);
+            if (textureWindow is Rect window)
+            {
+                material.SetTextureOffset("_BaseMap", window.position);
+                material.SetTextureScale("_BaseMap", window.size);
+                material.SetTextureOffset("_MainTex", window.position);
+                material.SetTextureScale("_MainTex", window.size);
+            }
+            EditorUtility.SetDirty(material);
+            AssetDatabase.SaveAssetIfDirty(material);
+            EnemyModelBuilder.NormalizeSerializedWhitespace(path);
+            return material;
+        }
+
+        private static Material EnsureMoonlitMoon()
+        {
+            const string name = "MoonlitRuinsMoon";
+            var path = BattlefieldTexturesFolder + name + ".png";
+            const int size = 96;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var pixels = new Color[size * size];
+            for (var y = 0; y < size; y++)
+                for (var x = 0; x < size; x++)
+                {
+                    var point = new Vector2((x + .5f) / size - .5f, (y + .5f) / size - .5f);
+                    var distance = point.magnitude;
+                    var disc = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.199f, .213f, distance));
+                    var glow = .27f * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.085f, .47f, distance)));
+                    var shade = Mathf.PerlinNoise(point.x * 17f + 4f, point.y * 17f + 2f);
+                    var color = Color.Lerp(new Color(.49f, .67f, .93f), new Color(.87f, .94f, 1f), disc * (.62f + .38f * shade));
+                    color.a = Mathf.Max(disc * .89f, glow);
+                    pixels[y * size + x] = color;
+                }
+            texture.SetPixels(pixels);
+            File.WriteAllBytes(path, texture.EncodeToPNG());
+            Object.DestroyImmediate(texture);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            ConfigureBattlefieldTexture(name, TextureWrapMode.Clamp, 128, alpha: true);
+            var material = EnsureUnlitMaterial("MAT_MoonlitRuins_Moon", LoadTex(name), true, (int)RenderQueue.Transparent);
+            AssetDatabase.SaveAssetIfDirty(material);
+            EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(material));
+            return material;
         }
 
         private static (Mesh, Material) ImportObservatoryProp(string part, int textureSize)
