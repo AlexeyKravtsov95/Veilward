@@ -164,7 +164,8 @@ namespace Veilward.Presentation
             if (checkpoint.state.phase != BattlePhase.Victory ||
                 (!WaveCheckpointCompatibility.IsObservatoryCampaignContent(contentId) &&
                  contentId != WaveCheckpointCompatibility.WindGardenContentId &&
-                 contentId != WaveCheckpointCompatibility.MistTerracesContentId) ||
+                 contentId != WaveCheckpointCompatibility.MistTerracesContentId &&
+                 contentId != WaveCheckpointCompatibility.MoonlitRuinsContentId) ||
                 progress.GetBestStars(contentId) == BattleSimulation.MaximumVictoryStars) return true;
 
             // Восстанавливаем рекорд предыдущей финальной миссии из сохранённой победы.

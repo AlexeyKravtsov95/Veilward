@@ -1,0 +1,30 @@
+SP checkpoint wave=1 WaveComplete tick=603 towers=2 gold=85->198 kills=5 leaks=0 heart=16
+SP checkpoint wave=2 WaveComplete tick=629 towers=2 gold=93->224 kills=7 leaks=0 heart=16
+SP checkpoint wave=3 WaveComplete tick=645 towers=3 gold=154->294 kills=8 leaks=0 heart=16
+SP checkpoint wave=4 WaveComplete tick=538 towers=5 gold=114->263 kills=9 leaks=0 heart=16
+SP checkpoint wave=5 WaveComplete tick=757 towers=5 gold=123->326 kills=15 leaks=0 heart=16
+SP resumed wave=6 Victory tick=825 towers=6 gold=256->486 kills=18 leaks=0 heart=16
+SP checkpoint wave=1 WaveComplete tick=603 towers=2 gold=85->198 kills=5 leaks=0 heart=16
+SP checkpoint wave=2 WaveComplete tick=629 towers=2 gold=93->224 kills=7 leaks=0 heart=16
+SP checkpoint wave=3 WaveComplete tick=645 towers=3 gold=154->294 kills=8 leaks=0 heart=16
+SP checkpoint wave=4 WaveComplete tick=538 towers=5 gold=114->263 kills=9 leaks=0 heart=16
+SP checkpoint wave=5 WaveComplete tick=757 towers=5 gold=123->326 kills=15 leaks=0 heart=16
+SP central-upgrade wave=1 WaveComplete tick=603 towers=2 gold=85->198 kills=5 leaks=0 heart=16
+SP centre L2 covers 11.00 / 18.00 route units
+SP central-upgrade wave=2 WaveComplete tick=629 towers=2 gold=93->224 kills=7 leaks=0 heart=16
+SP central-upgrade wave=3 WaveComplete tick=645 towers=3 gold=154->294 kills=8 leaks=0 heart=16
+SP central-upgrade wave=4 WaveComplete tick=538 towers=5 gold=114->263 kills=9 leaks=0 heart=16
+SP central-upgrade wave=5 WaveComplete tick=757 towers=5 gold=123->326 kills=15 leaks=0 heart=16
+SP central-upgrade wave=6 Victory tick=825 towers=6 gold=256->486 kills=18 leaks=0 heart=16
+SP control wave=1 WaveComplete tick=603 kills=5 firstLeak=- heart=16->16 gold=198
+SP control wave=2 WaveComplete tick=703 kills=3 firstLeak=559 heart=16->12 gold=293
+SP control wave=3 WaveComplete tick=716 kills=7 firstLeak=716 heart=12->11 gold=354
+SP control wave=4 WaveComplete tick=598 kills=9 firstLeak=- heart=11->11 gold=323
+SP control wave=5 WaveComplete tick=914 kills=11 firstLeak=334 heart=11->5 gold=490
+SP control wave=6 Defeat tick=943 kills=13 firstLeak=377 heart=5->0 gold=537
+SP heart-intercept wave=1 WaveComplete tick=384 towers=2 gold=65->178 kills=5 leaks=0 heart=16
+SP heart-intercept wave=2 WaveComplete tick=386 towers=3 gold=98->229 kills=7 leaks=0 heart=16
+SP heart-intercept wave=3 WaveComplete tick=428 towers=4 gold=149->289 kills=8 leaks=0 heart=16
+SP heart-intercept wave=4 WaveComplete tick=533 towers=6 gold=109->258 kills=9 leaks=0 heart=16
+SP heart-intercept wave=5 WaveComplete tick=763 towers=6 gold=123->326 kills=15 leaks=0 heart=16
+SP heart-intercept wave=6 Victory tick=697 towers=6 gold=206->436 kills=18 leaks=0 heart=16

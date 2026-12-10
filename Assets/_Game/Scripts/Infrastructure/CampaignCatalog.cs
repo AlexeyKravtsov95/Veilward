@@ -14,7 +14,8 @@ namespace Veilward.Infrastructure
             new[] { ObservatoryCampaignSwarmContentId, ObservatoryTowerUpgradeContentId, ObservatoryContentId },
             new[] { WindGardenContentId },
             new[] { MistTerracesContentId },
-            new[] { MoonlitRuinsContentId }
+            new[] { MoonlitRuinsContentId },
+            new[] { StormPassContentId }
         };
 
         public static int MissionCount => Missions.Length;

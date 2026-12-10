@@ -109,9 +109,11 @@ namespace Veilward.Presentation
             IsStandaloneCampaignMap;
 
         private bool IsStandaloneCampaignMap => scenarioContentId == WaveCheckpointCompatibility.WindGardenContentId ||
-            scenarioContentId == WaveCheckpointCompatibility.MistTerracesContentId || IsMoonlitRuins;
+            HasCampaignFlyers;
 
-        private bool IsMoonlitRuins => scenarioContentId == WaveCheckpointCompatibility.MoonlitRuinsContentId;
+        private bool HasCampaignFlyers => scenarioContentId == WaveCheckpointCompatibility.MistTerracesContentId ||
+            scenarioContentId == WaveCheckpointCompatibility.MoonlitRuinsContentId ||
+            scenarioContentId == WaveCheckpointCompatibility.StormPassContentId;
 
         private ElementUnlockRules CreateProgressionRules()
         {
@@ -491,8 +493,7 @@ namespace Veilward.Presentation
                 swarmEnemy = new EnemyDefinition(new EnemyDefinitionId(swarm.id),
                     health, swarm.speed, swarm.leakDamage, swarm.reward, swarm.armor);
             }
-            var flyerEnemy = scenarioContentId == WaveCheckpointCompatibility.MistTerracesContentId || IsMoonlitRuins
-                ? CreateFlyer(enemy) : null;
+            var flyerEnemy = HasCampaignFlyers ? CreateFlyer(enemy) : null;
             var sequence = new WaveDefinition[waves.Length];
             for (var index = 0; index < waves.Length; index++)
             {

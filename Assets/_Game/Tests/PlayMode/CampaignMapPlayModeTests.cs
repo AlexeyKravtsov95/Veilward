@@ -55,7 +55,7 @@ namespace Veilward.Tests.PlayMode
         public IEnumerator CleanProfile_CampaignBackAndEscapeKeepMenuAndCheckpointIntact()
         {
             Assert.That(Menu.ContinueButton.interactable, Is.False);
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 0 / 18"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 0 / 21"));
             Click(View.CampaignButton);
             yield return null;
             Assert.That(View.IsOpen, Is.True);
@@ -114,7 +114,7 @@ namespace Veilward.Tests.PlayMode
             var durable = File.ReadAllBytes(_store.PrimaryPath);
             Menu.RefreshCheckpointStatus();
             Assert.That(Menu.ContinueButton.interactable, Is.True);
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 8 / 18"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 8 / 21"));
 
             var output = Environment.GetEnvironmentVariable("VEILWARD_CAMP_MAP_CAPTURE_DIR");
 #if UNITY_EDITOR
@@ -161,7 +161,7 @@ namespace Veilward.Tests.PlayMode
             Menu.RefreshCheckpointStatus();
             Assert.That(View.Node(3).IsLocked, Is.False);
             Assert.That(View.Node(2).BestStars, Is.EqualTo(2));
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 18"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 21"));
             Assert.That(View.IllustrationButton.interactable, Is.True);
 #if UNITY_EDITOR
             var output = Environment.GetEnvironmentVariable("VEILWARD_WIND_GARDEN_CAPTURE_DIR");
@@ -208,17 +208,87 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             Assert.That(View.Node(4).BestStars, Is.EqualTo(3));
             Assert.That(View.Node(5).IsLocked, Is.False);
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 15 / 18"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 15 / 21"));
 #if UNITY_EDITOR
             if (!string.IsNullOrEmpty(output)) yield return CaptureMatrix(Path.Combine(output, "matched"), selectedMission: 4);
 #endif
             Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.MoonlitRuinsContentId, 3), Is.True);
             Menu.RefreshCheckpointStatus();
             Assert.That(View.Node(5).BestStars, Is.EqualTo(3));
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 18 / 18"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 18 / 21"));
 #if UNITY_EDITOR
             if (!string.IsNullOrEmpty(output)) yield return CaptureMatrix(Path.Combine(output, "completed"), selectedMission: 5);
 #endif
+        }
+
+        [UnityTest]
+        public IEnumerator StormPassMap_PagesPreserveSelectionAndOnlyExposeReleasedNodes()
+        {
+            Click(View.CampaignButton);
+            yield return null;
+            Assert.That(View.PreviousPageButton.interactable, Is.False);
+            Assert.That(View.NextPageButton.interactable, Is.True);
+            AssertVisibleNodes(0, 6);
+            Click(View.NextPageButton);
+            yield return null;
+            AssertVisibleNodes(6, 1);
+            Assert.That(View.NextPageButton.interactable, Is.False);
+            Assert.That(View.Node(6).IsLocked, Is.True);
+            Assert.That(View.StartButton.interactable, Is.False);
+            Click(View.PreviousPageButton);
+            yield return null;
+            AssertVisibleNodes(0, 6);
+
+            var progress = new CampaignProgressStore(_root);
+            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.MistTerracesContentId, 3), Is.True);
+            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.MoonlitRuinsContentId, 3), Is.True);
+            Menu.RefreshCheckpointStatus();
+            Assert.That(View.IllustrationButton.interactable, Is.True);
+            Click(View.Node(5).Button);
+            Click(View.NextPageButton);
+            yield return null;
+            Click(View.Node(6).Button);
+            Assert.That(View.Node(6).IsSelected, Is.True);
+            Assert.That(View.MissionTitle.text, Is.EqualTo("Storm Pass"));
+            Assert.That(View.StartButton.interactable, Is.True);
+            Click(View.IllustrationButton);
+            yield return null;
+            Assert.That(View.IsIllustrationOpen, Is.True);
+            Click(View.CloseIllustrationButton);
+            yield return null;
+            AssertVisibleNodes(6, 1);
+            Assert.That(View.Node(6).IsSelected, Is.True);
+            Click(View.PreviousPageButton);
+            yield return null;
+            Assert.That(View.Node(5).IsSelected, Is.True);
+            Assert.That(File.Exists(_store.PrimaryPath), Is.False);
+            Click(View.BackButton);
+            yield return null;
+#if UNITY_EDITOR
+            var output = Environment.GetEnvironmentVariable("VEILWARD_STORM_MAP_CAPTURE_DIR");
+            if (!string.IsNullOrEmpty(output))
+            {
+                Assert.That(progress.TryUnlockBridge(), Is.True);
+                Assert.That(progress.TryUnlockObservatory(), Is.True);
+                foreach (var id in new[]
+                         {
+                             WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId,
+                             WaveCheckpointCompatibility.BridgeTowerUpgradeContentId,
+                             WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId,
+                             WaveCheckpointCompatibility.WindGardenContentId
+                         })
+                    Assert.That(progress.TryRecordVictory(id, 3), Is.True);
+                Menu.RefreshCheckpointStatus();
+                yield return CaptureMatrix(output, selectedMission: 5, stormPass: true);
+            }
+#endif
+        }
+
+        private static void AssertVisibleNodes(int first, int count)
+        {
+            for (var index = 0; index < CampaignCatalog.MissionCount; index++)
+                Assert.That(View.Node(index).gameObject.activeInHierarchy,
+                    Is.EqualTo(index >= first && index < first + count), $"mission {index + 1}");
         }
 
         [UnityTest]
@@ -236,7 +306,7 @@ namespace Veilward.Tests.PlayMode
 
             Assert.That(File.Exists(marker), Is.True);
             Assert.That(File.ReadAllText(oldRecord), Is.EqualTo("3"));
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 18"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 21"));
             Assert.That(View.Node(0).BestStars, Is.Zero);
             Assert.That(Menu.ContinueButton.interactable, Is.False);
             Click(View.CampaignButton);
@@ -287,7 +357,7 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             Assert.That(View.IllustrationButton.interactable, Is.True);
             Assert.That(View.IllustrationButtonLabel.text, Is.EqualTo("View illustration"));
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 18"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 21"));
 #if UNITY_EDITOR
             if (!string.IsNullOrWhiteSpace(output)) yield return CaptureMatrix(output, "unlocked");
 #endif
@@ -346,7 +416,8 @@ namespace Veilward.Tests.PlayMode
         }
 
 #if UNITY_EDITOR
-        private static IEnumerator CaptureMatrix(string output, string rewardState = null, int selectedMission = 1)
+        private static IEnumerator CaptureMatrix(string output, string rewardState = null, int selectedMission = 1,
+            bool stormPass = false)
         {
             var editor = typeof(UnityEditor.Editor).Assembly;
             var sizes = editor.GetType("UnityEditor.GameViewSizes");
@@ -412,7 +483,29 @@ namespace Veilward.Tests.PlayMode
                             }
                             if (rewardState == null)
                             {
-                                yield return Capture($"{aspect}-{locale}-map");
+                                if (!stormPass) yield return Capture($"{aspect}-{locale}-map");
+                                else
+                                {
+                                    AssertVisibleNodes(0, 6);
+                                    VerifyTargets(View.PreviousPageButton, View.NextPageButton);
+                                    yield return Capture($"{aspect}-{locale}-page-1");
+                                    yield return null;
+                                    Click(View.NextPageButton);
+                                    yield return null;
+                                    AssertVisibleNodes(6, 1);
+                                    VerifyTargets(View.PreviousPageButton, View.NextPageButton, View.Node(6).Button);
+                                    Click(View.Node(6).Button);
+                                    var expected = language == UiLanguage.Russian ? "Грозовой перевал" : "Storm Pass";
+                                    var pageControls = (RectTransform)View.NextPageButton.transform.parent;
+                                    var nodeTitle = View.Node(6).transform.Find("Mission Name Plate/Mission Name").GetComponent<Text>();
+                                    Assert.That(TextBounds(nodeTitle).Overlaps(ScreenBounds(pageControls, pageControls.rect.size)),
+                                        Is.False, $"Storm Pass overlaps pagination at {aspect}-{locale}");
+                                    Assert.That(View.MissionTitle.text, Is.EqualTo(expected));
+                                    Assert.That(View.MissionTitle.preferredWidth, Is.LessThanOrEqualTo(View.MissionTitle.rectTransform.rect.width));
+                                    yield return Capture($"{aspect}-{locale}-page-2");
+                                    yield return null;
+                                    Click(View.PreviousPageButton);
+                                }
                             }
                             else
                             {

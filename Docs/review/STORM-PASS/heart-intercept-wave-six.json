@@ -1,0 +1,93 @@
+{
+    "schemaVersion": 4,
+    "scenarioContentId": "storm-pass-v1",
+    "state": {
+        "phase": 0,
+        "waveIndex": 5,
+        "tick": 2494,
+        "baseHealth": 16,
+        "gold": 206,
+        "kills": 44,
+        "nextEnemyId": 45,
+        "nextTowerId": 7,
+        "towers": [
+            {
+                "towerId": 1,
+                "towerTypeId": "gale",
+                "x": -5,
+                "y": 0,
+                "level": 1,
+                "investedGold": 80,
+                "nextAttackTick": 2202
+            },
+            {
+                "towerId": 2,
+                "towerTypeId": "gale",
+                "x": -2,
+                "y": 0,
+                "level": 2,
+                "investedGold": 200,
+                "nextAttackTick": 2406
+            },
+            {
+                "towerId": 3,
+                "towerTypeId": "gale",
+                "x": -1,
+                "y": 0,
+                "level": 1,
+                "investedGold": 80,
+                "nextAttackTick": 2442
+            },
+            {
+                "towerId": 4,
+                "towerTypeId": "gale",
+                "x": 4,
+                "y": -1,
+                "level": 1,
+                "investedGold": 80,
+                "nextAttackTick": 2502
+            },
+            {
+                "towerId": 5,
+                "towerTypeId": "stone",
+                "x": 1,
+                "y": 0,
+                "level": 2,
+                "investedGold": 225,
+                "nextAttackTick": 2549
+            },
+            {
+                "towerId": 6,
+                "towerTypeId": "stone",
+                "x": 2,
+                "y": -1,
+                "level": 1,
+                "investedGold": 90,
+                "nextAttackTick": 2541
+            }
+        ],
+        "elementProgression": {
+            "rulesId": "wave-unlocks-v1",
+            "startResonanceId": "gale",
+            "unlockedElementIds": [
+                "gale",
+                "stone"
+            ],
+            "choicesEarned": 1,
+            "choicesSpent": 1,
+            "spentChoices": [
+                {
+                    "choiceId": "after-wave-3",
+                    "elementId": "stone"
+                }
+            ],
+            "pendingChoiceId": "none"
+        },
+        "ability": {
+            "rulesId": "rift-seal-v1",
+            "abilityId": "rift-seal",
+            "cooldownRemainingTicks": 0,
+            "nextCastSequence": 1
+        }
+    }
+}

@@ -1,0 +1,5 @@
+21 identical files after trailing-whitespace normalization.
+Three URP Unlit _Color aliases differ; _BaseColor values and all other fields match.
+MAT_StormPass_Clouds.mat: delta 7e-08
+MAT_StormPass_Mist.mat: delta 4e-08
+MAT_StormPass_Sky.mat: delta 3e-08

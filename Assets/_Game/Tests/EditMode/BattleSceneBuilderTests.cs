@@ -66,6 +66,10 @@ namespace Veilward.Tests.EditMode
                 Assert.That(ruins.FindPropertyRelative("titleKey").stringValue, Is.EqualTo("mission.moonlit_ruins"));
                 var ruinsPosition = ruins.FindPropertyRelative("mapPosition");
                 ruinsPosition.vector2Value += new Vector2(-.021f, .017f);
+                var pass = missions.GetArrayElementAtIndex(6);
+                Assert.That(pass.FindPropertyRelative("titleKey").stringValue, Is.EqualTo("mission.storm_pass"));
+                var passPosition = pass.FindPropertyRelative("mapPosition");
+                passPosition.vector2Value += new Vector2(.025f, -.012f);
                 menu.ApplyModifiedPropertiesWithoutUndo();
                 var expected = ReadPositions(missions);
                 Assert.That(EditorSceneManager.SaveScene(scene), Is.True);

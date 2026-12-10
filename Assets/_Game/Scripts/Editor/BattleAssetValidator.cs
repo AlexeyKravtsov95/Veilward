@@ -76,6 +76,7 @@ namespace Veilward.Editor
                     var positions = new HashSet<Vector2>();
                     for (var index = 0; index < missions.arraySize; index++)
                     {
+                        if (CampaignMapView.IsPageStart(index)) positions.Clear();
                         var mission = missions.GetArrayElementAtIndex(index);
                         var scenario = mission.FindPropertyRelative("scenario").objectReferenceValue;
                         if (scenario is not BattleScenarioConfig config ||
@@ -99,7 +100,7 @@ namespace Veilward.Editor
                     else RequireReferences(maps[0], new[] { "menu", "map", "campaignButton", "backButton", "startButton",
                         "nodeTemplate", "route", "menuStars", "mapStars", "missionTitle", "missionRecord", "startError",
                         "startErrorPanel", "mapContent", "illustrationButton", "illustrationButtonLabel",
-                        "illustrationPanel", "closeIllustrationButton" }, errors);
+                        "illustrationPanel", "closeIllustrationButton", "previousPage", "nextPage", "pageCounter" }, errors);
                 }
 
                 var canvases = FindComponents<Canvas>(roots);
@@ -403,7 +404,7 @@ namespace Veilward.Editor
                     "pauseController", "placementController", "checkpointController", "enemyInspector", "elementChoice", "abilityController", "bossHud", "sealHeart", "mainMenuButton", "reactionSummaryText", "reactionEffectMaterial",
                     "observatoryScenario", "observatoryEnvironment", "windGardenScenario", "windGardenEnvironment",
                     "mistTerracesScenario", "mistTerracesEnvironment",
-                    "moonlitRuinsScenario", "moonlitRuinsEnvironment",
+                    "moonlitRuinsScenario", "moonlitRuinsEnvironment", "stormPassScenario", "stormPassEnvironment",
                     "inkSwarmPrefab", "inkFlyerPrefab"
                 },
                 errors);
@@ -446,6 +447,9 @@ namespace Veilward.Editor
             ValidateCampaignEnvironment(references["moonlitRuinsScenario"], references["moonlitRuinsEnvironment"],
                 BattleSceneBuilder.MoonlitRuinsConfigPath, BattleEnvironmentBuilder.MoonlitRuinsPrefabPath,
                 WaveCheckpointCompatibility.MoonlitRuinsContentId, "Moonlit Ruins", errors);
+            ValidateCampaignEnvironment(references["stormPassScenario"], references["stormPassEnvironment"],
+                BattleSceneBuilder.StormPassConfigPath, BattleEnvironmentBuilder.StormPassPrefabPath,
+                WaveCheckpointCompatibility.StormPassContentId, "Storm Pass", errors);
 
             RequireAssetPath(references["inkSwarmPrefab"], InkBattleArtBuilder.Prefabs + "Swarm.prefab", "Swarm prefab", errors);
             ValidatePrefabAsset(InkBattleArtBuilder.Prefabs + "Swarm.prefab", errors);
