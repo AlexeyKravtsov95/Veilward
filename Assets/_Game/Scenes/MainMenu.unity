@@ -3032,6 +3032,9 @@ MonoBehaviour:
   - scenario: {fileID: 11400000, guid: 917e0322cd1574f1cb19f9fb0474d84e, type: 2}
     titleKey: mission.crimson_gate
     mapPosition: {x: 0.81, y: 0.28}
+  - scenario: {fileID: 11400000, guid: 9e72515657945468ea3ac3a996647b42, type: 2}
+    titleKey: mission.last_seal
+    mapPosition: {x: 0.53, y: 0.35}
   continueButton: {fileID: 2129827447}
   statusText: {fileID: 368681163}
   retryButton: {fileID: 1946416720}

@@ -103,6 +103,27 @@ namespace Veilward.Tests.PlayMode
             yield return CompleteWave("no-seal");
             AssertVictory(8, 2, 1);
             yield return Capture("battle-no-seal-victory");
+            var victory = File.ReadAllBytes(_store.PrimaryPath);
+            yield return null;
+            var next = GameObject.Find("Next Mission Button").GetComponent<Button>();
+            Assert.That(next.IsInteractable(), Is.True);
+            next.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.That(Checkpoint.scenarioContentId, Is.EqualTo(WaveCheckpointCompatibility.LastSealContentId));
+            Assert.That(Checkpoint.state.waveIndex, Is.Zero);
+            Assert.That(Checkpoint.state.phase, Is.EqualTo(BattlePhase.Preparation));
+            Assert.That(Battle.SpawnPortal.transform.parent.name, Does.StartWith("P_Environment_LastSeal"));
+            Assert.That(_store.Delete(out var error), Is.True, error);
+            File.Delete(Path.Combine(_store.RootDirectory, "campaign-stars-v1-" + ContentId));
+            File.WriteAllBytes(_store.BackupPath, victory);
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            CampaignMenuTestUi.Open();
+            var map = CampaignMenuTestUi.View;
+            map.NextPageButton.onClick.Invoke();
+            Assert.That(map.Node(9).IsLocked, Is.False);
+            Assert.That(new CampaignProgressStore(_store.RootDirectory).GetBestStars(ContentId), Is.EqualTo(2));
         }
 
         [UnityTest]
@@ -369,7 +390,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(sim.VictoryStars, Is.EqualTo(stars));
             Assert.That(sim.AbilityState.NextCastSequence, Is.EqualTo(nextCast));
             Assert.That(new CampaignProgressStore(_store.RootDirectory).GetBestStars(ContentId), Is.GreaterThanOrEqualTo(stars));
-            Assert.That(Battle.OffersNextMission, Is.False);
+            Assert.That(Battle.OffersNextMission, Is.True);
         }
 
         private void SaveReplayPreparation(string run)

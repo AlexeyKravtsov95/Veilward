@@ -17,11 +17,12 @@ namespace Veilward.Presentation
         [SerializeField] private EnemyStatusBadgePair badges;
         private EnemyState _tracked;
         private BattleSimulation _session;
-        private string _outcome;
+        private bool? _reachedHeart;
         private EnemyDefinition _displayedDefinition;
         private int _displayedHealth = -2;
         private BattlePhase _displayedPhase;
-        private string _displayedOutcome;
+        private bool? _displayedReachedHeart;
+        private UiLanguage? _displayedLanguage;
         public string Notice => noticeText.text;
         public string Health => healthText.text;
         public bool HealthVisible => healthText.gameObject.activeSelf;
@@ -29,6 +30,13 @@ namespace Veilward.Presentation
         public int VisibleBadgeCount => IsVisible ? badges.VisibleCount : 0;
         internal bool IsVisible => panel.activeInHierarchy;
         internal RectTransform PanelRect => panel.GetComponent<RectTransform>();
+        private void OnEnable()
+        {
+            if (UnityEngine.Application.isPlaying) UiStrings.LanguageChanged += Refresh;
+        }
+
+        private void OnDisable() => UiStrings.LanguageChanged -= Refresh;
+
         private void Start()
         {
             if (battle == null || panel == null || noticeText == null || healthText == null || healthFill == null ||
@@ -37,7 +45,10 @@ namespace Veilward.Presentation
             inspectButton.onClick.AddListener(Inspect);
             Refresh();
         }
-        private void OnDestroy() { if (inspectButton != null) inspectButton.onClick.RemoveListener(Inspect); }
+        private void OnDestroy()
+        {
+            if (inspectButton != null) inspectButton.onClick.RemoveListener(Inspect);
+        }
 
         private void Inspect()
         {
@@ -45,11 +56,11 @@ namespace Veilward.Presentation
             if (BadgeOwner.HasValue) inspector.Select(BadgeOwner.Value);
         }
 
-        internal void ResetView() { _tracked = null; _session = null; _outcome = null; Refresh(); }
+        internal void ResetView() { _tracked = null; _session = null; _reachedHeart = null; Refresh(); }
         public void Refresh()
         {
             var s = battle != null ? battle.Simulation : null;
-            if (s != _session) { _session = s; _tracked = null; _outcome = null; _displayedDefinition = null; }
+            if (s != _session) { _session = s; _tracked = null; _reachedHeart = null; _displayedDefinition = null; }
             if (s == null) { RefreshBadges(null, null); panel.SetActive(false); return; }
             var wave = s.Waves[s.State.WaveIndex];
             EnemyDefinition definition = null;
@@ -72,22 +83,28 @@ namespace Veilward.Presentation
             if (boss != null) _tracked = boss;
             else if (_tracked != null)
             {
-                _outcome = _tracked.IsAlive ? UiStrings.Format("boss.reached_heart", definition.LeakDamage) :
-                    UiStrings.Format("boss.reward", definition.Reward);
+                _reachedHeart = _tracked.IsAlive;
                 _tracked = null;
             }
             healthText.gameObject.SetActive(boss != null);
             healthFill.transform.parent.gameObject.SetActive(boss != null);
             var hp = boss != null ? boss.Health : -1;
-            if (_displayedDefinition == definition && _displayedHealth == hp && _displayedPhase == s.State.Phase && _displayedOutcome == _outcome) return;
-            _displayedDefinition = definition; _displayedHealth = hp; _displayedPhase = s.State.Phase; _displayedOutcome = _outcome;
+            if (_displayedDefinition == definition && _displayedHealth == hp && _displayedPhase == s.State.Phase &&
+                _displayedReachedHeart == _reachedHeart && _displayedLanguage == UiStrings.Language) return;
+            _displayedDefinition = definition;
+            _displayedHealth = hp;
+            _displayedPhase = s.State.Phase;
+            _displayedReachedHeart = _reachedHeart;
+            _displayedLanguage = UiStrings.Language;
             if (boss != null)
             {
                 healthText.text = UiStrings.Format("boss.stats", boss.Health, definition.MaxHealth, definition.Armor);
                 healthFill.rectTransform.anchorMax = new Vector2((float)boss.Health / definition.MaxHealth, 1);
                 noticeText.text = UiStrings.Format("boss.active", definition.LeakDamage);
             }
-            else if (_outcome != null) noticeText.text = _outcome;
+            else if (_reachedHeart is bool reachedHeart)
+                noticeText.text = reachedHeart ? UiStrings.Format("boss.reached_heart", definition.LeakDamage)
+                    : UiStrings.Format("boss.reward", definition.Reward);
             else if (s.State.Phase == BattlePhase.Victory) noticeText.text = UiStrings.Get("boss.defeated");
             else if (s.State.Phase == BattlePhase.Defeat) noticeText.text = UiStrings.Get("boss.heart_fell");
             else noticeText.text = UiStrings.Format("boss.incoming", definition.MaxHealth, definition.LeakDamage);

@@ -1,0 +1,17 @@
+SteamDeployment_WinsAndDefeatedRetryKeepsCampaignComplete
+LS steam wave=1 WaveComplete tick=572 towers=2 gold=100->272 kills=3 leaks=2 heart=14 wardenDeath= wardenHP= overtook=False
+LS steam wave=2 WaveComplete tick=508 towers=2 gold=167->339 kills=3 leaks=5 heart=9 wardenDeath= wardenHP= overtook=False
+LS steam wave=3 WaveComplete tick=270 towers=3 gold=269->444 kills=5 leaks=4 heart=5 wardenDeath= wardenHP= overtook=False
+LS steam wave=4 WaveComplete tick=587 towers=5 gold=274->464 kills=5 leaks=0 heart=5 wardenDeath= wardenHP= overtook=False
+LS steam wave=5 WaveComplete tick=548 towers=6 gold=229->491 kills=17 leaks=0 heart=5 wardenDeath= wardenHP= overtook=False
+LS seal tick=391 center=(1.01,1.00) wardenHP=274->159
+LS steam wave=6 Victory tick=437 towers=8 gold=61->394 kills=21 leaks=0 heart=5 wardenDeath=437 wardenHP=0 overtook=True
+
+StormDeployment_WinsAndReturnsToFinalNode
+LS storm wave=1 WaveComplete tick=382 towers=2 gold=80->270 kills=5 leaks=0 heart=16 wardenDeath= wardenHP= overtook=False
+LS storm wave=2 WaveComplete tick=386 towers=3 gold=190->407 kills=8 leaks=0 heart=16 wardenDeath= wardenHP= overtook=False
+LS storm wave=3 WaveComplete tick=196 towers=3 gold=287->486 kills=9 leaks=0 heart=16 wardenDeath= wardenHP= overtook=False
+LS storm wave=4 WaveComplete tick=621 towers=4 gold=211->401 kills=5 leaks=0 heart=16 wardenDeath= wardenHP= overtook=False
+LS storm wave=5 WaveComplete tick=619 towers=6 gold=91->353 kills=17 leaks=0 heart=16 wardenDeath= wardenHP= overtook=False
+LS seal tick=391 center=(0.52,1.00) wardenHP=320->205
+LS storm wave=6 Victory tick=497 towers=8 gold=23->356 kills=21 leaks=0 heart=16 wardenDeath=497 wardenHP=0 overtook=True

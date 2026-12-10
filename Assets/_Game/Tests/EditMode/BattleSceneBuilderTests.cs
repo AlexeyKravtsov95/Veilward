@@ -124,6 +124,35 @@ namespace Veilward.Tests.EditMode
                 final[1].FirstSpawnTick + (final[1].Count - 1) * final[1].SpawnIntervalTicks));
         }
 
+        [Test]
+        public void LastSeal_UsesReleasedWardenAndFlyersOvertakeHim()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/LastSeal.asset");
+            var final = config.CreateSessionSimulation(WaveCheckpointCompatibility.LastSealContentId);
+            var sanctuary = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/EightWaveAbilityBossV3.asset")
+                .CreateSimulation();
+            Assert.That(final.Waves.Count, Is.EqualTo(6));
+            Assert.That(final.AbilityDefinition, Is.SameAs(AbilityDefinition.RiftSeal));
+            Assert.That(final.Waves[4].Groups.Select(group => group.Enemy.Id.Value),
+                Is.EqualTo(new[] { "swarm", "armored-shade" }));
+            var schedule = final.Waves[5].Schedule;
+            var swarm = schedule.Where(spawn => spawn.Enemy.Id.Value == "swarm").ToArray();
+            var boss = schedule.Single(spawn => spawn.Enemy.Id.Value == "rift-warden");
+            var flyers = schedule.Where(spawn => spawn.Enemy.Id.Value == "flyer").ToArray();
+            var released = sanctuary.Waves[7].Groups.Single(group => group.Enemy.Id.Value == "rift-warden").Enemy;
+            Assert.That((boss.Enemy.MaxHealth, boss.Enemy.Armor, boss.Enemy.Speed, boss.Enemy.LeakDamage, boss.Enemy.Reward),
+                Is.EqualTo((released.MaxHealth, released.Armor, released.Speed, released.LeakDamage, released.Reward)));
+            Assert.That(swarm.Last().RelativeTick, Is.LessThan(boss.RelativeTick));
+            Assert.That(flyers.First().RelativeTick, Is.GreaterThan(boss.RelativeTick));
+            foreach (var flyer in flyers)
+            {
+                Assert.That(flyer.Enemy.Speed, Is.GreaterThan(boss.Enemy.Speed));
+                var gap = (flyer.RelativeTick - boss.RelativeTick) * boss.Enemy.Speed / SimulationTiming.TicksPerSecond;
+                var catchUp = gap / (flyer.Enemy.Speed - boss.Enemy.Speed);
+                Assert.That(gap + catchUp * boss.Enemy.Speed, Is.LessThan(final.Path.TotalLength));
+            }
+        }
+
         [TestCase("Rebuild Campaign Menu")]
         [TestCase("Rebuild Player UI")]
         public void Rebuild_PreservesAuthoredCampaignLayout(string command)
@@ -159,6 +188,10 @@ namespace Veilward.Tests.EditMode
                 Assert.That(gate.FindPropertyRelative("titleKey").stringValue, Is.EqualTo("mission.crimson_gate"));
                 var gatePosition = gate.FindPropertyRelative("mapPosition");
                 gatePosition.vector2Value += new Vector2(.019f, -.024f);
+                var final = missions.GetArrayElementAtIndex(9);
+                Assert.That(final.FindPropertyRelative("titleKey").stringValue, Is.EqualTo("mission.last_seal"));
+                var finalPosition = final.FindPropertyRelative("mapPosition");
+                finalPosition.vector2Value += new Vector2(-.017f, .021f);
                 menu.ApplyModifiedPropertiesWithoutUndo();
                 var expected = ReadPositions(missions);
                 Assert.That(EditorSceneManager.SaveScene(scene), Is.True);

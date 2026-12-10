@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using Veilward.Domain;
+using Veilward.Infrastructure;
 
 namespace Veilward.Presentation
 {
@@ -30,11 +31,13 @@ namespace Veilward.Presentation
         private bool _ratingLayout;
         private float _unratedPanelY;
         private UiLanguage? _resultLanguage;
+        private int? _resultCampaignStars;
+        private bool _showsFinalSaveError;
 
         private void OnEnable()
         {
-            resultMenu.onClick.AddListener(battle.ReturnToMenu);
-            if (resultRetry != null) resultRetry.onClick.AddListener(battle.RetryBattle);
+            resultMenu.onClick.AddListener(HandleResultMenu);
+            if (resultRetry != null) resultRetry.onClick.AddListener(HandleResultRetry);
             if (resultNextMission != null) resultNextMission.onClick.AddListener(battle.StartNextMission);
             choiceMenu.onClick.AddListener(battle.ReturnToMenu);
             speedButton.onClick.AddListener(ToggleSpeed);
@@ -45,14 +48,26 @@ namespace Veilward.Presentation
 
         private void OnDisable()
         {
-            resultMenu.onClick.RemoveListener(battle.ReturnToMenu);
-            if (resultRetry != null) resultRetry.onClick.RemoveListener(battle.RetryBattle);
+            resultMenu.onClick.RemoveListener(HandleResultMenu);
+            if (resultRetry != null) resultRetry.onClick.RemoveListener(HandleResultRetry);
             if (resultNextMission != null) resultNextMission.onClick.RemoveListener(battle.StartNextMission);
             choiceMenu.onClick.RemoveListener(battle.ReturnToMenu);
             speedButton.onClick.RemoveListener(ToggleSpeed);
             if (tutorialButton != null) tutorialButton.onClick.RemoveListener(ManageTutorial);
             if (reactionsButton != null) reactionsButton.onClick.RemoveListener(OpenReactions);
             if (closeReactionsButton != null) closeReactionsButton.onClick.RemoveListener(CloseReactions);
+        }
+
+        private void HandleResultMenu()
+        {
+            if (_showsFinalSaveError) battle.LeaveFinalVictoryUnsaved();
+            else battle.ReturnToMenu();
+        }
+
+        private void HandleResultRetry()
+        {
+            if (_showsFinalSaveError) battle.RetryFinalVictorySave();
+            else battle.RetryBattle();
         }
 
         private void Update()
@@ -134,7 +149,9 @@ namespace Veilward.Presentation
             var failedSave = !checkpoints.LastSaveSucceeded;
             startWave.gameObject.SetActive(state.Phase == BattlePhase.Preparation);
             nextWave.gameObject.SetActive(state.Phase == BattlePhase.WaveComplete && !trialComplete);
-            result.SetActive(terminal && !battle.IsPaused);
+            var showResult = terminal && !battle.IsPaused;
+            var resultReopened = showResult && !result.activeSelf;
+            result.SetActive(showResult);
             SetNextMissionVisible(battle.OffersNextMission);
             SetRatingVisible(state.Phase == BattlePhase.Victory);
             saveWarning.SetActive(failedSave && !battle.IsPaused);
@@ -151,7 +168,9 @@ namespace Veilward.Presentation
                 pendingChoice ? UiStrings.Get("battle.save.choose_element") : UiStrings.Get("battle.save.close_card"));
             SetText(pauseSave, UiStrings.Get(battle.IsBridgeTrial ? "diagnostics.save.disabled" :
                 failedSave ? "pause.save.warning" : "pause.save.continue"));
-            SetText(resultSave, battle.CampaignSaveErrorKey is string campaignError ? UiStrings.Get(campaignError) :
+            var finalSaveError = battle.FinalVictorySaveFailed;
+            SetText(resultSave, finalSaveError ? UiStrings.Get("result.final.unsaved") :
+                battle.CampaignSaveErrorKey is string campaignError ? UiStrings.Get(campaignError) :
                 battle.NextMissionResetFailed ? UiStrings.Get("result.save.reset_failed") :
                 failedSave ? UiStrings.Get("result.save.failed") : string.Empty);
 
@@ -183,25 +202,41 @@ namespace Veilward.Presentation
             if (!terminal) return;
             var won = state.Phase == BattlePhase.Victory;
             var changedLanguage = _resultLanguage != UiStrings.Language;
-            if (changedPhase || changedLanguage || _kills != state.Kills)
+            var campaignStars = battle.CompletedCampaignStars;
+            var changedCampaign = _resultCampaignStars != campaignStars;
+            if (showResult && battle.WonCampaignFinal &&
+                (resultReopened || changedPhase || changedLanguage || _showsFinalSaveError != finalSaveError))
+            {
+                _showsFinalSaveError = finalSaveError;
+                SetText(resultMenu.GetComponentInChildren<Text>(), UiStrings.Get(finalSaveError
+                    ? "result.final.leave_unsaved" : "campaign.final.map"));
+                if (resultRetry != null)
+                    SetText(resultRetry.GetComponentInChildren<Text>(), UiStrings.Get(finalSaveError
+                        ? "result.final.retry_save" : "action.retry"));
+            }
+            if (changedPhase || changedLanguage || changedCampaign || _kills != state.Kills)
             {
                 _kills = state.Kills;
-                resultTitle.text = UiStrings.Get(trialComplete ? "battle.phase.wave_complete" :
-                    won ? "battle.victory" : "battle.defeat");
+                resultTitle.text = UiStrings.Get(campaignStars.HasValue ? "campaign.completed" :
+                    trialComplete ? "battle.phase.wave_complete" : won ? "battle.victory" : "battle.defeat");
+                if (campaignStars.HasValue) resultTitle.fontSize = 30;
                 resultTitle.color = won || trialComplete ? new Color32(39, 77, 66, 255) : new Color32(127, 48, 55, 255);
             }
-            if (changedPhase || changedLanguage || !ReferenceEquals(_resultState, state) ||
+            if (changedPhase || changedLanguage || changedCampaign || !ReferenceEquals(_resultState, state) ||
                 _resultHeart != _heart || _resultGold != _gold || _resultKills != _kills)
             {
                 _resultState = state;
                 _resultLanguage = UiStrings.Language;
+                _resultCampaignStars = campaignStars;
                 _resultHeart = _heart;
                 _resultGold = _gold;
                 _resultKills = _kills;
                 var headline = trialComplete ? UiStrings.Get("mission.bridge_flyer_trial") :
                     won ? UiStrings.Format("result.rating", battle.Simulation.VictoryStars) : UiStrings.Get("result.defeat.reason");
                 var details = UiStrings.Format("result.details", headline, _wave + 1, _waveCount, _kills, _heart, _gold);
-                resultDetails.text = won ? details + "\n" + UiStrings.Get("result.rating.rules") : details;
+                resultDetails.text = campaignStars is int total
+                    ? details + "\n" + UiStrings.Format("campaign.final.stars", total, CampaignCatalog.MaximumStars)
+                    : won ? details + "\n" + UiStrings.Get("result.rating.rules") : details;
             }
         }
 

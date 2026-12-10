@@ -107,7 +107,8 @@ namespace Veilward.Presentation
                 _nodes[index].Show(UiStrings.Get(mission.DisplayKey), best, mission.MaximumStars, unlocked);
             }
             var (stars, illustrationUnlocked) = progress.GetRewardProgress();
-            menuStars.text = mapStars.text = UiStrings.Format("campaign.stars", stars, CampaignCatalog.MaximumStars);
+            menuStars.text = mapStars.text = UiStrings.Format(
+                progress.IsCampaignCompleted ? "campaign.completed.stars" : "campaign.stars", stars, CampaignCatalog.MaximumStars);
             illustrationButton.interactable = illustrationUnlocked;
             illustrationButtonLabel.text = illustrationUnlocked
                 ? UiStrings.Get("campaign.illustration.view")
@@ -117,6 +118,15 @@ namespace Veilward.Presentation
                     _selectionByPage[page] = PageStart(page);
             ShowPageCounter();
             ShowSelection();
+        }
+
+        internal void OpenAtMission(int index)
+        {
+            OpenMap();
+            if (!IsOpen || !_nodes[index].Button.IsInteractable()) return;
+            _page = index < FirstPageSize ? 0 : 1 + (index - FirstPageSize) / FollowingPageSize;
+            ShowPage();
+            SelectMission(index);
         }
 
         private void OpenMap()

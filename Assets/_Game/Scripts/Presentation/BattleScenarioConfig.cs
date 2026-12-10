@@ -112,12 +112,14 @@ namespace Veilward.Presentation
             HasCampaignFlyers || HasGroupedSwarm;
 
         private bool HasGroupedSwarm => scenarioContentId == WaveCheckpointCompatibility.SunkenArchiveContentId ||
-            scenarioContentId == WaveCheckpointCompatibility.CrimsonGateContentId;
+            scenarioContentId == WaveCheckpointCompatibility.CrimsonGateContentId ||
+            scenarioContentId == WaveCheckpointCompatibility.LastSealContentId;
 
         private bool HasCampaignFlyers => scenarioContentId == WaveCheckpointCompatibility.MistTerracesContentId ||
             scenarioContentId == WaveCheckpointCompatibility.MoonlitRuinsContentId ||
             scenarioContentId == WaveCheckpointCompatibility.StormPassContentId ||
-            scenarioContentId == WaveCheckpointCompatibility.CrimsonGateContentId;
+            scenarioContentId == WaveCheckpointCompatibility.CrimsonGateContentId ||
+            scenarioContentId == WaveCheckpointCompatibility.LastSealContentId;
 
         private ElementUnlockRules CreateProgressionRules()
         {
