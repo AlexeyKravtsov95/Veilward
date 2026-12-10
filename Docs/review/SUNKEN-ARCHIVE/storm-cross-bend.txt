@@ -1,0 +1,5 @@
+Unity 6000.3.28f1, iOS Editor, симуляция 30 Гц.
+Координаты целей (X,Z) в мире, в момент нанесения урона.
+Кадр сделан через два такта после события, когда первый переход эффекта виден целиком.
+
+SA cross-bend wave=5 tick=217 absoluteTick=2957 reaction=Storm/Intrinsic event=1 tower=6 cell=(-3, 0) level=2 hop=1 from=32@(0.049,-1.000) to=40@(0.554,1.000) distance=2.063 range=2.250 hpLoss=11

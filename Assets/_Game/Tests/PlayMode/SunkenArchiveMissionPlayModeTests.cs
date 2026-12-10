@@ -110,6 +110,76 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator StormJumpsBetweenOpposingGalleryBranches()
+        {
+            yield return OpenFromMap();
+            var battle = Battle;
+            var sim = battle.Simulation;
+            Choose("gale");
+            battle.OpeningFoxBanner.Dismiss();
+            for (var wave = 1; wave <= 4; wave++)
+            {
+                Deploy(wave, StormPlan);
+                yield return CompleteWave("cross-bend");
+                if (wave == 3) Choose("tide");
+                Assert.That(battle.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+            }
+
+            // Продажи и новая расстановка выполняются в подготовке пятой волны.
+            foreach (var tower in sim.State.Towers.ToArray())
+                Assert.That(battle.SellTower(tower.Id).Success, Is.True, tower.Coordinate.ToString());
+            var cell = new GridCoordinate(-3, 0);
+            Assert.That(battle.PlaceTower(new TowerDefinitionId("storm"), cell).Success, Is.True);
+            var storm = sim.State.Towers.Single();
+            Assert.That(battle.UpgradeTower(storm.Id).Success, Is.True);
+            Assert.That(storm.Level, Is.EqualTo(2));
+
+            var effects = battle.GetComponentsInChildren<ReactionEffectView>(true);
+            var startTick = sim.State.Tick;
+            Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            for (var frame = 0; frame < 500 && sim.State.Phase == BattlePhase.Combat; frame++)
+            {
+                battle.AdvanceFrame(StepSeconds);
+                var effect = effects.FirstOrDefault(e => e.RemainingSeconds > 0f && e.Event.Tick == sim.State.Tick &&
+                    e.Event.Kind == ReactionKind.Storm && e.HitCount > 0 && IsLowerToUpperGalleryHit(e.GetHit(0)));
+                if (effect == null) continue;
+                var hit = effect.GetHit(0);
+                Assert.That(effect.Event.TriggerKind, Is.EqualTo(ReactionTriggerKind.Intrinsic));
+                Assert.That(hit.HitIndex, Is.EqualTo(1));
+                Assert.That(hit.ReactionSequenceInTick, Is.EqualTo(effect.Event.SequenceInTick));
+                Assert.That(hit.SourceTowerId, Is.EqualTo(storm.Id));
+                Assert.That(hit.TargetEnemyId, Is.Not.EqualTo(effect.Event.PrimaryEnemyId));
+                Assert.That(sim.AbilityState.NextCastSequence, Is.EqualTo(1));
+
+                var from = hit.FromPosition;
+                var to = hit.TargetPosition;
+                var distance = Vector2.Distance(new Vector2(from.X, from.Y), new Vector2(to.X, to.Y));
+                Assert.That(distance, Is.LessThanOrEqualTo(effect.Event.RadiusOrHopRange));
+                var source = FormattableString.Invariant($"{effect.Event.PrimaryEnemyId.Value}@({from.X:F3},{from.Y:F3})");
+                var target = FormattableString.Invariant($"{hit.TargetEnemyId.Value}@({to.X:F3},{to.Y:F3})");
+                var range = FormattableString.Invariant($"distance={distance:F3} range={effect.Event.RadiusOrHopRange:F3}");
+                TestContext.WriteLine($"SA cross-bend wave=5 tick={hit.Tick - startTick} absoluteTick={hit.Tick} " +
+                    $"reaction={effect.Event.Kind}/{effect.Event.TriggerKind} event={effect.Event.SequenceInTick} " +
+                    $"tower={storm.Id.Value} cell={cell} level={storm.Level} hop={hit.HitIndex} " +
+                    $"from={source} to={target} {range} hpLoss={hit.AppliedHpLoss}");
+
+                // За два такта штатный эффект успевает нарисовать первый переход целиком.
+                battle.AdvanceFrame(StepSeconds);
+                battle.AdvanceFrame(StepSeconds);
+                Assert.That(effect.Event.Tick, Is.EqualTo(hit.Tick));
+                yield return Capture("battle-storm-cross-bend");
+                yield break;
+            }
+            Assert.Fail("Ожидался фактический переход Грозы с нижней ветви разворота на верхнюю.");
+        }
+
+        private static bool IsLowerToUpperGalleryHit(DamageResolvedEvent hit) =>
+            hit.Origin == DamageOrigin.Reaction && hit.AppliedHpLoss > 0 &&
+            hit.FromPosition.X > -2f && hit.FromPosition.X < 1f &&
+            hit.TargetPosition.X > -2f && hit.TargetPosition.X < 1f &&
+            Mathf.Abs(hit.FromPosition.Y + 1f) < .001f && Mathf.Abs(hit.TargetPosition.Y - 1f) < .001f;
+
+        [UnityTest]
         public IEnumerator Restart_WritePreparationBeforeFinal()
         {
             var profile = Environment.GetEnvironmentVariable(RestartRoot);

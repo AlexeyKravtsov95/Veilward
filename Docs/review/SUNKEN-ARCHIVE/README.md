@@ -32,6 +32,12 @@
 
 «До» — золото после покупок, при старте волны. На такте 105 волны 5 Пар от пары статусов снял по 12 ОЗ у четырёх врагов (ID 31, 32, 33 и 34). На такте 66 волны 5 Гроза от пары статусов сняла по 7 ОЗ у двух дополнительных целей (ID 32 и 33), начав цепь в ID 31. Координаты и фактический урон записаны из боевых событий, которыми питаются эффекты в сцене. [Журнал боя](runs.txt) · [Чекпойнт Пара](steam-wave-six.json) · [Чекпойнт Грозы](storm-wave-six.json)
 
+### Гроза между ветвями центрального разворота
+
+На 217-м такте пятой волны первый переход встроенной Грозы II прошёл с нижней ветви галереи на верхнюю. Рой #32 находился в `(0.049, -1.000)`, Рой #40 — в `(0.554, 1.000)`. Координаты указаны по осям мира X и Z. Длина перехода — 2,063 при радиусе 2,250. Цель #40 потеряла 11 ОЗ. На кадре дуга у разворота соединяет обе группы. [Кадр штатной камеры](frames/battle-storm-cross-bend.webp) · [Событие из журнала](storm-cross-bend.txt) · [Целевой PlayMode](reports/StormBend.xml.gz)
+
+Для воспроизведения пройдите первые четыре волны по таблице Грозы. В подготовке пятой волны продайте все пять башен, постройте Грозового карпа на (−3, 0), улучшите его до II и запустите волну. Кадр снят через два такта после события урона, когда штатный эффект уже дорисовал первый переход. Проверка использует реальные попадания боя и фиксированный шаг 30 Гц. [Регрессия SA-05](../../SUNKEN_ARCHIVE.md)
+
 ### Карта кампании
 
 | Страница | 20:9 EN | 20:9 RU | 16:10 EN | 16:10 RU |
@@ -65,6 +71,8 @@
 - Полный графический PlayMode **237/237**. Целевой прогон **18/18**. Запись и новый процесс Continue **1/1** каждый. В отчётах ноль падений, пропусков и неопределённых результатов. [PlayMode](reports/PlayMode.xml.gz) · [Целевой PlayMode](reports/Focused.xml.gz)
 - `IosBuild.ValidateProject` проверил сцены и ссылки. При повторной сборке совпали 26/26 файлов после удаления концевых пробелов в новых текстовых ассетах. `git diff --check` прошёл.
 
+После добавления SA-05 прошли Static **38/38**, EditMode **1498/1498** и целевой PlayMode **1/1**. В двух полных прогонах новый сценарий также прошёл. В каждом полном прогоне **237/238**. Первый остановила проверка времени затухания музыки, второй — проверка отображения попаданий гибридов во время анимации. [Static](reports/Static-Bend.txt) · [EditMode](reports/EditMode-Bend.xml.gz) · [Первый PlayMode](reports/PlayMode-Bend-First.xml.gz) · [Второй PlayMode](reports/PlayMode-Bend-Second.xml.gz)
+
 ### Воспроизведение
 
 ```bash
@@ -97,6 +105,7 @@ run_play() {
 }
 
 profile="$(mktemp -d "$results/restart.XXXXXX")"
+run_play StormBend "" yes -testFilter SunkenArchiveMissionPlayModeTests.StormJumpsBetweenOpposingGalleryBranches
 run_play Focused "" yes -testFilter 'SunkenArchiveMissionPlayModeTests|CampaignMapPlayModeTests|StormPassMissionPlayModeTests'
 run_play Write "$profile" no -testFilter SunkenArchiveMissionPlayModeTests.Restart_WritePreparationBeforeFinal
 run_play Continue "$profile" no -testFilter SunkenArchiveMissionPlayModeTests.Restart_ContinuesExactPreparationAndFinishes
