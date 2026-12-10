@@ -33,6 +33,8 @@ namespace Veilward.Presentation
         [SerializeField] private GameObject sunkenArchiveEnvironment;
         [SerializeField] private BattleScenarioConfig crimsonGateScenario;
         [SerializeField] private GameObject crimsonGateEnvironment;
+        [SerializeField] private BattleScenarioConfig lastSealScenario;
+        [SerializeField] private GameObject lastSealEnvironment;
         [SerializeField] private GameObject sanctuaryEnvironment;
         [SerializeField] private GameObject bridgeEnvironment;
         [SerializeField] private GameObject observatoryEnvironment;
@@ -111,10 +113,13 @@ namespace Veilward.Presentation
             5 => stormPassScenario,
             6 => sunkenArchiveScenario,
             7 => crimsonGateScenario,
+            8 => lastSealScenario,
             _ => null
         };
 
         private bool HasCampaignVictory => _sessionStore != null && _simulation?.State.Phase == BattlePhase.Victory;
+        internal bool WonCampaignFinal => HasCampaignVictory && _battleContentId == WaveCheckpointCompatibility.LastSealContentId;
+        internal int? CompletedCampaignStars { get; private set; }
         internal bool OffersNextMission => HasCampaignVictory && NextScenario != null;
         internal string CampaignSaveErrorKey { get; private set; }
         internal bool NextMissionResetFailed { get; private set; }
@@ -221,6 +226,8 @@ namespace Veilward.Presentation
                 SelectMission(sunkenArchiveScenario, sunkenArchiveEnvironment);
             else if (session?.ScenarioContentId == WaveCheckpointCompatibility.CrimsonGateContentId)
                 SelectMission(crimsonGateScenario, crimsonGateEnvironment);
+            else if (session?.ScenarioContentId == WaveCheckpointCompatibility.LastSealContentId)
+                SelectMission(lastSealScenario, lastSealEnvironment);
             WaveCheckpointEnvelope checkpoint = null;
             if (session?.Checkpoint != null &&
                 !WaveCheckpointCompatibility.TryNormalize(session.Checkpoint,
@@ -397,7 +404,10 @@ namespace Veilward.Presentation
             else if (!progress.TryRecordVictory(_battleContentId, _simulation.VictoryStars))
                 CampaignSaveErrorKey = "result.save.record_failed";
             else
+            {
                 CampaignSaveErrorKey = null;
+                if (WonCampaignFinal) CompletedCampaignStars = progress.GetRewardProgress().Stars;
+            }
             return CampaignSaveErrorKey == null;
         }
 
@@ -421,6 +431,11 @@ namespace Veilward.Presentation
         public void ReturnToMenu()
         {
             if (_leaving) return;
+            if (WonCampaignFinal)
+            {
+                if (!EnsureCampaignProgressSaved()) return;
+                MainMenuController.OpenFinalMissionOnLoad(_sessionStore);
+            }
             _leaving = true;
             UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
         }

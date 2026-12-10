@@ -35,7 +35,7 @@ namespace Veilward.Presentation
         private UnityAction _confirmCallback;
         private Text _beginLabel;
         private double _feedbackUntil;
-        private (bool combat, bool ready, int seconds) _shownAbility = (false, false, -1);
+        private (bool combat, bool ready, int seconds, UiLanguage language) _shownAbility = (false, false, -1, default);
         public AbilityPreviewLease Lease { get; private set; }
         public bool HasInputOwnership => _previewing || _intent;
         public bool HasTarget { get; private set; }
@@ -199,7 +199,7 @@ namespace Veilward.Presentation
                 var inCombat = s.State.Phase == BattlePhase.Combat;
                 beginButton.interactable = enabled && inCombat && remaining == 0 && battle.CanAcceptInput();
                 var seconds = Mathf.CeilToInt((float)remaining / SimulationTiming.TicksPerSecond);
-                var display = (inCombat, beginButton.interactable, seconds);
+                var display = (inCombat, beginButton.interactable, seconds, UiStrings.Language);
                 if (_shownAbility != display)
                 {
                     _shownAbility = display;
@@ -214,7 +214,8 @@ namespace Veilward.Presentation
             if (statusText != null && statusText.text != playerStatus) statusText.text = playerStatus;
             if (feedbackText != null)
             {
-                var showFeedback = enabled && !battle.IsPaused && battle.ActiveModalOwner == BattleInputOwner.None &&
+                var showFeedback = enabled && !battle.IsPaused && !battle.WonCampaignFinal &&
+                    battle.ActiveModalOwner == BattleInputOwner.None &&
                     !HasInputOwnership && Time.unscaledTimeAsDouble < _feedbackUntil && playerStatus.Length > 0;
                 feedbackText.transform.parent.gameObject.SetActive(showFeedback);
                 if (showFeedback && feedbackText.text != playerStatus) feedbackText.text = playerStatus;

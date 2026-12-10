@@ -143,6 +143,30 @@ namespace Veilward.Tests.EditMode
             Assert.That(s.State.Phase,Is.EqualTo(BattlePhase.Defeat));Assert.That(s.State.Kills,Is.EqualTo(1));Assert.That(s.State.Gold,Is.EqualTo(155));
         }
 
+        [Test]
+        public void LastSealSchedule_BossDeathWaitsForLateFlyers()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/LastSeal.asset");
+            var wave = config.CreateSimulation().Waves[5];
+            var boss = wave.Schedule.Single(spawn => spawn.Enemy.Id.Value == "rift-warden");
+            var firstFlyer = wave.Schedule.First(spawn => spawn.Enemy.Id.Value == "flyer");
+            var tower = new TowerDefinition(new TowerDefinitionId("fixture"), 0, 10, 30, 1100);
+            var simulation = Fixture(wave, tower: tower);
+            Assert.That(simulation.PlaceTower(new PlaceTowerCommand(tower.Id, new GridCoordinate(0, 1))).Success, Is.True);
+            Assert.That(simulation.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            while (simulation.State.Tick < boss.RelativeTick) simulation.Step();
+            Assert.That(simulation.State.Kills, Is.EqualTo(15));
+            Assert.That(simulation.State.Enemies, Is.Empty);
+
+            // Страж уничтожен, а первый Летун ещё не вышел.
+            Assert.That(simulation.State.Tick, Is.LessThan(firstFlyer.RelativeTick));
+            Assert.That(simulation.State.Phase, Is.EqualTo(BattlePhase.Combat));
+            while (simulation.State.Tick < wave.LastSpawnTick) simulation.Step();
+            Assert.That(simulation.State.Kills, Is.EqualTo(wave.Count));
+            Assert.That(simulation.State.Enemies, Is.Empty);
+            Assert.That(simulation.State.Phase, Is.EqualTo(BattlePhase.Victory));
+        }
+
         [TestCase(ReactionKind.Steam,false)] [TestCase(ReactionKind.Steam,true)]
         [TestCase(ReactionKind.Storm,false)] [TestCase(ReactionKind.Storm,true)]
         public void RegBattle210_BothReactionsReserveBossAsPrimaryAndSecondary(ReactionKind kind,bool secondary)

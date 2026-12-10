@@ -406,6 +406,7 @@ namespace Veilward.Editor
                     "mistTerracesScenario", "mistTerracesEnvironment",
                     "moonlitRuinsScenario", "moonlitRuinsEnvironment", "stormPassScenario", "stormPassEnvironment",
                     "sunkenArchiveScenario", "sunkenArchiveEnvironment", "crimsonGateScenario", "crimsonGateEnvironment",
+                    "lastSealScenario", "lastSealEnvironment",
                     "inkSwarmPrefab", "inkFlyerPrefab"
                 },
                 errors);
@@ -457,6 +458,10 @@ namespace Veilward.Editor
             ValidateCampaignEnvironment(references["crimsonGateScenario"], references["crimsonGateEnvironment"],
                 BattleSceneBuilder.CrimsonGateConfigPath, BattleEnvironmentBuilder.CrimsonGatePrefabPath,
                 WaveCheckpointCompatibility.CrimsonGateContentId, "Crimson Gate", errors);
+
+            ValidateCampaignEnvironment(references["lastSealScenario"], references["lastSealEnvironment"],
+                BattleSceneBuilder.LastSealConfigPath, BattleEnvironmentBuilder.LastSealPrefabPath,
+                WaveCheckpointCompatibility.LastSealContentId, "The Last Seal", errors);
 
             RequireAssetPath(references["inkSwarmPrefab"], InkBattleArtBuilder.Prefabs + "Swarm.prefab", "Swarm prefab", errors);
             ValidatePrefabAsset(InkBattleArtBuilder.Prefabs + "Swarm.prefab", errors);

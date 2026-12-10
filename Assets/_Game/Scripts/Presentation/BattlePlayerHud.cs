@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using Veilward.Domain;
+using Veilward.Infrastructure;
 
 namespace Veilward.Presentation
 {
@@ -30,6 +31,7 @@ namespace Veilward.Presentation
         private bool _ratingLayout;
         private float _unratedPanelY;
         private UiLanguage? _resultLanguage;
+        private int? _resultCampaignStars;
 
         private void OnEnable()
         {
@@ -183,25 +185,33 @@ namespace Veilward.Presentation
             if (!terminal) return;
             var won = state.Phase == BattlePhase.Victory;
             var changedLanguage = _resultLanguage != UiStrings.Language;
-            if (changedPhase || changedLanguage || _kills != state.Kills)
+            var campaignStars = battle.CompletedCampaignStars;
+            var changedCampaign = _resultCampaignStars != campaignStars;
+            if (changedPhase || changedLanguage || changedCampaign || _kills != state.Kills)
             {
                 _kills = state.Kills;
-                resultTitle.text = UiStrings.Get(trialComplete ? "battle.phase.wave_complete" :
-                    won ? "battle.victory" : "battle.defeat");
+                resultTitle.text = UiStrings.Get(campaignStars.HasValue ? "campaign.completed" :
+                    trialComplete ? "battle.phase.wave_complete" : won ? "battle.victory" : "battle.defeat");
+                if (campaignStars.HasValue) resultTitle.fontSize = 30;
+                if (battle.WonCampaignFinal)
+                    SetText(resultMenu.GetComponentInChildren<Text>(), UiStrings.Get("campaign.final.map"));
                 resultTitle.color = won || trialComplete ? new Color32(39, 77, 66, 255) : new Color32(127, 48, 55, 255);
             }
-            if (changedPhase || changedLanguage || !ReferenceEquals(_resultState, state) ||
+            if (changedPhase || changedLanguage || changedCampaign || !ReferenceEquals(_resultState, state) ||
                 _resultHeart != _heart || _resultGold != _gold || _resultKills != _kills)
             {
                 _resultState = state;
                 _resultLanguage = UiStrings.Language;
+                _resultCampaignStars = campaignStars;
                 _resultHeart = _heart;
                 _resultGold = _gold;
                 _resultKills = _kills;
                 var headline = trialComplete ? UiStrings.Get("mission.bridge_flyer_trial") :
                     won ? UiStrings.Format("result.rating", battle.Simulation.VictoryStars) : UiStrings.Get("result.defeat.reason");
                 var details = UiStrings.Format("result.details", headline, _wave + 1, _waveCount, _kills, _heart, _gold);
-                resultDetails.text = won ? details + "\n" + UiStrings.Get("result.rating.rules") : details;
+                resultDetails.text = campaignStars is int total
+                    ? details + "\n" + UiStrings.Format("campaign.final.stars", total, CampaignCatalog.MaximumStars)
+                    : won ? details + "\n" + UiStrings.Get("result.rating.rules") : details;
             }
         }
 

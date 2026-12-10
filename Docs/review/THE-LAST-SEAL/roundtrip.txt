@@ -1,0 +1,65 @@
+Две последовательные пересборки
+
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Cliff.mat: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Cliff.mat.meta: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Clouds.mat: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Clouds.mat.meta: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Flagstone.mat: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Flagstone.mat.meta: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Masonry.mat: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Masonry.mat.meta: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Mist.mat: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Mist.mat.meta: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Plateau.mat: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Plateau.mat.meta: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Rift.mat: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Rift.mat.meta: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_RiftLight.mat: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_RiftLight.mat.meta: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Sky.mat: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Sky.mat.meta: OK
+Assets/_Game/Art/Models/Battlefield/LastSealCliff.asset: OK
+Assets/_Game/Art/Models/Battlefield/LastSealCliff.asset.meta: OK
+Assets/_Game/Art/Models/Battlefield/LastSealPlateau.asset: OK
+Assets/_Game/Art/Models/Battlefield/LastSealPlateau.asset.meta: OK
+Assets/_Game/Art/Models/Battlefield/LastSealRoute.asset: OK
+Assets/_Game/Art/Models/Battlefield/LastSealRoute.asset.meta: OK
+Assets/_Game/Configs/LastSeal.asset: OK
+Assets/_Game/Configs/LastSeal.asset.meta: OK
+Assets/_Game/Prefabs/Battlefield/P_Environment_LastSeal.prefab: OK
+Assets/_Game/Prefabs/Battlefield/P_Environment_LastSeal.prefab.meta: OK
+Assets/_Game/Scenes/Battle.unity: OK
+Assets/_Game/Scenes/MainMenu.unity: OK
+
+Контроль после EditMode
+
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Cliff.mat: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Cliff.mat.meta: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Clouds.mat: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Clouds.mat.meta: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Flagstone.mat: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Flagstone.mat.meta: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Masonry.mat: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Masonry.mat.meta: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Mist.mat: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Mist.mat.meta: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Plateau.mat: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Plateau.mat.meta: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Rift.mat: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Rift.mat.meta: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_RiftLight.mat: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_RiftLight.mat.meta: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Sky.mat: OK
+Assets/_Game/Art/Materials/Battlefield/MAT_LastSeal_Sky.mat.meta: OK
+Assets/_Game/Art/Models/Battlefield/LastSealCliff.asset: OK
+Assets/_Game/Art/Models/Battlefield/LastSealCliff.asset.meta: OK
+Assets/_Game/Art/Models/Battlefield/LastSealPlateau.asset: OK
+Assets/_Game/Art/Models/Battlefield/LastSealPlateau.asset.meta: OK
+Assets/_Game/Art/Models/Battlefield/LastSealRoute.asset: OK
+Assets/_Game/Art/Models/Battlefield/LastSealRoute.asset.meta: OK
+Assets/_Game/Configs/LastSeal.asset: OK
+Assets/_Game/Configs/LastSeal.asset.meta: OK
+Assets/_Game/Prefabs/Battlefield/P_Environment_LastSeal.prefab: OK
+Assets/_Game/Prefabs/Battlefield/P_Environment_LastSeal.prefab.meta: OK
+Assets/_Game/Scenes/Battle.unity: OK
+Assets/_Game/Scenes/MainMenu.unity: OK

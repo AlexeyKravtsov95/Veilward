@@ -20,6 +20,9 @@ namespace Veilward.Presentation
         private bool _victoryImportPending;
         private WaveCheckpointStore _store;
         private WaveCheckpointEnvelope _availableCheckpoint;
+        private static WaveCheckpointStore _finalMissionReturnStore;
+
+        internal static void OpenFinalMissionOnLoad(WaveCheckpointStore store) => _finalMissionReturnStore = store;
 
         public static Func<WaveCheckpointStore> CheckpointStoreFactory { get; set; }
         internal CampaignMission FirstMission => missions[0];
@@ -29,6 +32,8 @@ namespace Veilward.Presentation
         private void Start()
         {
             ValidateReferences();
+            var finalMissionReturnStore = _finalMissionReturnStore;
+            _finalMissionReturnStore = null;
             var bridgeTrial = BridgeFlyerPlaytest.TakeLaunchPreset();
             if (bridgeTrial != null)
             {
@@ -41,11 +46,14 @@ namespace Veilward.Presentation
                 OpenSwarmComparison(comparison, UnityEngine.Application.persistentDataPath);
                 return;
             }
+            _store ??= finalMissionReturnStore;
             campaignMap.Initialize(missions, StartMission);
             continueButton.onClick.AddListener(Continue);
             retryButton.onClick.AddListener(RefreshCheckpointStatus);
             UiStrings.LanguageChanged += RefreshCheckpointStatus;
             RefreshCheckpointStatus();
+            if (finalMissionReturnStore != null)
+                campaignMap.OpenAtMission(CampaignCatalog.MissionIndex(WaveCheckpointCompatibility.LastSealContentId));
         }
 
         internal void OpenBridgeFlyerComparison(BridgeFlyerPlaytest preset)

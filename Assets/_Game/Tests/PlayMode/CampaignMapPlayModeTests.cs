@@ -55,7 +55,7 @@ namespace Veilward.Tests.PlayMode
         public IEnumerator CleanProfile_CampaignBackAndEscapeKeepMenuAndCheckpointIntact()
         {
             Assert.That(Menu.ContinueButton.interactable, Is.False);
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 0 / 27"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 0 / 30"));
             Click(View.CampaignButton);
             yield return null;
             Assert.That(View.IsOpen, Is.True);
@@ -114,7 +114,7 @@ namespace Veilward.Tests.PlayMode
             var durable = File.ReadAllBytes(_store.PrimaryPath);
             Menu.RefreshCheckpointStatus();
             Assert.That(Menu.ContinueButton.interactable, Is.True);
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 8 / 27"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 8 / 30"));
 
             var output = Environment.GetEnvironmentVariable("VEILWARD_CAMP_MAP_CAPTURE_DIR");
 #if UNITY_EDITOR
@@ -161,7 +161,7 @@ namespace Veilward.Tests.PlayMode
             Menu.RefreshCheckpointStatus();
             Assert.That(View.Node(3).IsLocked, Is.False);
             Assert.That(View.Node(2).BestStars, Is.EqualTo(2));
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 27"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 30"));
             Assert.That(View.IllustrationButton.interactable, Is.True);
 #if UNITY_EDITOR
             var output = Environment.GetEnvironmentVariable("VEILWARD_WIND_GARDEN_CAPTURE_DIR");
@@ -208,21 +208,21 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             Assert.That(View.Node(4).BestStars, Is.EqualTo(3));
             Assert.That(View.Node(5).IsLocked, Is.False);
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 15 / 27"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 15 / 30"));
 #if UNITY_EDITOR
             if (!string.IsNullOrEmpty(output)) yield return CaptureMatrix(Path.Combine(output, "matched"), selectedMission: 4);
 #endif
             Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.MoonlitRuinsContentId, 3), Is.True);
             Menu.RefreshCheckpointStatus();
             Assert.That(View.Node(5).BestStars, Is.EqualTo(3));
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 18 / 27"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 18 / 30"));
 #if UNITY_EDITOR
             if (!string.IsNullOrEmpty(output)) yield return CaptureMatrix(Path.Combine(output, "completed"), selectedMission: 5);
 #endif
         }
 
         [UnityTest]
-        public IEnumerator CrimsonGateMap_PagesPreserveSelectionAndOnlyExposeReleasedNodes()
+        public IEnumerator CampaignMap_PagesPreserveSelectionAndUnlockFinalFromExistingRecord()
         {
             Click(View.CampaignButton);
             yield return null;
@@ -231,11 +231,12 @@ namespace Veilward.Tests.PlayMode
             AssertVisibleNodes(0, 6);
             Click(View.NextPageButton);
             yield return null;
-            AssertVisibleNodes(6, 3);
+            AssertVisibleNodes(6, 4);
             Assert.That(View.NextPageButton.interactable, Is.False);
             Assert.That(View.Node(6).IsLocked, Is.True);
             Assert.That(View.Node(7).IsLocked, Is.True);
             Assert.That(View.Node(8).IsLocked, Is.True);
+            Assert.That(View.Node(9).IsLocked, Is.True);
             Assert.That(View.StartButton.interactable, Is.False);
             Click(View.PreviousPageButton);
             yield return null;
@@ -267,13 +268,19 @@ namespace Veilward.Tests.PlayMode
             Assert.That(View.Node(8).IsLocked, Is.False);
             Click(View.Node(8).Button);
             Assert.That(View.Node(8).IsSelected, Is.True);
+            Assert.That(View.Node(9).IsLocked, Is.True);
+            File.WriteAllText(Path.Combine(_root, "campaign-stars-v1-" + WaveCheckpointCompatibility.CrimsonGateContentId), "3");
+            Menu.RefreshCheckpointStatus();
+            Assert.That(View.Node(9).IsLocked, Is.False);
+            Click(View.Node(9).Button);
+            Assert.That(View.Node(9).IsSelected, Is.True);
             Click(View.IllustrationButton);
             yield return null;
             Assert.That(View.IsIllustrationOpen, Is.True);
             Click(View.CloseIllustrationButton);
             yield return null;
-            AssertVisibleNodes(6, 3);
-            Assert.That(View.Node(8).IsSelected, Is.True);
+            AssertVisibleNodes(6, 4);
+            Assert.That(View.Node(9).IsSelected, Is.True);
             Click(View.PreviousPageButton);
             yield return null;
             Assert.That(View.Node(5).IsSelected, Is.True);
@@ -281,7 +288,7 @@ namespace Veilward.Tests.PlayMode
             Click(View.BackButton);
             yield return null;
 #if UNITY_EDITOR
-            var output = Environment.GetEnvironmentVariable("VEILWARD_CRIMSON_GATE_MAP_CAPTURE_DIR");
+            var output = Environment.GetEnvironmentVariable("VEILWARD_LAST_SEAL_MAP_CAPTURE_DIR");
             if (!string.IsNullOrEmpty(output))
             {
                 Assert.That(progress.TryUnlockBridge(), Is.True);
@@ -322,7 +329,7 @@ namespace Veilward.Tests.PlayMode
 
             Assert.That(File.Exists(marker), Is.True);
             Assert.That(File.ReadAllText(oldRecord), Is.EqualTo("3"));
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 27"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 30"));
             Assert.That(View.Node(0).BestStars, Is.Zero);
             Assert.That(Menu.ContinueButton.interactable, Is.False);
             Click(View.CampaignButton);
@@ -373,7 +380,7 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             Assert.That(View.IllustrationButton.interactable, Is.True);
             Assert.That(View.IllustrationButtonLabel.text, Is.EqualTo("View illustration"));
-            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 27"));
+            Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 30"));
 #if UNITY_EDITOR
             if (!string.IsNullOrWhiteSpace(output)) yield return CaptureMatrix(output, "unlocked");
 #endif
@@ -435,141 +442,115 @@ namespace Veilward.Tests.PlayMode
         private static IEnumerator CaptureMatrix(string output, string rewardState = null, int selectedMission = 1,
             bool includeSecondPage = false)
         {
-            var editor = typeof(UnityEditor.Editor).Assembly;
-            var sizes = editor.GetType("UnityEditor.GameViewSizes");
-            var instance = typeof(UnityEditor.ScriptableSingleton<>).MakeGenericType(sizes)
-                .GetProperty("instance").GetValue(null);
-            var group = sizes.GetMethod("GetGroup").Invoke(instance, new[] { sizes.GetProperty("currentGroupType").GetValue(instance) });
-            var groupType = group.GetType();
-            var fixedResolution = Enum.Parse(editor.GetType("UnityEditor.GameViewSizeType"), "FixedResolution");
-            var view = UnityEditor.EditorWindow.GetWindow(editor.GetType("UnityEditor.GameView"));
-            var selection = view.GetType().GetProperty("selectedSizeIndex", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            var prior = selection.GetValue(view);
             Directory.CreateDirectory(output);
-            try
+            try { yield return CampaignMenuTestUi.AtGameViewSizes(CaptureAspect); }
+            finally { UiStrings.SetLanguage(UiLanguage.English); }
+
+            IEnumerator CaptureAspect(string aspect)
             {
-                foreach (var (aspect, width, height) in new[] { ("20x9", 1600, 720), ("16x10", 1600, 1000) })
+                foreach (var language in new[] { UiLanguage.English, UiLanguage.Russian })
                 {
-                    var index = (int)groupType.GetMethod("GetTotalCount").Invoke(group, null);
-                    var size = Activator.CreateInstance(editor.GetType("UnityEditor.GameViewSize"), fixedResolution,
-                        width, height, $"Campaign map {aspect}");
-                    groupType.GetMethod("AddCustomSize").Invoke(group, new[] { size });
-                    try
+                    UiStrings.SetLanguage(language);
+                    var locale = language == UiLanguage.Russian ? "ru" : "en";
+                    VerifyTargets(Menu.ContinueButton, View.CampaignButton,
+                        Object.FindFirstObjectByType<MusicSettingsPanel>().OpenButton);
+                    if (rewardState == null) yield return Capture($"{aspect}-{locale}-menu");
+                    yield return null;
+                    Click(View.CampaignButton, .12f);
+                    yield return null;
+                    VerifyTargets(View.BackButton, View.StartButton,
+                        View.Node(0).Button, View.Node(1).Button, View.Node(2).Button, View.Node(3).Button, View.Node(4).Button, View.Node(5).Button);
+                    yield return null;
+                    Click(View.Node(rewardState == null ? selectedMission : 2).Button, .10f);
+                    Assert.That(View.MenuStars.preferredWidth, Is.LessThanOrEqualTo(View.MenuStars.rectTransform.rect.width));
+                    var mapStars = GameObject.Find("Map Stars").GetComponent<Text>();
+                    Assert.That(mapStars.preferredWidth, Is.LessThanOrEqualTo(mapStars.rectTransform.rect.width));
+                    for (var mission = 0; mission < CampaignCatalog.MissionCount; mission++)
                     {
-                        selection.SetValue(view, index);
-                        view.Focus();
-                        for (var frame = 0; frame < 60 && (Screen.width != width || Screen.height != height); frame++)
-                            yield return null;
-                        Assert.That((Screen.width, Screen.height), Is.EqualTo((width, height)));
-                        foreach (var language in new[] { UiLanguage.English, UiLanguage.Russian })
+                        var label = View.Node(mission).transform.Find("Mission Name Plate/Mission Name").GetComponent<Text>();
+                        Assert.That(label.preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width),
+                            $"'{label.text}' at {aspect}-{locale}");
+                    }
+                    var ruins = View.Node(5).transform;
+                    var terracesStars = View.Node(4).transform.Find("Mission Stars Plate/Mission Stars").GetComponent<Text>();
+                    var ruinsName = ruins.Find("Mission Name Plate/Mission Name").GetComponent<Text>();
+                    if (terracesStars.gameObject.activeInHierarchy)
+                        Assert.That(TextBounds(ruinsName).Overlaps(TextBounds(terracesStars)), Is.False,
+                            $"Moonlit Ruins title overlaps Mist Terraces stars at {aspect}-{locale}");
+                    var ruinsStars = ruins.Find("Mission Stars Plate/Mission Stars").GetComponent<Text>();
+                    if (ruinsStars.gameObject.activeInHierarchy)
+                    {
+                        var startRect = (RectTransform)View.StartButton.transform;
+                        Assert.That(TextBounds(ruinsStars).Overlaps(ScreenBounds(startRect, startRect.rect.size)), Is.False,
+                            $"Moonlit Ruins stars overlap Start at {aspect}-{locale}");
+                    }
+                    if (rewardState == null)
+                    {
+                        if (!includeSecondPage) yield return Capture($"{aspect}-{locale}-map");
+                        else
                         {
-                            UiStrings.SetLanguage(language);
-                            var locale = language == UiLanguage.Russian ? "ru" : "en";
-                            VerifyTargets(Menu.ContinueButton, View.CampaignButton,
-                                Object.FindFirstObjectByType<MusicSettingsPanel>().OpenButton);
-                            if (rewardState == null) yield return Capture($"{aspect}-{locale}-menu");
+                            AssertVisibleNodes(0, 6);
+                            VerifyTargets(View.PreviousPageButton, View.NextPageButton);
+                            yield return Capture($"{aspect}-{locale}-page-1");
                             yield return null;
-                            Click(View.CampaignButton, .12f);
+                            Click(View.NextPageButton);
                             yield return null;
-                            VerifyTargets(View.BackButton, View.StartButton,
-                                View.Node(0).Button, View.Node(1).Button, View.Node(2).Button, View.Node(3).Button, View.Node(4).Button, View.Node(5).Button);
+                            AssertVisibleNodes(6, 4);
+                            VerifyTargets(View.PreviousPageButton, View.NextPageButton, View.StartButton,
+                                View.Node(6).Button, View.Node(7).Button, View.Node(8).Button, View.Node(9).Button);
+                            Click(View.Node(9).Button);
+                            var expected = language == UiLanguage.Russian ? "Последняя печать" : "The Last Seal";
+                            var pageControls = (RectTransform)View.NextPageButton.transform.parent;
+                            var passTitle = View.Node(6).transform.Find("Mission Name Plate/Mission Name").GetComponent<Text>();
+                            var archiveTitle = View.Node(7).transform.Find("Mission Name Plate/Mission Name").GetComponent<Text>();
+                            Assert.That(TextBounds(passTitle).Overlaps(ScreenBounds(pageControls, pageControls.rect.size)),
+                                Is.False, $"Storm Pass overlaps pagination at {aspect}-{locale}");
+                            Assert.That(TextBounds(archiveTitle).Overlaps(TextBounds(passTitle)),
+                                Is.False, $"Sunken Archive overlaps Storm Pass at {aspect}-{locale}");
+                            var illustration = (RectTransform)View.IllustrationButton.transform;
+                            var archivePlate = (RectTransform)archiveTitle.transform.parent;
+                            Assert.That(ScreenBounds(archivePlate, archivePlate.rect.size)
+                                .Overlaps(ScreenBounds(illustration, illustration.rect.size)), Is.False,
+                                $"Sunken Archive overlaps the illustration button at {aspect}-{locale}");
+                            var gatePlate = (RectTransform)View.Node(8).transform.Find("Mission Name Plate");
+                            var gateBounds = ScreenBounds(gatePlate, gatePlate.rect.size);
+                            var start = (RectTransform)View.StartButton.transform;
+                            Assert.That(gateBounds.Overlaps(ScreenBounds(start, start.rect.size)), Is.False,
+                                $"Crimson Gate overlaps Start at {aspect}-{locale}");
+                            Assert.That(gateBounds.Overlaps(ScreenBounds(archivePlate, archivePlate.rect.size)), Is.False,
+                                $"Crimson Gate overlaps Sunken Archive at {aspect}-{locale}");
+                            var finalPlate = (RectTransform)View.Node(9).transform.Find("Mission Name Plate");
+                            var finalBounds = ScreenBounds(finalPlate, finalPlate.rect.size);
+                            Assert.That(finalBounds.Overlaps(gateBounds), Is.False, $"Final overlaps Crimson Gate at {aspect}-{locale}");
+                            Assert.That(finalBounds.Overlaps(ScreenBounds(start, start.rect.size)), Is.False,
+                                $"Final overlaps Start at {aspect}-{locale}");
+                            Assert.That(View.MissionTitle.text, Is.EqualTo(expected));
+                            Assert.That(View.MissionTitle.preferredWidth, Is.LessThanOrEqualTo(View.MissionTitle.rectTransform.rect.width));
+                            yield return Capture($"{aspect}-{locale}-page-2");
                             yield return null;
-                            Click(View.Node(rewardState == null ? selectedMission : 2).Button, .10f);
-                            Assert.That(View.MenuStars.preferredWidth, Is.LessThanOrEqualTo(View.MenuStars.rectTransform.rect.width));
-                            var mapStars = GameObject.Find("Map Stars").GetComponent<Text>();
-                            Assert.That(mapStars.preferredWidth, Is.LessThanOrEqualTo(mapStars.rectTransform.rect.width));
-                            for (var mission = 0; mission < CampaignCatalog.MissionCount; mission++)
-                            {
-                                var label = View.Node(mission).transform.Find("Mission Name Plate/Mission Name").GetComponent<Text>();
-                                Assert.That(label.preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width),
-                                    $"'{label.text}' at {aspect}-{locale}");
-                            }
-                            var ruins = View.Node(5).transform;
-                            var terracesStars = View.Node(4).transform.Find("Mission Stars Plate/Mission Stars").GetComponent<Text>();
-                            var ruinsName = ruins.Find("Mission Name Plate/Mission Name").GetComponent<Text>();
-                            if (terracesStars.gameObject.activeInHierarchy)
-                                Assert.That(TextBounds(ruinsName).Overlaps(TextBounds(terracesStars)), Is.False,
-                                    $"Moonlit Ruins title overlaps Mist Terraces stars at {aspect}-{locale}");
-                            var ruinsStars = ruins.Find("Mission Stars Plate/Mission Stars").GetComponent<Text>();
-                            if (ruinsStars.gameObject.activeInHierarchy)
-                            {
-                                var startRect = (RectTransform)View.StartButton.transform;
-                                Assert.That(TextBounds(ruinsStars).Overlaps(ScreenBounds(startRect, startRect.rect.size)), Is.False,
-                                    $"Moonlit Ruins stars overlap Start at {aspect}-{locale}");
-                            }
-                            if (rewardState == null)
-                            {
-                                if (!includeSecondPage) yield return Capture($"{aspect}-{locale}-map");
-                                else
-                                {
-                                    AssertVisibleNodes(0, 6);
-                                    VerifyTargets(View.PreviousPageButton, View.NextPageButton);
-                                    yield return Capture($"{aspect}-{locale}-page-1");
-                                    yield return null;
-                                    Click(View.NextPageButton);
-                                    yield return null;
-                                    AssertVisibleNodes(6, 3);
-                                    VerifyTargets(View.PreviousPageButton, View.NextPageButton, View.StartButton,
-                                        View.Node(6).Button, View.Node(7).Button, View.Node(8).Button);
-                                    Click(View.Node(8).Button);
-                                    var expected = language == UiLanguage.Russian ? "Алые врата" : "Crimson Gate";
-                                    var pageControls = (RectTransform)View.NextPageButton.transform.parent;
-                                    var passTitle = View.Node(6).transform.Find("Mission Name Plate/Mission Name").GetComponent<Text>();
-                                    var archiveTitle = View.Node(7).transform.Find("Mission Name Plate/Mission Name").GetComponent<Text>();
-                                    Assert.That(TextBounds(passTitle).Overlaps(ScreenBounds(pageControls, pageControls.rect.size)),
-                                        Is.False, $"Storm Pass overlaps pagination at {aspect}-{locale}");
-                                    Assert.That(TextBounds(archiveTitle).Overlaps(TextBounds(passTitle)),
-                                        Is.False, $"Sunken Archive overlaps Storm Pass at {aspect}-{locale}");
-                                    var illustration = (RectTransform)View.IllustrationButton.transform;
-                                    var archivePlate = (RectTransform)archiveTitle.transform.parent;
-                                    Assert.That(ScreenBounds(archivePlate, archivePlate.rect.size)
-                                        .Overlaps(ScreenBounds(illustration, illustration.rect.size)), Is.False,
-                                        $"Sunken Archive overlaps the illustration button at {aspect}-{locale}");
-                                    var gatePlate = (RectTransform)View.Node(8).transform.Find("Mission Name Plate");
-                                    var gateBounds = ScreenBounds(gatePlate, gatePlate.rect.size);
-                                    var start = (RectTransform)View.StartButton.transform;
-                                    Assert.That(gateBounds.Overlaps(ScreenBounds(start, start.rect.size)), Is.False,
-                                        $"Crimson Gate overlaps Start at {aspect}-{locale}");
-                                    Assert.That(gateBounds.Overlaps(ScreenBounds(archivePlate, archivePlate.rect.size)), Is.False,
-                                        $"Crimson Gate overlaps Sunken Archive at {aspect}-{locale}");
-                                    Assert.That(View.MissionTitle.text, Is.EqualTo(expected));
-                                    Assert.That(View.MissionTitle.preferredWidth, Is.LessThanOrEqualTo(View.MissionTitle.rectTransform.rect.width));
-                                    yield return Capture($"{aspect}-{locale}-page-2");
-                                    yield return null;
-                                    Click(View.PreviousPageButton);
-                                }
-                            }
-                            else
-                            {
-                                VerifyTargets(View.IllustrationButton);
-                                var label = View.IllustrationButtonLabel;
-                                Assert.That(label.preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width), label.text);
-                                yield return Capture($"{aspect}-{locale}-{rewardState}");
-                                if (rewardState == "unlocked")
-                                {
-                                    Click(View.IllustrationButton);
-                                    yield return null;
-                                    VerifyTargets(View.CloseIllustrationButton);
-                                    yield return Capture($"{aspect}-{locale}-illustration");
-                                    yield return null;
-                                    Click(View.CloseIllustrationButton);
-                                }
-                            }
-                            yield return null;
-                            Click(View.BackButton);
-                            yield return null;
+                            Click(View.PreviousPageButton);
                         }
                     }
-                    finally
+                    else
                     {
-                        selection.SetValue(view, prior);
-                        groupType.GetMethod("RemoveCustomSize").Invoke(group, new object[] { index });
+                        VerifyTargets(View.IllustrationButton);
+                        var label = View.IllustrationButtonLabel;
+                        Assert.That(label.preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width), label.text);
+                        yield return Capture($"{aspect}-{locale}-{rewardState}");
+                        if (rewardState == "unlocked")
+                        {
+                            Click(View.IllustrationButton);
+                            yield return null;
+                            VerifyTargets(View.CloseIllustrationButton);
+                            yield return Capture($"{aspect}-{locale}-illustration");
+                            yield return null;
+                            Click(View.CloseIllustrationButton);
+                        }
                     }
+                    yield return null;
+                    Click(View.BackButton);
+                    yield return null;
                 }
-            }
-            finally
-            {
-                UiStrings.SetLanguage(UiLanguage.English);
             }
 
             static Rect TextBounds(Text label) =>

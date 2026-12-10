@@ -75,6 +75,8 @@ namespace Veilward.Infrastructure
             return (total, unlocked);
         }
 
+        public bool IsCampaignCompleted => HasReleasedVictory(WaveCheckpointCompatibility.LastSealContentId);
+
         public bool HasReleasedVictory(string contentId)
         {
             var index = CampaignCatalog.MissionIndex(contentId);
