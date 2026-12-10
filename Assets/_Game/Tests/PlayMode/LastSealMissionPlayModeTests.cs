@@ -46,6 +46,7 @@ namespace Veilward.Tests.PlayMode
         private float _previousTimeScale;
         private static BattleSceneController Battle => Object.FindFirstObjectByType<BattleSceneController>();
         private CampaignProgressStore Progress => new CampaignProgressStore(_store.RootDirectory);
+        private string FinalRecordPath => Path.Combine(_store.RootDirectory, "campaign-stars-v1-" + ContentId);
         private WaveCheckpointEnvelope Checkpoint => WaveCheckpointJson.Deserialize(File.ReadAllText(_store.PrimaryPath));
         private static string CaptureDirectory => Environment.GetEnvironmentVariable("VEILWARD_LAST_SEAL_CAPTURE_DIR");
 
@@ -177,6 +178,130 @@ namespace Veilward.Tests.PlayMode
             yield return OpenBootstrap();
             Assert.That(CampaignMenuTestUi.View.MenuStars.text, Is.EqualTo("Campaign Complete · 30 / 30"));
             Assert.That(Progress.IsCampaignCompleted, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator TransientRecordFailure_RetrySavesVictoryAndStaysOnResult()
+        {
+            yield return WinWithRecordWriteBlocked();
+            Directory.Delete(FinalRecordPath);
+            var retry = GameObject.Find("Retry Battle Button").GetComponent<Button>();
+            var battle = Battle;
+            retry.onClick.Invoke();
+            // До обновления подписей повторный тап всё ещё означает повтор записи.
+            retry.onClick.Invoke();
+            yield return null;
+            yield return null;
+
+            Assert.That(Battle, Is.SameAs(battle));
+            Assert.That(Battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Victory));
+            Assert.That(Battle.CompletedCampaignStars, Is.EqualTo(30));
+            Assert.That(Progress.GetBestStars(ContentId), Is.EqualTo(3));
+            Assert.That(Checkpoint.state.phase, Is.EqualTo(BattlePhase.Victory));
+            Assert.That(GameObject.Find("Result Save Status").GetComponent<Text>().text, Is.Empty);
+            Assert.That(GameObject.Find("Result Title").GetComponent<Text>().text, Is.EqualTo(UiStrings.Get("campaign.completed")));
+            Assert.That(retry.GetComponentInChildren<Text>().text, Is.EqualTo(UiStrings.Get("action.retry")));
+
+            yield return ClickAndLoad("Result Menu Button");
+            Assert.That(CampaignMenuTestUi.View.Node(9).IsSelected, Is.True);
+            Assert.That(CampaignMenuTestUi.View.MenuStars.text, Is.EqualTo("Campaign Complete · 30 / 30"));
+        }
+
+        [UnityTest]
+        public IEnumerator PersistentRecordFailure_LeaveUnsavedKeepsCheckpointAndContinue()
+        {
+            yield return WinWithRecordWriteBlocked();
+            var primary = File.ReadAllBytes(_store.PrimaryPath);
+            var backup = File.ReadAllBytes(_store.BackupPath);
+            var saved = Checkpoint.state;
+
+            var pause = Battle.GetComponent<BattlePauseController>();
+            pause.OnApplicationPause(true);
+            yield return null;
+            yield return null;
+            Assert.That(GameObject.Find("Result Menu Button"), Is.Null);
+            UiStrings.SetLanguage(UiLanguage.Russian);
+            yield return null;
+            yield return null;
+            pause.OnApplicationPause(false);
+            Assert.That(pause.Resume(), Is.True);
+            yield return null;
+            yield return null;
+            AssertSaveFailureActions();
+            UiStrings.SetLanguage(UiLanguage.English);
+            yield return null;
+            yield return null;
+
+            GameObject.Find("Retry Battle Button").GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            Assert.That(Battle.FinalVictorySaveFailed, Is.True);
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(primary));
+            Assert.That(File.ReadAllBytes(_store.BackupPath), Is.EqualTo(backup));
+            yield return CaptureLocalized("save-failed");
+
+            yield return ClickAndLoad("Result Menu Button");
+            var view = CampaignMenuTestUi.View;
+            Assert.That(view.IsOpen && view.Node(9).IsSelected, Is.True);
+            Assert.That(view.MenuStars.text, Is.EqualTo("Best across versions · 27 / 30"));
+            Assert.That(Progress.IsCampaignCompleted, Is.False);
+            Assert.That(Directory.Exists(FinalRecordPath), Is.True);
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(primary));
+            Assert.That(File.ReadAllBytes(_store.BackupPath), Is.EqualTo(backup));
+
+            view.BackButton.onClick.Invoke();
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            Assert.That(menu.ContinueButton.IsInteractable(), Is.True);
+            menu.ContinueButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.That(JsonUtility.ToJson(Battle.Simulation.ExportCheckpoint()), Is.EqualTo(JsonUtility.ToJson(saved)));
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(primary));
+            Assert.That(File.ReadAllBytes(_store.BackupPath), Is.EqualTo(backup));
+        }
+
+        private IEnumerator WinWithRecordWriteBlocked()
+        {
+            yield return OpenFromMap();
+            yield return PrepareFinal(storm: true);
+            var safeWave = File.ReadAllBytes(_store.PrimaryPath);
+            Directory.CreateDirectory(FinalRecordPath);
+            yield return Fight(storm: true);
+            yield return null;
+            yield return null;
+
+            Assert.That(Battle.FinalVictorySaveFailed, Is.True);
+            Assert.That(Battle.CompletedCampaignStars, Is.Null);
+            Assert.That(Progress.IsCampaignCompleted, Is.False);
+            Assert.That(Checkpoint.state.phase, Is.EqualTo(BattlePhase.Preparation));
+            Assert.That(Checkpoint.state.waveIndex, Is.EqualTo(5));
+            Assert.That(File.ReadAllBytes(_store.PrimaryPath), Is.EqualTo(safeWave));
+            Assert.That(GameObject.Find("Result Title").GetComponent<Text>().text, Is.EqualTo(UiStrings.Get("battle.victory")));
+            AssertSaveFailureActions();
+        }
+
+        private static void AssertSaveFailureActions()
+        {
+            var warning = GameObject.Find("Result Save Status").GetComponent<Text>();
+            Assert.That(warning.text, Is.EqualTo(UiStrings.Get("result.final.unsaved")));
+            AssertFits(warning);
+            foreach (var (name, key) in new[]
+                     {
+                         ("Retry Battle Button", "result.final.retry_save"),
+                         ("Result Menu Button", "result.final.leave_unsaved")
+                     })
+            {
+                var button = GameObject.Find(name).GetComponent<Button>();
+                Assert.That(button.IsInteractable(), Is.True);
+                var caption = button.GetComponentInChildren<Text>();
+                Assert.That(caption.text, Is.EqualTo(UiStrings.Get(key)));
+                AssertFits(caption);
+            }
+
+            static void AssertFits(Text label)
+            {
+                Assert.That(label.preferredHeight, Is.LessThanOrEqualTo(label.rectTransform.rect.height), label.text);
+                Assert.That(label.preferredWidth, Is.LessThanOrEqualTo(label.rectTransform.rect.width), label.text);
+            }
         }
 
         [UnityTest]
@@ -453,6 +578,7 @@ namespace Veilward.Tests.PlayMode
                         Assert.That(notice.text, Is.EqualTo(UiStrings.Format("boss.active", 20)));
                         Assert.That(notice.preferredWidth, Is.LessThanOrEqualTo(notice.rectTransform.rect.width));
                     }
+                    if (screen == "save-failed") AssertSaveFailureActions();
                     if (screen == "result")
                     {
                         Assert.That(GameObject.Find("Result Title").GetComponent<Text>().text,

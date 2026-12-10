@@ -119,6 +119,7 @@ namespace Veilward.Presentation
 
         private bool HasCampaignVictory => _sessionStore != null && _simulation?.State.Phase == BattlePhase.Victory;
         internal bool WonCampaignFinal => HasCampaignVictory && _battleContentId == WaveCheckpointCompatibility.LastSealContentId;
+        internal bool FinalVictorySaveFailed => WonCampaignFinal && CampaignSaveErrorKey != null;
         internal int? CompletedCampaignStars { get; private set; }
         internal bool OffersNextMission => HasCampaignVictory && NextScenario != null;
         internal string CampaignSaveErrorKey { get; private set; }
@@ -428,14 +429,27 @@ namespace Veilward.Presentation
                 checkpointController.ObservePhaseTransition();
         }
 
+        internal void RetryFinalVictorySave()
+        {
+            if (_leaving || IsPaused || !FinalVictorySaveFailed) return;
+            if (EnsureCampaignProgressSaved()) checkpointController?.ObservePhaseTransition();
+        }
+
+        internal void LeaveFinalVictoryUnsaved()
+        {
+            if (_leaving || IsPaused || !FinalVictorySaveFailed) return;
+            LoadMainMenu(selectFinalMission: true);
+        }
+
         public void ReturnToMenu()
         {
-            if (_leaving) return;
-            if (WonCampaignFinal)
-            {
-                if (!EnsureCampaignProgressSaved()) return;
-                MainMenuController.OpenFinalMissionOnLoad(_sessionStore);
-            }
+            if (_leaving || (WonCampaignFinal && !EnsureCampaignProgressSaved())) return;
+            LoadMainMenu(selectFinalMission: WonCampaignFinal);
+        }
+
+        private void LoadMainMenu(bool selectFinalMission)
+        {
+            if (selectFinalMission) MainMenuController.OpenFinalMissionOnLoad(_sessionStore);
             _leaving = true;
             UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
         }
