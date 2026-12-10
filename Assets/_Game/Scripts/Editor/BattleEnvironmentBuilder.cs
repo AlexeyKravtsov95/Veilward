@@ -25,6 +25,9 @@ namespace Veilward.Editor
         public const string BattlefieldPrefabsFolder = "Assets/_Game/Prefabs/Battlefield/";
         public const string SealHeartPrefabPath = BattlefieldPrefabsFolder + "P_Environment_SealHeart_Ink.prefab";
         public const string SpawnGatePrefabPath = BattlefieldPrefabsFolder + "P_Environment_SpawnGate_Ink.prefab";
+        private const string SanctuaryTempleModelPath = BattlefieldModelsFolder + "Environment_SanctuaryTemple.fbx";
+        private const string SanctuaryTempleAtlas = "Environment_SanctuaryTemple_BaseColor_512";
+        private const string SanctuaryTempleMaterial = "MAT_Environment_SanctuaryTemple";
         internal const string WindGardenPrefabPath = BattlefieldPrefabsFolder + "P_Environment_WindGarden.prefab";
         internal const string StormPassPrefabPath = BattlefieldPrefabsFolder + "P_Environment_StormPass.prefab";
         internal const string LastSealPrefabPath = BattlefieldPrefabsFolder + "P_Environment_LastSeal.prefab";
@@ -197,11 +200,50 @@ namespace Veilward.Editor
             CreateBackdropPlane("Under-Cliff Cloud Skirt", waterfalls, quadMesh, LoadMat("MAT_Battle_CloudSkirt"),
                 CameraLookTarget + camForward * 4.8f - camUp * 4.35f, camRot, new Vector3(25.5f, 3.20f, 1f));
 
-            CreateRouteLandmarks(simulation, root.transform, camRot);
+            AddSanctuaryTemple(CreateRouteLandmarks(simulation, root.transform, camRot));
 
             // 7. Outer non-playable sakura branches and warm stone lanterns (strictly outside [-6.5,5.5] x [-4.5,3.5])
             CreateEdgeDecor(root.transform, camRot);
             return root;
+        }
+
+        internal static void AddSanctuaryTemple(Transform heart)
+        {
+            var modelImporter = (ModelImporter)AssetImporter.GetAtPath(SanctuaryTempleModelPath);
+            if (!modelImporter.bakeAxisConversion || modelImporter.materialImportMode != ModelImporterMaterialImportMode.None)
+            {
+                modelImporter.bakeAxisConversion = true;
+                modelImporter.materialImportMode = ModelImporterMaterialImportMode.None;
+                modelImporter.SaveAndReimport();
+            }
+
+            var material = AssetDatabase.LoadAssetAtPath<Material>(BattlefieldMaterialsFolder + SanctuaryTempleMaterial + ".mat");
+            if (material == null)
+            {
+                ConfigureBattlefieldTexture(SanctuaryTempleAtlas, TextureWrapMode.Clamp, 512, false);
+                material = EnsureUnlitMaterial(SanctuaryTempleMaterial, LoadTex(SanctuaryTempleAtlas), false,
+                    (int)RenderQueue.Geometry);
+                AssetDatabase.SaveAssetIfDirty(material);
+                EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(material));
+            }
+
+            var temple = heart.Find("Sanctuary Temple");
+            if (temple == null)
+            {
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(SanctuaryTempleModelPath);
+                temple = Instance(model, heart.position + Vector3.up * RoadSurfaceY, heart);
+                temple.name = "Sanctuary Temple";
+            }
+
+            var renderer = temple.GetComponentInChildren<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
+
+            var stairs = heart.Find("Sanctuary Stairs").gameObject;
+            stairs.SetActive(false);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(stairs);
         }
 
         private static void CreateBattleBackdrop(Transform parent, Quaternion camRot)

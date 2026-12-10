@@ -256,9 +256,11 @@ namespace Veilward.Editor
             ConfigureMainMenuCheckpointLayout(checkpoint, status, retry);
 
             var mapPage = SafeRoot(canvas, "Campaign Map Page");
-            CampaignBackdrop("Floating Islands Illustration", mapPage, "CampaignIslands.jpg", crop: false);
+            var islands = CampaignBackdrop("Floating Islands Illustration", mapPage, "CampaignIslands.jpg", crop: false);
+            var sanctuaryCrystal = AddSanctuaryMapCrystal(islands.rectTransform);
             var mapSafe = SafeRoot(mapPage, "Campaign Safe Area");
             var mapView = BuildCampaignMap(mapSafe, menuPage, mapPage, campaignButton, menuStars, out var illustrationSafe);
+            Bind(mapView, ("sanctuaryCrystal", sanctuaryCrystal.gameObject));
             var musicSafe = AddMainMenuMusicUi(canvas, safe, actions);
             ApplySafeRoots(canvas, safe, mapSafe, illustrationSafe, musicSafe);
 
@@ -320,10 +322,10 @@ namespace Veilward.Editor
             var title = DisplayLabel("Campaign Title", safe, Top, 0, -8, 320, 60, "", 45, Stone);
             BindLocalizedLabel(title, "campaign.title_map");
             var back = LocalizedAction("Campaign Back Button", safe, "campaign.back", TopLeft, 18, -14, 108, Secondary, 60, 20);
-            var pages = Decoration("Campaign Pages", safe, TopLeft, 18, -83, 206, 64, "InkStrip").rectTransform;
-            var previousPage = LocalizedAction("Previous Campaign Page", pages, "campaign.previous_page", Left, 4, 0, 60, Secondary, 60, 28);
-            var nextPage = LocalizedAction("Next Campaign Page", pages, "campaign.next_page", Right, -4, 0, 60, Secondary, 60, 28);
-            var pageCount = Label("Campaign Page Counter", pages, Center, 0, 0, 94, 44, "", 16, Stone,
+            var pages = Decoration("Campaign Pages", safe, TopLeft, 131, -14, 151, 60, "InkStrip").rectTransform;
+            var previousPage = LocalizedAction("Previous Campaign Page", pages, "campaign.previous_page", Left, 2, 0, 60, Secondary, 60, 28);
+            var nextPage = LocalizedAction("Next Campaign Page", pages, "campaign.next_page", Right, -2, 0, 60, Secondary, 60, 28);
+            var pageCount = Label("Campaign Page Counter", pages, Center, 0, 0, 27, 44, "", 13, Stone,
                 TextAnchor.MiddleCenter);
             var mapStars = StarTotal("Map Stars", safe, TopRight, -18, -19, 265);
             var illustration = Action("Campaign Illustration Button", safe, "", TopRight, -18, -46, 224, Secondary, 60, 16);
@@ -396,7 +398,7 @@ namespace Veilward.Editor
             return Label(name, strip.transform, Left, 38, 0, width - 49, 30, "", 15, Stone, bold: true);
         }
 
-        private static void CampaignBackdrop(string name, Transform parent, string file, bool crop)
+        private static Image CampaignBackdrop(string name, Transform parent, string file, bool crop)
         {
             var path = UiArtPath + file;
             var importer = (TextureImporter)AssetImporter.GetAtPath(path)
@@ -412,10 +414,53 @@ namespace Veilward.Editor
             var image = Image(name, parent, Center, 0, 0, 0, 0, Color.white, false);
             image.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
             Stretch(image.rectTransform);
-            if (!crop) return;
+            if (!crop) return image;
             var fitter = image.gameObject.AddComponent<AspectRatioFitter>();
             fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             fitter.aspectRatio = image.sprite.rect.width / image.sprite.rect.height;
+            return image;
+        }
+
+        private static Image AddSanctuaryMapCrystal(RectTransform islands)
+        {
+            var existing = islands.Find("Sanctuary Map Crystal");
+            if (existing != null) return existing.GetComponent<Image>();
+            var image = Image("Sanctuary Map Crystal", islands, Center, 0, 0, 0, 0, Color.white, false);
+            image.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(
+                BattleEnvironmentBuilder.BattlefieldSpritesFolder + "SealHeartCrystal.png")
+                ?? throw new InvalidOperationException("Missing the Sanctuary map crystal sprite.");
+            // Координаты открытого проёма на CampaignIslands.jpg, в долях иллюстрации.
+            image.rectTransform.anchorMin = new Vector2(.198f, .583f);
+            image.rectTransform.anchorMax = new Vector2(.215f, .644f);
+            image.rectTransform.offsetMin = image.rectTransform.offsetMax = Vector2.zero;
+            image.preserveAspect = true;
+            return image;
+        }
+
+        [MenuItem("VEILWARD/Rebuild Sanctuary Temple")]
+        public static void RebuildSanctuaryTemple()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+            var battle = EditorSceneManager.OpenScene(BattleScenePath);
+            var sanctuary = GameObject.Find(BattleEnvironmentBuilder.RootName);
+            BattleEnvironmentBuilder.AddSanctuaryTemple(sanctuary.GetComponentInChildren<SealHeartView>().transform);
+            EditorSceneManager.SaveScene(battle);
+
+            var menu = EditorSceneManager.OpenScene(MainMenuScenePath);
+            var view = Object.FindFirstObjectByType<CampaignMapView>();
+            using var data = new SerializedObject(view);
+            var map = ((GameObject)data.FindProperty("map").objectReferenceValue).transform;
+            var crystal = AddSanctuaryMapCrystal((RectTransform)map.Find("Floating Islands Illustration"));
+            Bind(view, ("sanctuaryCrystal", crystal.gameObject));
+            var pages = (RectTransform)map.Find("Campaign Safe Area/Campaign Pages");
+            SetRect(pages, TopLeft, new Vector2(131, -14), new Vector2(151, 60));
+            SetRect((RectTransform)pages.Find("Previous Campaign Page"), Left, new Vector2(2, 0), new Vector2(60, 60));
+            SetRect((RectTransform)pages.Find("Next Campaign Page"), Right, new Vector2(-2, 0), new Vector2(60, 60));
+            var counter = pages.Find("Campaign Page Counter").GetComponent<Text>();
+            counter.rectTransform.sizeDelta = new Vector2(27, 44);
+            counter.fontSize = 13;
+            EditorSceneManager.SaveScene(menu);
         }
 
         private static Button AddResultRetry(Button menuButton)

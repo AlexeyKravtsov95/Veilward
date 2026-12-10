@@ -20,6 +20,36 @@ namespace Veilward.Tests.EditMode
             "ApplySafeArea", BindingFlags.Instance | BindingFlags.NonPublic);
 
         [Test]
+        public void SanctuaryTemple_ImportsWithOneMaterialAndMeetsTheFlagstoneRoad()
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var heart = Object.FindFirstObjectByType<SealHeartView>();
+            var temple = heart.transform.Find("Sanctuary Temple");
+            Assert.That(temple, Is.Not.Null);
+            Assert.That(Vector3.Distance(temple.lossyScale, Vector3.one), Is.LessThan(.0001f));
+            Assert.That(temple.GetComponentsInChildren<Collider>(), Is.Empty);
+            Assert.That(temple.GetComponentsInChildren<Light>(), Is.Empty);
+
+            var renderer = temple.GetComponentsInChildren<MeshRenderer>().Single();
+            var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
+            Assert.That(mesh.subMeshCount, Is.EqualTo(1));
+            Assert.That(mesh.GetIndexCount(0) / 3, Is.InRange(1u, 10000u));
+            var material = renderer.sharedMaterials.Single();
+            Assert.That(material.shader.name, Is.EqualTo("Universal Render Pipeline/Unlit"));
+            var atlas = material.GetTexture("_BaseMap");
+            Assert.That((atlas.width, atlas.height), Is.EqualTo((512, 512)));
+
+            var bounds = renderer.bounds;
+            Assert.That(bounds.min.y, Is.EqualTo(BattleEnvironmentBuilder.RoadSurfaceY).Within(.002f));
+            Assert.That(bounds.size.y, Is.InRange(2.2f, 2.6f));
+            var stairFront = mesh.vertices.Select(renderer.transform.TransformPoint)
+                .Where(point => point.y < BattleEnvironmentBuilder.RoadSurfaceY + .07f && point.x < 4f).ToArray();
+            Assert.That(stairFront, Is.Not.Empty);
+            Assert.That(stairFront.Select(point => point.z), Is.All.InRange(1.50f, 2.50f));
+            Assert.That(stairFront.Min(point => point.x), Is.InRange(3.80f, 4f));
+        }
+
+        [Test]
         public void BridgeArt_PrefabReferencesDryGrassAndUsesSanctuaryFlagstoneScale()
         {
             var bridge = AssetDatabase.LoadAssetAtPath<GameObject>(

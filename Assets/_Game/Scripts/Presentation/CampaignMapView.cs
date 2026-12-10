@@ -34,6 +34,7 @@ namespace Veilward.Presentation
         [SerializeField] private Button previousPage;
         [SerializeField] private Button nextPage;
         [SerializeField] private Text pageCounter;
+        [SerializeField] private GameObject sanctuaryCrystal;
 
         private CampaignMission[] _missions;
         private CampaignMapNode[] _nodes;
@@ -203,8 +204,9 @@ namespace Veilward.Presentation
 
         private void ShowSelection()
         {
+            sanctuaryCrystal.SetActive(Selected == 0);
             for (var index = 0; index < _nodes.Length; index++)
-                _nodes[index].SetSelected(index == Selected);
+                _nodes[index].SetSelected(index == Selected, hideSelectedName: index == 0);
             var node = _nodes[Selected];
             missionTitle.text = node.Title;
             missionRecord.text = node.BestStars > 0
