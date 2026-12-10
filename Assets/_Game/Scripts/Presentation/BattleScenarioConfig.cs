@@ -109,7 +109,7 @@ namespace Veilward.Presentation
             IsStandaloneCampaignMap;
 
         private bool IsStandaloneCampaignMap => scenarioContentId == WaveCheckpointCompatibility.WindGardenContentId ||
-            HasCampaignFlyers;
+            HasCampaignFlyers || scenarioContentId == WaveCheckpointCompatibility.SunkenArchiveContentId;
 
         private bool HasCampaignFlyers => scenarioContentId == WaveCheckpointCompatibility.MistTerracesContentId ||
             scenarioContentId == WaveCheckpointCompatibility.MoonlitRuinsContentId ||
@@ -493,6 +493,14 @@ namespace Veilward.Presentation
                 swarmEnemy = new EnemyDefinition(new EnemyDefinitionId(swarm.id),
                     health, swarm.speed, swarm.leakDamage, swarm.reward, swarm.armor);
             }
+            EnemyDefinition groupedSwarm = null;
+            if (scenarioContentId == WaveCheckpointCompatibility.SunkenArchiveContentId)
+            {
+                if (swarm == null || swarm.id != SwarmId || swarm.armor != 0 ||
+                    swarm.maxHealth >= enemy.MaxHealth || swarm.speed <= enemy.Speed)
+                    throw new ArgumentException("Sunken Archive requires light, unarmored Swarm enemies.");
+                groupedSwarm = swarm.Create();
+            }
             var flyerEnemy = HasCampaignFlyers ? CreateFlyer(enemy) : null;
             var sequence = new WaveDefinition[waves.Length];
             for (var index = 0; index < waves.Length; index++)
@@ -519,6 +527,7 @@ namespace Veilward.Presentation
                             data.enemyId == boss.id ? boss.Create() :
                             armoredEnemy != null && data.enemyId == ArmoredShadeId ? armoredEnemy :
                             flyerEnemy != null && data.enemyId == FlyerId ? flyerEnemy :
+                            groupedSwarm != null && data.enemyId == SwarmId ? groupedSwarm :
                             throw new ArgumentException("Unknown group enemy ID.");
                         groups[g] = new WaveSpawnGroup(definition, data.count, data.firstSpawnTick, data.spawnIntervalTicks);
                     }

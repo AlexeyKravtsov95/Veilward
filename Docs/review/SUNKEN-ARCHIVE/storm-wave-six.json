@@ -1,0 +1,93 @@
+{
+    "schemaVersion": 4,
+    "scenarioContentId": "sunken-archive-v1",
+    "state": {
+        "phase": 0,
+        "waveIndex": 5,
+        "tick": 3013,
+        "baseHealth": 16,
+        "gold": 70,
+        "kills": 40,
+        "nextEnemyId": 41,
+        "nextTowerId": 7,
+        "towers": [
+            {
+                "towerId": 1,
+                "towerTypeId": "gale",
+                "x": -5,
+                "y": 0,
+                "level": 1,
+                "investedGold": 80,
+                "nextAttackTick": 2921
+            },
+            {
+                "towerId": 2,
+                "towerTypeId": "gale",
+                "x": 0,
+                "y": 0,
+                "level": 2,
+                "investedGold": 200,
+                "nextAttackTick": 3022
+            },
+            {
+                "towerId": 3,
+                "towerTypeId": "gale",
+                "x": -3,
+                "y": -2,
+                "level": 1,
+                "investedGold": 80,
+                "nextAttackTick": 2883
+            },
+            {
+                "towerId": 4,
+                "towerTypeId": "tide",
+                "x": -1,
+                "y": 0,
+                "level": 1,
+                "investedGold": 60,
+                "nextAttackTick": 3034
+            },
+            {
+                "towerId": 5,
+                "towerTypeId": "storm",
+                "x": 2,
+                "y": 0,
+                "level": 2,
+                "investedGold": 275,
+                "nextAttackTick": 3017
+            },
+            {
+                "towerId": 6,
+                "towerTypeId": "gale",
+                "x": 4,
+                "y": -2,
+                "level": 1,
+                "investedGold": 80,
+                "nextAttackTick": 0
+            }
+        ],
+        "elementProgression": {
+            "rulesId": "wave-unlocks-v1",
+            "startResonanceId": "gale",
+            "unlockedElementIds": [
+                "tide",
+                "gale"
+            ],
+            "choicesEarned": 1,
+            "choicesSpent": 1,
+            "spentChoices": [
+                {
+                    "choiceId": "after-wave-3",
+                    "elementId": "tide"
+                }
+            ],
+            "pendingChoiceId": "none"
+        },
+        "ability": {
+            "rulesId": "rift-seal-v1",
+            "abilityId": "rift-seal",
+            "cooldownRemainingTicks": 0,
+            "nextCastSequence": 1
+        }
+    }
+}
