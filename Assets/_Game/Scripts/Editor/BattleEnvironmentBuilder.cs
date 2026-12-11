@@ -25,6 +25,8 @@ namespace Veilward.Editor
         public const string BattlefieldPrefabsFolder = "Assets/_Game/Prefabs/Battlefield/";
         public const string SealHeartPrefabPath = BattlefieldPrefabsFolder + "P_Environment_SealHeart_Ink.prefab";
         public const string SpawnGatePrefabPath = BattlefieldPrefabsFolder + "P_Environment_SpawnGate_Ink.prefab";
+        private const string SanctuaryTempleSprite = "SanctuaryTempleFacade";
+        private static readonly Vector2 SanctuaryTempleSocketPivot = new Vector2(.516f, .402f);
         internal const string WindGardenPrefabPath = BattlefieldPrefabsFolder + "P_Environment_WindGarden.prefab";
         internal const string StormPassPrefabPath = BattlefieldPrefabsFolder + "P_Environment_StormPass.prefab";
         internal const string LastSealPrefabPath = BattlefieldPrefabsFolder + "P_Environment_LastSeal.prefab";
@@ -197,11 +199,60 @@ namespace Veilward.Editor
             CreateBackdropPlane("Under-Cliff Cloud Skirt", waterfalls, quadMesh, LoadMat("MAT_Battle_CloudSkirt"),
                 CameraLookTarget + camForward * 4.8f - camUp * 4.35f, camRot, new Vector3(25.5f, 3.20f, 1f));
 
-            CreateRouteLandmarks(simulation, root.transform, camRot);
+            AddSanctuaryTemple(CreateRouteLandmarks(simulation, root.transform, camRot));
 
             // 7. Outer non-playable sakura branches and warm stone lanterns (strictly outside [-6.5,5.5] x [-4.5,3.5])
             CreateEdgeDecor(root.transform, camRot);
             return root;
+        }
+
+        internal static void AddSanctuaryTemple(Transform heart)
+        {
+            var artPath = BattlefieldSpritesFolder + SanctuaryTempleSprite + ".png";
+            if (AssetDatabase.LoadAssetAtPath<Sprite>(artPath) == null)
+                ConfigureBattlefieldSprite(SanctuaryTempleSprite, SanctuaryTempleSocketPivot, 1024, true);
+
+            var billboard = heart.GetComponent<SealHeartView>().BillboardTransform;
+            var temple = heart.Find("Sanctuary Temple");
+            // Pivot рисованного храма — центр каменного гнезда. Все слои Сердца привязаны к нему.
+            var socket = new Vector3(.10f, .49f, -.56f);
+            var art = temple != null ? temple.GetComponent<SpriteRenderer>() :
+                CreateSpriteChild("Sanctuary Temple", heart, LoadSprite(SanctuaryTempleSprite), LoadShrineMaterial(),
+                    Vector3.zero, 2.68f);
+            art.transform.localPosition = billboard.localPosition + billboard.localRotation * socket;
+            art.transform.localRotation = billboard.localRotation;
+
+            var shadowObject = heart.Find("Temple Contact Shadow");
+            var shadow = shadowObject != null ? shadowObject.GetComponent<SpriteRenderer>() :
+                CreateSpriteChild("Temple Contact Shadow", heart, LoadSprite("SealHeartGlow"), LoadMat("MAT_Battle_HeartGlow"),
+                    Vector3.zero, 1.95f);
+            shadow.transform.localPosition = new Vector3(.02f, RoadSurfaceY + .005f, .24f);
+            shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var shadowScale = 1.95f / shadow.sprite.bounds.size.y;
+            shadow.transform.localScale = new Vector3(1.68f * shadowScale, shadowScale, shadowScale);
+            shadow.color = new Color(.05f, .06f, .06f, .44f);
+
+            foreach (var legacy in new[] { heart.Find("Sanctuary Stairs"), billboard.Find("Dais") })
+            {
+                legacy.gameObject.SetActive(false);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(legacy.gameObject);
+            }
+
+            PlaceHeartLayer(billboard.Find("Crystal Pose"), socket + new Vector3(0f, .285f, -.13f), Vector3.one * .53f);
+            PlaceHeartLayer(billboard.Find("Rune Ring Pose"), socket + new Vector3(0f, .025f, -.19f),
+                new Vector3(.34f, .18f, .34f));
+            var idleGlow = billboard.Find("Idle Glow").GetComponent<SpriteRenderer>();
+            PlaceHeartLayer(idleGlow.transform, socket + new Vector3(0f, .07f, -.08f),
+                Vector3.one * (.66f / idleGlow.sprite.bounds.size.y));
+            PlaceHeartLayer(billboard.Find("Shock Ring Pose"), socket + new Vector3(0f, .08f, -.22f), Vector3.one * .75f);
+            PlaceHeartLayer(billboard.Find("Void Wisps Pose"), socket + new Vector3(0f, -.01f, -.22f), Vector3.one * .70f);
+        }
+
+        private static void PlaceHeartLayer(Transform layer, Vector3 position, Vector3 scale)
+        {
+            layer.localPosition = position;
+            layer.localScale = scale;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(layer);
         }
 
         private static void CreateBattleBackdrop(Transform parent, Quaternion camRot)

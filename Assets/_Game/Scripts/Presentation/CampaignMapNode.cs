@@ -43,6 +43,10 @@ namespace Veilward.Presentation
             stars.text = new string('★', best) + new string('☆', maximum - best);
         }
 
-        internal void SetSelected(bool selected) => selectedRing.SetActive(selected && button.interactable);
+        internal void SetSelected(bool selected, bool hideSelectedName)
+        {
+            selectedRing.SetActive(selected && button.interactable);
+            missionName.transform.parent.gameObject.SetActive(!selected || !hideSelectedName);
+        }
     }
 }
