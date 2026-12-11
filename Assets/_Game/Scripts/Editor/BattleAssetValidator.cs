@@ -76,7 +76,6 @@ namespace Veilward.Editor
                     var positions = new HashSet<Vector2>();
                     for (var index = 0; index < missions.arraySize; index++)
                     {
-                        if (CampaignMapView.IsPageStart(index)) positions.Clear();
                         var mission = missions.GetArrayElementAtIndex(index);
                         var scenario = mission.FindPropertyRelative("scenario").objectReferenceValue;
                         if (scenario is not BattleScenarioConfig config ||
@@ -89,7 +88,7 @@ namespace Veilward.Editor
                             RequireAssetPath(scenario, expected, $"Campaign mission {index + 1}", errors);
                         }
                         var position = mission.FindPropertyRelative("mapPosition").vector2Value;
-                        if (position.x is < .1f or > .9f || position.y is < .23f or > .72f || !positions.Add(position))
+                        if (position.x is < .06f or > .94f || position.y is < .09f or > .75f || !positions.Add(position))
                             errors.Add($"Campaign mission {index + 1} needs a unique map position in the playable area.");
                         if (string.IsNullOrWhiteSpace(mission.FindPropertyRelative("titleKey").stringValue))
                             errors.Add($"Campaign mission {index + 1} needs a localized title.");
@@ -97,10 +96,26 @@ namespace Veilward.Editor
 
                     var maps = FindComponents<CampaignMapView>(roots);
                     if (maps.Count != 1) errors.Add("Main Menu requires exactly one campaign map.");
-                    else RequireReferences(maps[0], new[] { "menu", "map", "campaignButton", "backButton", "startButton",
-                        "nodeTemplate", "route", "menuStars", "mapStars", "missionTitle", "missionRecord", "startError",
-                        "startErrorPanel", "mapContent", "illustrationButton", "illustrationButtonLabel",
-                        "illustrationPanel", "closeIllustrationButton", "previousPage", "nextPage", "pageCounter", "sanctuaryCrystal" }, errors);
+                    else
+                    {
+                        var mapRefs = RequireReferences(maps[0], new[] { "menu", "map", "campaignButton", "backButton", "startButton",
+                            "nodeTemplate", "route", "menuStars", "mapStars", "missionTitle", "missionNumber", "missionRecord",
+                            "startError", "startErrorPanel", "mapContent", "illustrationButton", "illustrationButtonLabel",
+                            "illustrationDisplayFont", "illustrationProgressFont", "illustrationPanel", "closeIllustrationButton" }, errors);
+                        if (mapRefs["nodeTemplate"] is CampaignMapNode template)
+                        {
+                            RequireReferences(template, new[] { "button", "medallion", "borderRing", "selectedRing",
+                                "lockIcon", "number", "starsRoot", "filledStarSprite", "emptyStarSprite" }, errors);
+                            using var nodeData = new SerializedObject(template);
+                            var starIcons = nodeData.FindProperty("starIcons");
+                            if (starIcons == null || starIcons.arraySize != 3)
+                                errors.Add("CampaignMapNode requires three star icon slots.");
+                            else
+                                for (var i = 0; i < starIcons.arraySize; i++)
+                                    if (starIcons.GetArrayElementAtIndex(i).objectReferenceValue == null)
+                                        errors.Add($"CampaignMapNode starIcons[{i}] is missing.");
+                        }
+                    }
                 }
 
                 var canvases = FindComponents<Canvas>(roots);

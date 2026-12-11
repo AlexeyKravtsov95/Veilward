@@ -148,7 +148,6 @@ namespace Veilward.Tests.PlayMode
                 yield return null;
                 CampaignMenuTestUi.Open();
                 var map = CampaignMenuTestUi.View;
-                map.NextPageButton.onClick.Invoke();
                 Assert.That(map.Node(6).IsLocked, Is.False);
                 Assert.That(new CampaignProgressStore(_store.RootDirectory).GetBestStars(ContentId), Is.EqualTo(3));
                 map.Node(6).Button.onClick.Invoke();

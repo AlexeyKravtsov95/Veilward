@@ -61,16 +61,11 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             CampaignMenuTestUi.Open();
             Assert.That(CampaignMenuTestUi.View.Node(0).IsSelected, Is.True);
-            var mapCrystal = GameObject.Find("Sanctuary Map Crystal").GetComponent<Image>();
-            Assert.That(mapCrystal.raycastTarget, Is.False);
-            Assert.That(CampaignMenuTestUi.View.Node(0).transform.Find("Mission Name Plate").gameObject.activeSelf, Is.False);
+            Assert.That(CampaignMenuTestUi.View.Node(0).transform.Find("Mission Name Plate"), Is.Null);
+            for (var index = 0; index < CampaignCatalog.MissionCount; index++)
+                Assert.That(CampaignMenuTestUi.View.Node(index).gameObject.activeInHierarchy, Is.True, $"mission {index + 1}");
             yield return CampaignMenuTestUi.Capture(output, "01-campaign");
 
-            CampaignMenuTestUi.View.NextPageButton.onClick.Invoke();
-            Assert.That(mapCrystal.gameObject.activeSelf, Is.False);
-            CampaignMenuTestUi.View.PreviousPageButton.onClick.Invoke();
-            Assert.That(mapCrystal.gameObject.activeSelf, Is.True);
-            var crystal = mapCrystal.sprite;
             CampaignMenuTestUi.Start();
             yield return null;
             yield return null;
@@ -87,7 +82,7 @@ namespace Veilward.Tests.PlayMode
             }));
             Assert.That(battle.SealHeart.transform.position, Is.EqualTo(new Vector3(5, 0, 2)));
             Assert.That(battle.SealHeart.CrystalTransform.Find("Crystal").GetComponent<SpriteRenderer>().sprite,
-                Is.SameAs(crystal));
+                Is.Not.Null);
             Assert.That(battle.SealHeart.transform.Find("Sanctuary Temple").gameObject.activeInHierarchy, Is.True);
             Assert.That(battle.SealHeart.transform.Find("Sanctuary Stairs").gameObject.activeSelf, Is.False);
             Assert.That(simulation.State.BaseHealth, Is.EqualTo(20));
