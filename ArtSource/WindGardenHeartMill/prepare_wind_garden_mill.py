@@ -1,12 +1,25 @@
 #!/usr/bin/env python3
-"""Convert the Wind Garden Windmill Heart master art into clean 1024x896 Back and Crown RGBA Unity sprites."""
+"""Compose the Wind Garden Windmill Heart runtime sprites (1024x896 Back and Crown RGBA).
+
+Combines:
+  1. Preserved upper windmill silhouette, conical slate roof, wooden body, four X-cross wooden
+     lattice sails, two flagpole masts with pennants, and curved left stone base drum from
+     WindGardenHeartMill_Master.jpg.
+  2. Camera-exact east-southeast vaulted stone archway, recessed shadowed chamber, carved
+     circular turquoise socket, and phase-locked flush road threshold rendered by Blender
+     (render_wind_garden_archway.py -> WindGardenHeartMill_LowerArch.png / *_LowerArchStone.png).
+"""
 from collections import deque
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageChops, ImageFilter, ImageOps
 
 HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
 MASTER = HERE / "WindGardenHeartMill_Master.jpg"
-SPRITES_DIR = HERE.parents[1] / "Assets/_Game/Art/Sprites/Battlefield"
+LOWER_ARCH = HERE / "WindGardenHeartMill_LowerArch.png"
+LOWER_ARCH_STONE = HERE / "WindGardenHeartMill_LowerArchStone.png"
+GRAIN_SOURCE = REPO / "ArtSource/InkAndLanterns/Battlefield/Masters/BroadFlagstoneRoad.jpg"
+SPRITES_DIR = REPO / "Assets/_Game/Art/Sprites/Battlefield"
 OUTPUT_BACK = SPRITES_DIR / "WindGardenHeartMill.png"
 OUTPUT_CROWN = SPRITES_DIR / "WindGardenHeartMillCrown.png"
 
@@ -33,94 +46,8 @@ CROWN_MAX_Y_LEFT = 445
 CROWN_MAX_Y_RIGHT = 355
 
 
-def sample_bilinear(px, w: int, h: int, x: float, y: float) -> tuple[int, int, int, int]:
-    x0 = int(x)
-    y0 = int(y)
-    fx = x - x0
-    fy = y - y0
-    if x0 < 0 or y0 < 0 or x0 + 1 >= w or y0 + 1 >= h:
-        return (0, 0, 0, 0)
-    c00 = px[x0, y0]
-    c10 = px[x0 + 1, y0]
-    c01 = px[x0, y0 + 1]
-    c11 = px[x0 + 1, y0 + 1]
-    out = []
-    for k in range(4):
-        v = (
-            c00[k] * (1.0 - fx) * (1.0 - fy)
-            + c10[k] * fx * (1.0 - fy)
-            + c01[k] * (1.0 - fx) * fy
-            + c11[k] * fx * fy
-        )
-        out.append(int(max(0, min(255, round(v)))))
-    return tuple(out)
-
-
-def align_right_stairs_to_road(img: Image.Image) -> Image.Image:
-    """Gently align the right-hand sandstone staircase (x >= 572, below the flagpole masts) to match
-    Wind Garden's +3 deg horizontal road slope and full flagstone curb width without touching the
-    archway, windmill tower, or vertical flagpole masts."""
-    w, h = img.size
-    src = img.copy()
-    spx = src.load()
-    dst = img.copy()
-    dpx = dst.load()
-
-    # Exact top/bottom Y of the staircase at each column x in [572, 950] on the 1024x896 canvas.
-    # For x in [642, 668] the lower flagpole mast meets the top stone curb around y=674..706, so keep
-    # the pole pixels untouched above the target north curb line and lift only the staircase masonry.
-    x_start = 572
-    x_end = 945
-    pole_x0, pole_x1 = 635, 675
-
-    for x in range(x_start, min(x_end, w)):
-        t = max(0.0, min(1.0, (x - x_start) / (915.0 - x_start)))
-        # Smooth ramp from archway join so masonry joints and the north curb stay unbroken.
-        blend = min(1.0, (x - x_start) / 64.0)
-
-        # Source staircase vertical span (measured on normalized 1024x896 back sprite):
-        # tapers from ~[702, 870] at x=620 to ~[734, 870] at x=900.
-        src_top = 700.0 + 34.0 * t
-        src_bot = 870.0
-
-        # Target road-aligned span: gentle +3 deg upward-right slope matching Wind Garden's road
-        # (top curb aligns cleanly with the road's north grey curb, bottom curb with the south grey curb).
-        tgt_top = 700.0 * (1.0 - blend) + (680.0 - 22.0 * t) * blend
-        tgt_bot = 870.0 * (1.0 - blend) + (869.0 - 21.0 * t) * blend
-
-        y_lo = int(min(src_top, tgt_top)) - 8
-        y_hi = int(max(src_bot, tgt_bot)) + 4
-        for y in range(max(0, y_lo), min(h, y_hi)):
-            is_pole_col = pole_x0 <= x <= pole_x1
-            if y < tgt_top - 4.0:
-                continue
-            if y > tgt_bot + 2.0:
-                if y >= src_top - 2.0:
-                    dpx[x, y] = (0, 0, 0, 0)
-                continue
-            u = (y - tgt_top) / max(1.0, (tgt_bot - tgt_top))
-            sy = src_top + u * (src_bot - src_top)
-            sampled = sample_bilinear(spx, w, h, float(x), sy)
-            # In the flagpole column, keep the pole visible wherever the lifted stair curb is transparent.
-            if is_pole_col and y < src_top + 6.0 and sampled[3] < 220:
-                bg_c = spx[x, y]
-                a = sampled[3] / 255.0
-                if a <= 0.02:
-                    dpx[x, y] = bg_c
-                else:
-                    dpx[x, y] = (
-                        int(round(sampled[0] * a + bg_c[0] * (1.0 - a))),
-                        int(round(sampled[1] * a + bg_c[1] * (1.0 - a))),
-                        int(round(sampled[2] * a + bg_c[2] * (1.0 - a))),
-                        max(sampled[3], bg_c[3]),
-                    )
-            else:
-                dpx[x, y] = sampled
-
-    return dst
-
-
-def extract_rgba(src_path: Path) -> tuple[Image.Image, Image.Image, dict]:
+def extract_master_base(src_path: Path) -> Image.Image:
+    """Extract white-matted master illustration into a clean 1024x896 RGBA canvas."""
     im = Image.open(src_path).convert("RGB")
     w, h = im.size
     px = im.load()
@@ -128,7 +55,6 @@ def extract_rgba(src_path: Path) -> tuple[Image.Image, Image.Image, dict]:
     def is_bg(r: int, g: int, b: int) -> bool:
         return r >= 238 and g >= 238 and b >= 236 and max(r, g, b) - min(r, g, b) <= 14
 
-    # 1. Flood-fill exterior white background from corners and the verified interior background openings.
     bg = [[False] * w for _ in range(h)]
     q = deque()
     for sx, sy in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1), *INTERIOR_BG_SEEDS]:
@@ -144,7 +70,6 @@ def extract_rgba(src_path: Path) -> tuple[Image.Image, Image.Image, dict]:
                     bg[ny][nx] = True
                     q.append((nx, ny))
 
-    # 2. Compute soft anti-aliased alpha & 2px white-matte defringe along the exterior/opening boundary.
     rgba = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     out_px = rgba.load()
 
@@ -203,7 +128,6 @@ def extract_rgba(src_path: Path) -> tuple[Image.Image, Image.Image, dict]:
             else:
                 out_px[x, y] = (r, g, b, 255)
 
-    # 3. Tight aspect-preserving fit into 1024x896 with clean 14px margin so FullRect bounds match the visual silhouette.
     bbox = rgba.getchannel("A").getbbox()
     assert bbox is not None, "Empty alpha!"
     cropped = rgba.crop(bbox)
@@ -213,33 +137,106 @@ def extract_rgba(src_path: Path) -> tuple[Image.Image, Image.Image, dict]:
     nw = int(round(bw * scale))
     nh = int(round(bh * scale))
     resized = cropped.resize((nw, nh), Image.Resampling.LANCZOS)
-    back = Image.new("RGBA", (TARGET_WIDTH, TARGET_HEIGHT), (0, 0, 0, 0))
+    canvas = Image.new("RGBA", (TARGET_WIDTH, TARGET_HEIGHT), (0, 0, 0, 0))
     ox = (TARGET_WIDTH - nw) // 2
     oy = (TARGET_HEIGHT - nh) // 2
-    back.paste(resized, (ox, oy))
+    canvas.paste(resized, (ox, oy))
+    return canvas
 
-    # 4. Align the right-side sandstone steps to Wind Garden's exact horizontal +3 deg road angle and width.
-    back = align_right_stairs_to_road(back)
 
-    # 5. Detect the exact center of the recessed circular turquoise socket inside the stone archway.
+def prepare_lower_arch() -> Image.Image:
+    """Apply subtle curb-free Ink & Lanterns brush grain to stone masonry only and softly feather the
+    right-hand phase-locked road threshold join along Wind Garden's exact road cross-section."""
+    full_r = Image.open(LOWER_ARCH).convert("RGBA")
+    stone_r = Image.open(LOWER_ARCH_STONE).convert("RGBA")
+    assert full_r.size == (TARGET_WIDTH, TARGET_HEIGHT), f"Unexpected lower arch size: {full_r.size}"
+    assert stone_r.size == (TARGET_WIDTH, TARGET_HEIGHT), f"Unexpected stone mask size: {stone_r.size}"
+
+    # Band-pass stone brush grain cropped strictly from the flat sandstone center (no curb edges)
+    grain_src = Image.open(GRAIN_SOURCE).convert("L")
+    gw, gh = grain_src.size
+    grain_crop = grain_src.crop((int(gw * 0.22), int(gh * 0.32), int(gw * 0.78), int(gh * 0.66)))
+    grain_bp = ImageChops.subtract(
+        grain_crop.filter(ImageFilter.GaussianBlur(1.2)),
+        grain_crop.filter(ImageFilter.GaussianBlur(14)),
+        offset=128,
+    )
+    grain_fit = ImageOps.fit(grain_bp, stone_r.size, Image.Resampling.BICUBIC)
+
+    f_rgb = full_r.convert("RGB")
+    f_bands = [ImageChops.add(ch, grain_fit, scale=1, offset=-128) for ch in f_rgb.split()]
+    f_grained = Image.blend(f_rgb, Image.merge("RGB", f_bands), 0.34)
+    final_rgb = Image.composite(f_grained, f_rgb, stone_r.getchannel("A"))
+    rend = Image.merge("RGBA", (*final_rgb.split(), full_r.getchannel("A")))
+
+    # Feather the far-right join of the phase-locked threshold along exact road cross-section tilt (+0.207 dx/dy)
+    rpx = rend.load()
+    for y in range(580, TARGET_HEIGHT):
+        xc = 795.0 + (y - 630.0) * 0.207
+        for x in range(int(xc), TARGET_WIDTH):
+            r, g, b, a = rpx[x, y]
+            if a > 0:
+                fade = max(0.0, 1.0 - (x - xc) / 56.0)
+                rpx[x, y] = (r, g, b, int(round(a * fade)))
+    return rend
+
+
+def build_sprites() -> tuple[Image.Image, Image.Image, dict]:
+    master_base = extract_master_base(MASTER)
+    lower_arch = prepare_lower_arch()
+
+    # 1. Remove the legacy south-facing lower arch and right staircase while preserving the entire
+    #    upper windmill silhouette, conical roof, wooden body, left stone drum, all four blades,
+    #    and both flagpole masts + pennants.
+    upper = master_base.copy()
+    upx = upper.load()
+    for y in range(535, TARGET_HEIGHT):
+        for x in range(340, TARGET_WIDTH):
+            # Short flagpole plants behind/atop the North Pier buttress down to y=618
+            if y < 618 and (642 <= x <= 670):
+                continue
+            y_blade = 455.0 + 127.0 * (x - 380.0) / 200.0
+            x_blade_right = 577.0 + (580.0 - y) * 0.54
+            if x <= x_blade_right and y <= y_blade + 4.0 and not (y > 545 and x < 525):
+                continue
+            upx[x, y] = (0, 0, 0, 0)
+
+    # 2. Composite: upper windmill/drum/flagpoles -> new east-southeast stone archway & flush road
+    #    threshold -> lower-right wooden windmill blade sweeping naturally in front of vault roof.
+    back = Image.new("RGBA", (TARGET_WIDTH, TARGET_HEIGHT), (0, 0, 0, 0))
+    back.alpha_composite(upper)
+    back.alpha_composite(lower_arch)
+
+    blade = Image.new("RGBA", (TARGET_WIDTH, TARGET_HEIGHT), (0, 0, 0, 0))
+    bpx = master_base.load()
+    blpx = blade.load()
+    for y in range(360, 592):
+        # Exact bottom spar line from (380, 426) to (580, 588) and outer sail contour on the right
+        x_right_edge = 584.0 + (588.0 - y) * 0.48
+        for x in range(380, 668):
+            y_edge = 426.0 + 162.0 * (x - 380.0) / 200.0
+            if y <= y_edge + 3.0 and x <= x_right_edge:
+                blpx[x, y] = bpx[x, y]
+    back.alpha_composite(blade)
+
+    # 3. Detect the exact center of the recessed circular turquoise crystal well inside the archway.
     fpx = back.load()
     tx_sum = ty_sum = t_cnt = 0
-    for y in range(int(TARGET_HEIGHT * 0.72), int(TARGET_HEIGHT * 0.92)):
-        for x in range(int(TARGET_WIDTH * 0.36), int(TARGET_WIDTH * 0.60)):
+    for y in range(int(TARGET_HEIGHT * 0.78), int(TARGET_HEIGHT * 0.92)):
+        for x in range(int(TARGET_WIDTH * 0.36), int(TARGET_WIDTH * 0.56)):
             r, g, b, a = fpx[x, y]
-            if a > 200 and g > r + 24 and b > r + 18 and g >= 90:
+            if a > 240 and g > r + 95 and b > r + 95 and g >= 165:
                 tx_sum += x
                 ty_sum += y
                 t_cnt += 1
-    assert t_cnt > 100, f"Could not detect turquoise socket (count={t_cnt})"
+    assert t_cnt > 1000, f"Could not detect turquoise socket (count={t_cnt})"
     cx = tx_sum / t_cnt
     cy = ty_sum / t_cnt
     pivot_u = cx / TARGET_WIDTH
     pivot_v = 1.0 - (cy / TARGET_HEIGHT)
 
-    # 6. Extract Crown (upper windmill cap/blades on the left down to CROWN_MAX_Y_LEFT, and crimson
-    #    streamer on the right down to CROWN_MAX_Y_RIGHT, strictly above approaching enemies).
-    #    Back remains 100% intact for ASTC 6x6 / mipmap seam safety.
+    # 4. Extract Crown (upper windmill cap/blades on left down to y=445, crimson streamer on right
+    #    down to y=355) without cutting into Back (protects ASTC 6x6 / mipmap edges).
     crown = Image.new("RGBA", (TARGET_WIDTH, TARGET_HEIGHT), (0, 0, 0, 0))
     cpx = crown.load()
     crown_pixels = 0
@@ -251,13 +248,10 @@ def extract_rgba(src_path: Path) -> tuple[Image.Image, Image.Image, dict]:
                 cpx[x, y] = (r, g, b, a)
                 crown_pixels += 1
 
-    full_bbox = back.getchannel("A").getbbox()
     info = {
-        "src_size": (w, h),
-        "raw_bbox": bbox,
         "final_size": back.size,
-        "final_bbox": full_bbox,
-        "socket_px": (round(cx, 1), round(cy, 1)),
+        "final_bbox": back.getchannel("A").getbbox(),
+        "socket_px": (round(cx, 2), round(cy, 2)),
         "socket_pixels": t_cnt,
         "crown_max_y": (CROWN_MAX_Y_LEFT, CROWN_MAX_Y_RIGHT),
         "crown_pixels": crown_pixels,
@@ -266,8 +260,8 @@ def extract_rgba(src_path: Path) -> tuple[Image.Image, Image.Image, dict]:
     return back, crown, info
 
 
-def main():
-    back, crown, info = extract_rgba(MASTER)
+def main() -> None:
+    back, crown, info = build_sprites()
     OUTPUT_BACK.parent.mkdir(parents=True, exist_ok=True)
     back.save(OUTPUT_BACK, format="PNG", optimize=True)
     crown.save(OUTPUT_CROWN, format="PNG", optimize=True)

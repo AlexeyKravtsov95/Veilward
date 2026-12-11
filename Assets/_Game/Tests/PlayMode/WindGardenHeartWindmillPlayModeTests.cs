@@ -120,8 +120,23 @@ namespace Veilward.Tests.PlayMode
             yield return CampaignMenuTestUi.Capture(output, "02b-road-join-preparation",
                 RoadJoinCropCenter, RoadJoinCropWidth, RoadJoinCropHeight);
 
+            // Пропускаем первую Тень волны 1 без башен точно на порог раскрытой арки (x ≈ 1.68, z = 2.0),
+            // чтобы на штатной камере было видно, как дорога ведёт врага внутрь проёма к Сердцу.
+            Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            battle.enabled = false;
+            battle.FreezePresentationClock();
+            battle.AdvanceFrame(0);
+            var thresholdTarget = simulation.Path.TotalLength - 0.68f;
+            for (var tick = 0; tick < 2000 && !simulation.State.Enemies.Any(e => e.DistanceAlongPath >= thresholdTarget); tick++)
+                battle.AdvanceFrame(StepSeconds);
+            Assert.That(simulation.State.Enemies.Any(e => e.DistanceAlongPath >= thresholdTarget), Is.True);
+            Assert.That(simulation.State.BaseHealth, Is.EqualTo(14));
+            yield return CampaignMenuTestUi.Capture(output, "02c-first-shade-threshold",
+                RoadJoinCropCenter, RoadJoinCropWidth, RoadJoinCropHeight);
+            battle.enabled = true;
+
             // Восстанавливаем валидную подготовку пятой волны wind-garden-v1 с башнями рядом с финишем ((0,1), (3,1), (3,3)),
-            // чтобы плотная волна подошла справа к ступеням мельницы, а прорыв вызвал реальный импульс Сердца.
+            // чтобы плотная волна подошла справа к порогу мельницы, а прорыв вызвал реальный импульс Сердца.
             var config = Resources.FindObjectsOfTypeAll<BattleScenarioConfig>()
                 .Single(c => c.ScenarioContentId == WaveCheckpointCompatibility.WindGardenContentId);
             var waveFiveSlot = BuildWaveFiveCheckpoint(config, new[]

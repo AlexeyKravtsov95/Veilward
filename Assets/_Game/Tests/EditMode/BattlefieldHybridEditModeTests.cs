@@ -535,34 +535,46 @@ namespace Veilward.Tests.EditMode
                 var coreGlowDepth = Vector3.Dot(coreGlow.transform.position - camPos, camFwd);
                 var backDepth = Vector3.Dot(back.transform.position - camPos, camFwd);
                 var crownDepth = Vector3.Dot(crown.transform.position - camPos, camFwd);
+                var thresholdShadeDepth = Vector3.Dot(new Vector3(1.68f, BattleEnvironmentBuilder.RoadSurfaceY, 2f) - camPos, camFwd);
                 Assert.That(crystalDepth, Is.LessThan(coreGlowDepth), "Crystal must sit closer to camera than turquoise core glow.");
                 Assert.That(coreGlowDepth, Is.LessThan(backDepth), "Turquoise core glow must sit in front of windmill base.");
                 Assert.That(backDepth, Is.LessThan(crownDepth), "Base RGBA sprite must cover Crown cut line cleanly while Crown rejects sky mist.");
+                Assert.That(thresholdShadeDepth, Is.LessThan(crownDepth), "Crown depth write must sit behind approaching Shades on the threshold.");
 
-                // Правая нижняя ступень мельницы должна попадать в проекцию последнего прямого участка дороги (2.6,2) -> (1,2).
+                // Порог и обе кромки (северный и южный бордюры) арки должны точно стыковаться с последним участком дороги (2.6,2) -> (1,2).
                 var bounds = back.sprite.bounds;
-                var step = new Vector3(Mathf.Lerp(bounds.min.x, bounds.max.x, .8643f),
-                    Mathf.Lerp(bounds.min.y, bounds.max.y, .1585f), 0f);
-                var stepOnScreen = (Vector2)camera.WorldToViewportPoint(back.transform.TransformPoint(step));
+                Vector2 SpriteUvToViewport(float u, float v)
+                {
+                    var local = new Vector3(Mathf.Lerp(bounds.min.x, bounds.max.x, u),
+                        Mathf.Lerp(bounds.min.y, bounds.max.y, v), 0f);
+                    return camera.WorldToViewportPoint(back.transform.TransformPoint(local));
+                }
+
+                var thresholdCenterOnScreen = SpriteUvToViewport(.7470f, .1714f);
+                var northCurbSpriteOnScreen = SpriteUvToViewport(.7252f, .2913f);
+                var southCurbSpriteOnScreen = SpriteUvToViewport(.7688f, .0516f);
                 var roadStart = (Vector2)camera.WorldToViewportPoint(new Vector3(2.60f, BattleEnvironmentBuilder.RoadSurfaceY, 2f));
                 var roadEnd = (Vector2)camera.WorldToViewportPoint(new Vector3(1.00f, BattleEnvironmentBuilder.RoadSurfaceY, 2f));
+                var roadNorthCurb = (Vector2)camera.WorldToViewportPoint(new Vector3(1.80f, BattleEnvironmentBuilder.RoadSurfaceY, 2.48f));
+                var roadSouthCurb = (Vector2)camera.WorldToViewportPoint(new Vector3(1.80f, BattleEnvironmentBuilder.RoadSurfaceY, 1.52f));
                 var direction = roadEnd - roadStart;
                 var normal = new Vector2(-direction.y, direction.x).normalized;
-                var roadEdge = (Vector2)camera.WorldToViewportPoint(new Vector3(2.00f, BattleEnvironmentBuilder.RoadSurfaceY, 1.52f));
-                Assert.That(Vector2.Dot(stepOnScreen - roadStart, direction) / direction.sqrMagnitude, Is.InRange(0f, 1f));
-                Assert.That(Mathf.Abs(Vector2.Dot(stepOnScreen - roadStart, normal)),
-                    Is.LessThan(Mathf.Abs(Vector2.Dot(roadEdge - roadEnd, normal))));
+                var halfRoadScreen = Mathf.Abs(Vector2.Dot(roadSouthCurb - roadEnd, normal));
+                Assert.That(Vector2.Dot(thresholdCenterOnScreen - roadStart, direction) / direction.sqrMagnitude, Is.InRange(0f, 1f));
+                Assert.That(Mathf.Abs(Vector2.Dot(thresholdCenterOnScreen - roadStart, normal)), Is.LessThan(halfRoadScreen * .25f));
+                Assert.That(Vector2.Distance(northCurbSpriteOnScreen, roadNorthCurb), Is.LessThan(.004f),
+                    "North curb of archway threshold must align flush with the incoming road's north curb.");
+                Assert.That(Vector2.Distance(southCurbSpriteOnScreen, roadSouthCurb), Is.LessThan(.004f),
+                    "South curb of archway threshold must align flush with the incoming road's south curb.");
 
-                // Живой кристалл выровнен по вертикальной оси гнезда и сидит внутри открытого каменного проёма.
+                // Живой кристалл выровнен по вертикальной оси гнезда и читается в глубине раскрытого каменного проёма.
                 var crystal = heart.CrystalTransform.Find("Crystal").GetComponent<SpriteRenderer>();
                 var crystalCenterOnScreen = camera.WorldToViewportPoint(crystal.transform.position);
                 var socketOnScreen = camera.WorldToViewportPoint(back.transform.position);
-                var archCrownOnScreen = camera.WorldToViewportPoint(back.transform.TransformPoint(
-                    new Vector3(Mathf.Lerp(bounds.min.x, bounds.max.x, .4673f),
-                        Mathf.Lerp(bounds.min.y, bounds.max.y, .3750f), 0f)));
+                var archInnerSoffitOnScreen = SpriteUvToViewport(.4596f, .3504f);
                 Assert.That(crystalCenterOnScreen.x, Is.EqualTo(socketOnScreen.x).Within(.003f));
                 Assert.That(crystalCenterOnScreen.y, Is.GreaterThan(socketOnScreen.y));
-                Assert.That(crystalCenterOnScreen.y, Is.LessThan(archCrownOnScreen.y));
+                Assert.That(crystalCenterOnScreen.y, Is.LessThan(archInnerSoffitOnScreen.y));
             }
             finally { Object.DestroyImmediate(instance); }
         }

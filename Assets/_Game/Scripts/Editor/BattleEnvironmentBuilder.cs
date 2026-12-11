@@ -35,7 +35,7 @@ namespace Veilward.Editor
         private static readonly Vector2 ObservatoryArmillarySocketPivot = new Vector2(.5803f, .4914f);
         private const string WindGardenMillBackSprite = "WindGardenHeartMill";
         private const string WindGardenMillCrownSprite = "WindGardenHeartMillCrown";
-        private static readonly Vector2 WindGardenMillSocketPivot = new Vector2(.4673f, .1462f);
+        private static readonly Vector2 WindGardenMillSocketPivot = new Vector2(.4596f, .1520f);
         internal const string WindGardenPrefabPath = BattlefieldPrefabsFolder + "P_Environment_WindGarden.prefab";
         internal const string StormPassPrefabPath = BattlefieldPrefabsFolder + "P_Environment_StormPass.prefab";
         internal const string LastSealPrefabPath = BattlefieldPrefabsFolder + "P_Environment_LastSeal.prefab";
@@ -429,14 +429,15 @@ namespace Veilward.Editor
             var billboard = heart.GetComponent<SealHeartView>().BillboardTransform;
             var basinMat = LoadMat("MAT_Battle_WaterfallBasin");
             var toriiMat = LoadMat("MAT_Battle_Torii");
-            // Pivot рисованной мельницы — центр пустого бирюзового гнезда внутри открытого каменного проёма.
-            // Основание, каменный проём и правые ступени (Wind Garden Mill, Queue 2985, _DepthWrite=0, _StencilWriteMask=0)
-            // чисто стыкуются с последними плитами дороги справа и не перекрывают подходящих врагов; верхний силуэт
-            // лопастей и верхнего вымпела (Wind Garden Mill Crown, MAT_Battle_Torii, Queue 2450, _DepthWrite=1,
-            // _StencilWriteMask=0) стоит на +0.01f за базовым слоем, чтобы отсекать фоновые облака/туман (Queue 3000)
-            // над кромкой острова без шва обрезки и без перекрытия подходящих врагов.
+            // Pivot рисованной мельницы — центр пустого бирюзового гнезда в глубине каменного проёма, раскрытого
+            // вправо к подходу дороги. Основание, каменная арка и порог вровень с обеими кромками последних плит
+            // (Wind Garden Mill, Queue 2985, _DepthWrite=0, _StencilWriteMask=0) стыкуются с WindGardenRoute по фазе
+            // кладки и не перекрывают подходящих врагов; верхний силуэт крыши, лопастей и алого вымпела
+            // (Wind Garden Mill Crown, MAT_Battle_Torii, Queue 2450, _DepthWrite=1, _StencilWriteMask=0) стоит на
+            // +1.15f глубже вдоль оси камеры (за трассой врагов на (5,2)->(1,2), но перед облаками/туманом фона),
+            // поэтому отсекает небесный туман без шва обрезки и без перекрытия голов врагов на пороге.
             const float millHeight = 2.42f;
-            var socket = new Vector3(.02f, 0f, -.80f);
+            var socket = new Vector3(-.001f, .014f, -.80f);
             var backObject = heart.Find("Wind Garden Mill");
             var back = backObject != null ? backObject.GetComponent<SpriteRenderer>() :
                 CreateSpriteChild("Wind Garden Mill", heart, LoadSprite(WindGardenMillBackSprite), basinMat,
@@ -454,7 +455,7 @@ namespace Veilward.Editor
             crown.sharedMaterial = toriiMat;
             crown.sortingOrder = 0;
             crown.transform.localScale = back.transform.localScale;
-            crown.transform.localPosition = billboard.localPosition + billboard.localRotation * (socket + new Vector3(0f, 0f, .01f));
+            crown.transform.localPosition = billboard.localPosition + billboard.localRotation * (socket + new Vector3(0f, 0f, 1.15f));
             crown.transform.localRotation = billboard.localRotation;
 
             var shadowObject = heart.Find("Wind Garden Contact Shadow");
@@ -474,22 +475,22 @@ namespace Veilward.Editor
             var coreShadowObject = heart.Find("Wind Garden Core Shadow");
             var coreShadow = coreShadowObject != null ? coreShadowObject.GetComponent<SpriteRenderer>() :
                 CreateSpriteChild("Wind Garden Core Shadow", heart, LoadSprite("SealHeartGlow"), basinMat,
-                    Vector3.zero, .56f);
+                    Vector3.zero, .52f);
             coreShadow.sharedMaterial = basinMat;
             coreShadow.sortingOrder = 0;
-            coreShadow.transform.localScale = Vector3.one * (.56f / coreShadow.sprite.bounds.size.y);
-            coreShadow.transform.localPosition = billboard.localPosition + billboard.localRotation * (socket + new Vector3(0f, .21f, -.07f));
+            coreShadow.transform.localScale = Vector3.one * (.52f / coreShadow.sprite.bounds.size.y);
+            coreShadow.transform.localPosition = billboard.localPosition + billboard.localRotation * (socket + new Vector3(0f, .19f, -.07f));
             coreShadow.transform.localRotation = billboard.localRotation;
             coreShadow.color = new Color(.02f, .14f, .18f, .55f);
 
             var coreGlowObject = heart.Find("Wind Garden Core Glow");
             var coreGlow = coreGlowObject != null ? coreGlowObject.GetComponent<SpriteRenderer>() :
                 CreateSpriteChild("Wind Garden Core Glow", heart, LoadSprite("SealHeartGlow"), basinMat,
-                    Vector3.zero, .54f);
+                    Vector3.zero, .50f);
             coreGlow.sharedMaterial = basinMat;
             coreGlow.sortingOrder = 1;
-            coreGlow.transform.localScale = Vector3.one * (.54f / coreGlow.sprite.bounds.size.y);
-            coreGlow.transform.localPosition = billboard.localPosition + billboard.localRotation * (socket + new Vector3(0f, .21f, -.08f));
+            coreGlow.transform.localScale = Vector3.one * (.50f / coreGlow.sprite.bounds.size.y);
+            coreGlow.transform.localPosition = billboard.localPosition + billboard.localRotation * (socket + new Vector3(0f, .19f, -.08f));
             coreGlow.transform.localRotation = billboard.localRotation;
             coreGlow.color = new Color(.12f, 1f, .96f, .92f);
 
@@ -506,13 +507,13 @@ namespace Veilward.Editor
                 PrefabUtility.RecordPrefabInstancePropertyModifications(legacy.gameObject);
             }
 
-            PlaceHeartLayer(billboard.Find("Crystal Pose"), socket + new Vector3(0f, .21f, -.14f), new Vector3(.64f, .44f, .44f));
-            PlaceHeartLayer(ringPose, socket + new Vector3(0f, .18f, -.20f), new Vector3(.42f, .26f, .42f));
+            PlaceHeartLayer(billboard.Find("Crystal Pose"), socket + new Vector3(0f, .19f, -.14f), new Vector3(.60f, .43f, .43f));
+            PlaceHeartLayer(ringPose, socket + new Vector3(0f, .16f, -.20f), new Vector3(.40f, .25f, .40f));
             var idleGlow = billboard.Find("Idle Glow").GetComponent<SpriteRenderer>();
-            PlaceHeartLayer(idleGlow.transform, socket + new Vector3(0f, .14f, -.08f),
-                Vector3.one * (.62f / idleGlow.sprite.bounds.size.y));
-            PlaceHeartLayer(billboard.Find("Shock Ring Pose"), socket + new Vector3(0f, .21f, -.23f), Vector3.one * .68f);
-            PlaceHeartLayer(billboard.Find("Void Wisps Pose"), socket + new Vector3(0f, .04f, -.23f), Vector3.one * .68f);
+            PlaceHeartLayer(idleGlow.transform, socket + new Vector3(0f, .13f, -.08f),
+                Vector3.one * (.58f / idleGlow.sprite.bounds.size.y));
+            PlaceHeartLayer(billboard.Find("Shock Ring Pose"), socket + new Vector3(0f, .19f, -.23f), Vector3.one * .66f);
+            PlaceHeartLayer(billboard.Find("Void Wisps Pose"), socket + new Vector3(0f, .04f, -.23f), Vector3.one * .66f);
         }
 
         private static void PlaceHeartLayer(Transform layer, Vector3 position, Vector3 scale)
