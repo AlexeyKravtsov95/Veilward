@@ -67,10 +67,13 @@ namespace Veilward.Tests.EditMode
                 Assert.That(deck.Contains(new Vector3(center.X, deck.center.y, center.Y)), Is.True, cell.ToString());
             }
 
-            var instrument = observatory.transform.Find("Armillary").GetComponent<Renderer>().bounds;
+            var instrumentRenderer = observatory.transform.Find("Armillary").GetComponent<Renderer>();
+            var instrument = instrumentRenderer.bounds;
             Assert.That(instrument.min.y, Is.LessThan(BuildCellOverlay.IslandSurfaceY));
-            Assert.That(instrument.size.y, Is.InRange(1.7f, 2f));
+            Assert.That(instrument.size.y, Is.InRange(1.05f, 1.35f));
             Assert.That(instrument.max.x, Is.LessThan(-3.48f));
+            var armillaryTint = instrumentRenderer.sharedMaterial.GetColor("_BaseColor");
+            Assert.That(armillaryTint.maxColorComponent, Is.LessThanOrEqualTo(.75f));
         }
 
         [Test]

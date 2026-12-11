@@ -81,7 +81,7 @@ namespace Veilward.Tests.EditMode
             var obsHeart = observatory.GetComponentInChildren<SealHeartView>(true);
             Assert.That(obsHeart.transform.Find("Bridge Altar"), Is.Null);
             Assert.That(obsHeart.transform.Find("Sanctuary Temple"), Is.Null);
-            Assert.That(obsHeart.transform.Find("Sanctuary Stairs").gameObject.activeSelf, Is.True);
+            Assert.That(obsHeart.transform.Find("Observatory Armillary").gameObject.activeSelf, Is.True);
 
             // 2. Префаб Моста использует собственный низкий каменный алтарь с корректным импортом, тенью и стыком.
             var bridgePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
@@ -221,6 +221,216 @@ namespace Veilward.Tests.EditMode
                 var leakGap = minLeakY - swBottomTopDownPx;
                 Assert.That(leakGap, Is.GreaterThanOrEqualTo(15f),
                     $"Bridge Altar leak gap too small on {width}x{height} ({left}/{right}/{bottom}/{top}): {leakGap:F1}px");
+            }
+            finally
+            {
+                camera.aspect = prevAspect;
+                camera.ResetAspect();
+                camera.orthographicSize = prevOrtho;
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [Test]
+        public void ObservatoryHeartArmillary_StepsMeetTheRoadCrystalSeatsInSphereAndOtherMissionsStayIsolated()
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var camera = Camera.main;
+
+            // 1. Базовый префаб Сердца, Святилище, Мост и Сад ветров остаются без армиллярного Сердца Обсерватории.
+            var baseHeart = AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.SealHeartPrefabPath);
+            Assert.That(baseHeart.transform.Find("Observatory Armillary"), Is.Null);
+            Assert.That(baseHeart.transform.Find("Observatory Armillary Front"), Is.Null);
+            Assert.That(baseHeart.transform.Find("Sanctuary Stairs").gameObject.activeSelf, Is.True);
+            Assert.That(baseHeart.GetComponent<SealHeartView>().BillboardTransform.Find("Dais").gameObject.activeSelf, Is.True);
+
+            var sanctuaryHeart = Object.FindFirstObjectByType<SealHeartView>();
+            Assert.That(sanctuaryHeart.transform.Find("Observatory Armillary"), Is.Null);
+            Assert.That(sanctuaryHeart.transform.Find("Sanctuary Temple").gameObject.activeSelf, Is.True);
+
+            var bridge = AssetDatabase.LoadAssetAtPath<GameObject>(
+                BattleEnvironmentBuilder.BattlefieldPrefabsFolder + "P_Environment_BridgeBetweenIslands.prefab");
+            var bridgeHeart = bridge.GetComponentInChildren<SealHeartView>(true);
+            Assert.That(bridgeHeart.transform.Find("Observatory Armillary"), Is.Null);
+            Assert.That(bridgeHeart.transform.Find("Bridge Altar").gameObject.activeSelf, Is.True);
+
+            var windGarden = AssetDatabase.LoadAssetAtPath<GameObject>(
+                BattleEnvironmentBuilder.BattlefieldPrefabsFolder + "P_Environment_WindGarden.prefab");
+            var windHeart = windGarden.GetComponentInChildren<SealHeartView>(true);
+            Assert.That(windHeart.transform.Find("Observatory Armillary"), Is.Null);
+            Assert.That(windHeart.transform.Find("Bridge Altar"), Is.Null);
+            Assert.That(windHeart.transform.Find("Sanctuary Temple"), Is.Null);
+            Assert.That(windHeart.transform.Find("Sanctuary Stairs").gameObject.activeSelf, Is.True);
+
+            // 2. Префаб Обсерватории использует двухслойную компактную армиллярную сферу с корректным импортом,
+            //    разделением глубины вокруг живого кристалла, контактной тенью и стыком ступеней с дорогой.
+            var obsPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                BattleEnvironmentBuilder.BattlefieldPrefabsFolder + "P_Environment_Observatory.prefab");
+            foreach (var child in obsPrefab.GetComponentsInChildren<Transform>(true))
+                Assert.That(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(child.gameObject),
+                    Is.Zero, child.name);
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(obsPrefab);
+            try
+            {
+                var heart = instance.GetComponentInChildren<SealHeartView>(true);
+                Assert.That(heart.transform.position, Is.EqualTo(new Vector3(5f, 0f, 3f)));
+                Assert.That(heart.transform.Find("Sanctuary Temple"), Is.Null);
+                Assert.That(heart.transform.Find("Bridge Altar"), Is.Null);
+                Assert.That(heart.transform.Find("Sanctuary Stairs").gameObject.activeSelf, Is.False);
+                Assert.That(heart.BillboardTransform.Find("Dais").gameObject.activeSelf, Is.False);
+
+                var back = heart.transform.Find("Observatory Armillary").GetComponent<SpriteRenderer>();
+                var crown = heart.transform.Find("Observatory Armillary Crown").GetComponent<SpriteRenderer>();
+                var front = heart.transform.Find("Observatory Armillary Front").GetComponent<SpriteRenderer>();
+                Assert.That(back.sprite.name, Is.EqualTo("ObservatoryHeartArmillaryBack"));
+                Assert.That(crown.sprite.name, Is.EqualTo("ObservatoryHeartArmillaryCrown"));
+                Assert.That(front.sprite.name, Is.EqualTo("ObservatoryHeartArmillaryFront"));
+                Assert.That(crown.transform.localScale, Is.EqualTo(back.transform.localScale));
+                Assert.That(front.transform.localScale, Is.EqualTo(back.transform.localScale));
+                foreach (var layer in new[] { back, crown, front })
+                {
+                    Assert.That(layer.sharedMaterial.shader.name, Is.EqualTo("Veilward/InkBattleSprite"));
+                    Assert.That(layer.sharedMaterial.GetFloat("_DepthWrite"), Is.EqualTo(layer == crown ? 1f : 0f), layer.name);
+                    Assert.That(layer.sharedMaterial.GetFloat("_StencilWriteMask"), Is.EqualTo(0f), layer.name);
+                    Assert.That(Quaternion.Angle(layer.transform.rotation, camera.transform.rotation), Is.LessThan(.01f));
+
+                    var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(layer.sprite));
+                    Assert.That(importer.alphaIsTransparency, Is.True, layer.name);
+                    Assert.That(importer.mipMapsPreserveCoverage, Is.True, layer.name);
+                    foreach (var platform in new[] { "iPhone", "Android" })
+                    {
+                        var mobile = importer.GetPlatformTextureSettings(platform);
+                        Assert.That(mobile.overridden, Is.True, $"{layer.name}/{platform}");
+                        Assert.That(mobile.maxTextureSize, Is.EqualTo(1024), $"{layer.name}/{platform}");
+                        Assert.That(mobile.format, Is.EqualTo(TextureImporterFormat.ASTC_6x6), $"{layer.name}/{platform}");
+                    }
+                }
+
+                var shadow = heart.transform.Find("Observatory Contact Shadow").GetComponent<SpriteRenderer>();
+                Assert.That(shadow.color.a, Is.GreaterThan(.3f));
+                Assert.That(shadow.sortingOrder, Is.LessThan(back.sortingOrder));
+                Assert.That(back.sortingOrder, Is.LessThan(front.sortingOrder));
+
+                // Проверяем истинный порядок глубины вдоль оси камеры: передняя дуга < кристалл < бирюзовая подложка < верхний венец < задний слой.
+                var coreGlow = heart.transform.Find("Observatory Core Glow").GetComponent<SpriteRenderer>();
+                Assert.That(coreGlow.color.g, Is.GreaterThan(.8f));
+                Assert.That(coreGlow.color.b, Is.GreaterThan(.8f));
+                var camFwd = camera.transform.forward;
+                var camPos = camera.transform.position;
+                var backDepth = Vector3.Dot(back.transform.position - camPos, camFwd);
+                var crownDepth = Vector3.Dot(crown.transform.position - camPos, camFwd);
+                var coreGlowDepth = Vector3.Dot(coreGlow.transform.position - camPos, camFwd);
+                var crystalDepth = Vector3.Dot(heart.CrystalTransform.position - camPos, camFwd);
+                var frontDepth = Vector3.Dot(front.transform.position - camPos, camFwd);
+                Assert.That(frontDepth, Is.LessThan(crystalDepth), "Front armillary arc must sit closer to camera than crystal.");
+                Assert.That(crystalDepth, Is.LessThan(coreGlowDepth), "Crystal must sit closer to camera than turquoise core glow.");
+                Assert.That(coreGlowDepth, Is.LessThan(crownDepth), "Turquoise core glow must sit in front of back crown.");
+                Assert.That(crownDepth, Is.LessThan(backDepth), "Armillary crown must sit slightly in front of base to reject sky mist.");
+
+                // Нижняя ступень рисунка должна попадать в проекцию последнего прямого участка дороги (3,3) -> (5,3).
+                var bounds = back.sprite.bounds;
+                var step = new Vector3(Mathf.Lerp(bounds.min.x, bounds.max.x, .101f),
+                    Mathf.Lerp(bounds.min.y, bounds.max.y, .384f), 0f);
+                var stepOnScreen = (Vector2)camera.WorldToViewportPoint(back.transform.TransformPoint(step));
+                var roadStart = (Vector2)camera.WorldToViewportPoint(new Vector3(3.25f, BattleEnvironmentBuilder.RoadSurfaceY, 3f));
+                var roadEnd = (Vector2)camera.WorldToViewportPoint(new Vector3(5.00f, BattleEnvironmentBuilder.RoadSurfaceY, 3f));
+                var direction = roadEnd - roadStart;
+                var normal = new Vector2(-direction.y, direction.x).normalized;
+                var roadEdge = (Vector2)camera.WorldToViewportPoint(new Vector3(5.00f, BattleEnvironmentBuilder.RoadSurfaceY, 2.52f));
+                Assert.That(Vector2.Dot(stepOnScreen - roadStart, direction) / direction.sqrMagnitude, Is.InRange(0f, 1f));
+                Assert.That(Mathf.Abs(Vector2.Dot(stepOnScreen - roadStart, normal)),
+                    Is.LessThan(Mathf.Abs(Vector2.Dot(roadEdge - roadEnd, normal))));
+
+                // Живой кристалл выровнен по вертикальной оси гнезда и сидит внутри открытого центра колец.
+                var crystal = heart.CrystalTransform.Find("Crystal").GetComponent<SpriteRenderer>();
+                var crystalCenterOnScreen = camera.WorldToViewportPoint(crystal.transform.position);
+                var socketOnScreen = camera.WorldToViewportPoint(back.transform.position);
+                var topRingOnScreen = camera.WorldToViewportPoint(back.transform.TransformPoint(
+                    new Vector3(bounds.center.x, Mathf.Lerp(bounds.min.y, bounds.max.y, .894f), 0f)));
+                Assert.That(crystalCenterOnScreen.x, Is.EqualTo(socketOnScreen.x).Within(.003f));
+                Assert.That(crystalCenterOnScreen.y, Is.GreaterThan(socketOnScreen.y));
+                Assert.That(crystalCenterOnScreen.y, Is.LessThan(topRingOnScreen.y));
+            }
+            finally { Object.DestroyImmediate(instance); }
+        }
+
+        [TestCase(1600, 720, 0, 0, 0, 0)]
+        [TestCase(1600, 900, 0, 0, 0, 0)]
+        [TestCase(1136, 640, 0, 0, 0, 0)]
+        [TestCase(2560, 1600, 0, 0, 0, 0)]
+        [TestCase(2048, 1536, 0, 0, 0, 0)]
+        [TestCase(1600, 720, 80, 0, 48, 0)]
+        [TestCase(1600, 720, 0, 80, 48, 0)]
+        [TestCase(1600, 900, 70, 120, 0, 0)]
+        [TestCase(2560, 1600, 0, 0, 96, 48)]
+        [TestCase(2048, 1536, 0, 0, 40, 0)]
+        public void ObservatoryHeartArmillary_StartWaveToSilhouetteGap_AtLeast15PxAcrossAllProfilesAndSafeAreas(
+            int width, int height, int left, int right, int bottom, int top)
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var camera = Camera.main;
+            var framing = camera.GetComponent<BattleCameraFraming>();
+            var obsPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                BattleEnvironmentBuilder.BattlefieldPrefabsFolder + "P_Environment_Observatory.prefab");
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(obsPrefab);
+            var aspect = width / (float)height;
+            var prevAspect = camera.aspect;
+            var prevOrtho = camera.orthographicSize;
+            try
+            {
+                var heart = instance.GetComponentInChildren<SealHeartView>(true);
+                camera.aspect = aspect;
+                framing.ApplyForAspect(aspect);
+                heart.Face(camera);
+                heart.ResetVisuals();
+                heart.Advance(SealHeartView.IdleCycleSeconds * 0.25f);
+
+                var scale = Mathf.Min(width / 740f, height / 400f);
+                var swBottomTopDownPx = top + (8f + 60f) * scale;
+
+                float MinTopDownY(SpriteRenderer[] renderers)
+                {
+                    var minY = float.PositiveInfinity;
+                    foreach (var sr in renderers)
+                    {
+                        var b = sr.sprite.bounds;
+                        foreach (var c in new[]
+                                 {
+                                     new Vector3(b.min.x, b.min.y, 0f), new Vector3(b.min.x, b.max.y, 0f),
+                                     new Vector3(b.max.x, b.min.y, 0f), new Vector3(b.max.x, b.max.y, 0f)
+                                 })
+                        {
+                            var vp = camera.WorldToViewportPoint(sr.transform.TransformPoint(c));
+                            var py = (1f - vp.y) * height;
+                            if (py < minY) minY = py;
+                        }
+                    }
+                    return minY;
+                }
+
+                var idleSprites = heart.GetComponentsInChildren<SpriteRenderer>(true)
+                    .Where(sr => sr.enabled && sr.gameObject.activeInHierarchy &&
+                                 sr.name != "Idle Glow" && sr.name != "Observatory Contact Shadow")
+                    .ToArray();
+                var idleGap = MinTopDownY(idleSprites) - swBottomTopDownPx;
+                Assert.That(idleGap, Is.GreaterThanOrEqualTo(15f),
+                    $"Observatory Armillary idle gap too small on {width}x{height} ({left}/{right}/{bottom}/{top}): {idleGap:F1}px");
+
+                var minLeakY = float.PositiveInfinity;
+                for (var k = 0; k < 6; k++)
+                {
+                    heart.ResetVisuals();
+                    heart.TriggerLeakPulse();
+                    heart.Advance(0.03f + k * 0.05f);
+                    var leakSprites = heart.GetComponentsInChildren<SpriteRenderer>(true)
+                        .Where(sr => sr.enabled && sr.gameObject.activeInHierarchy &&
+                                     sr.name != "Idle Glow" && sr.name != "Observatory Contact Shadow")
+                        .ToArray();
+                    minLeakY = Mathf.Min(minLeakY, MinTopDownY(leakSprites));
+                }
+                var leakGap = minLeakY - swBottomTopDownPx;
+                Assert.That(leakGap, Is.GreaterThanOrEqualTo(15f),
+                    $"Observatory Armillary leak gap too small on {width}x{height} ({left}/{right}/{bottom}/{top}): {leakGap:F1}px");
             }
             finally
             {

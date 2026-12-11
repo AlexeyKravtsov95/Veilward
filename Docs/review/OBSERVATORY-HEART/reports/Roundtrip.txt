@@ -1,0 +1,15 @@
+Observatory Armillary Heart — Art & Prefab Roundtrip + ValidateProject
+Pass 1 vs Pass 2 SHA-256 diff: IDENTICAL (10/10)
+IosBuild.ValidateProject: PASS (exit 0)
+
+SHA-256:
+736f47c62097507476ee70efd6130b9a1806a4915e2e4131c968b1969c2c7aac  Assets/_Game/Prefabs/Battlefield/P_Environment_Observatory.prefab
+9b0107dcde5efb35c994a4c69f0fbf459e1578384e332049880c23112c27a0d9  Assets/_Game/Art/Materials/Battlefield/MAT_Observatory_Armillary.mat
+83d985f90603061df3f47b64be640ef9597a5ec5e3656a94d3826be27f6f1b29  Assets/_Game/Art/Sprites/Battlefield/ObservatoryHeartArmillaryBack.png
+ff44eabb32c25d42c7fb091573b9a91f26b36acadddd2f333401115fe8b71137  Assets/_Game/Art/Sprites/Battlefield/ObservatoryHeartArmillaryBack.png.meta
+289077c34e78fd4b29bfcda7fcd3a1ee25656382ae441b8788ef8fce24dd3187  Assets/_Game/Art/Sprites/Battlefield/ObservatoryHeartArmillaryCrown.png
+b7bd63f26d73468b3fb781d24ee2c7d52f002bbeb1acab8a9789479e33cde7b7  Assets/_Game/Art/Sprites/Battlefield/ObservatoryHeartArmillaryCrown.png.meta
+e3da7ad6fa7c4be2bd4f41e92ba33988c571281f98ec11bc791d2b9da510c951  Assets/_Game/Art/Sprites/Battlefield/ObservatoryHeartArmillaryFront.png
+d47104d24271ef4594440f616cc7b804a47c95c27b98c0368877c0e3806a3f2a  Assets/_Game/Art/Sprites/Battlefield/ObservatoryHeartArmillaryFront.png.meta
+819c1e9fa7b9437aff263ad6e157a653980eb90b69d60bf295a8fe3c074d6796  Assets/_Game/Art/Models/Battlefield/ObservatoryRoute.asset
+2abe787649d60d3596e5ebf43a99cf0c2839851a1dcf20b7cf604dc781eac9ec  Assets/_Game/Art/Models/Battlefield/ObservatoryChevron.asset

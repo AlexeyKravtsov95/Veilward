@@ -314,7 +314,7 @@ namespace Veilward.Tests.PlayMode
             var observatory = ResumeBattle();
             Assert.That(observatory.SealHeart.transform.Find("Bridge Altar"), Is.Null);
             Assert.That(observatory.SealHeart.transform.Find("Sanctuary Temple"), Is.Null);
-            Assert.That(observatory.SealHeart.transform.Find("Sanctuary Stairs").gameObject.activeInHierarchy, Is.True);
+            Assert.That(observatory.SealHeart.transform.Find("Observatory Armillary").gameObject.activeInHierarchy, Is.True);
             Assert.That(observatory.ChooseElement(new ChooseElementCommand(
                 observatory.Simulation.State.ElementProgression.PendingChoiceId, "flame")).Success, Is.True);
             observatory.OpeningFoxBanner.Dismiss();
