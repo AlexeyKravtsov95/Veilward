@@ -29,6 +29,10 @@ namespace Veilward.Editor
         private static readonly Vector2 SanctuaryTempleSocketPivot = new Vector2(.516f, .402f);
         private const string BridgeAltarSprite = "BridgeHeartAltar";
         private static readonly Vector2 BridgeAltarSocketPivot = new Vector2(.5667f, .4866f);
+        private const string ObservatoryArmillaryBackSprite = "ObservatoryHeartArmillaryBack";
+        private const string ObservatoryArmillaryCrownSprite = "ObservatoryHeartArmillaryCrown";
+        private const string ObservatoryArmillaryFrontSprite = "ObservatoryHeartArmillaryFront";
+        private static readonly Vector2 ObservatoryArmillarySocketPivot = new Vector2(.5803f, .4914f);
         internal const string WindGardenPrefabPath = BattlefieldPrefabsFolder + "P_Environment_WindGarden.prefab";
         internal const string StormPassPrefabPath = BattlefieldPrefabsFolder + "P_Environment_StormPass.prefab";
         internal const string LastSealPrefabPath = BattlefieldPrefabsFolder + "P_Environment_LastSeal.prefab";
@@ -299,6 +303,91 @@ namespace Veilward.Editor
             PlaceHeartLayer(billboard.Find("Void Wisps Pose"), socket + new Vector3(0f, .01f, -.22f), Vector3.one * .82f);
         }
 
+        internal static void AddObservatoryArmillary(Transform heart)
+        {
+            foreach (var spriteName in new[] { ObservatoryArmillaryBackSprite, ObservatoryArmillaryCrownSprite, ObservatoryArmillaryFrontSprite })
+            {
+                var artPath = BattlefieldSpritesFolder + spriteName + ".png";
+                var importer = AssetImporter.GetAtPath(artPath) as TextureImporter;
+                if (AssetDatabase.LoadAssetAtPath<Sprite>(artPath) == null ||
+                    (importer != null && (importer.spritePivot - ObservatoryArmillarySocketPivot).sqrMagnitude > 1e-6f))
+                    ConfigureBattlefieldSprite(spriteName, ObservatoryArmillarySocketPivot, 1024, true);
+            }
+
+            var billboard = heart.GetComponent<SealHeartView>().BillboardTransform;
+            var basinMat = LoadMat("MAT_Battle_WaterfallBasin");
+            var toriiMat = LoadMat("MAT_Battle_Torii");
+            // Pivot рисованной армиллярной сферы — центр бирюзового гнезда каменного основания.
+            // Основание и ступени (Observatory Armillary, Queue 2985, _DepthWrite=0, _StencilWriteMask=0) пропускают
+            // врагов без синего силуэта и стыкуются с дорогой; верхний венец колец (Observatory Armillary Crown,
+            // MAT_Battle_Torii, Queue 2450, _DepthWrite=1, _StencilWriteMask=0) отсекает фоновый туман за краем острова,
+            // а передняя дуга экваториального кольца (Observatory Armillary Front, Queue 2985) охватывает живой кристалл спереди.
+            const float armillaryHeight = 1.98f;
+            var socket = new Vector3(.04f, .20f, -.81f);
+            var backObject = heart.Find("Observatory Armillary");
+            var back = backObject != null ? backObject.GetComponent<SpriteRenderer>() :
+                CreateSpriteChild("Observatory Armillary", heart, LoadSprite(ObservatoryArmillaryBackSprite), basinMat,
+                    Vector3.zero, armillaryHeight);
+            back.sharedMaterial = basinMat;
+            back.sortingOrder = 0;
+            back.transform.localScale = Vector3.one * (armillaryHeight / back.sprite.bounds.size.y);
+            back.transform.localPosition = billboard.localPosition + billboard.localRotation * socket;
+            back.transform.localRotation = billboard.localRotation;
+
+            var crownObject = heart.Find("Observatory Armillary Crown");
+            var crown = crownObject != null ? crownObject.GetComponent<SpriteRenderer>() :
+                CreateSpriteChild("Observatory Armillary Crown", heart, LoadSprite(ObservatoryArmillaryCrownSprite), toriiMat,
+                    Vector3.zero, armillaryHeight);
+            crown.sharedMaterial = toriiMat;
+            crown.sortingOrder = 0;
+            crown.transform.localScale = back.transform.localScale;
+            crown.transform.localPosition = billboard.localPosition + billboard.localRotation * (socket + new Vector3(0f, 0f, -.01f));
+            crown.transform.localRotation = billboard.localRotation;
+
+            var frontObject = heart.Find("Observatory Armillary Front");
+            var front = frontObject != null ? frontObject.GetComponent<SpriteRenderer>() :
+                CreateSpriteChild("Observatory Armillary Front", heart, LoadSprite(ObservatoryArmillaryFrontSprite), basinMat,
+                    Vector3.zero, armillaryHeight);
+            front.sharedMaterial = basinMat;
+            front.sortingOrder = 1;
+            front.transform.localScale = back.transform.localScale;
+            front.transform.localPosition = billboard.localPosition + billboard.localRotation * (socket + new Vector3(0f, 0f, -.21f));
+            front.transform.localRotation = billboard.localRotation;
+
+            var shadowObject = heart.Find("Observatory Contact Shadow");
+            var shadow = shadowObject != null ? shadowObject.GetComponent<SpriteRenderer>() :
+                CreateSpriteChild("Observatory Contact Shadow", heart, LoadSprite("SealHeartGlow"), basinMat,
+                    Vector3.zero, 1.92f);
+            shadow.sharedMaterial = basinMat;
+            shadow.sortingOrder = -2;
+            shadow.transform.localPosition = new Vector3(.06f, RoadSurfaceY + .005f, -.01f);
+            shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var shadowScale = 1.92f / shadow.sprite.bounds.size.y;
+            shadow.transform.localScale = new Vector3(1.52f * shadowScale, shadowScale, shadowScale);
+            shadow.color = new Color(.04f, .06f, .06f, .48f);
+
+            var ringPose = billboard.Find("Rune Ring Pose");
+            foreach (var legacy in new[]
+                     {
+                         heart.Find("Sanctuary Stairs"),
+                         billboard.Find("Dais"),
+                         ringPose.Find("Rune Ring"),
+                         ringPose.Find("Rune Ring Front")
+                     })
+            {
+                legacy.gameObject.SetActive(false);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(legacy.gameObject);
+            }
+
+            PlaceHeartLayer(billboard.Find("Crystal Pose"), socket + new Vector3(0f, .43f, -.14f), Vector3.one * .50f);
+            PlaceHeartLayer(ringPose, socket + new Vector3(0f, .38f, -.20f), new Vector3(.56f, .36f, .56f));
+            var idleGlow = billboard.Find("Idle Glow").GetComponent<SpriteRenderer>();
+            PlaceHeartLayer(idleGlow.transform, socket + new Vector3(0f, .34f, -.08f),
+                Vector3.one * (.84f / idleGlow.sprite.bounds.size.y));
+            PlaceHeartLayer(billboard.Find("Shock Ring Pose"), socket + new Vector3(0f, .43f, -.23f), Vector3.one * .72f);
+            PlaceHeartLayer(billboard.Find("Void Wisps Pose"), socket + new Vector3(0f, .16f, -.23f), Vector3.one * .72f);
+        }
+
         private static void PlaceHeartLayer(Transform layer, Vector3 position, Vector3 scale)
         {
             layer.localPosition = position;
@@ -422,8 +511,8 @@ namespace Veilward.Editor
                 PlaceDecorSprite("Bend Lantern", root.transform, lantern, shrine,
                     new Vector3(4.55f, BuildCellOverlay.IslandSurfaceY, .87f), cameraRotation, .50f, false);
 
-                CreateRouteLandmarks(simulation, root.transform, cameraRotation,
-                    spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
+                AddObservatoryArmillary(CreateRouteLandmarks(simulation, root.transform, cameraRotation,
+                    spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f)));
                 if (PrefabUtility.SaveAsPrefabAsset(root, ObservatoryPrefabPath) == null)
                     throw new InvalidOperationException("Failed to save Observatory environment.");
                 foreach (var asset in new Object[] { route, chevronMesh, brass, terraceMaterial, armillaryMaterial })
