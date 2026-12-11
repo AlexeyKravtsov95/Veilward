@@ -1,0 +1,12 @@
+Wind Garden Windmill Heart — Art & Prefab Roundtrip + ValidateProject
+Pass 1 vs Pass 2 SHA-256 diff: IDENTICAL (7/7)
+IosBuild.ValidateProject: PASS (exit 0)
+
+SHA-256:
+1f1edf6ffe56a886efd94fd1f99eedd2af7e3b1c4bad2628fe54b5c387e386ef  Assets/_Game/Prefabs/Battlefield/P_Environment_WindGarden.prefab
+8ef106de3ab35f10eae7b50aad69231a73627e1faede5995919aca4f82ac7cf1  Assets/_Game/Art/Sprites/Battlefield/WindGardenHeartMill.png
+f69d4313e834befa9e2098c67da82b270de556d37861c06d3f44cb79d3694918  Assets/_Game/Art/Sprites/Battlefield/WindGardenHeartMill.png.meta
+9424032a646fafb28fc3c2d188db4e9156fc847129a2d5c95a58ea709206ece5  Assets/_Game/Art/Sprites/Battlefield/WindGardenHeartMillCrown.png
+bb0f48bfbd490c735e8eab6e5af535a83f5d66bb528942adcf7791e75725c57b  Assets/_Game/Art/Sprites/Battlefield/WindGardenHeartMillCrown.png.meta
+ff25d74ab2a2323c36e6d17653484c75a35130a7d55a68aa22355d0715bb92bc  Assets/_Game/Art/Models/Battlefield/WindGardenRoute.asset
+1f744ceb899855c2271ebc2cb84937bee673ad3530afc248c777c423e89a7509  Assets/_Game/Art/Models/Battlefield/WindGardenRoute.asset.meta
