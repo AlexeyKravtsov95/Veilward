@@ -27,6 +27,8 @@ namespace Veilward.Editor
         public const string SpawnGatePrefabPath = BattlefieldPrefabsFolder + "P_Environment_SpawnGate_Ink.prefab";
         private const string SanctuaryTempleSprite = "SanctuaryTempleFacade";
         private static readonly Vector2 SanctuaryTempleSocketPivot = new Vector2(.516f, .402f);
+        private const string BridgeAltarSprite = "BridgeHeartAltar";
+        private static readonly Vector2 BridgeAltarSocketPivot = new Vector2(.5667f, .4866f);
         internal const string WindGardenPrefabPath = BattlefieldPrefabsFolder + "P_Environment_WindGarden.prefab";
         internal const string StormPassPrefabPath = BattlefieldPrefabsFolder + "P_Environment_StormPass.prefab";
         internal const string LastSealPrefabPath = BattlefieldPrefabsFolder + "P_Environment_LastSeal.prefab";
@@ -248,6 +250,55 @@ namespace Veilward.Editor
             PlaceHeartLayer(billboard.Find("Void Wisps Pose"), socket + new Vector3(0f, -.01f, -.22f), Vector3.one * .70f);
         }
 
+        internal static void AddBridgeAltar(Transform heart)
+        {
+            var artPath = BattlefieldSpritesFolder + BridgeAltarSprite + ".png";
+            if (AssetDatabase.LoadAssetAtPath<Sprite>(artPath) == null)
+                ConfigureBattlefieldSprite(BridgeAltarSprite, BridgeAltarSocketPivot, 1024, true);
+
+            var billboard = heart.GetComponent<SealHeartView>().BillboardTransform;
+            var altar = heart.Find("Bridge Altar");
+            var basinMat = LoadMat("MAT_Battle_WaterfallBasin");
+            // Pivot рисованного алтаря — центр каменного гнезда. Используем не пишущий в Z/Stencil материал,
+            // чтобы враги свободно поднимались по низким ступеням без синего силуэта и корректно сортировались с башнями.
+            var socket = new Vector3(.02f, .25f, -.82f);
+            var art = altar != null ? altar.GetComponent<SpriteRenderer>() :
+                CreateSpriteChild("Bridge Altar", heart, LoadSprite(BridgeAltarSprite), basinMat,
+                    Vector3.zero, 2.18f);
+            art.sharedMaterial = basinMat;
+            art.sortingOrder = 0;
+            art.transform.localScale = Vector3.one * (2.18f / art.sprite.bounds.size.y);
+            art.transform.localPosition = billboard.localPosition + billboard.localRotation * socket;
+            art.transform.localRotation = billboard.localRotation;
+
+            var shadowObject = heart.Find("Bridge Contact Shadow");
+            var shadow = shadowObject != null ? shadowObject.GetComponent<SpriteRenderer>() :
+                CreateSpriteChild("Bridge Contact Shadow", heart, LoadSprite("SealHeartGlow"), basinMat,
+                    Vector3.zero, 1.98f);
+            shadow.sharedMaterial = basinMat;
+            shadow.sortingOrder = -2;
+            shadow.transform.localPosition = new Vector3(.06f, RoadSurfaceY + .005f, -.02f);
+            shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var shadowScale = 1.98f / shadow.sprite.bounds.size.y;
+            shadow.transform.localScale = new Vector3(1.56f * shadowScale, shadowScale, shadowScale);
+            shadow.color = new Color(.04f, .06f, .06f, .50f);
+
+            foreach (var legacy in new[] { heart.Find("Sanctuary Stairs"), billboard.Find("Dais") })
+            {
+                legacy.gameObject.SetActive(false);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(legacy.gameObject);
+            }
+
+            PlaceHeartLayer(billboard.Find("Crystal Pose"), socket + new Vector3(0f, .395f, -.13f), Vector3.one * .74f);
+            PlaceHeartLayer(billboard.Find("Rune Ring Pose"), socket + new Vector3(0f, .08f, -.19f),
+                new Vector3(.48f, .24f, .48f));
+            var idleGlow = billboard.Find("Idle Glow").GetComponent<SpriteRenderer>();
+            PlaceHeartLayer(idleGlow.transform, socket + new Vector3(0f, .10f, -.08f),
+                Vector3.one * (.84f / idleGlow.sprite.bounds.size.y));
+            PlaceHeartLayer(billboard.Find("Shock Ring Pose"), socket + new Vector3(0f, .14f, -.22f), Vector3.one * .90f);
+            PlaceHeartLayer(billboard.Find("Void Wisps Pose"), socket + new Vector3(0f, .01f, -.22f), Vector3.one * .82f);
+        }
+
         private static void PlaceHeartLayer(Transform layer, Vector3 position, Vector3 scale)
         {
             layer.localPosition = position;
@@ -311,7 +362,8 @@ namespace Veilward.Editor
                     new Vector3(-6.48f, BuildCellOverlay.IslandSurfaceY, 1.48f), camRot, 1.35f, false);
                 PlaceDecorSprite("Heart Sakura", root.transform, sakura, shrine,
                     new Vector3(6.52f, BuildCellOverlay.IslandSurfaceY, -.65f), camRot, 1.35f, true);
-                CreateRouteLandmarks(simulation, root.transform, camRot, spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
+                AddBridgeAltar(CreateRouteLandmarks(simulation, root.transform, camRot,
+                    spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f)));
                 if (PrefabUtility.SaveAsPrefabAsset(root, BridgePrefabPath) == null)
                     throw new InvalidOperationException("Failed to save bridge environment.");
                 EditorUtility.SetDirty(route);

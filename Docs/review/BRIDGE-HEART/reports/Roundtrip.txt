@@ -1,0 +1,7 @@
+Assets/_Game/Art/Sprites/Battlefield/BridgeHeartAltar.png: OK
+Assets/_Game/Art/UI/InkAndLanterns/CampaignIslands.jpg: OK
+Assets/_Game/Prefabs/Battlefield/P_Environment_BridgeBetweenIslands.prefab: OK
+Assets/_Game/Art/Sprites/Battlefield/BridgeHeartAltar.png: OK
+Assets/_Game/Art/Sprites/Battlefield/BridgeHeartAltar.png.meta: OK
+Assets/_Game/Art/Models/Battlefield/BridgeRoute.asset: OK
+ValidateProject: PASS
