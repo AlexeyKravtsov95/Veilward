@@ -45,6 +45,7 @@
 ```bash
 report="$PWD/TestResults/SANCTUARY-REWORK"
 editor=/Applications/Unity/Hub/Editor/6000.3.28f1/Unity.app/Contents/MacOS/Unity
+mkdir -p "$report"
 caffeinate -dis "$editor" -batchmode -nographics -quit -projectPath "$PWD" -buildTarget iOS --burst-disable-compilation \
   -executeMethod Veilward.Editor.BattleSceneBuilder.RebuildSanctuaryTemple -logFile "$report/Roundtrip.log"
 caffeinate -dis "$editor" -batchmode -nographics -projectPath "$PWD" -buildTarget iOS --burst-disable-compilation \
