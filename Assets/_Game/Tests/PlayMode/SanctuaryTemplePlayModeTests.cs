@@ -170,7 +170,7 @@ namespace Veilward.Tests.PlayMode
             var battle = Object.FindFirstObjectByType<BattleSceneController>();
             var heart = battle.SealHeart.transform;
             Assert.That(heart.Find("Sanctuary Temple"), Is.Null);
-            Assert.That(heart.Find("Sanctuary Stairs").gameObject.activeInHierarchy, Is.True);
+            Assert.That(heart.Find("Bridge Altar").gameObject.activeInHierarchy, Is.True);
             Assert.That(battle.Simulation.State.BaseHealth, Is.EqualTo(12));
             yield return CampaignMenuTestUi.Capture(Environment.GetEnvironmentVariable("VEILWARD_TEMPLE_CAPTURE_DIR"), "06-bridge-control");
         }

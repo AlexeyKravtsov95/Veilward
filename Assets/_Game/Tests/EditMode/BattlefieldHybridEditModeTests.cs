@@ -61,6 +61,174 @@ namespace Veilward.Tests.EditMode
             var socketOnScreen = camera.WorldToViewportPoint(facade.transform.position);
             Assert.That(tipOnScreen.x, Is.EqualTo(socketOnScreen.x).Within(.002f));
             Assert.That(tipOnScreen.y - socketOnScreen.y, Is.InRange(-.01f, .005f));
+            Assert.That(heart.transform.Find("Bridge Altar"), Is.Null);
+        }
+
+        [Test]
+        public void BridgeHeartAltar_StepsMeetTheRoadCrystalSeatsInSocketAndOtherMissionsStayIsolated()
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var camera = Camera.main;
+
+            // 1. Базовый префаб Сердца и Обсерватория остаются без алтаря Моста.
+            var baseHeart = AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.SealHeartPrefabPath);
+            Assert.That(baseHeart.transform.Find("Bridge Altar"), Is.Null);
+            Assert.That(baseHeart.transform.Find("Sanctuary Stairs").gameObject.activeSelf, Is.True);
+            Assert.That(baseHeart.GetComponent<SealHeartView>().BillboardTransform.Find("Dais").gameObject.activeSelf, Is.True);
+
+            var observatory = AssetDatabase.LoadAssetAtPath<GameObject>(
+                BattleEnvironmentBuilder.BattlefieldPrefabsFolder + "P_Environment_Observatory.prefab");
+            var obsHeart = observatory.GetComponentInChildren<SealHeartView>(true);
+            Assert.That(obsHeart.transform.Find("Bridge Altar"), Is.Null);
+            Assert.That(obsHeart.transform.Find("Sanctuary Temple"), Is.Null);
+            Assert.That(obsHeart.transform.Find("Sanctuary Stairs").gameObject.activeSelf, Is.True);
+
+            // 2. Префаб Моста использует собственный низкий каменный алтарь с корректным импортом, тенью и стыком.
+            var bridgePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                BattleEnvironmentBuilder.BattlefieldPrefabsFolder + "P_Environment_BridgeBetweenIslands.prefab");
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(bridgePrefab);
+            try
+            {
+                var heart = instance.GetComponentInChildren<SealHeartView>(true);
+                Assert.That(heart.transform.position, Is.EqualTo(new Vector3(5f, 0f, 2f)));
+                Assert.That(heart.transform.Find("Sanctuary Temple"), Is.Null);
+                Assert.That(heart.transform.Find("Sanctuary Stairs").gameObject.activeSelf, Is.False);
+                Assert.That(heart.BillboardTransform.Find("Dais").gameObject.activeSelf, Is.False);
+
+                var altar = heart.transform.Find("Bridge Altar").GetComponent<SpriteRenderer>();
+                Assert.That(altar.sprite.name, Is.EqualTo("BridgeHeartAltar"));
+                Assert.That(altar.sharedMaterial.shader.name, Is.EqualTo("Veilward/InkBattleSprite"));
+                Assert.That(altar.sharedMaterial.GetFloat("_DepthWrite"), Is.EqualTo(0f));
+                Assert.That(altar.sharedMaterial.GetFloat("_StencilWriteMask"), Is.EqualTo(0f));
+                Assert.That(Quaternion.Angle(altar.transform.rotation, camera.transform.rotation), Is.LessThan(.01f));
+
+                var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(altar.sprite));
+                Assert.That(importer.alphaIsTransparency, Is.True);
+                Assert.That(importer.mipMapsPreserveCoverage, Is.True);
+                foreach (var platform in new[] { "iPhone", "Android" })
+                {
+                    var mobile = importer.GetPlatformTextureSettings(platform);
+                    Assert.That(mobile.overridden, Is.True, platform);
+                    Assert.That(mobile.maxTextureSize, Is.EqualTo(1024), platform);
+                    Assert.That(mobile.format, Is.EqualTo(TextureImporterFormat.ASTC_6x6), platform);
+                }
+
+                var shadow = heart.transform.Find("Bridge Contact Shadow").GetComponent<SpriteRenderer>();
+                Assert.That(shadow.color.a, Is.GreaterThan(.3f));
+                Assert.That(shadow.sortingOrder, Is.LessThan(altar.sortingOrder));
+
+                // Нижняя ступень рисунка должна попадать в проекцию последнего прямого участка дороги (3,2) -> (5,2).
+                var bounds = altar.sprite.bounds;
+                var step = new Vector3(Mathf.Lerp(bounds.min.x, bounds.max.x, .117f),
+                    Mathf.Lerp(bounds.min.y, bounds.max.y, .351f), 0f);
+                var stepOnScreen = (Vector2)camera.WorldToViewportPoint(altar.transform.TransformPoint(step));
+                var roadStart = (Vector2)camera.WorldToViewportPoint(new Vector3(3.25f, BattleEnvironmentBuilder.RoadSurfaceY, 2f));
+                var roadEnd = (Vector2)camera.WorldToViewportPoint(new Vector3(5.00f, BattleEnvironmentBuilder.RoadSurfaceY, 2f));
+                var direction = roadEnd - roadStart;
+                var normal = new Vector2(-direction.y, direction.x).normalized;
+                var roadEdge = (Vector2)camera.WorldToViewportPoint(new Vector3(5.00f, BattleEnvironmentBuilder.RoadSurfaceY, 1.52f));
+                Assert.That(Vector2.Dot(stepOnScreen - roadStart, direction) / direction.sqrMagnitude, Is.InRange(0f, 1f));
+                Assert.That(Mathf.Abs(Vector2.Dot(stepOnScreen - roadStart, normal)),
+                    Is.LessThan(Mathf.Abs(Vector2.Dot(roadEdge - roadEnd, normal))));
+
+                // Нижняя вершина кристалла сидит в центре каменного гнезда алтаря.
+                var crystal = heart.CrystalTransform.Find("Crystal").GetComponent<SpriteRenderer>();
+                var crystalBounds = crystal.sprite.bounds;
+                var crystalTip = new Vector3(crystalBounds.center.x,
+                    Mathf.Lerp(crystalBounds.min.y, crystalBounds.max.y, .03125f), 0f);
+                var tipOnScreen = camera.WorldToViewportPoint(crystal.transform.TransformPoint(crystalTip));
+                var socketOnScreen = camera.WorldToViewportPoint(altar.transform.position);
+                Assert.That(tipOnScreen.x, Is.EqualTo(socketOnScreen.x).Within(.003f));
+                Assert.That(tipOnScreen.y - socketOnScreen.y, Is.InRange(-.015f, .012f));
+            }
+            finally { Object.DestroyImmediate(instance); }
+        }
+
+        [TestCase(1600, 720, 0, 0, 0, 0)]
+        [TestCase(1600, 900, 0, 0, 0, 0)]
+        [TestCase(1136, 640, 0, 0, 0, 0)]
+        [TestCase(2560, 1600, 0, 0, 0, 0)]
+        [TestCase(2048, 1536, 0, 0, 0, 0)]
+        [TestCase(1600, 720, 80, 0, 48, 0)]
+        [TestCase(1600, 720, 0, 80, 48, 0)]
+        [TestCase(1600, 900, 70, 120, 0, 0)]
+        [TestCase(2560, 1600, 0, 0, 96, 48)]
+        [TestCase(2048, 1536, 0, 0, 40, 0)]
+        public void BridgeHeartAltar_StartWaveToSilhouetteGap_AtLeast15PxAcrossAllProfilesAndSafeAreas(
+            int width, int height, int left, int right, int bottom, int top)
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var camera = Camera.main;
+            var framing = camera.GetComponent<BattleCameraFraming>();
+            var bridgePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                BattleEnvironmentBuilder.BattlefieldPrefabsFolder + "P_Environment_BridgeBetweenIslands.prefab");
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(bridgePrefab);
+            var aspect = width / (float)height;
+            var prevAspect = camera.aspect;
+            var prevOrtho = camera.orthographicSize;
+            try
+            {
+                var heart = instance.GetComponentInChildren<SealHeartView>(true);
+                camera.aspect = aspect;
+                framing.ApplyForAspect(aspect);
+                heart.Face(camera);
+                heart.ResetVisuals();
+                heart.Advance(SealHeartView.IdleCycleSeconds * 0.25f);
+
+                var scale = Mathf.Min(width / 740f, height / 400f);
+                var swBottomTopDownPx = top + (8f + 60f) * scale;
+
+                float MinTopDownY(SpriteRenderer[] renderers)
+                {
+                    var minY = float.PositiveInfinity;
+                    foreach (var sr in renderers)
+                    {
+                        var b = sr.sprite.bounds;
+                        foreach (var c in new[]
+                                 {
+                                     new Vector3(b.min.x, b.min.y, 0f), new Vector3(b.min.x, b.max.y, 0f),
+                                     new Vector3(b.max.x, b.min.y, 0f), new Vector3(b.max.x, b.max.y, 0f)
+                                 })
+                        {
+                            var vp = camera.WorldToViewportPoint(sr.transform.TransformPoint(c));
+                            var py = (1f - vp.y) * height;
+                            if (py < minY) minY = py;
+                        }
+                    }
+                    return minY;
+                }
+
+                var idleSprites = heart.GetComponentsInChildren<SpriteRenderer>(true)
+                    .Where(sr => sr.enabled && sr.gameObject.activeInHierarchy &&
+                                 sr.name != "Idle Glow" && sr.name != "Bridge Contact Shadow")
+                    .ToArray();
+                var idleGap = MinTopDownY(idleSprites) - swBottomTopDownPx;
+                Assert.That(idleGap, Is.GreaterThanOrEqualTo(15f),
+                    $"Bridge Altar idle gap too small on {width}x{height} ({left}/{right}/{bottom}/{top}): {idleGap:F1}px");
+
+                var minLeakY = float.PositiveInfinity;
+                for (var k = 0; k < 6; k++)
+                {
+                    heart.ResetVisuals();
+                    heart.TriggerLeakPulse();
+                    heart.Advance(0.03f + k * 0.05f);
+                    var leakSprites = heart.GetComponentsInChildren<SpriteRenderer>(true)
+                        .Where(sr => sr.enabled && sr.gameObject.activeInHierarchy &&
+                                     sr.name != "Idle Glow" && sr.name != "Bridge Contact Shadow")
+                        .ToArray();
+                    minLeakY = Mathf.Min(minLeakY, MinTopDownY(leakSprites));
+                }
+                var leakGap = minLeakY - swBottomTopDownPx;
+                Assert.That(leakGap, Is.GreaterThanOrEqualTo(15f),
+                    $"Bridge Altar leak gap too small on {width}x{height} ({left}/{right}/{bottom}/{top}): {leakGap:F1}px");
+            }
+            finally
+            {
+                camera.aspect = prevAspect;
+                camera.ResetAspect();
+                camera.orthographicSize = prevOrtho;
+                Object.DestroyImmediate(instance);
+            }
         }
 
         [Test]
