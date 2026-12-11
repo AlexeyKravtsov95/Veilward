@@ -1,0 +1,8 @@
+Unity document 1637233456: PASS
+Unity document 1250873154: PASS
+Unity document 1250873155: PASS
+Unity document 1250873156: PASS
+Unity document 1898193924: PASS
+Unity document 1898193925: PASS
+Unity document 1898193926: PASS
+Seven temple objects and overrides reproduce exactly; facade and shadow are unique.

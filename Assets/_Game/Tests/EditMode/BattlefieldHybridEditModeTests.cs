@@ -20,43 +20,47 @@ namespace Veilward.Tests.EditMode
             "ApplySafeArea", BindingFlags.Instance | BindingFlags.NonPublic);
 
         [Test]
-        public void SanctuaryTemple_ImportsWithOneMaterialAndMeetsTheFlagstoneRoad()
+        public void SanctuaryTemple_FacadeStairsMeetTheRoadAndCrystalSeatsInTheAltar()
         {
             EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var camera = Camera.main;
             var heart = Object.FindFirstObjectByType<SealHeartView>();
-            var temple = heart.transform.Find("Sanctuary Temple");
-            Assert.That(temple, Is.Not.Null);
-            Assert.That(Vector3.Distance(temple.lossyScale, Vector3.one), Is.LessThan(.0001f));
-            Assert.That(temple.GetComponentsInChildren<Collider>(), Is.Empty);
-            Assert.That(temple.GetComponentsInChildren<Light>(), Is.Empty);
+            Assert.That(heart.transform.position, Is.EqualTo(new Vector3(5f, 0f, 2f)));
 
-            var renderer = temple.GetComponentsInChildren<MeshRenderer>().Single();
-            var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
-            Assert.That(mesh.subMeshCount, Is.EqualTo(1));
-            Assert.That(mesh.GetIndexCount(0) / 3, Is.InRange(1u, 10000u));
-            var material = renderer.sharedMaterials.Single();
-            Assert.That(material.shader.name, Is.EqualTo("Universal Render Pipeline/Unlit"));
-            var atlas = material.GetTexture("_BaseMap");
-            Assert.That((atlas.width, atlas.height), Is.EqualTo((512, 512)));
+            var facade = heart.transform.Find("Sanctuary Temple").GetComponent<SpriteRenderer>();
+            Assert.That(facade.sprite.name, Is.EqualTo("SanctuaryTempleFacade"));
+            Assert.That(facade.sharedMaterial.shader.name, Is.EqualTo("Veilward/InkBattleSprite"));
+            Assert.That(Quaternion.Angle(facade.transform.rotation, camera.transform.rotation), Is.LessThan(.01f));
+            var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(facade.sprite));
+            Assert.That(importer.alphaIsTransparency, Is.True);
+            Assert.That(importer.GetPlatformTextureSettings("iPhone").maxTextureSize, Is.EqualTo(1024));
+            Assert.That(importer.GetPlatformTextureSettings("iPhone").format, Is.EqualTo(TextureImporterFormat.ASTC_6x6));
+            Assert.That(heart.transform.Find("Temple Contact Shadow").GetComponent<SpriteRenderer>().color.a,
+                Is.GreaterThan(.3f));
+            Assert.That(heart.BillboardTransform.Find("Dais").gameObject.activeSelf, Is.False);
 
-            var bounds = renderer.bounds;
-            Assert.That(bounds.min.y, Is.EqualTo(BattleEnvironmentBuilder.RoadSurfaceY).Within(.002f));
-            Assert.That(bounds.size.y, Is.InRange(2.70f, 2.80f));
+            // Точка на нижней плите рисунка должна попадать в проекцию последнего прямого участка дороги.
+            var bounds = facade.sprite.bounds;
+            var step = new Vector3(Mathf.Lerp(bounds.min.x, bounds.max.x, .154f),
+                Mathf.Lerp(bounds.min.y, bounds.max.y, .155f), 0);
+            var stepOnScreen = (Vector2)camera.WorldToViewportPoint(facade.transform.TransformPoint(step));
+            var roadStart = (Vector2)camera.WorldToViewportPoint(new Vector3(3.75f, BattleEnvironmentBuilder.RoadSurfaceY, 2f));
+            var roadEnd = (Vector2)camera.WorldToViewportPoint(new Vector3(5.05f, BattleEnvironmentBuilder.RoadSurfaceY, 2f));
+            var direction = roadEnd - roadStart;
+            var normal = new Vector2(-direction.y, direction.x).normalized;
+            var roadEdge = (Vector2)camera.WorldToViewportPoint(new Vector3(5.05f, BattleEnvironmentBuilder.RoadSurfaceY, 1.52f));
+            Assert.That(Vector2.Dot(stepOnScreen - roadStart, direction) / direction.sqrMagnitude, Is.InRange(0f, 1f));
+            Assert.That(Mathf.Abs(Vector2.Dot(stepOnScreen - roadStart, normal)),
+                Is.LessThan(Mathf.Abs(Vector2.Dot(roadEdge - roadEnd, normal))));
 
-            var road = heart.transform.parent.Find("Sanctuary Route/Sanctuary Path Surface").GetComponent<MeshFilter>();
-            var lastSlab = road.sharedMesh.vertices.Select(road.transform.TransformPoint)
-                .Where(point => point.x >= 5f).ToArray();
-            Assert.That(lastSlab, Is.Not.Empty);
-            var roadY = lastSlab[0].y;
-
-            // Нижняя проступь ложится на последние плиты по всей ширине, включая темные кромки.
-            var stairFront = mesh.vertices.Select(renderer.transform.TransformPoint)
-                .Where(point => point.x < 4f && point.y > roadY + .005f && point.y < roadY + .016f).ToArray();
-            Assert.That(stairFront, Is.Not.Empty);
-            Assert.That(stairFront.Min(point => point.x), Is.InRange(3.79f, 3.82f));
-            Assert.That(stairFront.Max(point => point.x), Is.LessThan(lastSlab.Min(point => point.x)));
-            Assert.That(stairFront.Min(point => point.z), Is.EqualTo(lastSlab.Min(point => point.z)).Within(.005f));
-            Assert.That(stairFront.Max(point => point.z), Is.EqualTo(lastSlab.Max(point => point.z)).Within(.005f));
+            var crystal = heart.CrystalTransform.Find("Crystal").GetComponent<SpriteRenderer>();
+            var crystalBounds = crystal.sprite.bounds;
+            var crystalTip = new Vector3(crystalBounds.center.x,
+                Mathf.Lerp(crystalBounds.min.y, crystalBounds.max.y, .03125f), 0);
+            var tipOnScreen = camera.WorldToViewportPoint(crystal.transform.TransformPoint(crystalTip));
+            var socketOnScreen = camera.WorldToViewportPoint(facade.transform.position);
+            Assert.That(tipOnScreen.x, Is.EqualTo(socketOnScreen.x).Within(.002f));
+            Assert.That(tipOnScreen.y - socketOnScreen.y, Is.InRange(-.01f, .005f));
         }
 
         [Test]
@@ -170,8 +174,8 @@ namespace Veilward.Tests.EditMode
                 var swRightPx = (width - right) - 78f * scale;
                 var swBottomTopDownPx = top + (8f + 60f) * scale;
 
-                // Проекция видимых активных спрайтов Сердца Печати (Dais, Crystal, Rune Ring; без фонового мягкого свечения)
-                var visibleSprites = heart.GetComponentsInChildren<SpriteRenderer>(true)
+                // Проекция активных слоёв Сердца Печати без фонового мягкого свечения
+                var visibleSprites = heart.BillboardTransform.GetComponentsInChildren<SpriteRenderer>(true)
                     .Where(sr => sr.enabled && sr.gameObject.activeInHierarchy && sr.name != "Idle Glow")
                     .ToArray();
                 Assert.That(visibleSprites, Is.Not.Empty);
@@ -213,7 +217,7 @@ namespace Veilward.Tests.EditMode
                     heart.ResetVisuals();
                     heart.TriggerLeakPulse();
                     heart.Advance(0.03f + k * 0.05f);
-                    var leakSprites = heart.GetComponentsInChildren<SpriteRenderer>(true)
+                    var leakSprites = heart.BillboardTransform.GetComponentsInChildren<SpriteRenderer>(true)
                         .Where(sr => sr.enabled && sr.gameObject.activeInHierarchy && sr.name != "Idle Glow")
                         .ToArray();
                     foreach (var sr in leakSprites)
