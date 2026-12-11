@@ -27,7 +27,8 @@ palette = {
     "endwood": ("3c2426", "763d36"),
     "trim": ("805135", "c69259"),
     "stone": ("454651", "918a7f"),
-    "step": ("675c57", "cfb99a"),
+    "step": ("79634c", "dbc09a"),
+    "step_edge": ("554e49", "9a866d"),
     "paper": ("e7802d", "ffe3a2"),
     "brass": ("896038", "e0b378"),
     "shadow": ("201922", "4b2d2b"),
@@ -147,46 +148,53 @@ def line(points, width, surface, sides=5):
     mesh_part(rings, quads, surface)
 
 
-# Blender +Y смотрит в глубину храма. Западный подход и pivot совпадают с осью дороги.
-box((.03, 0, .075), (1.38, .98, .15), "stone")
-box((.03, 0, .151), (1.40, .99, .046), "shadow")
-box((.03, 0, .194), (1.42, .99, .09), "step")
-box((.03, 0, .25), (1.30, .95, .045), "stone")
-for i in range(4):
-    x = -1.07 + i * .123
-    h = .033 + i * .056
-    box((x, 0, h / 2), (.15, .965, h), "stone")
-    box((x - .008, 0, h), (.153, .985, .026), "step")
-    for y in (-.455, .455):
-        box((x, y, h + .035), (.16, .075, .07), "stone")
+# Ступени продолжают ось последних плит (+X). Первый проступь почти вровень с покрытием.
+box((.12, 0, .068), (1.28, .96, .136), "stone")
+box((.12, 0, .142), (1.30, .98, .037), "shadow")
+box((.12, 0, .183), (1.31, .98, .058), "step")
+box((.12, 0, .216), (1.28, .94, .022), "stone")
+stair_edges = (-1.20, -1.03, -.86, -.69, -.515)
+for i, (start, end) in enumerate(zip(stair_edges, stair_edges[1:])):
+    height = .009 + i * .064
+    length = end - start
+    x = (start + end) / 2
+    box((x, 0, height / 2), (length + .003, .96, height), "stone")
+    box((x + .001, 0, height - .004), (length, .956, .010), "step")
+    for side in (-1, 1):
+        box((x + .001, side * .449, height + .001), (length, .058, .004), "step_edge")
 
-# Open sides keep the actual Heart sprite visible from the battle camera.
-for x in (-.60, .75):
-    for y in (-.36, .39):
-        box((x, y, .29), (.23, .22, .155), "stone")
-        box((x, y, .37), (.185, .175, .058), "trim")
-        box((x, y, 1.16), (.14, .14, 1.60), "wood")
-        box((x, y, 1.75), (.21, .19, .092), "endwood")
-        box((x, y, 1.85), (.27, .23, .075), "trim")
-    box((x, .04, 1.88), (.155, 1.00, .13), "wood")
-for y in (-.36, .40):
-    box((.075, y, 1.965), (1.63, .109, .086), "wood")
-    box((.075, y, 2.055), (.88, .13, .046), "trim")
-    for sign in (-1, 1):
-        x = .075 + sign * .67
-        beam((x, y, 1.71), (x - sign * .19, y, 1.95), .081, "wood", 4)
+# Левая пара стоек обрамляет проход с западного конца дороги.
+facade_yaw = -pi * 36 / 180
+facade_center = .075
 
-# A narrow rear screen frames the crystal with warm wood and leaves the west approach open.
-for i in range(9):
-    x = -.49 + .14 * i
-    box((x, .56, .71), (.062, .08, .73), "endwood")
-box((.07, .56, .49), (1.25, .085, .08), "wood")
-box((.07, .56, 1.06), (1.25, .085, .075), "wood")
 
-# Two concave roof slopes with upswept corners and a raised ridge cap.
+def facade(point):
+    x, y, z = point
+    return (facade_center + x * cos(facade_yaw) - y * sin(facade_yaw),
+            x * sin(facade_yaw) + y * cos(facade_yaw), z)
+
+
+front_posts = ((-.70, 0), (.70, 0))
+rear_posts = ((-.45, .21), (.66, .29))
+for u, v in front_posts + rear_posts:
+    x, y, _ = facade((u, v, 0))
+    box((x, y, .270), (.175, .155, .112), "stone")
+    box((x, y, .335), (.159, .145, .047), "trim")
+    box((x, y, 1.115), (.135, .134, 1.55), "wood")
+    box((x, y, 1.74), (.192, .173, .075), "endwood")
+    box((x, y, 1.85), (.228, .190, .079), "trim")
+
+# Верхние брусья следуют повороту фасада. Порог и алтарь остаются на оси дороги.
+for (a, b) in ((front_posts[0], front_posts[1]), (front_posts[1], rear_posts[1]),
+               (rear_posts[0], rear_posts[1]), (rear_posts[0], front_posts[0])):
+    beam(facade((*a, 1.915)), facade((*b, 1.915)), .122, "wood", 4)
+for direction in (-1, 1):
+    x = .64 * direction
+    beam(facade((x, 0, 1.75)), facade((x - direction * .16, 0, 1.955)), .068, "wood", 4)
+
+# Центральный пик фасада выше заднего конька, углы карниза остаются загнутыми.
 roof_sections = (0, .115, .24, .38, .52, .66, .79, .90, 1)
-roof_levels = (2.32, 2.25, 2.18, 2.105, 2.053, 2.018, 2.006, 2.021, 2.09)
-center_x = .075
+roof_levels = (2.34, 2.27, 2.19, 2.11, 2.055, 2.02, 2.00, 2.016, 2.08)
 
 
 def roof(u, v, offset=0):
@@ -196,8 +204,9 @@ def roof(u, v, offset=0):
             a, b = roof_sections[i - 1:i + 1]
             height = roof_levels[i - 1] + (roof_levels[i] - roof_levels[i - 1]) * (t - a) / (b - a)
             break
-    return (center_x + u * 1.02, v * (.48 + .045 * t ** 3),
-            height + .032 * abs(v) ** 4 + .051 * t ** 5 * abs(v) ** 3 + offset)
+    front_lift = .271 * max(0, -v) ** 1.55 * (1 - t) ** 1.6
+    height += front_lift + .027 * abs(v) ** 4 + .051 * t ** 5 * abs(v) ** 3
+    return facade((u * .94, v * (.41 + .043 * t ** 3), height + offset))
 
 
 us = sorted({0, *roof_sections, *(-u for u in roof_sections)})
@@ -213,11 +222,12 @@ for i, u in enumerate(us[:-1]):
 for v in (-1, 1):
     edge = [roof(u, v) for u in us]
     line(edge, .093, "edge")
-    line([(x, y + v * .032, z - .063) for x, y, z in edge], .026, "slate")
+    line([(x - sin(facade_yaw) * v * .032, y + cos(facade_yaw) * v * .032, z - .063)
+          for x, y, z in edge], .026, "slate")
     # Резной фронтон следует нижней линии крыши и оставляет проём открытым.
     for i in range(len(us) - 1):
         u, nxt = us[i:i + 2]
-        low = 2.058
+        low = 2.145
         a, b = roof(u, v * .90, -.105), roof(nxt, v * .90, -.105)
         if min(a[2], b[2]) > low + .035:
             points = [a, b, (b[0], b[1], low), (a[0], a[1], low)]
@@ -235,20 +245,22 @@ for i in range(1, 10):
 line([roof(0, v, .036) for v in vs], .112, "edge")
 line([roof(0, v, .090) for v in vs], .035, "trim")
 for sign in (-1, 1):
-    line([(center_x, sign * .36, 2.39), (center_x, sign * .44, 2.416),
-          (center_x, sign * .43, 2.448)], .057, "brass", 6)
+    ridge = roof(0, sign, .04)
+    ornament = (ridge, facade((0, sign * .423, ridge[2] + .037)),
+                facade((0, sign * .414, ridge[2] + .065)))
+    line(ornament, .054, "brass", 6)
 
-# Braided threshold cord and three gold pendants identify the painted campaign shrine.
-cord = [(.075 + x, -.416, 1.99 + .13 * (x / .47) ** 2) for x in
-        (-.47, -.35, -.24, -.12, 0, .12, .24, .35, .47)]
+# Под фронтоном виден золотой шнур, проём открыт до основания.
+cord = [facade((x, -.086, 2.027 + .035 * (x / .40) ** 2))
+        for x in (-.40, -.30, -.20, -.10, 0, .10, .20, .30, .40)]
 line(cord, .036, "cord", 6)
-for x in (-.27, 0, .27):
-    h = 1.98 + .13 * (x / .47) ** 2
-    beam((.075 + x, -.42, h), (.084 + x, -.44, h - .09), .051, "cord", 4, .024)
+for x in (-.22, 0, .22):
+    h = 2.021 + .035 * (x / .40) ** 2
+    beam(facade((x, -.086, h)), facade((x + .01, -.103, h - .046)), .050, "cord", 4, .024)
 
-# Two hanging lanterns. Opaque warm paper is baked into the atlas; no real-time lights.
-for x in (-.66, .81):
-    y = -.40
+# Парные фонари по сторонам входа. Тёплый цвет запечён в атлас.
+for u, v in front_posts:
+    x, y, _ = facade((u, v - .070, 0))
     beam((x, y, 1.92), (x, y, 1.48), .031, "brass")
     box((x, y, 1.325), (.20, .18, .28), "paper")
     for z in (1.154, 1.486):

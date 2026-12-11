@@ -1,5 +1,7 @@
 # Храм Святилища
 
+[Обновление фронтона и входа](facade/README.md)
+
 База `20278ca` после [#180](https://github.com/AlexeyKravtsov95/Veilward/pull/180). Unity 6000.3.28f1, macOS 27.0.1 (26A434), arm64, Metal и iOS как активная платформа редактора. [Спецификация](../../SANCTUARY_TEMPLE.md) · [Референс первого острова](https://chatgpt.com/library?file_id=libfile_70ffaddd374c819189cb056fc340c6d1&account_id=personal)
 
 ## VERIFIED

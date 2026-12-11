@@ -41,12 +41,22 @@ namespace Veilward.Tests.EditMode
 
             var bounds = renderer.bounds;
             Assert.That(bounds.min.y, Is.EqualTo(BattleEnvironmentBuilder.RoadSurfaceY).Within(.002f));
-            Assert.That(bounds.size.y, Is.InRange(2.2f, 2.6f));
+            Assert.That(bounds.size.y, Is.InRange(2.70f, 2.80f));
+
+            var road = heart.transform.parent.Find("Sanctuary Route/Sanctuary Path Surface").GetComponent<MeshFilter>();
+            var lastSlab = road.sharedMesh.vertices.Select(road.transform.TransformPoint)
+                .Where(point => point.x >= 5f).ToArray();
+            Assert.That(lastSlab, Is.Not.Empty);
+            var roadY = lastSlab[0].y;
+
+            // Нижняя проступь ложится на последние плиты по всей ширине, включая темные кромки.
             var stairFront = mesh.vertices.Select(renderer.transform.TransformPoint)
-                .Where(point => point.y < BattleEnvironmentBuilder.RoadSurfaceY + .07f && point.x < 4f).ToArray();
+                .Where(point => point.x < 4f && point.y > roadY + .005f && point.y < roadY + .016f).ToArray();
             Assert.That(stairFront, Is.Not.Empty);
-            Assert.That(stairFront.Select(point => point.z), Is.All.InRange(1.50f, 2.50f));
-            Assert.That(stairFront.Min(point => point.x), Is.InRange(3.80f, 4f));
+            Assert.That(stairFront.Min(point => point.x), Is.InRange(3.79f, 3.82f));
+            Assert.That(stairFront.Max(point => point.x), Is.LessThan(lastSlab.Min(point => point.x)));
+            Assert.That(stairFront.Min(point => point.z), Is.EqualTo(lastSlab.Min(point => point.z)).Within(.005f));
+            Assert.That(stairFront.Max(point => point.z), Is.EqualTo(lastSlab.Max(point => point.z)).Within(.005f));
         }
 
         [Test]
