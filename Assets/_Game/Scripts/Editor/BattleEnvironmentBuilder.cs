@@ -366,6 +366,30 @@ namespace Veilward.Editor
             shadow.transform.localScale = new Vector3(1.52f * shadowScale, shadowScale, shadowScale);
             shadow.color = new Color(.04f, .06f, .06f, .48f);
 
+            // Контрастная бирюзовая подложка внутри венца колец (за кристаллом, перед задними кольцами):
+            // усиливает читаемость живого бирюзового кристалла на светлом фоне неба без заслонения колец и прорыва.
+            var coreShadowObject = heart.Find("Observatory Core Shadow");
+            var coreShadow = coreShadowObject != null ? coreShadowObject.GetComponent<SpriteRenderer>() :
+                CreateSpriteChild("Observatory Core Shadow", heart, LoadSprite("SealHeartGlow"), basinMat,
+                    Vector3.zero, .72f);
+            coreShadow.sharedMaterial = basinMat;
+            coreShadow.sortingOrder = 0;
+            coreShadow.transform.localScale = Vector3.one * (.72f / coreShadow.sprite.bounds.size.y);
+            coreShadow.transform.localPosition = billboard.localPosition + billboard.localRotation * (socket + new Vector3(0f, .42f, -.07f));
+            coreShadow.transform.localRotation = billboard.localRotation;
+            coreShadow.color = new Color(.03f, .16f, .20f, .52f);
+
+            var coreGlowObject = heart.Find("Observatory Core Glow");
+            var coreGlow = coreGlowObject != null ? coreGlowObject.GetComponent<SpriteRenderer>() :
+                CreateSpriteChild("Observatory Core Glow", heart, LoadSprite("SealHeartGlow"), basinMat,
+                    Vector3.zero, .66f);
+            coreGlow.sharedMaterial = basinMat;
+            coreGlow.sortingOrder = 1;
+            coreGlow.transform.localScale = Vector3.one * (.66f / coreGlow.sprite.bounds.size.y);
+            coreGlow.transform.localPosition = billboard.localPosition + billboard.localRotation * (socket + new Vector3(0f, .42f, -.08f));
+            coreGlow.transform.localRotation = billboard.localRotation;
+            coreGlow.color = new Color(.10f, .98f, .94f, .88f);
+
             var ringPose = billboard.Find("Rune Ring Pose");
             foreach (var legacy in new[]
                      {
@@ -379,12 +403,12 @@ namespace Veilward.Editor
                 PrefabUtility.RecordPrefabInstancePropertyModifications(legacy.gameObject);
             }
 
-            PlaceHeartLayer(billboard.Find("Crystal Pose"), socket + new Vector3(0f, .43f, -.14f), Vector3.one * .50f);
+            PlaceHeartLayer(billboard.Find("Crystal Pose"), socket + new Vector3(0f, .415f, -.14f), new Vector3(.74f, .58f, .58f));
             PlaceHeartLayer(ringPose, socket + new Vector3(0f, .38f, -.20f), new Vector3(.56f, .36f, .56f));
             var idleGlow = billboard.Find("Idle Glow").GetComponent<SpriteRenderer>();
-            PlaceHeartLayer(idleGlow.transform, socket + new Vector3(0f, .34f, -.08f),
-                Vector3.one * (.84f / idleGlow.sprite.bounds.size.y));
-            PlaceHeartLayer(billboard.Find("Shock Ring Pose"), socket + new Vector3(0f, .43f, -.23f), Vector3.one * .72f);
+            PlaceHeartLayer(idleGlow.transform, socket + new Vector3(0f, .16f, -.08f),
+                Vector3.one * (.68f / idleGlow.sprite.bounds.size.y));
+            PlaceHeartLayer(billboard.Find("Shock Ring Pose"), socket + new Vector3(0f, .42f, -.23f), Vector3.one * .72f);
             PlaceHeartLayer(billboard.Find("Void Wisps Pose"), socket + new Vector3(0f, .16f, -.23f), Vector3.one * .72f);
         }
 
@@ -473,6 +497,9 @@ namespace Veilward.Editor
             var chevronMesh = LoadMesh("ObservatoryChevron");
             var (terraceMesh, terraceMaterial) = ImportObservatoryProp("Terrace", 1024);
             var (armillaryMesh, armillaryMaterial) = ImportObservatoryProp("Armillary", 512);
+            // Приглушаем декоративную западную сферу, чтобы фокус оставался на золотых кольцах и кристалле Сердца.
+            armillaryMaterial.SetColor("_BaseColor", new Color(.62f, .67f, .69f, 1f));
+            EditorUtility.SetDirty(armillaryMaterial);
             var brass = EnsureUnlitMaterial("MAT_Observatory_Brass", null, false, (int)RenderQueue.Geometry);
             brass.SetColor("_BaseColor", new Color(.74f, .53f, .29f));
             var root = new GameObject("Observatory Environment");
@@ -500,9 +527,10 @@ namespace Veilward.Editor
                     marker.localPosition = new Vector3(position.x, RoadSurfaceY + .003f, position.y);
                     marker.localRotation = Quaternion.Euler(0f, heading, 0f);
                 }
-                // Кольца обсерватории стоят за западным краем дорожного разворота.
+                // Декоративные кольца обсерватории за западным краем разворота — компактные и приглушённые.
                 var instrument = CreateStaticMesh("Armillary", root.transform, armillaryMesh, armillaryMaterial, false).transform;
-                instrument.localPosition = new Vector3(-5.12f, 0f, 2.45f);
+                instrument.localPosition = new Vector3(-5.15f, -.03f, 2.48f);
+                instrument.localScale = Vector3.one * .62f;
 
                 var shrine = LoadShrineMaterial();
                 var lantern = LoadSprite("PropStoneLantern");

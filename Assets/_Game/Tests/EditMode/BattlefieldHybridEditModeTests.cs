@@ -311,15 +311,20 @@ namespace Veilward.Tests.EditMode
                 Assert.That(shadow.sortingOrder, Is.LessThan(back.sortingOrder));
                 Assert.That(back.sortingOrder, Is.LessThan(front.sortingOrder));
 
-                // Проверяем истинный порядок глубины вдоль оси камеры: передняя дуга < кристалл < верхний венец < задний слой.
+                // Проверяем истинный порядок глубины вдоль оси камеры: передняя дуга < кристалл < бирюзовая подложка < верхний венец < задний слой.
+                var coreGlow = heart.transform.Find("Observatory Core Glow").GetComponent<SpriteRenderer>();
+                Assert.That(coreGlow.color.g, Is.GreaterThan(.8f));
+                Assert.That(coreGlow.color.b, Is.GreaterThan(.8f));
                 var camFwd = camera.transform.forward;
                 var camPos = camera.transform.position;
                 var backDepth = Vector3.Dot(back.transform.position - camPos, camFwd);
                 var crownDepth = Vector3.Dot(crown.transform.position - camPos, camFwd);
+                var coreGlowDepth = Vector3.Dot(coreGlow.transform.position - camPos, camFwd);
                 var crystalDepth = Vector3.Dot(heart.CrystalTransform.position - camPos, camFwd);
                 var frontDepth = Vector3.Dot(front.transform.position - camPos, camFwd);
                 Assert.That(frontDepth, Is.LessThan(crystalDepth), "Front armillary arc must sit closer to camera than crystal.");
-                Assert.That(crystalDepth, Is.LessThan(crownDepth), "Crystal must sit closer to camera than armillary crown.");
+                Assert.That(crystalDepth, Is.LessThan(coreGlowDepth), "Crystal must sit closer to camera than turquoise core glow.");
+                Assert.That(coreGlowDepth, Is.LessThan(crownDepth), "Turquoise core glow must sit in front of back crown.");
                 Assert.That(crownDepth, Is.LessThan(backDepth), "Armillary crown must sit slightly in front of base to reject sky mist.");
 
                 // Нижняя ступень рисунка должна попадать в проекцию последнего прямого участка дороги (3,3) -> (5,3).

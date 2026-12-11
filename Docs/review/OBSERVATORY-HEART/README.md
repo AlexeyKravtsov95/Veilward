@@ -35,7 +35,8 @@
   - `ObservatoryHeartArmillaryCrown.png` — верхний венец золотых колец над краем острова (`MAT_Battle_Torii`, Queue `2450`, `_DepthWrite = 1`, `_StencilWriteMask = 0`), отсекающий фоновый туман за горизонтом острова;
   - `ObservatoryHeartArmillaryFront.png` — передняя экваториальная дуга золотого кольца (`MAT_Battle_WaterfallBasin`, Queue `2985`, `_DepthWrite = 0`, `_StencilWriteMask = 0`, `sortingOrder = 1`), проходящая перед нижней кромкой кристалла.
 - **Импорт и материалы Unity:** для всех трёх спрайтов проверены `alphaIsTransparency = true`, `mipMapsPreserveCoverage = true`, `maxTextureSize = 1024` и `ASTC 6×6` для `iPhone` и `Android`. Порядок глубины вдоль оси камеры `Front < Crystal < Crown < Back` подтверждён тестом. Новых материалов, шейдеров, Render Features и пакетов не добавлено.
-- **Ссылки и повторная сборка:** два последовательных прогона `prepare_observatory_armillary.py` + `VEILWARD → Rebuild Observatory Mission` дали побайтно совпадающие SHA-256 для всех 9 артефактов (`P_Environment_Observatory.prefab`, три спрайта + три `.meta`, `ObservatoryRoute.asset`, `ObservatoryChevron.asset`); `IosBuild.ValidateProject` прошла без ошибок. [Лог roundtrip и валидации](reports/Roundtrip.txt)
+- **Ссылки и повторная сборка:** два последовательных прогона `prepare_observatory_armillary.py` + `VEILWARD → Rebuild Observatory Mission` дали побайтно совпадающие SHA-256 для всех 10 артефактов (`P_Environment_Observatory.prefab`, `MAT_Observatory_Armillary.mat`, три спрайта + три `.meta`, `ObservatoryRoute.asset`, `ObservatoryChevron.asset`); `IosBuild.ValidateProject` прошла без ошибок. [Лог roundtrip и валидации](reports/Roundtrip.txt)
+- **Иерархия фокуса и читаемость кристалла:** западная декоративная сфера уменьшена (`scale 0.62`, высота ~`1.15 u`) и приглушена (`MAT_Observatory_Armillary` `_BaseColor = (0.62, 0.67, 0.69)`), а живой бирюзовый кристалл увеличен внутри венца колец (`Crystal Pose` `(0.74, 0.58, 0.58)`) и поддержан контрастной бирюзовой подложкой (`Observatory Core Shadow` + `Observatory Core Glow` за кристаллом) при неизменной посадке алтаря и стыке ступеней с дорогой.
 - **Изоляция:** `P_Environment_SealHeart_Ink.prefab`, `Battle.unity` (Святилище), `P_Environment_BridgeBetweenIslands.prefab`, `P_Environment_WindGarden.prefab` и `CampaignIslands.jpg` не изменены; визуально и тестами подтверждено, что армиллярное Сердце применяется только в Обсерватории.
 
 ### Игровые и регрессионные проверки
@@ -51,7 +52,7 @@
 | PlayMode, профили 20:9 и 16:10 (`ObservatoryHeartArmillaryPlayModeTests`) | **5 / 5**, 0 failed / 0 skipped / 0 inconclusive · [XML](reports/Profiles.xml.gz) |
 | Валидатор распакованных обезличенных XML (`verify_unity_test_results.py`) | **4 / 4 PASS** (до и после `gzip` roundtrip, 0 локальных путей) |
 | Статические проверки (`run-static-checks.sh`) | **38 / 38** + version/packages/`.meta`/GUID/asmdef PASS · [Лог](reports/Static.txt) |
-| Повторная сборка арта и префаба + `ValidateProject` | **9 / 9** SHA-256 совпали, `ValidateProject: PASS` · [Лог](reports/Roundtrip.txt) |
+| Повторная сборка арта и префаба + `ValidateProject` | **10 / 10** SHA-256 совпали, `ValidateProject: PASS` · [Лог](reports/Roundtrip.txt) |
 | `git diff --check` | PASS |
 
 В приложенных XML локальные пути заменены на безопасные токены `REPO` / `USER` / `TEMP` (без угловых скобок), а валидатор `Scripts/verify_unity_test_results.py` повторно выполнен на распакованных XML после обезличивания.
