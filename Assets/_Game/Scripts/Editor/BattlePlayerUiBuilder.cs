@@ -511,7 +511,11 @@ namespace Veilward.Editor
             colors.disabledColor = invisibleHit;
             button.colors = colors;
 
-            var number = DisplayLabel("Mission Number", target.transform, Center, 0, 0.5f, 32, 32, "", 19, Stone);
+            var number = Label("Mission Number", target.transform, Center, 0, 0, 32, 32, "", 17, Stone,
+                TextAnchor.MiddleCenter, bold: true);
+            number.horizontalOverflow = HorizontalWrapMode.Overflow;
+            number.verticalOverflow = VerticalWrapMode.Overflow;
+            number.gameObject.AddComponent<OpticalTextCentering>();
             var locked = Image("Mission Lock", target.transform, Center, 21, 0, 14, 14, Color.white, false);
             locked.sprite = CampaignMapSprite("MapLockSmall");
             locked.preserveAspect = true;

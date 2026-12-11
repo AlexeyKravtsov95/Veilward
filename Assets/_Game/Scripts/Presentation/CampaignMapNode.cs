@@ -35,9 +35,11 @@ namespace Veilward.Presentation
         internal bool IsLocked => lockIcon.activeSelf;
         internal bool IsNumberVisible => number.gameObject.activeInHierarchy && !string.IsNullOrEmpty(number.text);
         internal bool ShowsStars => starsRoot.activeSelf;
+        internal RectTransform MedallionTransform => medallion.rectTransform;
         internal RectTransform StarsTransform => (RectTransform)starsRoot.transform;
         internal RectTransform LockTransform => (RectTransform)lockIcon.transform;
         internal Text NumberLabel => number;
+        internal OpticalTextCentering NumberCentering => number.GetComponent<OpticalTextCentering>();
 
         internal void Initialize(Vector2 position, int index, UnityAction select)
         {

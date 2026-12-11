@@ -571,6 +571,9 @@ namespace Veilward.Tests.PlayMode
 
             var nodeRects = new Rect[CampaignCatalog.MissionCount];
             var nodeCenters = new Vector2[CampaignCatalog.MissionCount];
+            var expectedFontSize = View.Node(0).NumberLabel.fontSize;
+            var minDigitHeight = float.PositiveInfinity;
+            var maxDigitHeight = float.NegativeInfinity;
             for (var i = 0; i < CampaignCatalog.MissionCount; i++)
             {
                 var node = View.Node(i);
@@ -580,7 +583,34 @@ namespace Veilward.Tests.PlayMode
                 Assert.That(node.IsNumberVisible, Is.True, $"Node {i + 1} number hidden at {context}");
                 Assert.That(nodeRects[i].Overlaps(topRect), Is.False, $"Node {i + 1} overlaps Top Bar at {context}");
                 Assert.That(nodeRects[i].Overlaps(bottomRect), Is.False, $"Node {i + 1} overlaps Bottom Bar at {context}");
+
+                var label = node.NumberLabel;
+                Assert.That(label.fontStyle, Is.Not.EqualTo(FontStyle.Italic).And.Not.EqualTo(FontStyle.BoldAndItalic),
+                    $"Node {i + 1} must use upright digits at {context}");
+                Assert.That(label.font.name, Does.Not.Contain("Italic").IgnoreCase,
+                    $"Node {i + 1} must use upright lining font at {context}");
+                Assert.That(label.fontSize, Is.EqualTo(expectedFontSize), $"Node {i + 1} fontSize at {context}");
+                Assert.That(Vector2.Distance(label.rectTransform.anchoredPosition, node.MedallionTransform.anchoredPosition),
+                    Is.LessThanOrEqualTo(0.01f), $"Node {i + 1} label anchor center at {context}");
+
+                var centering = node.NumberCentering;
+                Assert.That(centering, Is.Not.Null, $"Node {i + 1} missing OpticalTextCentering at {context}");
+                Assert.That(centering.HasCenteredBounds, Is.True, $"Node {i + 1} centered bounds not populated at {context}");
+                var bounds = centering.LastCenteredBounds;
+                Assert.That(Mathf.Abs(bounds.center.x), Is.LessThanOrEqualTo(0.1f),
+                    $"Node {i + 1} horizontal optical center offset at {context}");
+                Assert.That(Mathf.Abs(bounds.center.y), Is.LessThanOrEqualTo(0.1f),
+                    $"Node {i + 1} vertical optical center offset at {context}");
+                Assert.That(bounds.width, Is.LessThanOrEqualTo(22.5f),
+                    $"Node {i + 1} width must stay cleanly inside medallion inner disc at {context}");
+                Assert.That(bounds.height, Is.GreaterThan(8f).And.LessThanOrEqualTo(16.5f),
+                    $"Node {i + 1} height out of medallion range at {context}");
+                if (bounds.height < minDigitHeight) minDigitHeight = bounds.height;
+                if (bounds.height > maxDigitHeight) maxDigitHeight = bounds.height;
             }
+
+            Assert.That(maxDigitHeight - minDigitHeight, Is.LessThanOrEqualTo(0.75f),
+                $"All mission numbers 1-10 must have uniform lining height at {context} (min={minDigitHeight:F2}, max={maxDigitHeight:F2})");
 
             for (var i = 0; i < CampaignCatalog.MissionCount; i++)
                 for (var j = i + 1; j < CampaignCatalog.MissionCount; j++)

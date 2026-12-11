@@ -104,8 +104,17 @@ namespace Veilward.Editor
                             "illustrationDisplayFont", "illustrationProgressFont", "illustrationPanel", "closeIllustrationButton" }, errors);
                         if (mapRefs["nodeTemplate"] is CampaignMapNode template)
                         {
-                            RequireReferences(template, new[] { "button", "medallion", "borderRing", "selectedRing",
+                            var nodeRefs = RequireReferences(template, new[] { "button", "medallion", "borderRing", "selectedRing",
                                 "lockIcon", "number", "starsRoot", "filledStarSprite", "emptyStarSprite" }, errors);
+                            if (nodeRefs["number"] is UnityEngine.UI.Text numberText)
+                            {
+                                if (numberText.fontStyle == FontStyle.Italic || numberText.fontStyle == FontStyle.BoldAndItalic)
+                                    errors.Add("CampaignMapNode number must use an upright font style.");
+                                if (numberText.font != null && numberText.font.name.IndexOf("Italic", StringComparison.OrdinalIgnoreCase) >= 0)
+                                    errors.Add("CampaignMapNode number must use upright lining numerals.");
+                                if (numberText.GetComponent<OpticalTextCentering>() == null)
+                                    errors.Add("CampaignMapNode number requires OpticalTextCentering.");
+                            }
                             using var nodeData = new SerializedObject(template);
                             var starIcons = nodeData.FindProperty("starIcons");
                             if (starIcons == null || starIcons.arraySize != 3)

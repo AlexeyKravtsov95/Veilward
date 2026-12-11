@@ -27,20 +27,20 @@
 
 - **Первый остров и единая композиция:** остров 1 использует силуэт храма Святилища из #181, парные янтарные фонари и кристалл Сердца Печати в открытом проёме. Иллюстрация (`CampaignIslands.jpg`) хранится отдельным слоем без текста, чисел, маршрута, звёзд и замков; весь маршрут и интерактивные узлы собираются и рисуются в Unity.
 - **Один экран без пагинации:** все 10 островов видны одновременно; верхний ряд идёт слева направо `1 → 5`, маршрут плавно разворачивается у правого края `5 → 6` и возвращается по нижнему ряду справа налево `6 → 10`.
-- **Читаемость прогресса и привязка звёзд:** пройденные узлы показывают заработанные звёзды непосредственно под своим кружком, открытый непройденный узел — три пустых контура, выбранный узел выделен золотым кольцом, закрытые узлы показывают номер и маленький замок рядом с кружком. Верхний ряд звёзд не задевает нижний ряд островов, нижний ряд звёзд не задевает нижнюю панель.
+- **Читаемость прогресса, прямые цифры и привязка звёзд:** номера миссий `1–10` набраны прямыми цифрами одинаковой высоты (`LegacyRuntime.ttf`, Bold) и выровнены по оптическому центру медальонов (`OpticalTextCentering`), включая двузначную «10» целиком по центру кружка. На кадрах `progress` (`20:9` и `16:10`) одновременно показаны открытые (`1–4`), выбранный (`5`) и закрытые (`6–10`, включая «10» с замком) узлы; на кадрах `completed` (`30 / 30`) показана открытая и выбранная «10» с золотым кольцом; на кадрах `clean` (`0 / 30`) показан выбранный узел `1` и закрытые `2–10`. Положение кружков, маршрута и звёзд сохранено неизменным. Пройденные узлы показывают заработанные звёзды непосредственно под своим кружком, открытый непройденный узел — три пустых контура, выбранный узел выделен золотым кольцом, закрытые узлы показывают номер и маленький замок рядом с кружком. Верхний ряд звёзд не задевает нижний ряд островов, нижний ряд звёзд не задевает нижнюю панель.
 - **Открытые острова и единые панели:** острова и их ориентиры не перекрываются табличками, кнопками или подписями ни на `20:9`, ни на `16:10`, ни на `RU`, ни на `EN`. Вверху — `‹ Назад` / `‹ Back`, заголовок `Кампания` / `Campaign` и счётчик `★ X / 30`; внизу — название выбранной миссии, номер и актуальный рекорд, «Иллюстрация» (с прогрессом `0 / 6 ★` до открытия) и «Начать».
 
 ## VERIFIED
 
 - **Static checks:** **38/38** self-tests PASS, проверки Unity-проекта PASS (версия, пакеты, `.meta`, GUID, сборки). [Static.txt](reports/Static.txt)
-- **EditMode:** **1502/1502** PASS (0 failed, 0 skipped, 0 inconclusive). Включает `BattleSceneBuilderTests.Rebuild_PreservesAuthoredCampaignLayout` для обеих команд (`VEILWARD/Rebuild Campaign Menu` и `VEILWARD/Rebuild Player UI`), `BattleAssetValidator`, `ProductionUiLayoutTests` (touch floor `≥ 44 pt` на `1136×640 @ 2x` и `raycastTarget`), `AndroidCompatibilityEditModeTests` и `UiStringsTests`. [EditMode.xml.gz](reports/EditMode.xml.gz)
+- **EditMode:** **1502/1502** PASS (0 failed, 0 skipped, 0 inconclusive). Включает `BattleSceneBuilderTests.Rebuild_PreservesAuthoredCampaignLayout` для обеих команд (`VEILWARD/Rebuild Campaign Menu` и `VEILWARD/Rebuild Player UI`), `BattleAssetValidator` (включая проверку прямого шрифта цифр и `OpticalTextCentering`), `ProductionUiLayoutTests` (touch floor `≥ 44 pt` на `1136×640 @ 2x` и `raycastTarget`), `AndroidCompatibilityEditModeTests` и `UiStringsTests`. Распакованный архив с метками `REPO`/`HOME` проверен штатным `Scripts/verify_unity_test_results.py`. [EditMode.xml.gz](reports/EditMode.xml.gz)
 - **PlayMode (полный графический прогон):** **256/256** PASS (0 failed, 0 skipped, 0 inconclusive), включая все 9 регрессий `CampaignMapPlayModeTests`:
   - чистый профиль (`0 / 30`), профиль с прогрессом (`11 / 30`), полностью пройденная кампания (`30 / 30`);
   - учёт существующих данных миссий, рекордов по версиям (`CampaignCatalog`) и сохранение чекпойнта побайтно при навигации по карте;
   - запуск миссии, повтор миссии с сохранением лучшего результата, защита от повторной команды;
   - открытие награды «Иллюстрация» за 6 звёзд и возврат на тот же выбранный узел кнопкой и клавишей `Escape`;
   - выбор узла после победы (переход к следующей открытой миссии и выбор 10-й миссии после победы в финальной миссии или при ошибке записи);
-  - проверка отсутствия перекрытий, однозначной привязки звёзд к узлам, читаемости поворота `5 → 6`, safe area, зон тапа `≥ 44` и `GraphicRaycaster` на `20:9` и `16:10` для `RU` и `EN`. [PlayMode.xml.gz](reports/PlayMode.xml.gz)
+  - проверка прямых цифр одинаковой высоты, оптического центрирования `1–10` (включая «10» целиком внутри внутреннего диска медальона), отсутствия перекрытий, однозначной привязки звёзд к узлам, читаемости поворота `5 → 6`, safe area, зон тапа `≥ 44` и `GraphicRaycaster` на `20:9` и `16:10` для `RU` и `EN`. Распакованный архив с метками `REPO`/`HOME` проверен штатным `Scripts/verify_unity_test_results.py`. [PlayMode.xml.gz](reports/PlayMode.xml.gz)
 - **Git diff hygiene:** `git diff --check origin/main` PASS; `Packages/manifest.json` и `ProjectSettings/ProjectVersion.txt` не менялись; `Battle.unity`, материалы и префабы боя не затронуты.
 
 ## Команды воспроизведения
@@ -60,15 +60,15 @@ PYTHONDONTWRITEBYTECODE=1 ./Scripts/run-static-checks.sh
 
 "$editor" -batchmode -nographics --burst-disable-compilation -projectPath "$PWD" -buildTarget iOS \
   -runTests -testPlatform EditMode \
-  -testResults "$report/Final-EditMode.xml" -logFile "$report/Final-EditMode.log"
+  -testResults "$report/Final2-EditMode.xml" -logFile "$report/Final2-EditMode.log"
 
-VEILWARD_CAMP_MAP_CAPTURE_DIR="$report/final-frames" caffeinate -dis \
+VEILWARD_CAMP_MAP_V2_CAPTURE_DIR="$report/final2-frames" caffeinate -dis \
   "$editor" -projectPath "$PWD" -buildTarget iOS --burst-disable-compilation \
   -runTests -testPlatform PlayMode -screen-width 1600 -screen-height 900 \
-  -testResults "$report/Final-PlayMode.xml" -logFile "$report/Final-PlayMode.log"
+  -testResults "$report/Final2-PlayMode.xml" -logFile "$report/Final2-PlayMode.log"
 
-python3 Scripts/verify_unity_test_results.py "$report/Final-EditMode.xml"
-python3 Scripts/verify_unity_test_results.py "$report/Final-PlayMode.xml"
+python3 Scripts/verify_unity_test_results.py "$report/Final2-EditMode.xml"
+python3 Scripts/verify_unity_test_results.py "$report/Final2-PlayMode.xml"
 git diff --check origin/main
 ```
 
