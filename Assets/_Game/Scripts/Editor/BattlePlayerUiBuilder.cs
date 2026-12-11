@@ -29,6 +29,7 @@ namespace Veilward.Editor
         private static readonly Vector2 BottomRight = Vector2.right;
 
         private const string UiArtPath = "Assets/_Game/Art/UI/InkAndLanterns/";
+        private const string CampaignMapUiPath = UiArtPath + "CampaignMap/";
         internal const string WindGardenConfigPath = "Assets/_Game/Configs/WindGarden.asset";
         internal const string MistTerracesConfigPath = "Assets/_Game/Configs/MistTerraces.asset";
         internal const string MoonlitRuinsConfigPath = "Assets/_Game/Configs/MoonlitRuins.asset";
@@ -256,11 +257,11 @@ namespace Veilward.Editor
             ConfigureMainMenuCheckpointLayout(checkpoint, status, retry);
 
             var mapPage = SafeRoot(canvas, "Campaign Map Page");
-            var islands = CampaignBackdrop("Floating Islands Illustration", mapPage, "CampaignIslands.jpg", crop: false);
-            var sanctuaryCrystal = AddSanctuaryMapCrystal(islands.rectTransform);
+            var sky = Image("Campaign Sky Backdrop", mapPage, Center, 0, 0, 0, 0, Color.white, false);
+            sky.sprite = CampaignMapSprite("MapSkyBackdrop");
+            Stretch(sky.rectTransform);
             var mapSafe = SafeRoot(mapPage, "Campaign Safe Area");
             var mapView = BuildCampaignMap(mapSafe, menuPage, mapPage, campaignButton, menuStars, out var illustrationSafe);
-            Bind(mapView, ("sanctuaryCrystal", sanctuaryCrystal.gameObject));
             var musicSafe = AddMainMenuMusicUi(canvas, safe, actions);
             ApplySafeRoots(canvas, safe, mapSafe, illustrationSafe, musicSafe);
 
@@ -284,18 +285,19 @@ namespace Veilward.Editor
         {
             using var data = new SerializedObject(menu);
             var list = data.FindProperty("missions");
+            // Верхний ряд слева направо (1–5), нижний ряд справа налево (6–10) в координатах Campaign Map Frame.
             var initial = new[]
             {
-                (AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath), "mission.sanctuary", new Vector2(.20f, .43f)),
-                (LoadBridgeConfig(), "mission.bridge", new Vector2(.50f, .442f)),
-                (LoadObservatoryConfig(), "mission.observatory", new Vector2(.685f, .37f)),
-                (LoadWindGardenConfig(), "mission.wind_garden", new Vector2(.55f, .697f)),
-                (LoadMistTerracesConfig(), "mission.mist_terraces", new Vector2(.852f, .51f)),
-                (LoadMoonlitRuinsConfig(), "mission.moonlit_ruins", new Vector2(.865f, .241f)),
-                (LoadStormPassConfig(), "mission.storm_pass", new Vector2(.38f, .48f)),
-                (LoadSunkenArchiveConfig(), "mission.sunken_archive", new Vector2(.72f, .54f)),
-                (LoadCrimsonGateConfig(), "mission.crimson_gate", new Vector2(.81f, .28f)),
-                (LoadLastSealConfig(), "mission.last_seal", new Vector2(.53f, .35f))
+                (AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath), "mission.sanctuary", new Vector2(.144f, .608f)),
+                (LoadBridgeConfig(), "mission.bridge", new Vector2(.316f, .608f)),
+                (LoadObservatoryConfig(), "mission.observatory", new Vector2(.480f, .608f)),
+                (LoadWindGardenConfig(), "mission.wind_garden", new Vector2(.646f, .608f)),
+                (LoadMistTerracesConfig(), "mission.mist_terraces", new Vector2(.821f, .608f)),
+                (LoadMoonlitRuinsConfig(), "mission.moonlit_ruins", new Vector2(.821f, .138f)),
+                (LoadStormPassConfig(), "mission.storm_pass", new Vector2(.646f, .138f)),
+                (LoadSunkenArchiveConfig(), "mission.sunken_archive", new Vector2(.480f, .138f)),
+                (LoadCrimsonGateConfig(), "mission.crimson_gate", new Vector2(.316f, .138f)),
+                (LoadLastSealConfig(), "mission.last_seal", new Vector2(.144f, .138f))
             };
             var existing = list.arraySize;
             if (existing >= initial.Length) return;
@@ -314,22 +316,60 @@ namespace Veilward.Editor
         private static CampaignMapView BuildCampaignMap(RectTransform safe, RectTransform menuPage, RectTransform mapPage,
             Button campaignButton, Text menuStars, out RectTransform illustrationSafe)
         {
-            var route = SafeRoot(safe, "Island Route").gameObject.AddComponent<CampaignRoute>();
+            const float topBarHeight = 46f;
+            const float bottomBarHeight = 62f;
+            var barFill = new Color32(9, 17, 38, 236);
+            var barLine = new Color32(204, 169, 108, 155);
+
+            var stage = SafeRoot(safe, "Campaign Map Stage");
+            stage.offsetMin = new Vector2(0, bottomBarHeight);
+            stage.offsetMax = new Vector2(0, -topBarHeight);
+
+            var mapFrame = Rect("Campaign Map Frame", stage, Center, 0, 0, 0, 0);
+            Stretch(mapFrame);
+            var islands = CampaignBackdrop("Floating Islands Illustration", mapFrame, "CampaignIslands.jpg", crop: false);
+            var frameFitter = mapFrame.gameObject.AddComponent<AspectRatioFitter>();
+            frameFitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            frameFitter.aspectRatio = islands.sprite.rect.width / islands.sprite.rect.height;
+
+            var route = SafeRoot(mapFrame, "Island Route").gameObject.AddComponent<CampaignRoute>();
             route.color = Gilt;
             route.raycastTarget = false;
-            var node = BuildCampaignNode(safe);
+            var node = BuildCampaignNode(mapFrame);
 
-            var title = DisplayLabel("Campaign Title", safe, Top, 0, -8, 320, 60, "", 45, Stone);
+            var topBar = CreateHorizontalBar(safe, "Campaign Top Bar", isTop: true, topBarHeight, barFill, barLine);
+            var back = CreateHeaderBackButton(safe, topBarHeight);
+            var title = DisplayLabel("Campaign Title", topBar, Center, 0, 1, 240, 42, "", 31, Stone);
             BindLocalizedLabel(title, "campaign.title_map");
-            var back = LocalizedAction("Campaign Back Button", safe, "campaign.back", TopLeft, 18, -14, 108, Secondary, 60, 20);
-            var pages = Decoration("Campaign Pages", safe, Vector2.zero, 18, 13, 64, 154, "InkStrip").rectTransform;
-            var previousPage = LocalizedAction("Previous Campaign Page", pages, "campaign.previous_page", Top, 0, -2, 60, Secondary, 60, 28);
-            var nextPage = LocalizedAction("Next Campaign Page", pages, "campaign.next_page", Bottom, 0, 2, 60, Secondary, 60, 28);
-            var pageCount = Label("Campaign Page Counter", pages, Center, 0, 0, 60, 28, "", 15, Stone,
-                TextAnchor.MiddleCenter);
-            var mapStars = StarTotal("Map Stars", safe, TopRight, -18, -19, 265);
-            var illustration = Action("Campaign Illustration Button", safe, "", TopRight, -18, -46, 224, Secondary, 60, 16);
+            var mapStars = MapStarCounter(topBar);
+
+            var bottomBar = CreateHorizontalBar(safe, "Campaign Bottom Bar", isTop: false, bottomBarHeight, barFill, barLine);
+            var details = Rect("Mission Details", bottomBar, Left, 12, 0, 290, 50);
+            var name = DisplayLabel("Selected Mission Title", details, TopLeft, 0, -2, 290, 28, "", 23, Stone, TextAnchor.MiddleLeft);
+            var metaRow = Rect("Selected Mission Meta", details, Vector2.zero, 0, 4, 290, 18);
+            var metaLayout = metaRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            metaLayout.spacing = 12;
+            metaLayout.childAlignment = TextAnchor.MiddleLeft;
+            metaLayout.childControlWidth = true;
+            metaLayout.childControlHeight = true;
+            metaLayout.childForceExpandWidth = false;
+            metaLayout.childForceExpandHeight = true;
+            var missionNumber = DisplayLabel("Selected Mission Number", metaRow, Left, 0, 0, 0, 18, "", 15, Muted, TextAnchor.MiddleLeft);
+            missionNumber.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var best = Label("Selected Mission Record", metaRow, Left, 0, 0, 0, 18, "", 13, Muted, TextAnchor.MiddleLeft, bold: true);
+            best.horizontalOverflow = HorizontalWrapMode.Overflow;
+
+            var illustration = CampaignPillButton("Campaign Illustration Button", bottomBar, "", Right, -150, 0, 188, 60,
+                "MapPillOutline", fontSize: 19, useDisplayFont: true);
             illustration.interactable = false;
+            var start = CampaignPillButton("Start Mission Button", bottomBar, "", Right, -12, 0, 128, 60,
+                "MapPillPrimary", fontSize: 22, useDisplayFont: true);
+            BindLocalizedLabel(start.GetComponentInChildren<Text>(true), "campaign.start");
+
+            var errorBacking = Decoration("Mission Start Error", safe, Bottom, 0, bottomBarHeight + 8, 420, 40, "InkStrip");
+            var error = Label("Mission Start Error Text", errorBacking.transform, Center, 0, 0, 396, 38, "", 14, Stone, TextAnchor.MiddleCenter);
+            errorBacking.gameObject.SetActive(false);
+
             var illustrationPanel = Modal(mapPage, "Campaign Illustration", out illustrationSafe);
             var close = LocalizedAction("Close Campaign Illustration", illustrationSafe, "campaign.back",
                 TopLeft, 18, -14, 108, Secondary, 60, 20);
@@ -341,54 +381,197 @@ namespace Veilward.Editor
             artwork.preserveAspect = true;
             Stretch(artwork.rectTransform, new Vector2(18, 14), new Vector2(-18, -78));
 
-            var selection = Decoration("Mission Details", safe, Bottom, 0, 13, 468, 78, "PaperCard").rectTransform;
-            var name = DisplayLabel("Selected Mission Title", selection, TopLeft, 20, -8, 282, 34, "", 27, PaperText, TextAnchor.MiddleLeft);
-            var best = Label("Selected Mission Record", selection, Vector2.zero, 20, 9, 280, 28, "", 16, PaperMuted, bold: true);
-            var start = LocalizedAction("Start Mission Button", selection, "campaign.start", Right, -16, 0, 136, Primary, 60, 25);
-            var errorBacking = Decoration("Mission Start Error", safe, Bottom, 0, 94, 440, 42, "InkStrip");
-            var error = Label("Mission Start Error Text", errorBacking.transform, Center, 0, 0, 410, 42, "", 15, Stone, TextAnchor.MiddleCenter);
-            errorBacking.gameObject.SetActive(false);
-
+            var displayFont = AssetDatabase.LoadAssetAtPath<Font>(UiArtPath + "CormorantGaramond-BoldItalic.ttf")
+                ?? throw new InvalidOperationException("Missing UI display font.");
+            var bodyFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var view = safe.GetComponentInParent<Canvas>().gameObject.AddComponent<CampaignMapView>();
             Bind(view, ("menu", menuPage.gameObject), ("map", mapPage.gameObject), ("campaignButton", campaignButton),
                 ("backButton", back), ("startButton", start), ("nodeTemplate", node), ("route", route),
-                ("menuStars", menuStars), ("mapStars", mapStars), ("missionTitle", name), ("missionRecord", best),
-                ("startError", error), ("startErrorPanel", errorBacking.gameObject), ("mapContent", safe.gameObject),
-                ("illustrationButton", illustration), ("illustrationButtonLabel", illustration.GetComponentInChildren<Text>()),
-                ("illustrationPanel", illustrationPanel.gameObject), ("closeIllustrationButton", close),
-                ("previousPage", previousPage), ("nextPage", nextPage), ("pageCounter", pageCount));
+                ("menuStars", menuStars), ("mapStars", mapStars), ("missionTitle", name), ("missionNumber", missionNumber),
+                ("missionRecord", best), ("startError", error), ("startErrorPanel", errorBacking.gameObject),
+                ("mapContent", safe.gameObject), ("illustrationButton", illustration),
+                ("illustrationButtonLabel", illustration.GetComponentInChildren<Text>(true)),
+                ("illustrationDisplayFont", displayFont), ("illustrationProgressFont", bodyFont),
+                ("illustrationPanel", illustrationPanel.gameObject), ("closeIllustrationButton", close));
             mapPage.gameObject.SetActive(false);
             return view;
         }
 
+        private static RectTransform CreateHorizontalBar(RectTransform parent, string name, bool isTop, float height,
+            Color fillColor, Color lineColor)
+        {
+            var bar = CreateUiObject(name, parent).GetComponent<RectTransform>();
+            bar.anchorMin = isTop ? new Vector2(0, 1) : Vector2.zero;
+            bar.anchorMax = isTop ? Vector2.one : new Vector2(1, 0);
+            bar.pivot = isTop ? Top : Bottom;
+            bar.anchoredPosition = Vector2.zero;
+            bar.sizeDelta = new Vector2(0, height);
+
+            var fill = Image(name + " Fill", bar, Center, 0, 0, 0, 0, fillColor, false);
+            Stretch(fill.rectTransform,
+                isTop ? new Vector2(-240, 0) : new Vector2(-240, -120),
+                isTop ? new Vector2(240, 120) : new Vector2(240, 0));
+
+            var line = Image(name + " Hairline", bar, Center, 0, 0, 0, 0, lineColor, false);
+            line.rectTransform.anchorMin = isTop ? Vector2.zero : new Vector2(0, 1);
+            line.rectTransform.anchorMax = isTop ? new Vector2(1, 0) : Vector2.one;
+            line.rectTransform.offsetMin = isTop ? new Vector2(-240, 0) : new Vector2(-240, -1.2f);
+            line.rectTransform.offsetMax = isTop ? new Vector2(240, 1.2f) : new Vector2(240, 0);
+            return bar;
+        }
+
+        private static Button CreateHeaderBackButton(RectTransform safe, float topBarHeight)
+        {
+            // Ненулевая альфа (1/255) не даёт CanvasRenderer отбросить raycast после повторного включения карты.
+            var invisibleHit = new Color(1f, 1f, 1f, 1f / 255f);
+            var hit = Image("Campaign Back Button", safe, TopLeft, 6, -2, 116, 60, invisibleHit, true);
+            var button = hit.gameObject.AddComponent<VeilwardUiButton>();
+            var label = DisplayLabel("Label", hit.transform, TopLeft, 8, 2, 104, topBarHeight, "", 20, Stone, TextAnchor.MiddleLeft);
+            BindLocalizedLabel(label, "campaign.map_back");
+            button.targetGraphic = hit;
+            var colors = button.colors;
+            colors.normalColor = invisibleHit;
+            colors.highlightedColor = new Color(1f, .94f, .80f, .08f);
+            colors.pressedColor = new Color(1f, .94f, .80f, .16f);
+            colors.selectedColor = invisibleHit;
+            colors.disabledColor = invisibleHit;
+            colors.fadeDuration = .10f;
+            button.colors = colors;
+            Bind(button, ("face", label.rectTransform));
+            return button;
+        }
+
+        private static Text MapStarCounter(RectTransform topBar)
+        {
+            var container = Rect("Map Stars Plate", topBar, Right, -12, 0, 118, 34);
+            var layout = container.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.spacing = 6;
+            layout.childAlignment = TextAnchor.MiddleRight;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = true;
+
+            var icon = Label("Map Stars Icon", container, Center, 0, 0, 20, 30, "★", 19, Gilt, TextAnchor.MiddleCenter);
+            icon.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var total = Label("Map Stars", container, Center, 0, 0, 88, 30, "", 18, Stone, TextAnchor.MiddleRight, bold: true);
+            total.horizontalOverflow = HorizontalWrapMode.Overflow;
+            return total;
+        }
+
+        private static Button CampaignPillButton(string name, Transform parent, string title, Vector2 anchor, float x, float y,
+            float w, float h, string spriteName, int fontSize, bool useDisplayFont)
+        {
+            var image = Image(name, parent, anchor, x, y, w, h, Color.white, true);
+            image.sprite = CampaignMapSprite(spriteName, new Vector4(48f, 0f, 48f, 0f), pixelsPerUnit: 200f);
+            image.type = UnityEngine.UI.Image.Type.Sliced;
+            var button = image.gameObject.AddComponent<VeilwardUiButton>();
+            button.targetGraphic = image;
+            var colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1f, .95f, .86f);
+            colors.pressedColor = new Color(.78f, .74f, .70f);
+            colors.selectedColor = new Color(1f, .90f, .76f);
+            colors.disabledColor = new Color(.65f, .68f, .75f, .72f);
+            colors.fadeDuration = .12f;
+            button.colors = colors;
+            var text = useDisplayFont
+                ? DisplayLabel("Label", image.transform, Center, 0, 1, w, h, title, fontSize, Stone)
+                : Label("Label", image.transform, Center, 0, 0, w, h, title, fontSize, Stone, TextAnchor.MiddleCenter, true);
+            Stretch(text.rectTransform, new Vector2(14, 10), new Vector2(-14, -10));
+            Bind(button, ("face", text.rectTransform));
+            return button;
+        }
+
         private static CampaignMapNode BuildCampaignNode(RectTransform parent)
         {
-            var target = Image("Mission Node Template", parent, Center, 0, 0, 60, 60, new Color32(38, 26, 40, 255), true);
+            var invisibleHit = new Color(1f, 1f, 1f, 1f / 255f);
+            var target = Image("Mission Node Template", parent, Center, 0, 0, 60, 60, invisibleHit, true);
             var node = target.gameObject.AddComponent<CampaignMapNode>();
             var button = target.gameObject.AddComponent<Button>();
-            var disc = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
-            target.sprite = disc;
-            var selected = Image("Selected Ring", target.transform, Center, 0, 0, 57, 57, new Color32(255, 242, 188, 255), false);
-            selected.sprite = disc;
-            var medal = Image("Medallion", target.transform, Center, 0, 0, 47, 47, Gilt, false);
-            medal.sprite = disc;
+
+            var halo = Image("Selected Ring", target.transform, Center, 0, 0, 45, 45, Color.white, false);
+            halo.sprite = CampaignMapSprite("MapNodeHalo");
+            halo.preserveAspect = true;
+
+            var disc = Image("Medallion", target.transform, Center, 0, 0, 34, 34, Color.white, false);
+            disc.sprite = CampaignMapSprite("MapNodeFill");
+            disc.preserveAspect = true;
+
+            var border = Image("Medallion Border", target.transform, Center, 0, 0, 34, 34, Gilt, false);
+            border.sprite = CampaignMapSprite("MapNodeBorder");
+            border.preserveAspect = true;
+
             button.targetGraphic = target;
             var colors = button.colors;
-            colors.disabledColor = Color.white;
-            colors.highlightedColor = new Color(1f, 1f, .87f);
+            colors.normalColor = invisibleHit;
+            colors.highlightedColor = invisibleHit;
+            colors.pressedColor = invisibleHit;
+            colors.selectedColor = invisibleHit;
+            colors.disabledColor = invisibleHit;
             button.colors = colors;
 
-            var number = DisplayLabel("Mission Number", target.transform, Center, 0, 0, 43, 43, "", 30, PaperText);
-            var locked = Icon("Mission Lock", target.transform, Center, 0, 0, 28, VeilwardGlyph.Lock, Stone);
-            var plaque = Decoration("Mission Name Plate", target.transform, Top, 0, 33, 192, 33, "PaperButton");
-            var name = Label("Mission Name", plaque.transform, Center, 0, 0, 184, 32, "", 14, PaperText, TextAnchor.MiddleCenter, true);
-            var starBacking = Decoration("Mission Stars Plate", target.transform, Bottom, 0, -18, 88, 27, "InkStrip");
-            var stars = Label("Mission Stars", starBacking.transform, Center, 0, 0, 84, 26, "", 22, Gilt, TextAnchor.MiddleCenter);
-            Bind(node, ("button", button), ("medallion", medal), ("selectedRing", selected.gameObject),
-                ("lockIcon", locked.gameObject), ("number", number), ("missionName", name), ("stars", stars),
-                ("starBacking", starBacking.gameObject));
+            var number = Label("Mission Number", target.transform, Center, 0, 0, 32, 32, "", 17, Stone,
+                TextAnchor.MiddleCenter, bold: true);
+            number.horizontalOverflow = HorizontalWrapMode.Overflow;
+            number.verticalOverflow = VerticalWrapMode.Overflow;
+            number.gameObject.AddComponent<OpticalTextCentering>();
+            var locked = Image("Mission Lock", target.transform, Center, 21, 0, 14, 14, Color.white, false);
+            locked.sprite = CampaignMapSprite("MapLockSmall");
+            locked.preserveAspect = true;
+
+            var filledStar = CampaignMapSprite("MapStarFilled");
+            var emptyStar = CampaignMapSprite("MapStarEmpty");
+            var starsRoot = Rect("Mission Stars", target.transform, Center, 0, -23.5f, 40, 13);
+            var starImages = new Image[3];
+            for (var i = 0; i < 3; i++)
+            {
+                var star = Image($"Star {i + 1}", starsRoot, Center, (i - 1) * 13f, 0, 12, 12, Color.white, false);
+                star.sprite = emptyStar;
+                star.preserveAspect = true;
+                starImages[i] = star;
+            }
+
+            Bind(node, ("button", button), ("medallion", disc), ("borderRing", border),
+                ("selectedRing", halo.gameObject), ("lockIcon", locked.gameObject), ("number", number),
+                ("starsRoot", starsRoot.gameObject), ("filledStarSprite", filledStar), ("emptyStarSprite", emptyStar));
+            using (var serialized = new SerializedObject(node))
+            {
+                var array = serialized.FindProperty("starIcons");
+                array.arraySize = starImages.Length;
+                for (var i = 0; i < starImages.Length; i++)
+                    array.GetArrayElementAtIndex(i).objectReferenceValue = starImages[i];
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
             target.gameObject.SetActive(false);
             return node;
+        }
+
+        private static Sprite CampaignMapSprite(string name, Vector4 border = default, float pixelsPerUnit = 100f)
+        {
+            var path = CampaignMapUiPath + name + ".png";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path)
+                ?? throw new InvalidOperationException("Missing campaign map UI sprite: " + path);
+            if (importer.textureType != TextureImporterType.Sprite ||
+                importer.spriteImportMode != SpriteImportMode.Single ||
+                importer.npotScale != TextureImporterNPOTScale.None ||
+                importer.mipmapEnabled ||
+                !importer.alphaIsTransparency ||
+                importer.spriteBorder != border ||
+                Mathf.Abs(importer.spritePixelsPerUnit - pixelsPerUnit) > 0.01f)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.mipmapEnabled = false;
+                importer.alphaIsTransparency = true;
+                importer.spriteBorder = border;
+                importer.spritePixelsPerUnit = pixelsPerUnit;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path)
+                ?? throw new InvalidOperationException("Unable to load campaign map UI sprite: " + path);
         }
 
         private static Text StarTotal(string name, Transform parent, Vector2 anchor, float x, float y, float width)
@@ -421,22 +604,6 @@ namespace Veilward.Editor
             return image;
         }
 
-        private static Image AddSanctuaryMapCrystal(RectTransform islands)
-        {
-            var existing = islands.Find("Sanctuary Map Crystal");
-            if (existing != null) return existing.GetComponent<Image>();
-            var image = Image("Sanctuary Map Crystal", islands, Center, 0, 0, 0, 0, Color.white, false);
-            image.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(
-                BattleEnvironmentBuilder.BattlefieldSpritesFolder + "SealHeartCrystal.png")
-                ?? throw new InvalidOperationException("Missing the Sanctuary map crystal sprite.");
-            // Координаты открытого проёма на CampaignIslands.jpg, в долях иллюстрации.
-            image.rectTransform.anchorMin = new Vector2(.198f, .583f);
-            image.rectTransform.anchorMax = new Vector2(.215f, .644f);
-            image.rectTransform.offsetMin = image.rectTransform.offsetMax = Vector2.zero;
-            image.preserveAspect = true;
-            return image;
-        }
-
         [MenuItem("VEILWARD/Rebuild Sanctuary Temple")]
         public static void RebuildSanctuaryTemple()
         {
@@ -446,21 +613,6 @@ namespace Veilward.Editor
             var sanctuary = GameObject.Find(BattleEnvironmentBuilder.RootName);
             BattleEnvironmentBuilder.AddSanctuaryTemple(sanctuary.GetComponentInChildren<SealHeartView>().transform);
             EditorSceneManager.SaveScene(battle);
-
-            var menu = EditorSceneManager.OpenScene(MainMenuScenePath);
-            var view = Object.FindFirstObjectByType<CampaignMapView>();
-            using var data = new SerializedObject(view);
-            var map = ((GameObject)data.FindProperty("map").objectReferenceValue).transform;
-            var crystal = AddSanctuaryMapCrystal((RectTransform)map.Find("Floating Islands Illustration"));
-            Bind(view, ("sanctuaryCrystal", crystal.gameObject));
-            var pages = (RectTransform)map.Find("Campaign Safe Area/Campaign Pages");
-            SetRect(pages, Vector2.zero, new Vector2(18, 13), new Vector2(64, 154));
-            SetRect((RectTransform)pages.Find("Previous Campaign Page"), Top, new Vector2(0, -2), new Vector2(60, 60));
-            SetRect((RectTransform)pages.Find("Next Campaign Page"), Bottom, new Vector2(0, 2), new Vector2(60, 60));
-            var counter = pages.Find("Campaign Page Counter").GetComponent<Text>();
-            counter.rectTransform.sizeDelta = new Vector2(60, 28);
-            counter.fontSize = 15;
-            EditorSceneManager.SaveScene(menu);
         }
 
         private static Button AddResultRetry(Button menuButton)

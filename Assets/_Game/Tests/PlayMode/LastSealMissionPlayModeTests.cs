@@ -484,7 +484,6 @@ namespace Veilward.Tests.PlayMode
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
             CampaignMenuTestUi.Open();
-            CampaignMenuTestUi.View.NextPageButton.onClick.Invoke();
             CampaignMenuTestUi.Start(9);
             yield return null;
             yield return null;
