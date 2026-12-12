@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using Veilward.Domain;
+using Veilward.Editor;
 using Veilward.Infrastructure;
 using Veilward.Presentation;
 
@@ -69,16 +70,126 @@ namespace Veilward.Tests.EditMode
 
             var deck = observatory.transform.Find("Star Terrace");
             Assert.That(deck.position.y, Is.InRange(BuildCellOverlay.IslandSurfaceY, BuildCellOverlay.MarkY - .001f));
+        }
+
+        [TestCase(-1, 0)]
+        [TestCase(0, -1)]
+        [TestCase(1, 0)]
+        [TestCase(2, -1)]
+        public void StarTerrace_OpaqueStoneUnderEntireFoundation(int x, int z)
+        {
             var simulation = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath).CreateSimulation();
-            foreach (var cell in new[] { new GridCoordinate(-1, 0), new GridCoordinate(0, -1),
-                         new GridCoordinate(1, 0), new GridCoordinate(2, -1) })
+            var cell = new GridCoordinate(x, z);
+            Assert.That(simulation.Grid.GetState(cell), Is.EqualTo(GridCellState.Available));
+            var center = simulation.Grid.Map.GetCellCenter(cell);
+            var foundation = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/_Game/Art/Models/InkFlameFoundation.asset");
+            var deck = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Observatory.prefab")
+                .transform.Find("Star Terrace");
+            var source = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
             {
-                Assert.That(simulation.Grid.GetState(cell), Is.EqualTo(GridCellState.Available));
-                var local = deck.InverseTransformPoint(new Vector3(cell.X, deck.position.y, cell.Y));
-                Assert.That(Mathf.Abs(local.z), Is.LessThan(.0001f));
-                Assert.That(Mathf.Abs(local.x), Is.LessThan(.5f), cell.ToString());
-                Assert.That(Mathf.Abs(local.y), Is.LessThan(.375f), cell.ToString());
+                var alphaAt = AlphaSampler(deck, source);
+                // Берём весь габарит реальной плиты с запасом на скошенные углы.
+                // Обе границы входят в сетку. Шаг не больше 1/200 мировой единицы.
+                var bounds = foundation.bounds;
+                int steps = Mathf.CeilToInt(Mathf.Max(bounds.size.x, bounds.size.z) * 200f);
+                Assert.That(steps, Is.Positive);
+                int misses = 0;
+                float minAlpha = 1f;
+                var first = Vector2.zero;
+                for (int row = 0; row <= steps; row++)
+                for (int col = 0; col <= steps; col++)
+                {
+                    var point = new Vector2(center.X + Mathf.Lerp(bounds.min.x, bounds.max.x, (float)col / steps),
+                        center.Y + Mathf.Lerp(bounds.min.z, bounds.max.z, (float)row / steps));
+                    float alpha = alphaAt(point);
+                    minAlpha = Mathf.Min(minAlpha, alpha);
+                    if (alpha >= .95f) continue;
+                    if (misses++ == 0) first = point;
+                }
+                TestContext.WriteLine($"({x}, {z}) samples={(steps + 1) * (steps + 1)} minAlpha={minAlpha:F4} misses={misses}");
+                Assert.That(misses, Is.Zero, $"Клетка ({x}, {z}), первая точка вне камня {first:F3}");
             }
+            finally { Object.DestroyImmediate(source); }
+        }
+
+        [Test]
+        public void StarTerrace_GoldRimClearsInnerBendByFourthFoundation()
+        {
+            var root = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Observatory.prefab").transform;
+            var deck = root.Find("Star Terrace");
+            var road = root.Find("Route");
+            var stone = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            var flags = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                var stoneAlpha = AlphaSampler(deck, stone);
+                var roadAlpha = AlphaSampler(road, flags);
+                // По лучу ортографической камеры от плоскости камня до плоскости дороги.
+                var ray = BattleEnvironmentBuilder.CameraLookTarget - BattleEnvironmentBuilder.CameraPosition;
+                float roadY = road.TransformPoint(road.GetComponent<MeshFilter>().sharedMesh.bounds.center).y;
+                var offset = new Vector2(ray.x, ray.z) * ((roadY - deck.position.y) / ray.y);
+                int stones = 0, pavers = 0, overlap = 0;
+                for (int row = 0; row <= 260; row++)
+                for (int col = 0; col <= 260; col++)
+                {
+                    var point = new Vector2(2.26f + col * .001f, -1.52f + row * .001f);
+                    bool onStone = stoneAlpha(point) >= .5f;
+                    bool onRoad = roadAlpha(point + offset) >= .5f;
+                    if (onStone) stones++;
+                    if (onRoad) pavers++;
+                    if (onStone && onRoad) overlap++;
+                }
+                TestContext.WriteLine($"bend stone={stones} road={pavers} overlap={overlap}");
+                Assert.That(stones, Is.Positive);
+                Assert.That(pavers, Is.Positive);
+                Assert.That(overlap, Is.Zero, "Бордюр закрывает кайму под клеткой (2, -1).");
+            }
+            finally
+            {
+                Object.DestroyImmediate(stone);
+                Object.DestroyImmediate(flags);
+            }
+        }
+
+        private static System.Func<Vector2, float> AlphaSampler(Transform surface, Texture2D source)
+        {
+            var material = surface.GetComponent<MeshRenderer>().sharedMaterial;
+            var mesh = surface.GetComponent<MeshFilter>().sharedMesh;
+            var vertices = mesh.vertices.Select(v => surface.TransformPoint(v)).Select(v => new Vector2(v.x, v.z)).ToArray();
+            var triangles = mesh.triangles;
+            var scale = material.mainTextureScale;
+            var offset = material.mainTextureOffset;
+            var opacity = material.color.a;
+            var uvs = mesh.uv.Select(uv => Vector2.Scale(uv, scale) + offset).ToArray();
+            var png = AssetDatabase.GetAssetPath(material.mainTexture);
+            Assert.That(source.LoadImage(System.IO.File.ReadAllBytes(png)), Is.True);
+            source.wrapMode = material.mainTexture.wrapMode;
+            return AlphaAt;
+
+            // Интерполяция UV на том же треугольнике, который попадает в кадр.
+            float AlphaAt(Vector2 p)
+            {
+                for (int i = 0; i < triangles.Length; i += 3)
+                {
+                    int a = triangles[i], b = triangles[i + 1], c = triangles[i + 2];
+                    var ab = vertices[b] - vertices[a];
+                    var ac = vertices[c] - vertices[a];
+                    var ap = p - vertices[a];
+                    float det = Cross(ab, ac);
+                    if (det >= -1e-8f) continue; // Вырожденная грань или обратная сторона в плоскости XZ.
+                    float u = Cross(ap, ac) / det;
+                    float v = Cross(ab, ap) / det;
+                    if (u < -1e-5f || v < -1e-5f || u + v > 1.00001f) continue;
+                    var uv = uvs[a] * (1f - u - v) + uvs[b] * u + uvs[c] * v;
+                    if (source.wrapMode == TextureWrapMode.Repeat) uv.x = Mathf.Repeat(uv.x, 1f);
+                    if (uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1) return 0f;
+                    return source.GetPixelBilinear(uv.x, uv.y).a * opacity;
+                }
+                return 0f;
+            }
+
+            static float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
         }
 
         [Test]

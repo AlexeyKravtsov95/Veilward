@@ -21,14 +21,18 @@ namespace Veilward.Tests.PlayMode
         private static readonly Vector3 RoadJoinCropCenter = new Vector3(4.5f, 0.72f, 3f);
         private const int RoadJoinCropWidth = 400;
         private const int RoadJoinCropHeight = 300;
-        private static readonly GridCoordinate[] ExpectedBuildCells =
+        private static readonly GridCoordinate[] TerraceCells =
+        {
+            new GridCoordinate(-1, 0), new GridCoordinate(0, -1),
+            new GridCoordinate(1, 0), new GridCoordinate(2, -1)
+        };
+        private static readonly GridCoordinate[] ExpectedBuildCells = TerraceCells.Concat(new[]
         {
             new GridCoordinate(-5, -1), new GridCoordinate(-4, -3), new GridCoordinate(-4, 0),
-            new GridCoordinate(-2, -3), new GridCoordinate(-1, 0), new GridCoordinate(0, -1),
-            new GridCoordinate(1, 0), new GridCoordinate(2, -1), new GridCoordinate(4, -1),
+            new GridCoordinate(-2, -3), new GridCoordinate(4, -1),
             new GridCoordinate(4, 0), new GridCoordinate(-1, 2), new GridCoordinate(1, 2),
             new GridCoordinate(3, 2), new GridCoordinate(0, 4), new GridCoordinate(3, 4)
-        };
+        }).ToArray();
 
         private string _profile;
         private WaveCheckpointStore _store;
@@ -363,6 +367,8 @@ namespace Veilward.Tests.PlayMode
 
             var rows = new System.Collections.Generic.List<string>
                 { "cellX,cellZ,screenX,screenY,selectedX,selectedZ,rootX,rootY,rootZ,towerId,reselectedId" };
+            yield return CampaignMenuTestUi.Capture(output, "terrace-empty");
+            // Сначала застраиваем террасу, чтобы сравнить одинаковые точки на всех трёх кадрах.
             foreach (var cell in ExpectedBuildCells)
             {
                 var point = new Vector3(cell.X, BuildCellOverlay.MarkY, cell.Y);
@@ -384,6 +390,11 @@ namespace Veilward.Tests.PlayMode
                     $"{cell.X},{cell.Y},{screen.x:F2},{screen.y:F2},{selected.X},{selected.Y},{root.x},{root.y},{root.z},{tower.Id.Value},{input.SelectedTowerId.Value.Value}"));
                 input.CancelSelection();
                 yield return null;
+                if (state.Towers.Count == TerraceCells.Length)
+                {
+                    Assert.That(state.Towers.Select(t => t.Coordinate), Is.EquivalentTo(TerraceCells));
+                    yield return CampaignMenuTestUi.Capture(output, "terrace-four");
+                }
             }
             Assert.That(state.Towers.Count, Is.EqualTo(ExpectedBuildCells.Length));
             yield return CampaignMenuTestUi.Capture(output, "all-cells");

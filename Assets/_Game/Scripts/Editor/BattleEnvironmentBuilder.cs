@@ -612,12 +612,106 @@ namespace Veilward.Editor
             }
         }
 
+        // Область звезды и левый край остаются плоскими. Для правой нижней четверти
+        // совмещаем золотую кайму исходника с контуром площадки около (2, -1).
+        private static Mesh CreateObservatoryInlay()
+        {
+            var vertices = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var indices = new List<int>();
+
+            int Vertex(Vector2 position, Vector2 texcoord)
+            {
+                vertices.Add(position);
+                uv.Add(texcoord);
+                return vertices.Count - 1;
+            }
+
+            void Quad(int a, int b, int c, int d)
+            {
+                indices.Add(a); indices.Add(b); indices.Add(c);
+                indices.Add(a); indices.Add(c); indices.Add(d);
+            }
+
+            // Продольные полосы до левой и правой крайних плит.
+            foreach (var (x, u) in new[] { (-2.16f, 0f), (-1.535f, .18f), (-.25f, .40f), (.67f, .60f) })
+            {
+                int i = vertices.Count;
+                Vertex(new Vector2(x, -1.29f), new Vector2(u, 0f));
+                Vertex(new Vector2(x, 1.29f), new Vector2(u, 1f));
+                if (i > 0) Quad(i - 2, i - 1, i + 1, i);
+            }
+
+            var center = new Vector2(.67f, 0f);
+            var origin = new Vector2(.6f, .5f);
+            int topLeft = vertices.Count - 1;
+            int pivot = Vertex(center, origin);
+            int topRight = Vertex(new Vector2(2.51f, 1.29f), new Vector2(1f, 1f));
+            int right = Vertex(new Vector2(2.51f, 0f), new Vector2(1f, .5f));
+            Quad(pivot, topLeft, topRight, right);
+
+            // Точки наружной линии камня в пикселях PNG и их положение относительно оси террасы.
+            var rim = new (float u, float v, float x, float y)[]
+            {
+                (1950, 400.5f, 2.477f, 0f),
+                (1948, 430, 2.481f, -.155f),
+                (1940, 461, 2.48f, -.293f),
+                (1920, 498, 2.479f, -.43f),
+                (1880, 535, 2.476f, -.575f),
+                (1840, 551, 2.473f, -.669f),
+                (1817, 554, 2.465f, -.705f),
+                (1810, 575, 2.478f, -.799f),
+                (1790, 603, 2.469f, -.906f),
+                (1775, 615, 2.458f, -.936f),
+                (1760, 622, 2.446f, -.951f),
+                (1720, 629, 2.372f, -.967f),
+                (1702, 627, 2.302f, -.961f),
+                (1690, 651, 2.15f, -.973f),
+                (1680, 664, 2.055f, -.97f),
+                (1660, 682, 1.917f, -.973f),
+                (1640, 692, 1.811f, -.97f),
+                (1600, 700, 1.657f, -.97f),
+                (1178.4f, 700, .67f, -.97f)
+            };
+
+            // От центра до первого кольца сохраняем пропорции орбит. Промежуток до
+            // второго кольца растягивает камень, а наружная полоса сохраняет ширину каймы.
+            const float inside = .765f, border = .942f, outside = 1.025f;
+            int previous = -1;
+            foreach (var point in rim)
+            {
+                var offset = new Vector2(point.u / 1964f, 1f - point.v / 801f) - origin;
+                var original = Vector2.Scale(offset, new Vector2(4.6f, 2.58f));
+                var end = new Vector2(point.x, point.y) - center;
+                int current = Vertex(center + original * inside, origin + offset * inside);
+                Vertex(center + end * border, origin + offset * border);
+                Vertex(center + end * outside, origin + offset * outside);
+                if (previous >= 0)
+                {
+                    indices.Add(pivot); indices.Add(previous); indices.Add(current);
+                    Quad(previous, previous + 1, current + 1, current);
+                    Quad(previous + 1, previous + 2, current + 2, current + 1);
+                }
+                previous = current;
+            }
+
+            var mesh = new Mesh { name = "ObservatoryInlay" };
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(indices, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
         internal static void SaveObservatoryEnvironment(BattleScenarioConfig config, Camera camera)
         {
             EnsureBattlefieldAssetsExist();
             var simulation = config.CreateSimulation();
             SaveMeshAsset("ObservatoryRoute", CreateRoundedRouteMesh("ObservatoryRoute", simulation.Path.Points));
             var route = LoadMesh("ObservatoryRoute");
+            SaveMeshAsset("ObservatoryInlay", CreateObservatoryInlay());
+            var terrace = LoadMesh("ObservatoryInlay");
             ConfigureBattlefieldTexture("ObservatorySky", TextureWrapMode.Clamp, 1024, false);
             ConfigureBattlefieldTexture("ObservatoryIsland", TextureWrapMode.Clamp, 2048, true);
             ConfigureBattlefieldTexture("ObservatoryInlay", TextureWrapMode.Clamp, 1024, true);
@@ -639,10 +733,10 @@ namespace Veilward.Editor
                 CreateBackdropPlane("Observatory Island", root.transform, quad, island,
                     CameraLookTarget + rotation * new Vector3(0f, -.50f, 12f), rotation, new Vector3(17.48f, 9.81f, 1f));
 
-                // Лежит между плоскостью травы и подсветкой клеток. В размеры входит прозрачный отступ камня.
-                CreateBackdropPlane("Star Terrace", root.transform, quad, inlay,
-                    new Vector3(.19f, BuildCellOverlay.IslandSurfaceY + .001f, -.5f),
-                    Quaternion.Euler(90f, 0f, 0f), new Vector3(4.60f, 2.48f, 1f));
+                // Покрытие остаётся между плоскостью травы и подсветкой клеток.
+                CreateBackdropPlane("Star Terrace", root.transform, terrace, inlay,
+                    new Vector3(0f, BuildCellOverlay.IslandSurfaceY + .001f, -.5f),
+                    Quaternion.Euler(90f, 0f, 0f), Vector3.one);
                 CreateStaticMesh("Route", root.transform, route, road, false);
 
                 var heart = CreateRouteLandmarks(simulation, root.transform, rotation,
@@ -654,6 +748,7 @@ namespace Veilward.Editor
                     throw new InvalidOperationException("Failed to save Observatory environment.");
                 EnemyModelBuilder.NormalizeSerializedWhitespace(ObservatoryPrefabPath);
                 AssetDatabase.SaveAssetIfDirty(route);
+                AssetDatabase.SaveAssetIfDirty(terrace);
                 foreach (var material in new[] { sky, island, inlay, road, rift })
                 {
                     AssetDatabase.SaveAssetIfDirty(material);
