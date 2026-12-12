@@ -122,7 +122,7 @@ namespace Veilward.Tests.EditMode
             Assert.That(tideRefs.arraySize, Is.EqualTo(3));
 
             var sharedFoundation = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/_Game/Art/Models/InkFlameFoundation.asset");
-            var sharedStone = AssetDatabase.LoadAssetAtPath<Material>(ArtReferenceBuilder.MaterialFolder + "MAT_Art1_Surface.mat");
+            var sharedStone = AssetDatabase.LoadAssetAtPath<Material>(InkBattleArtBuilder.FoundationMaterialPath);
             var flameMaterial = ((InkFlameView)flameRefs.GetArrayElementAtIndex(0).objectReferenceValue)
                 .GetComponentInChildren<SpriteRenderer>().sharedMaterial;
 
@@ -269,7 +269,7 @@ namespace Veilward.Tests.EditMode
             Assert.That(galeRefs.arraySize, Is.EqualTo(3));
 
             var sharedFoundation = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/_Game/Art/Models/InkFlameFoundation.asset");
-            var sharedStone = AssetDatabase.LoadAssetAtPath<Material>(ArtReferenceBuilder.MaterialFolder + "MAT_Art1_Surface.mat");
+            var sharedStone = AssetDatabase.LoadAssetAtPath<Material>(InkBattleArtBuilder.FoundationMaterialPath);
             var flameMaterial = ((InkFlameView)flameRefs.GetArrayElementAtIndex(0).objectReferenceValue)
                 .GetComponentInChildren<SpriteRenderer>().sharedMaterial;
 
@@ -426,7 +426,7 @@ namespace Veilward.Tests.EditMode
             Assert.That(stoneRefs.arraySize, Is.EqualTo(3));
 
             var sharedFoundation = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/_Game/Art/Models/InkFlameFoundation.asset");
-            var sharedStone = AssetDatabase.LoadAssetAtPath<Material>(ArtReferenceBuilder.MaterialFolder + "MAT_Art1_Surface.mat");
+            var sharedStone = AssetDatabase.LoadAssetAtPath<Material>(InkBattleArtBuilder.FoundationMaterialPath);
             var flameMaterial = ((InkFlameView)flameRefs.GetArrayElementAtIndex(0).objectReferenceValue)
                 .GetComponentInChildren<SpriteRenderer>().sharedMaterial;
 
@@ -585,7 +585,7 @@ namespace Veilward.Tests.EditMode
             Assert.That(steamRefs.arraySize, Is.EqualTo(3));
 
             var sharedFoundation = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/_Game/Art/Models/InkFlameFoundation.asset");
-            var sharedStone = AssetDatabase.LoadAssetAtPath<Material>(ArtReferenceBuilder.MaterialFolder + "MAT_Art1_Surface.mat");
+            var sharedStone = AssetDatabase.LoadAssetAtPath<Material>(InkBattleArtBuilder.FoundationMaterialPath);
             var flameMaterial = ((InkFlameView)flameRefs.GetArrayElementAtIndex(0).objectReferenceValue)
                 .GetComponentInChildren<SpriteRenderer>().sharedMaterial;
 
@@ -766,7 +766,7 @@ namespace Veilward.Tests.EditMode
             Assert.That(stormRefs.arraySize, Is.EqualTo(3));
 
             var sharedFoundation = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/_Game/Art/Models/InkFlameFoundation.asset");
-            var sharedStone = AssetDatabase.LoadAssetAtPath<Material>(ArtReferenceBuilder.MaterialFolder + "MAT_Art1_Surface.mat");
+            var sharedStone = AssetDatabase.LoadAssetAtPath<Material>(InkBattleArtBuilder.FoundationMaterialPath);
             var flameMaterial = ((InkFlameView)flameRefs.GetArrayElementAtIndex(0).objectReferenceValue)
                 .GetComponentInChildren<SpriteRenderer>().sharedMaterial;
 
@@ -959,6 +959,112 @@ namespace Veilward.Tests.EditMode
         }
 
         [Test]
+        public void Foundations_SharedOctagonalStoneKeepsContactHeightAndMobileTexture()
+        {
+            const string path = "Assets/_Game/Art/Models/InkFlameFoundation.asset";
+            Assert.That(AssetDatabase.AssetPathToGUID(path), Is.EqualTo("9badf72d35f564b79bf2942133674144"));
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            var vertices = mesh.vertices;
+            Assert.That(mesh.subMeshCount, Is.EqualTo(1));
+            Assert.That(mesh.bounds.min.y, Is.EqualTo(0f).Within(.0001f));
+            Assert.That(mesh.bounds.max.y, Is.EqualTo(.167f).Within(.0001f));
+            Assert.That(vertices.All(p => Mathf.Abs(p.x) <= .45f && Mathf.Abs(p.z) <= .45f), Is.True);
+
+            var cap = vertices.Where(p => Mathf.Abs(p.y - .167f) < .0001f).Distinct().ToArray();
+            Assert.That(cap.Length, Is.EqualTo(8));
+            // Короткий срез угла старого квадрата тоже давал восемь вершин.
+            foreach (var p in cap)
+                Assert.That(new Vector2(p.x, p.z).magnitude, Is.InRange(.44f, .46f));
+            var normals = mesh.normals;
+            var colors = mesh.colors32;
+            var uv = mesh.uv;
+            var indices = mesh.triangles;
+            Assert.That(colors.Length, Is.EqualTo(vertices.Length));
+            Assert.That(colors.Any(c => c.a == 0) && colors.Any(c => c.a > 0 && c.a < 255), Is.True);
+            Assert.That(normals.Any(n => n.y > .1f && n.y < .95f), Is.True, "Фаска");
+            for (int i = 0; i < indices.Length; i += 3)
+            {
+                int a = indices[i], b = indices[i + 1], c = indices[i + 2];
+                var normal = Vector3.Cross(vertices[b] - vertices[a], vertices[c] - vertices[a]);
+                if (colors[a].a < 255)
+                {
+                    Assert.That(normal.y, Is.Positive, "Тень видна сверху");
+                    continue;
+                }
+                Assert.That(Vector3.Dot(normal, vertices[a] - Vector3.up * .08f), Is.Positive, "Нормаль наружу");
+                Assert.That(Vector3.Cross(uv[b] - uv[a], uv[c] - uv[a]).sqrMagnitude, Is.Positive, "UV камня");
+            }
+
+            var material = AssetDatabase.LoadAssetAtPath<Material>(InkBattleArtBuilder.FoundationMaterialPath);
+            Assert.That(material.shader.name, Is.EqualTo("Veilward/InkFoundation"));
+            Assert.That(ShaderUtil.ShaderHasError(material.shader), Is.False);
+            Assert.That(AssetDatabase.GetAssetPath(material.mainTexture), Is.EqualTo(InkBattleArtBuilder.FoundationTexturePath));
+            var importer = (TextureImporter)AssetImporter.GetAtPath(InkBattleArtBuilder.FoundationTexturePath);
+            Assert.That(importer.isReadable, Is.False);
+            Assert.That(importer.mipmapEnabled && importer.sRGBTexture, Is.True);
+            Assert.That(importer.wrapMode, Is.EqualTo(TextureWrapMode.Clamp));
+            foreach (var platform in new[] { "iPhone", "Android" })
+            {
+                var settings = importer.GetPlatformTextureSettings(platform);
+                Assert.That(settings.overridden, Is.True);
+                Assert.That(settings.maxTextureSize, Is.EqualTo(256));
+                Assert.That(settings.format, Is.EqualTo(TextureImporterFormat.ASTC_4x4));
+            }
+        }
+
+        [TestCase("Sanctuary", "EightWaveAbilityBossV3")]
+        [TestCase("Bridge", "BridgeBetweenIslandsV2")]
+        [TestCase("Observatory", "Observatory")]
+        [TestCase("WindGarden", "WindGarden")]
+        [TestCase("MistTerraces", "MistTerraces")]
+        [TestCase("MoonlitRuins", "MoonlitRuins")]
+        [TestCase("StormPass", "StormPass")]
+        [TestCase("SunkenArchive", "SunkenArchive")]
+        [TestCase("CrimsonGate", "CrimsonGate")]
+        [TestCase("LastSeal", "LastSeal")]
+        public void Foundations_LeaveRoomForNeighborsAndActualRoute(string route, string scenario)
+        {
+            var grid = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(
+                $"Assets/_Game/Configs/{scenario}.asset").CreateSimulation().Grid;
+            var road = AssetDatabase.LoadAssetAtPath<Mesh>($"Assets/_Game/Art/Models/Battlefield/{route}Route.asset");
+            var stone = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/_Game/Art/Models/InkFlameFoundation.asset");
+            // Описанная окружность включает и градиент тени. Проверяем треугольники
+            // построенной дороги с учётом скруглений, а не только узлы пути.
+            var radius = stone.vertices.Max(v => new Vector2(v.x, v.z).magnitude) * grid.Map.CellSize;
+            Assert.That(2 * radius, Is.LessThan(grid.Map.CellSize));
+            var vertices = road.vertices.Select(v => new Vector3(v.x, 0, v.z)).ToArray();
+            var indices = road.triangles;
+            Assert.That(indices, Is.Not.Empty);
+            var clearance = float.PositiveInfinity;
+            int count = 0;
+            for (int y = 0; y < grid.Map.Height; y++)
+            for (int x = 0; x < grid.Map.Width; x++)
+            {
+                var cell = new GridCoordinate(grid.Map.Origin.X + x, grid.Map.Origin.Y + y);
+                if (grid.GetState(cell) != GridCellState.Available) continue;
+                count++;
+                var p = grid.Map.GetCellCenter(cell);
+                var center = new Vector3(p.X, 0, p.Y);
+                for (int i = 0; i < indices.Length; i += 3)
+                {
+                    var a = vertices[indices[i]];
+                    var b = vertices[indices[i + 1]];
+                    var c = vertices[indices[i + 2]];
+                    if (Vector3.Cross(b - a, center - a).y >= 0 &&
+                        Vector3.Cross(c - b, center - b).y >= 0 &&
+                        Vector3.Cross(a - c, center - c).y >= 0)
+                        Assert.Fail($"{cell} попала на дорогу");
+                    clearance = Mathf.Min(clearance, HandleUtility.DistancePointLine(center, a, b) - radius);
+                    clearance = Mathf.Min(clearance, HandleUtility.DistancePointLine(center, b, c) - radius);
+                    clearance = Mathf.Min(clearance, HandleUtility.DistancePointLine(center, c, a) - radius);
+                }
+            }
+            Assert.That(count, Is.Positive);
+            TestContext.WriteLine($"{route} cells={count} minClearance={clearance:F4}");
+            Assert.That(clearance, Is.Positive);
+        }
+
+        [Test]
         public void Issue133_AllSixInkFamiliesCenterBaseContactOnSlabTopFaceAcrossGrid()
         {
             EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
@@ -967,6 +1073,7 @@ namespace Veilward.Tests.EditMode
             Assert.That(camera, Is.Not.Null);
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/TestTower.prefab");
             var sharedFoundation = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/_Game/Art/Models/InkFlameFoundation.asset");
+            var material = AssetDatabase.LoadAssetAtPath<Material>(InkBattleArtBuilder.FoundationMaterialPath);
             var slabTopY = sharedFoundation.bounds.max.y;
             const float slabTopRadius = 0.413f;
 
@@ -1001,6 +1108,9 @@ namespace Veilward.Tests.EditMode
                         {
                             Assert.That(binding.Apply(new TowerDefinitionId(family), level), Is.True, $"{family} L{level}");
                             var model = binding.Model;
+                            var filter = model.GetComponentsInChildren<MeshFilter>().Single();
+                            Assert.That(filter.sharedMesh, Is.SameAs(sharedFoundation));
+                            Assert.That(filter.GetComponent<MeshRenderer>().sharedMaterials.Single(), Is.SameAs(material));
                             var billboard = model.Find("Billboard");
                             Assert.That(billboard, Is.Not.Null, $"{family} L{level} Billboard");
 

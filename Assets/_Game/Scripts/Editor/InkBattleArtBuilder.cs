@@ -17,6 +17,8 @@ namespace Veilward.Editor
         private const string Materials = "Assets/_Game/Art/Materials/InkAndLanterns/";
         private const string BattlePath = "Assets/_Game/Scenes/Battle.unity";
         private const string FoundationPath = "Assets/_Game/Art/Models/InkFlameFoundation.asset";
+        public const string FoundationMaterialPath = Materials + "MAT_Tower_Foundation.mat";
+        public const string FoundationTexturePath = "Assets/_Game/Art/Textures/Tower_Foundation_BaseColor_256.png";
         private const float BillboardHeight = .062f + BattleSceneController.TowerRootY - BuildCellOverlay.IslandSurfaceY;
 
         [MenuItem("VEILWARD/Ink and Lanterns/Import and bind Battle")]
@@ -49,12 +51,7 @@ namespace Veilward.Editor
             ghost.SetColor("_Tint", new Color(.48f, .82f, .88f, .46f));
             EditorUtility.SetDirty(ghost);
 
-            RebuildFlamePrefabs();
-            RebuildTidePrefabs();
-            RebuildGalePrefabs();
-            RebuildStonePrefabs();
-            RebuildSteamPrefabs();
-            RebuildStormPrefabs();
+            RebuildFoundations();
             BuildEnemy("Shade", EnemyModelBuilder.ShadePath, body, ghost, 1.19f, .08f, false);
             BuildEnemy("ArmoredShade", EnemyModelBuilder.ShadePath, body, ghost, 1.24f, .08f, false);
             BuildEnemy("Swarm", EnemyModelBuilder.ShadePath, body, ghost, .63f, .025f, false);
@@ -362,7 +359,8 @@ namespace Veilward.Editor
         public static void RebuildFlamePrefabs()
         {
             var shrine = AssetDatabase.LoadAssetAtPath<Material>(Materials + "Shrine.mat");
-            var stone = AssetDatabase.LoadAssetAtPath<Material>(ArtReferenceBuilder.MaterialFolder + "MAT_Art1_Surface.mat");
+            ConfigureFoundationTexture();
+            var stone = FoundationMaterial();
             var foundation = BuildFoundation();
             BuildFlame(1, shrine, stone, foundation, .96f, .62f);
             BuildFlame(2, shrine, stone, foundation, 1.06f, .71f);
@@ -374,8 +372,7 @@ namespace Veilward.Editor
         {
             var shrine = AssetDatabase.LoadAssetAtPath<Material>(Materials + "Shrine.mat")
                 ?? throw new InvalidOperationException("Не найден общий материал Shrine.mat.");
-            var stone = AssetDatabase.LoadAssetAtPath<Material>(ArtReferenceBuilder.MaterialFolder + "MAT_Art1_Surface.mat")
-                ?? throw new InvalidOperationException("Не найден общий материал MAT_Art1_Surface.mat.");
+            var stone = FoundationMaterial();
             var foundation = AssetDatabase.LoadAssetAtPath<Mesh>(FoundationPath) ?? BuildFoundation();
             BuildTide(1, shrine, stone, foundation, 1.24f, -.14f, .40f, new Vector2(-.15f, .84f), .94f, new Vector2(.26f, .02f));
             BuildTide(2, shrine, stone, foundation, 1.44f, -.14f, .46f, new Vector2(-.14f, .85f), 1.06f, new Vector2(.29f, .02f));
@@ -387,8 +384,7 @@ namespace Veilward.Editor
         {
             var shrine = AssetDatabase.LoadAssetAtPath<Material>(Materials + "Shrine.mat")
                 ?? throw new InvalidOperationException("Не найден общий материал Shrine.mat.");
-            var stone = AssetDatabase.LoadAssetAtPath<Material>(ArtReferenceBuilder.MaterialFolder + "MAT_Art1_Surface.mat")
-                ?? throw new InvalidOperationException("Не найден общий материал MAT_Art1_Surface.mat.");
+            var stone = FoundationMaterial();
             var foundation = AssetDatabase.LoadAssetAtPath<Mesh>(FoundationPath) ?? BuildFoundation();
             BuildGale(1, shrine, stone, foundation, 1.22f, -.14f, .48f, new Vector2(-.15f, .74f), .94f, new Vector2(.26f, .02f));
             BuildGale(2, shrine, stone, foundation, 1.44f, -.15f, .50f, new Vector2(-.16f, .72f), 1.08f, new Vector2(.30f, .02f));
@@ -400,8 +396,7 @@ namespace Veilward.Editor
         {
             var shrine = AssetDatabase.LoadAssetAtPath<Material>(Materials + "Shrine.mat")
                 ?? throw new InvalidOperationException("Не найден общий материал Shrine.mat.");
-            var stone = AssetDatabase.LoadAssetAtPath<Material>(ArtReferenceBuilder.MaterialFolder + "MAT_Art1_Surface.mat")
-                ?? throw new InvalidOperationException("Не найден общий материал MAT_Art1_Surface.mat.");
+            var stone = FoundationMaterial();
             var foundation = AssetDatabase.LoadAssetAtPath<Mesh>(FoundationPath) ?? BuildFoundation();
             BuildStone(1, shrine, stone, foundation, .96f, -.14f, .46f, new Vector2(-.14f, .94f), .94f, new Vector2(.28f, .02f));
             BuildStone(2, shrine, stone, foundation, 1.24f, -.15f, .54f, new Vector2(-.15f, .98f), 1.08f, new Vector2(.30f, .02f));
@@ -413,8 +408,7 @@ namespace Veilward.Editor
         {
             var shrine = AssetDatabase.LoadAssetAtPath<Material>(Materials + "Shrine.mat")
                 ?? throw new InvalidOperationException("Не найден общий материал Shrine.mat.");
-            var stone = AssetDatabase.LoadAssetAtPath<Material>(ArtReferenceBuilder.MaterialFolder + "MAT_Art1_Surface.mat")
-                ?? throw new InvalidOperationException("Не найден общий материал MAT_Art1_Surface.mat.");
+            var stone = FoundationMaterial();
             var foundation = AssetDatabase.LoadAssetAtPath<Mesh>(FoundationPath) ?? BuildFoundation();
             BuildSteam(1, shrine, stone, foundation, .76f, -.16f, .72f, new Vector2(-.16f, .54f), .96f, new Vector2(.28f, .02f), .45f);
             BuildSteam(2, shrine, stone, foundation, 1.02f, -.16f, .70f, new Vector2(-.16f, .78f), 1.08f, new Vector2(.31f, .02f), .72f);
@@ -426,8 +420,7 @@ namespace Veilward.Editor
         {
             var shrine = AssetDatabase.LoadAssetAtPath<Material>(Materials + "Shrine.mat")
                 ?? throw new InvalidOperationException("Не найден общий материал Shrine.mat.");
-            var stone = AssetDatabase.LoadAssetAtPath<Material>(ArtReferenceBuilder.MaterialFolder + "MAT_Art1_Surface.mat")
-                ?? throw new InvalidOperationException("Не найден общий материал MAT_Art1_Surface.mat.");
+            var stone = FoundationMaterial();
             var foundation = AssetDatabase.LoadAssetAtPath<Mesh>(FoundationPath) ?? BuildFoundation();
             BuildStorm(1, shrine, stone, foundation, .64f, 0f, .80f, new Vector2(-.08f, .88f), .96f, new Vector2(.04f, .40f), .84f, .81f);
             BuildStorm(2, shrine, stone, foundation, .64f, 0f, .88f, new Vector2(0f, 1.02f), 1.18f, new Vector2(.02f, .42f), .66f, .71f);
@@ -435,55 +428,124 @@ namespace Veilward.Editor
             AssetDatabase.SaveAssets();
         }
 
+        [MenuItem("VEILWARD/Ink and Lanterns/Rebuild tower foundations")]
+        public static void RebuildFoundations()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Остановите Play Mode перед пересборкой.");
+
+            RebuildFlamePrefabs();
+            RebuildTidePrefabs();
+            RebuildGalePrefabs();
+            RebuildStonePrefabs();
+            RebuildSteamPrefabs();
+            RebuildStormPrefabs();
+            EnemyModelBuilder.NormalizeSerializedWhitespace(FoundationMaterialPath);
+        }
+
+        private static Material FoundationMaterial()
+        {
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Game/Art/Shaders/InkFoundation.shader")
+                ?? throw new InvalidOperationException("Не найден шейдер основания.");
+            var material = Material("MAT_Tower_Foundation", shader);
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(FoundationTexturePath)
+                ?? throw new InvalidOperationException("Не найдена текстура основания.");
+            if (material.shader != shader || material.GetTexture("_BaseMap") != texture)
+            {
+                material.shader = shader;
+                material.SetTexture("_BaseMap", texture);
+                EditorUtility.SetDirty(material);
+            }
+            return material;
+        }
+
+        private static void ConfigureFoundationTexture()
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(FoundationTexturePath);
+            importer.textureType = TextureImporterType.Default;
+            importer.alphaSource = TextureImporterAlphaSource.None;
+            importer.sRGBTexture = true;
+            importer.isReadable = false;
+            importer.mipmapEnabled = true;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.filterMode = FilterMode.Trilinear;
+            importer.maxTextureSize = 256;
+            foreach (var platform in new[] { "iPhone", "Android" })
+            {
+                var mobile = importer.GetPlatformTextureSettings(platform);
+                mobile.overridden = true;
+                mobile.maxTextureSize = 256;
+                mobile.format = TextureImporterFormat.ASTC_4x4;
+                importer.SetPlatformTextureSettings(mobile);
+            }
+            importer.SaveAndReimport();
+        }
+
         private static Mesh BuildFoundation()
         {
-            // Скошенные углы и верхняя фаска используют существующие ячейки палитры ART1.
-            Vector3 Corner(int i, float radius, float y)
+            // Отсчёт от передней грани. Апофема крышки и её высота сохраняют контакт #136.
+            const float top = .413f;
+            const float foot = .413f;
+            const float shoulder = BillboardHeight - .052f;
+            var corners = new[]
             {
-                var bevel = radius - .035f;
-                return i switch
-                {
-                    0 => new Vector3(-bevel, y, -radius),
-                    1 => new Vector3(-radius, y, -bevel),
-                    2 => new Vector3(-radius, y, bevel),
-                    3 => new Vector3(-bevel, y, radius),
-                    4 => new Vector3(bevel, y, radius),
-                    5 => new Vector3(radius, y, bevel),
-                    6 => new Vector3(radius, y, -bevel),
-                    _ => new Vector3(bevel, y, -radius)
-                };
-            }
-
+                new Vector2(.42f, -1), new Vector2(-.42f, -1), new Vector2(-1, -.40f), new Vector2(-1, .41f),
+                new Vector2(-.42f, 1), new Vector2(.42f, 1), new Vector2(1, .40f), new Vector2(1, -.41f)
+            };
             var vertices = new List<Vector3>();
             var triangles = new List<int>();
             var uv = new List<Vector2>();
-            void Face(int paletteIndex, params Vector3[] points)
+            var colors = new List<Color32>();
+
+            // Координаты в пикселях от верхнего левого угла Tower_Foundation.svg.
+            void Vertex(int i, float radius, float height, float u, float v, Color32 color)
             {
-                var first = vertices.Count;
-                vertices.AddRange(points);
-                var swatch = new Vector2((paletteIndex % 8 + .5f) / 8, (paletteIndex / 8 + .5f) / 4);
-                foreach (var _ in points) uv.Add(swatch);
-                for (var i = 1; i < points.Length - 1; i++)
-                {
-                    triangles.Add(first);
-                    triangles.Add(first + i);
-                    triangles.Add(first + i + 1);
-                }
+                vertices.Add(new Vector3(corners[i].x * radius, height, corners[i].y * radius));
+                uv.Add(new Vector2(u / 256, 1 - v / 256));
+                colors.Add(color);
             }
 
-            const float rim = .45f;
-            const float top = .413f;
-            const float shoulder = BillboardHeight - .037f;
+            void Quad()
+            {
+                int n = vertices.Count - 4;
+                triangles.AddRange(new[] { n, n + 1, n + 2, n, n + 2, n + 3 });
+            }
+
             for (var i = 0; i < 8; i++)
             {
-                var next = (i + 1) % 8;
-                Face(2, Corner(i, rim, 0), Corner(next, rim, 0), Corner(next, rim, shoulder), Corner(i, rim, shoulder));
-                Face(4, Corner(i, rim, shoulder), Corner(next, rim, shoulder),
-                    Corner(next, top, BillboardHeight), Corner(i, top, BillboardHeight));
+                Vertex(i, top, BillboardHeight, 128 + 84 * corners[i].x, 96 - 84 * corners[i].y, Color.white);
+                if (i >= 2) triangles.AddRange(new[] { 0, i - 1, i });
             }
-            var cap = new Vector3[8];
-            for (var i = 0; i < cap.Length; i++) cap[i] = Corner(i, top, BillboardHeight);
-            Face(4, cap);
+
+            // Три развёртки стенок. Свет слева, на передней грани золотой ромб.
+            byte[] light = { 220, 255, 232, 209, 195, 160, 139, 158 };
+            for (var i = 0; i < 8; i++)
+            {
+                int j = (i + 1) % 8;
+                var tint = new Color32(light[i], light[i], light[i], 255);
+                int center = i == 0 ? 128 : i % 3 == 1 ? 44 : 212;
+
+                void Band(float r0, float y0, int v0, float r1, float y1, int v1)
+                {
+                    Vertex(i, r0, y0, center + 36, v0, tint);
+                    Vertex(j, r0, y0, center - 36, v0, tint);
+                    Vertex(j, r1, y1, center - 36, v1, tint);
+                    Vertex(i, r1, y1, center + 36, v1, tint);
+                    Quad();
+                }
+
+                Band(foot, 0, 248, .438f, shoulder, 217);
+                Band(.438f, shoulder, 217, top, BillboardHeight, 196);
+
+                // Короткий градиент на земле. Внешний край не выходит за прежний габарит.
+                var outer = new Color32(92, 96, 130, 0);
+                var inner = new Color32(92, 96, 130, 174);
+                Vertex(i, .45f, .003f, 128, 96, outer);
+                Vertex(j, .45f, .003f, 128, 96, outer);
+                Vertex(j, foot, 0, 128, 96, inner);
+                Vertex(i, foot, 0, 128, 96, inner);
+                Quad();
+            }
 
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(FoundationPath);
             var isNew = mesh == null;
@@ -491,6 +553,7 @@ namespace Veilward.Editor
             mesh.Clear();
             mesh.SetVertices(vertices);
             mesh.SetUVs(0, uv);
+            mesh.SetColors(colors);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateNormals();
             if (isNew) AssetDatabase.CreateAsset(mesh, FoundationPath);

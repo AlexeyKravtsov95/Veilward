@@ -1,0 +1,41 @@
+Baseline.xml
+Unity test report: PASS (complete, non-empty, zero skipped)
+
+After.xml
+Unity test report: PASS (complete, non-empty, zero skipped)
+
+Focused.xml
+Unity test report: PASS (complete, non-empty, zero skipped)
+
+EditMode.xml
+Unity test report: PASS (complete, non-empty, zero skipped)
+
+PlayMode.xml
+ERROR: PlayMode.xml: Passed must equal Total
+ERROR: PlayMode.xml: Failed must be zero
+Unity test report: FAIL
+
+PlayMode-initial.xml
+ERROR: PlayMode-initial.xml: Passed must equal Total
+ERROR: PlayMode-initial.xml: Failed must be zero
+Unity test report: FAIL
+
+AudioBase.xml
+ERROR: AudioBase.xml: Passed must equal Total
+ERROR: AudioBase.xml: Failed must be zero
+Unity test report: FAIL
+
+AudioBatch.xml
+ERROR: AudioBatch.xml: Passed must equal Total
+ERROR: AudioBatch.xml: Failed must be zero
+Unity test report: FAIL
+
+AudioHeadless.xml
+ERROR: AudioHeadless.xml: Passed must equal Total
+ERROR: AudioHeadless.xml: Failed must be zero
+Unity test report: FAIL
+
+EditMode-initial.xml
+ERROR: EditMode-initial.xml: Passed must equal Total
+ERROR: EditMode-initial.xml: Failed must be zero
+Unity test report: FAIL

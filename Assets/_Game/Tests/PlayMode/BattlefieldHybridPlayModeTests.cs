@@ -473,6 +473,175 @@ namespace Veilward.Tests.PlayMode
             Assert.That(galePlacedOffset, Is.EqualTo(galePreviewOffset).Within(0.0005f));
         }
 
+        [UnityTest]
+        public IEnumerator Foundations_PreviewBuildUpgradeSellAndRebuildAllFamilies()
+        {
+            var output = Environment.GetEnvironmentVariable("VEILWARD_FOUNDATIONS");
+#if UNITY_EDITOR
+            if (!string.IsNullOrEmpty(output))
+            {
+                yield return CampaignMenuTestUi.AtGameViewSizes(aspect => CheckFoundations(Path.Combine(output, aspect)));
+                yield break;
+            }
+#endif
+            yield return CheckFoundations(null);
+        }
+
+        private IEnumerator CheckFoundations(string output)
+        {
+            // В одной линейке нужны все четыре стихии. Тестовый слот не меняет цены и каталог.
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var config = Object.FindFirstObjectByType<MainMenuController>().FirstMission.Scenario;
+            var state = config.CreateHistoricalAllOpenSimulation().ExportCheckpoint();
+            state.gold = 3000;
+            BattleSessionContext.SetContinue(_store, new WaveCheckpointEnvelope
+            {
+                scenarioContentId = WaveCheckpointCompatibility.LegacyEightWaveContentId,
+                schemaVersion = WaveCheckpointStore.CurrentSchemaVersion,
+                state = state
+            });
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            battle.OpeningFoxBanner.Dismiss();
+            var placement = battle.GetComponent<BattlePlacementController>();
+            var preview = ((Transform)typeof(BattlePlacementController).GetField("towerPreview",
+                BindingFlags.Instance | BindingFlags.NonPublic).GetValue(placement)).GetComponent<FlameModelBinding>();
+            var camera = Camera.main;
+            var families = new[] { "flame", "tide", "gale", "stone", "steam", "storm" };
+            var cells = families.Select((_, i) => new GridCoordinate(-5 + 2 * i, -3)).ToArray();
+            var contact = new Vector3[cells.Length];
+            var towers = battle.Simulation.State.Towers;
+            var points = new System.Collections.Generic.List<string> { "family,x,yFromTop" };
+            for (var level = 1; level <= 3; level++)
+            {
+                for (var i = 0; i < cells.Length; i++)
+                {
+                    var cell = cells[i];
+                    var family = families[i];
+                    Assert.That(placement.TrySelectCell(cell), Is.True, family);
+                    if (level == 1)
+                    {
+                        placement.SelectTowerType(new TowerDefinitionId(family));
+                        yield return null;
+                        Assert.That(preview.gameObject.activeInHierarchy, Is.True);
+                        AssertSlabCenterAlignment(preview.Model, cell, camera, family);
+                        contact[i] = preview.Model.Find("Billboard").position;
+                        var point = camera.WorldToScreenPoint(preview.Model.position);
+                        points.Add($"{family},{Mathf.RoundToInt(point.x)},{Screen.height - Mathf.RoundToInt(point.y)}");
+                        if (family == "tide")
+                        {
+                            yield return CampaignMenuTestUi.Capture(output, "preview");
+                            yield return null;
+                        }
+                        placement.ConfirmSelection();
+                    }
+                    else
+                    {
+                        if (level == 2 && family == "tide") yield return CampaignMenuTestUi.Capture(output, "selected");
+                        Assert.That(placement.UpgradeSelectedTower().Success, Is.True, family);
+                        if (level == 2 && family == "tide") yield return CampaignMenuTestUi.Capture(output, "upgrade");
+                        placement.CancelSelection();
+                    }
+                    // После захвата в конце кадра ждём синхронизации модели в LateUpdate.
+                    yield return null;
+                    yield return null;
+                    var tower = towers.Single(t => t.Coordinate == cell);
+                    Assert.That(tower.Level, Is.EqualTo(level));
+                    var view = battle.transform.Find($"Tower {tower.Id.Value}").GetComponent<FlameModelBinding>();
+                    Assert.That(view.Model.name, Is.EqualTo($"{family.ToUpperInvariant()} L{level}"));
+                    AssertSlabCenterAlignment(view.Model, cell, camera, family);
+                    Assert.That(Vector3.Distance(view.Model.Find("Billboard").position, contact[i]), Is.LessThan(.0005f));
+                    Assert.That(view.ShotSource.IsChildOf(view.Model), Is.True);
+                    var foundation = view.Model.GetComponentsInChildren<MeshRenderer>().Single();
+                    Assert.That(foundation.bounds.min.y, Is.EqualTo(BuildCellOverlay.IslandSurfaceY).Within(.0005f));
+                    Assert.That(foundation.bounds.center.x, Is.EqualTo(cell.X).Within(.0005f));
+                    Assert.That(foundation.bounds.center.z, Is.EqualTo(cell.Y).Within(.0005f));
+                }
+                yield return CampaignMenuTestUi.Capture(output, $"lineup-{level}");
+            }
+#if UNITY_EDITOR
+            if (!string.IsNullOrEmpty(output))
+            {
+                File.WriteAllLines(Path.Combine(output, "points.csv"), points);
+                yield return MeasureFoundations(output, battle);
+            }
+#endif
+            for (var i = 0; i < cells.Length; i++)
+            {
+                var old = towers.Single(t => t.Coordinate == cells[i]).Id;
+                Assert.That(placement.TrySelectCell(cells[i]), Is.True);
+                placement.RequestSellSelectedTower();
+                Assert.That(placement.ConfirmSellSelectedTower().Success, Is.True);
+                yield return null;
+                Assert.That(battle.transform.Find($"Tower {old.Value}"), Is.Null);
+                var result = battle.PlaceTower(new TowerDefinitionId(families[i]), cells[i]);
+                Assert.That(result.Success, Is.True);
+                Assert.That(result.Tower.Id, Is.Not.EqualTo(old));
+                yield return null;
+                var model = battle.transform.Find($"Tower {result.Tower.Id.Value}").GetComponent<FlameModelBinding>().Model;
+                Assert.That(Vector3.Distance(model.Find("Billboard").position, contact[i]), Is.LessThan(.0005f));
+            }
+
+#if UNITY_EDITOR
+            if (!string.IsNullOrEmpty(output))
+            {
+                yield return CaptureGround(output, "bridge", WaveCheckpointCompatibility.BridgeTowerUpgradeContentId,
+                    new[] { (-4, -1), (-2, 1), (2, -1), (4, 1) });
+                yield return CaptureGround(output, "garden", WaveCheckpointCompatibility.WindGardenContentId,
+                    new[] { (-5, 0), (-1, -2), (2, 0), (3, 0) });
+                yield return CaptureGround(output, "ruins", WaveCheckpointCompatibility.MoonlitRuinsContentId,
+                    new[] { (-4, 0), (-2, 0), (2, -1), (4, -1) });
+            }
+#endif
+        }
+
+#if UNITY_EDITOR
+        private IEnumerator CaptureGround(string output, string name, string content, (int x, int z)[] cells)
+        {
+            BattleSessionContext.SetNewGame(_store, content);
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            Assert.That(battle.ChooseElement(new ChooseElementCommand(
+                battle.Simulation.State.ElementProgression.PendingChoiceId, "flame")).Success, Is.True);
+            battle.OpeningFoxBanner.Dismiss();
+            var cp = battle.Simulation.ExportCheckpoint();
+            cp.gold = 500;
+            battle.Simulation.RestoreCheckpoint(cp);
+            battle.ResetPresentation();
+            yield return null;
+            foreach (var (x, z) in cells)
+                Assert.That(battle.PlaceTower(new TowerDefinitionId("flame"), new GridCoordinate(x, z)).Success, Is.True);
+            yield return CampaignMenuTestUi.Capture(output, name);
+        }
+
+        private static IEnumerator MeasureFoundations(string output, BattleSceneController battle)
+        {
+            var material = battle.transform.Find("Tower 1").GetComponent<FlameModelBinding>().Model
+                .GetComponentInChildren<MeshRenderer>().sharedMaterial;
+            var textures = UnityEditor.EditorUtility.CollectDependencies(new Object[] { material })
+                .OfType<Texture2D>().Distinct().ToArray();
+            Assert.That(textures, Is.Not.Empty);
+            var rows = new System.Collections.Generic.List<string> { "frame,drawCalls,triangles,textureBytes" };
+            long bytes = textures.Sum(t => UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(t));
+            for (int i = 0; i < 6; i++) yield return null;
+            for (int i = 1; i <= 30; i++)
+            {
+                yield return new WaitForEndOfFrame();
+                rows.Add($"{i},{UnityEditor.UnityStats.drawCalls},{UnityEditor.UnityStats.triangles},{bytes}");
+            }
+            File.WriteAllLines(Path.Combine(output, "render.csv"), rows);
+            File.WriteAllLines(Path.Combine(output, "profile.txt"), new[]
+            {
+                $"{Screen.width}x{Screen.height} {SystemInfo.graphicsDeviceType} {SystemInfo.graphicsDeviceName}",
+                $"{QualitySettings.names[QualitySettings.GetQualityLevel()]} {UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline.name}",
+                string.Join(", ", textures.Select(t => $"{t.name} {t.width}x{t.height} {t.format}"))
+            });
+        }
+#endif
+
         private static float AssertSlabCenterAlignment(Transform model, GridCoordinate cell, Camera cam, string label)
         {
             Assert.That(model, Is.Not.Null, label);
