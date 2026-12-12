@@ -304,28 +304,28 @@ namespace Veilward.Editor
 
         internal static void AddObservatoryArmillary(Transform heart)
         {
-            // Pivot под дверью. Лестница заходит на последнюю плиту, но не пишет глубину поверх врагов.
-            ConfigureBattlefieldSprite("ObservatoryRotunda", new Vector2(.261f, .284f), 1024, false);
+            // Центр боковой лестницы лежит на оси дороги. У фасада и сферы один равномерный масштаб.
+            ConfigureBattlefieldSprite("ObservatoryRotunda", new Vector2(.376f, .412f), 1024, false, mipBias: -.65f);
             var billboard = heart.GetComponent<SealHeartView>().BillboardTransform;
             var basinMat = LoadMat("MAT_Battle_WaterfallBasin");
-            var socket = new Vector3(-.18f, 0f, -.81f);
+            var landing = new Vector3(.04f, 0f, -.81f);
+            var socket = landing + new Vector3(0f, -.10f, 0f);
             var back = CreateSpriteChild("Observatory Armillary", heart, LoadSprite("ObservatoryRotunda"), basinMat,
-                billboard.localPosition + billboard.localRotation * socket, 1.70f);
+                billboard.localPosition + billboard.localRotation * landing, 2.07f);
             back.transform.localRotation = billboard.localRotation;
-            back.transform.localScale = new Vector3(2.44f / back.sprite.bounds.size.x, back.transform.localScale.y, 1f);
 
             var shadow = CreateSpriteChild("Observatory Contact Shadow", heart, LoadSprite("SealHeartGlow"), basinMat,
-                new Vector3(.33f, RoadSurfaceY + .005f, -.41f), 2.3f);
+                new Vector3(.37f, RoadSurfaceY + .005f, -.84f), 2.05f);
             shadow.sortingOrder = -2;
             shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             shadow.transform.localScale = Vector3.Scale(shadow.transform.localScale, new Vector3(1.70f, 1f, 1f));
             shadow.color = new Color(.04f, .06f, .12f, .58f);
 
             var coreGlow = CreateSpriteChild("Observatory Core Glow", heart, LoadSprite("SealHeartGlow"), basinMat,
-                billboard.localPosition + billboard.localRotation * (socket + new Vector3(0f, .18f, -.08f)), .78f);
+                billboard.localPosition + billboard.localRotation * (socket + new Vector3(0f, 0f, -.08f)), .78f);
             coreGlow.sortingOrder = 1;
             coreGlow.transform.localRotation = billboard.localRotation;
-            coreGlow.color = new Color(.10f, .98f, .94f, .80f);
+            coreGlow.color = new Color(.04f, .96f, 1f, .67f);
 
             var ringPose = billboard.Find("Rune Ring Pose");
             foreach (var legacy in new[]
@@ -340,13 +340,13 @@ namespace Veilward.Editor
                 PrefabUtility.RecordPrefabInstancePropertyModifications(legacy.gameObject);
             }
 
-            PlaceHeartLayer(billboard.Find("Crystal Pose"), socket + new Vector3(0f, .18f, -.14f), new Vector3(.68f, .48f, .48f));
-            PlaceHeartLayer(ringPose, socket + new Vector3(0f, .18f, -.20f), new Vector3(.56f, .36f, .56f));
+            PlaceHeartLayer(billboard.Find("Crystal Pose"), socket + new Vector3(0f, 0f, -.14f), new Vector3(.89f, .49f, .49f));
+            PlaceHeartLayer(ringPose, socket + new Vector3(0f, 0f, -.20f), new Vector3(.56f, .36f, .56f));
             var idleGlow = billboard.Find("Idle Glow").GetComponent<SpriteRenderer>();
-            PlaceHeartLayer(idleGlow.transform, socket + new Vector3(0f, .16f, -.08f),
+            PlaceHeartLayer(idleGlow.transform, socket + new Vector3(0f, 0f, -.08f),
                 Vector3.one * (.68f / idleGlow.sprite.bounds.size.y));
-            PlaceHeartLayer(billboard.Find("Shock Ring Pose"), socket + new Vector3(0f, .18f, -.23f), Vector3.one * .72f);
-            PlaceHeartLayer(billboard.Find("Void Wisps Pose"), socket + new Vector3(0f, .16f, -.23f), Vector3.one * .72f);
+            PlaceHeartLayer(billboard.Find("Shock Ring Pose"), socket + new Vector3(0f, 0f, -.23f), Vector3.one * .72f);
+            PlaceHeartLayer(billboard.Find("Void Wisps Pose"), socket + new Vector3(0f, 0f, -.23f), Vector3.one * .72f);
         }
 
         internal static void AddWindGardenMill(Transform heart)
@@ -527,30 +527,37 @@ namespace Veilward.Editor
 
         private static void DressObservatoryGate(SpawnPortalView gate)
         {
-            // Стойки с двумя подвесными фонарями и живая завеса расширяются вместе, порог остаётся на оси пути.
             var billboard = gate.BillboardTransform;
             billboard.localScale = new Vector3(1.64f, 1f, 1f);
             PrefabUtility.RecordPrefabInstancePropertyModifications(billboard);
-            // Разные прозрачные поля исходников. Привязка сохраняет глубину стоек и связи SpawnPortalView.
-            foreach (var (layer, spriteName, pivot, width, height) in new[]
+            // Обе стойки и подвесы перед завесой. Торцевая стойка перекрывает Тень, дальняя остаётся за ней.
+            // Pivot проёма на оси пути. Ширина учитывает масштаб родителя силуэта Тени.
+            foreach (var (layer, spriteName, pivot, width, height, depth) in new[]
                      {
-                         ("Torii Back", "ObservatoryToriiBack", new Vector2(.493f, .204f), 2.00f, 2.66f),
-                         ("Torii Front", "ObservatoryToriiFront", new Vector2(.504f, .30f), 1.80f, 3.02f),
-                         ("Portal Veil", "ObservatoryVeil", new Vector2(.505f, .235f), 1.95f, 2.69f)
+                         ("Torii Back", "ObservatoryToriiBack", new Vector2(.500f, .263f), 1.57f, 3.18f, -.16f),
+                         ("Torii Front", "ObservatoryToriiFront", new Vector2(.381f, .333f), 1.27f, 2.65f, -.82f),
+                         ("Portal Veil", "ObservatoryVeil", new Vector2(.517f, .168f), .465f, 1.50f, -.12f)
                      })
             {
-                ConfigureBattlefieldSprite(spriteName, pivot, 512, layer != "Portal Veil");
+                ConfigureBattlefieldSprite(spriteName, pivot, 512, layer != "Portal Veil", mipBias: -.65f);
                 var renderer = billboard.Find(layer).GetComponent<SpriteRenderer>();
                 renderer.sprite = LoadSprite(spriteName);
+                renderer.transform.localPosition = new Vector3(0f, 0f, depth);
                 var size = renderer.sprite.bounds.size;
                 renderer.transform.localScale = new Vector3(width / size.x, height / size.y, 1f);
                 PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
                 PrefabUtility.RecordPrefabInstancePropertyModifications(renderer.transform);
             }
+            // Тёмная глубина за живой завесой не даёт светлой кладке просвечивать в фазе покоя.
+            var veil = billboard.Find("Portal Veil").GetComponent<SpriteRenderer>();
+            var depthLayer = CreateSpriteChild("Rift Depth", billboard, veil.sprite, veil.sharedMaterial,
+                new Vector3(0f, 0f, -.10f), veil.sprite.bounds.size.y);
+            depthLayer.transform.localScale = veil.transform.localScale;
+            depthLayer.color = new Color(.78f, .87f, 1f, 1f);
             var threshold = gate.transform.Find("Spawn Threshold");
             // Повернуть порог по линии центров опор, не смещая точку появления врагов.
-            threshold.localScale = new Vector3(2.65f, 1.61f, 1f);
-            threshold.localPosition = new Vector3(-.346f, RoadSurfaceY + .012f, -.10f);
+            threshold.localScale = new Vector3(2.30f, 1.49f, 1f);
+            threshold.localPosition = new Vector3(-.305f, RoadSurfaceY + .012f, -.10f);
             threshold.localRotation = Quaternion.Euler(0f, -13f, 0f) * Quaternion.Euler(90f, 0f, 0f);
             PrefabUtility.RecordPrefabInstancePropertyModifications(threshold);
             var glow = LoadSprite("SealHeartGlow");
@@ -560,15 +567,27 @@ namespace Veilward.Editor
             shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             shadow.transform.localScale = Vector3.Scale(shadow.transform.localScale, new Vector3(.66f, 1f, 1f));
             shadow.color = new Color(.10f, .04f, .16f, .55f);
+            // Отсвет порога остаётся на земле за стойками, а нижняя искра видна сквозь завесу.
+            var spill = CreateSpriteChild("Rift Threshold Light", billboard, glow, material,
+                new Vector3(-.03f, -.048f, -.08f), .96f);
+            spill.transform.localScale = Vector3.Scale(spill.transform.localScale, new Vector3(.73f, .69f, 1f));
+            spill.color = new Color(.61f, .14f, 1f, .68f);
+            var spark = CreateSpriteChild("Rift Spark", billboard, glow, veil.sharedMaterial,
+                new Vector3(.009f, .023f, -.14f), .255f);
+            spark.transform.localScale = Vector3.Scale(spark.transform.localScale, new Vector3(.61f, 1f, 1f));
+            spark.color = new Color(1f, .72f, 1f, 1f);
             foreach (var (name, x, y, depth) in new[]
                      {
-                         ("West Lamp Light", -.32f, 1.08f, -.08f),
-                         ("East Lamp Light", .24f, .35f, -.88f)
+                         ("West Lamp Light", -.328f, 1.04f, -.22f),
+                         ("East Lamp Light", .258f, .442f, -.88f)
                      })
             {
                 var lamp = CreateSpriteChild(name, billboard, glow, material, new Vector3(x, y, depth), .82f);
                 lamp.transform.localScale = Vector3.Scale(lamp.transform.localScale, new Vector3(.65f, 1f, 1f));
-                lamp.color = new Color(1f, .58f, .18f, .55f);
+                lamp.color = new Color(1f, .55f, .08f, .47f);
+                var flame = CreateSpriteChild(name + " Core", billboard, glow, material, new Vector3(x, y, depth), .26f);
+                flame.transform.localScale = Vector3.Scale(flame.transform.localScale, new Vector3(.56f, 1f, 1f));
+                flame.color = new Color(1f, 1f, .77f, 1f);
             }
         }
 
@@ -1574,7 +1593,8 @@ namespace Veilward.Editor
             importer.SaveAndReimport();
         }
 
-        private static void ConfigureBattlefieldSprite(string name, Vector2 pivot, int maxSize, bool preserveCoverage)
+        private static void ConfigureBattlefieldSprite(string name, Vector2 pivot, int maxSize, bool preserveCoverage,
+            float? mipBias = null)
         {
             var path = BattlefieldSpritesFolder + name + ".png";
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;
@@ -1597,6 +1617,7 @@ namespace Veilward.Editor
 
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
+            if (mipBias.HasValue) settings.mipmapBias = mipBias.Value;
             settings.spriteAlignment = (int)SpriteAlignment.Custom;
             settings.spritePivot = pivot;
             settings.spriteMeshType = SpriteMeshType.FullRect;

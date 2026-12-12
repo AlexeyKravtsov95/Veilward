@@ -280,6 +280,9 @@ namespace Veilward.Tests.EditMode
 
                 var back = heart.transform.Find("Observatory Armillary").GetComponent<SpriteRenderer>();
                 Assert.That(back.sprite.name, Is.EqualTo("ObservatoryRotunda"));
+                Assert.That(back.transform.lossyScale.x, Is.EqualTo(back.transform.lossyScale.y).Within(.0001f),
+                    "Растяжение фасада по горизонтали сплющивает сферу на крыше.");
+                Assert.That(back.sprite.bounds.size.y * back.transform.lossyScale.y, Is.GreaterThanOrEqualTo(2f));
                 Assert.That(heart.transform.Find("Observatory Armillary Crown"), Is.Null);
                 Assert.That(heart.transform.Find("Observatory Armillary Front"), Is.Null);
                 Assert.That(back.sharedMaterial.shader.name, Is.EqualTo("Veilward/InkBattleSprite"));
@@ -294,8 +297,18 @@ namespace Veilward.Tests.EditMode
                 Assert.That(rear.sprite.name, Is.EqualTo("ObservatoryToriiBack"));
                 Assert.That(veil.sprite.name, Is.EqualTo("ObservatoryVeil"));
                 Assert.That(front.sprite.name, Is.EqualTo("ObservatoryToriiFront"));
-                Assert.That(front.transform.localPosition.z, Is.LessThan(veil.transform.localPosition.z));
-                Assert.That(veil.transform.localPosition.z, Is.LessThan(rear.transform.localPosition.z));
+                var depthLayer = gate.BillboardTransform.Find("Rift Depth").GetComponent<SpriteRenderer>();
+                var spark = gate.BillboardTransform.Find("Rift Spark").GetComponent<SpriteRenderer>();
+                var flare = gate.BillboardTransform.Find("Portal Flare");
+                Assert.That(depthLayer.sprite, Is.SameAs(veil.sprite));
+                Assert.That(depthLayer.transform.localScale, Is.EqualTo(veil.transform.localScale));
+                Assert.That(depthLayer.color.a, Is.EqualTo(1f));
+                Assert.That(front.transform.localPosition.z, Is.LessThan(flare.localPosition.z));
+                Assert.That(flare.localPosition.z, Is.LessThan(rear.transform.localPosition.z));
+                Assert.That(rear.transform.localPosition.z, Is.LessThan(spark.transform.localPosition.z));
+                Assert.That(spark.transform.localPosition.z, Is.LessThan(veil.transform.localPosition.z));
+                Assert.That(veil.transform.localPosition.z, Is.LessThan(depthLayer.transform.localPosition.z));
+                Assert.That(rear.sharedMaterial.GetFloat("_DepthWrite"), Is.EqualTo(1f));
                 Assert.That(front.sharedMaterial.GetFloat("_DepthWrite"), Is.EqualTo(1f));
                 foreach (var layer in new[] { back, rear, veil, front })
                 {
@@ -330,9 +343,9 @@ namespace Veilward.Tests.EditMode
                         Mathf.Lerp(bounds.min.x, bounds.max.x, u), Mathf.Lerp(bounds.min.y, bounds.max.y, v), 0f)));
                 }
                 var crystal = Project(heart.CrystalTransform.position);
-                Assert.That(Vector2.Distance(crystal, OnFacade(.26f, .395f)), Is.LessThan(.055f));
+                Assert.That(Vector2.Distance(crystal, OnFacade(.376f, .364f)), Is.LessThan(.055f));
                 var direction = (Project(Vector3.right) - Project(Vector3.zero)).normalized;
-                foreach (var (rail, z) in new[] { (OnFacade(.025f, .43f), 3.48f), (OnFacade(.22f, .10f), 2.52f) })
+                foreach (var (rail, z) in new[] { (OnFacade(.03f, .526f), 3.48f), (OnFacade(.03f, .244f), 2.52f) })
                 {
                     var edge = Project(new Vector3(5f, BattleEnvironmentBuilder.RoadSurfaceY, z));
                     Assert.That(Vector2.Dot(edge - rail, direction), Is.InRange(.12f, .95f));

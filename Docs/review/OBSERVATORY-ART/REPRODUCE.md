@@ -67,3 +67,14 @@ for f in Docs/review/OBSERVATORY-ART/tests/*.xml.gz; do
 done
 python3 Scripts/verify_unity_test_results.py "$report_dir"
 ```
+
+## Сравнение коррекции OBS-10
+
+Две игровые колонки в detail-review.png получены из штатной подготовки при 1600×1000. Первая версия PR снята на 9b113dd, новая — после повторных пересборок. Из каждого кадра взяты участки 320×320 в координатах (1120,128) и (172,412) от левого верхнего угла. Для левой колонки из концепта 01 взяты такие же участки (1260,0) и (140,338). Монтаж целиком увеличен в 1,5 раза. В 20x9/detail-review.png сопоставлены вырезки 252×240 без увеличения. В portal-review.png одинаково кадрированные моменты первой волны. В portal-review.mp4 — одна и та же область двух роликов Play Mode на пятой волне.
+
+```bash
+git show 9b113dd:Docs/review/OBSERVATORY-ART/swarm.mp4 > "$d/first.mp4"
+ffmpeg -v error -i "$d/first.mp4" -i "$d/swarm.mp4" -filter_complex \
+  "[0:v]crop=360:304:214:414[l];[1:v]crop=360:304:214:414[r];[l][r]hstack,scale=1080:456:flags=lanczos" \
+  -c:v libx264 -threads 2 -crf 15 -pix_fmt yuv420p -movflags +faststart "$d/portal-review.mp4"
+```

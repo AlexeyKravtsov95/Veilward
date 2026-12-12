@@ -105,3 +105,47 @@ Image 1 is the edit target, an independent transparent right-front single post l
 ```text
 Precise edit. Image 1 is my transparent magical veil overlay in an original game. Edit ONLY the existing opaque portion in place. Image 2 is the artistic reference for the brilliant violet portal in its lower left red gate. Enhance the painted dark purple veil in image 1 with streaks of brilliant lavender magical flame, a handful of tiny white stars and deep violet streaks, and a brighter glowing lower edge. Keep EXACTLY the same alpha silhouette, scale, placement, slanted angles and size of whole canvas, including transparent margin. The shape occupies just a tiny sliver less than one sixth of the width, centered horizontally and mostly in the bottom half. Do not draw any part of the gate, wood, lanterns or any other object. Only this small oblique vertical sliver of deep purple portal, NO additional forms, no background. Keep transparency.
 ```
+
+## Коррекция по замечаниям владельца, 12.12.2026
+
+Для следующих пяти запросов использованы предыдущие четыре спрайта из [первой версии PR](https://github.com/AlexeyKravtsov95/Veilward/tree/9b113dd3eda068dd565701a3a8e4a2a5246059f7/Assets/_Game/Art/Sprites/Battlefield) и крупные планы. 01 — подготовка, 02 — [пятая волна](../../Docs/VisualReferences/Observatory/02-observatory-wave-five.png). Координаты фрагментов от верхнего левого угла исходного PNG. Ротонда — (1290, 0), 368×300. Тории — (182, 338), 240×336, увеличены до 360×504. Переиспользованы GUID. Прежние выходы steps, gateBack, gateFront и veil описывают первую версию PR.
+
+## upright
+
+Вход — ObservatoryRotunda из 9b113dd + фрагмент ротонды 01. Файл `exec-378592c0-6ab1-4fcf-82a4-f511b6814b9a.png` — промежуточный вариант.
+
+```text
+My game asset. Image 1 is my transparent sprite to edit. Image 2 is the APPROVED design. Repaint the building from image 1 to match the architecture, proportions, richer shadows, brass, golden sun, classical ivory columns, blue roofs, banners and brushwork of image 2 as closely as possible. Output ONLY the single isolated observatory on true transparency. Square sprite. The observatory must have a prominent ROUND armillary sphere of delicate thin brass rings with long diagonal arcs and a large bright golden sun suspended within it, seen against empty alpha. The sphere must read as TALL and nearly circular like in image 2, NOT a flat disc. Strong dark navy blue roof fascia with little gold stars and visibly taller columns with sculpted capitals and golden warm illuminated tall narrow arched windows. Deep strong orange glow in the tall open empty arch on front-left (WITHOUT any crystal, crystal will be added in-game). Hang navy blue and gold star banner on right. Golden edge lighting. Isometric high angle, slightly more top down than image 2. The building stands on a deep projecting round stepped foundation like in image 2 with graceful semicircular marble steps beneath the open entrance facing the viewer and two gold railings. The incoming game road comes FROM THE LEFT at 9 o'clock: form a very short and wide flight of side stairs with low rails directly along the LEFT side pointing LEFT to the edge of frame. Very important, the side stairs must join the building high on the left around 57% down the image. No road or grass, no island, no stone underneath base, no additional props or extraneous shadow, no text, no crystal. Tight crop to the full extent of the building and one attached banner, almost no transparent margins. High quality painterly small fantasy game icon, sharp lines, depth and contrast like image 2.
+```
+
+## landing
+
+Вход — upright. Файл `exec-0ccb20bf-f7da-41a1-a7bc-2fe14844677b.png` → `ObservatoryRotunda.png`.
+
+```text
+Image 1 is my transparent sprite to edit. Keep the ENTIRE OBSERVATORY EXACTLY IN PLACE, same proportions, same roof and sphere, same colors, two glowing windows to the right of the orange doorway, banner on right and central steps in front. Keep the empty doorway. Only edit the left edge of the building: replace the LEFT side stairs with a MUCH WIDER landing reached directly from the LEFT, so a wide road leading in FROM THE LEFT can meet it. To do so extend the small left-side rear stone wall of these stairs MUCH HIGHER UP THE IMAGE to touch the middle of the far left side of the round tower, above the door level, BEHIND it at 9 o'clock. From the far left edge we should see in this order top to bottom: a low far stone railing and gold finial at 42% from top, then the wide ivory pavement made of tiny steps left to right with perspective, then the near stone railing and golden finial at 72% from the top. This broad side staircase MUST END AT THE LEFT EDGE OF CANVAS like the existing stairs. Do NOT draw any road. The front staircase below the warm empty doorway should remain unchanged. Preserve alpha outside the graphic, no environment or ground, no added margin.
+```
+
+## lacquer
+
+Вход — ObservatoryToriiBack из 9b113dd + тории 01. Файл `exec-490f6cdf-c99d-4796-ab42-bab738c5a6a8.png` → `ObservatoryToriiBack.png`.
+
+```text
+Edit image 1, the REAR LAYER of my Veilward torii gate sprite. Image 2 is the artistic target, use the EXACT palette, indigo tile seam roof, panel shapes and lighting of image 2 to repaint this rear layer. This is a portion of the gate, so you MUST RETAIN just the single left rear post on a square foot and one hanging lamp left of it, the projecting red crossbar to the right, roof, red swag, gold rope, four hanging small white tassels and central round brass medallion. No right-hand post. No second lamp. No portal, no purple effects, no ground or scenery. Reproduce the rich slightly weathered shaded RED LACQUER with DARK BURGUNDY shadows and softer warm coral-red highlights of the concept, NEVER neon red. The large sculpted ridged roof in midnight INDIGO BLUE tile should curve up at both ends, face slopes down to the RIGHT at about 36 degrees, see reference 2. Deep shadows with finely painted gold edges and ornament on the center round disk, warm bright yellow-white glowing paper lantern hanging on brass hook OUTSIDE left post, navy dark iron protective foot wrapping with square projecting cool gray stone plinth at bottom. Sharp hand painted anime fantasy illustration. Transparent RGBA. No drop shadow, no outline around sprite. Keep framing and silhouette consistent with image 1, upright portrait canvas, single left column.
+```
+
+## post
+
+Вход — ObservatoryToriiFront из 9b113dd + lacquer + тории 02. Файл `exec-79c21b7e-e744-41a6-8ce6-98f480c2e4fb.png` → `ObservatoryToriiFront.png`.
+
+```text
+Image 1 is my transparent sprite of ONLY the right front post of a torii gate. Redraw it as one SEPARATE front pillar that will be aligned underneath the existing lintel of image 2 to form image 3. Match exact lighting, materials and style of image 2. Important: only the LOWER RED COLUMN on its square foot, short bracket extending right and a single glowing box lamp hanging from the right, like the right pillar from image 3. SHOW ONLY ONE SOLITARY VERTICAL COLUMN on transparent background. No roof or canopy at all, no other pillars or crossbeam. Post has flush flat top end (it will be hidden by lintel in a separate layer), warm red weathered lacquer with dark burgundy shadow and coral highlight facing the lamp, a dark navy iron boot at bottom with gold ornament and a low square cool gray beveled stone plinth exactly as image 2. Small square yellowish white glowing lantern with dark bronze cap hanging on a brass hook on right side of the pillar's upper third. Same high angle isometric view. Canvas portrait, preserve transparent background with no ground, no added drop shadow, no halo except subtle candle light near lamp.
+```
+
+## rift
+
+Вход — ObservatoryVeil из 9b113dd + тории 02. Файл `exec-c1dcd222-8089-4677-9e00-8ea1bdacd650.png` → `ObservatoryVeil.png`.
+
+```text
+Image 1 is my transparent sprite of only the visual effect portal membrane. Image 2 is the artistic target, specifically the saturated violet glowing magic curtain between the two red pillars. Redraw the portal energy alone for this sprite. Keep an EXACT PARALLELOGRAM silhouette, long vertical edges and both the top and the bottom sloping down from left to right at about 36 degrees (back-left edge higher than right). It must read as a filled luminous silky veil BY ITSELF suspended on alpha transparency without gate, pillars, ground, rope, or scenery. Most of the sprite's interior is opaque richly saturated cool dark indigo-purple, not transparent, with wisps of radiant pure VIOLET magical smoke billowing upward, TWO very bright glowing lilac-white star flares with wisps flowing from them, one at the middle and one near bottom, some tiny sparkles, bright saturated violet-magenta energy on the rippling edges with a very bright fine near-white lavender line of concentrated light at its sloping base. Focus the light on the bottom edge and a billowing column in the centre. Beautiful painterly anime fantasy with faceted dark-purple shards emerging amidst glow and warm violet sparks. Keep the negative dark contrast. NO solid frame, no lines across the center, no large white spiral, no ring or round shape and no inner cut-out. Shape of a vertical parallelogram with 2.2 times as much height as width plus its downward right shear. No hanging objects. Large, fill most of the portrait canvas, transparent outside the filled magic curtain.
+```
