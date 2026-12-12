@@ -1,14 +1,16 @@
-file,guid,directReferencesFromPrefabAndFourMaterials
+file,guid,directReferencesFromPrefabAndFiveMaterials
 Assets/_Game/Art/Materials/Battlefield/MAT_Observatory_Armillary.mat,0621de869f707411aa662de8ba8ed86d,0
 Assets/_Game/Art/Materials/Battlefield/MAT_Observatory_Brass.mat,714c55e5115424670a1d06c4bd5b57e0,0
 Assets/_Game/Art/Materials/Battlefield/MAT_Observatory_Inlay.mat,c7f7de6078f604f6f842e405f908e894,1
 Assets/_Game/Art/Materials/Battlefield/MAT_Observatory_Island.mat,b0e069f55790b45769ffd68ad78588d7,1
+Assets/_Game/Art/Materials/Battlefield/MAT_Observatory_Rift.mat,8c82a1824da9a4d2fb6b7b7f30d575a8,1
 Assets/_Game/Art/Materials/Battlefield/MAT_Observatory_Road.mat,4c02ed5c5440b457db68ec5744ce2eb6,1
 Assets/_Game/Art/Materials/Battlefield/MAT_Observatory_Sky.mat,c12414b2d24b444868043a58c46e4e7d,1
 Assets/_Game/Art/Materials/Battlefield/MAT_Observatory_Terrace.mat,fa85ac8c1cff1465286d330e83a71213,0
 Assets/_Game/Art/Models/Battlefield/Environment_ObservatoryArmillary.fbx,84d7e5155228247969e5c4cc38c389da,0
 Assets/_Game/Art/Models/Battlefield/Environment_ObservatoryTerrace.fbx,ff68b96944471445089b7ac399861734,0
 Assets/_Game/Art/Models/Battlefield/ObservatoryChevron.asset,3007c0429c9b641ca88a26678d20545f,0
+Assets/_Game/Art/Shaders/ObservatoryRift.shader,e77006fd9fb04c9e86417087689a3df2,1
 Assets/_Game/Art/Sprites/Battlefield/ObservatoryHeartArmillaryBack.png,f6b5cf32a467646e599f3dfe0870fef7,0
 Assets/_Game/Art/Sprites/Battlefield/ObservatoryHeartArmillaryCrown.png,fb951a53c54a4437fa29e2fdcbecc4a1,0
 Assets/_Game/Art/Sprites/Battlefield/ObservatoryHeartArmillaryFront.png,99237b5edb9c6409daf08a6ab6090162,0

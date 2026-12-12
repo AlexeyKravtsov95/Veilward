@@ -525,7 +525,24 @@ namespace Veilward.Editor
             finally { Object.DestroyImmediate(root); }
         }
 
-        private static void DressObservatoryGate(SpawnPortalView gate)
+        private static Material EnsureObservatoryRift()
+        {
+            var path = BattlefieldMaterialsFolder + "MAT_Observatory_Rift.mat";
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Game/Art/Shaders/ObservatoryRift.shader");
+            if (shader == null) throw new InvalidOperationException("Missing ObservatoryRift shader.");
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = shader;
+            material.renderQueue = (int)RenderQueue.Transparent - 4;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        private static void DressObservatoryGate(SpawnPortalView gate, Material rift)
         {
             var billboard = gate.BillboardTransform;
             billboard.localScale = new Vector3(1.64f, 1f, 1f);
@@ -536,7 +553,7 @@ namespace Veilward.Editor
                      {
                          ("Torii Back", "ObservatoryToriiBack", new Vector2(.500f, .263f), 1.57f, 3.18f, -.16f),
                          ("Torii Front", "ObservatoryToriiFront", new Vector2(.381f, .333f), 1.27f, 2.65f, -.82f),
-                         ("Portal Veil", "ObservatoryVeil", new Vector2(.517f, .168f), .465f, 1.50f, -.12f)
+                         ("Portal Veil", "ObservatoryVeil", new Vector2(.497f, .210f), .49f, 1.745f, -.12f)
                      })
             {
                 ConfigureBattlefieldSprite(spriteName, pivot, 512, layer != "Portal Veil", mipBias: -.65f);
@@ -550,7 +567,8 @@ namespace Veilward.Editor
             }
             // Тёмная глубина за живой завесой не даёт светлой кладке просвечивать в фазе покоя.
             var veil = billboard.Find("Portal Veil").GetComponent<SpriteRenderer>();
-            var depthLayer = CreateSpriteChild("Rift Depth", billboard, veil.sprite, veil.sharedMaterial,
+            var veilMaterial = veil.sharedMaterial;
+            var depthLayer = CreateSpriteChild("Rift Depth", billboard, veil.sprite, veilMaterial,
                 new Vector3(0f, 0f, -.10f), veil.sprite.bounds.size.y);
             depthLayer.transform.localScale = veil.transform.localScale;
             depthLayer.color = new Color(.78f, .87f, 1f, 1f);
@@ -567,12 +585,15 @@ namespace Veilward.Editor
             shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             shadow.transform.localScale = Vector3.Scale(shadow.transform.localScale, new Vector3(.66f, 1f, 1f));
             shadow.color = new Color(.10f, .04f, .16f, .55f);
+            // Только живая завеса получает разряды. Фон и искра используют прежний материал.
+            veil.sharedMaterial = rift;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(veil);
             // Отсвет порога остаётся на земле за стойками, а нижняя искра видна сквозь завесу.
             var spill = CreateSpriteChild("Rift Threshold Light", billboard, glow, material,
                 new Vector3(-.03f, -.048f, -.08f), .96f);
             spill.transform.localScale = Vector3.Scale(spill.transform.localScale, new Vector3(.73f, .69f, 1f));
             spill.color = new Color(.61f, .14f, 1f, .68f);
-            var spark = CreateSpriteChild("Rift Spark", billboard, glow, veil.sharedMaterial,
+            var spark = CreateSpriteChild("Rift Spark", billboard, glow, veilMaterial,
                 new Vector3(.009f, .023f, -.14f), .255f);
             spark.transform.localScale = Vector3.Scale(spark.transform.localScale, new Vector3(.61f, 1f, 1f));
             spark.color = new Color(1f, .72f, 1f, 1f);
@@ -626,13 +647,14 @@ namespace Veilward.Editor
 
                 var heart = CreateRouteLandmarks(simulation, root.transform, rotation,
                     spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
-                DressObservatoryGate(root.GetComponentInChildren<SpawnPortalView>());
+                var rift = EnsureObservatoryRift();
+                DressObservatoryGate(root.GetComponentInChildren<SpawnPortalView>(), rift);
                 AddObservatoryArmillary(heart);
                 if (PrefabUtility.SaveAsPrefabAsset(root, ObservatoryPrefabPath) == null)
                     throw new InvalidOperationException("Failed to save Observatory environment.");
                 EnemyModelBuilder.NormalizeSerializedWhitespace(ObservatoryPrefabPath);
                 AssetDatabase.SaveAssetIfDirty(route);
-                foreach (var material in new[] { sky, island, inlay, road })
+                foreach (var material in new[] { sky, island, inlay, road, rift })
                 {
                     AssetDatabase.SaveAssetIfDirty(material);
                     EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(material));

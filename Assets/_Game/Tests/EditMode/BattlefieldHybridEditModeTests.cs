@@ -232,6 +232,51 @@ namespace Veilward.Tests.EditMode
         }
 
         [Test]
+        public void ObservatoryRift_CoversBothPostsAndSillAndKeepsLightningLocal()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                BattleEnvironmentBuilder.BattlefieldPrefabsFolder + "P_Environment_Observatory.prefab");
+            var frame = prefab.GetComponentInChildren<SpawnPortalView>().BillboardTransform;
+            var veil = frame.Find("Portal Veil").GetComponent<SpriteRenderer>();
+            var material = veil.sharedMaterial;
+            Assert.That(material.shader.name, Is.EqualTo("Veilward/ObservatoryRift"));
+            Assert.That(ShaderUtil.ShaderHasError(material.shader), Is.False);
+            Assert.That(material.HasProperty("_RiftFlow"), Is.True);
+            Assert.That(prefab.GetComponentsInChildren<SpriteRenderer>(true).Count(r => r.sharedMaterial == material),
+                Is.EqualTo(1));
+            var sharedGate = AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.SpawnGatePrefabPath);
+            var sharedVeil = sharedGate.GetComponent<SpawnPortalView>().BillboardTransform.Find("Portal Veil");
+            Assert.That(sharedVeil.GetComponent<SpriteRenderer>().sharedMaterial.shader.name,
+                Is.EqualTo("Veilward/InkBattleSprite"));
+
+            // Проверяем альфу исходника по внутреннему контуру проёма в осях Billboard.
+            // Прозрачные поля входят в bounds и сами по себе не гарантируют стык.
+            var source = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                var png = AssetDatabase.GetAssetPath(veil.sprite);
+                Assert.That(source.LoadImage(System.IO.File.ReadAllBytes(png)), Is.True);
+                var bounds = veil.sprite.bounds;
+                for (int i = 0; i <= 40; i++)
+                {
+                    float t = i / 40f;
+                    CheckCoverage(Mathf.Lerp(-.155f, .103f, t), Mathf.Lerp(.122f, -.18f, t));
+                    CheckCoverage(-.155f, Mathf.Lerp(.122f, 1.07f, t));
+                    CheckCoverage(.103f, Mathf.Lerp(-.18f, .88f, t));
+                }
+
+                void CheckCoverage(float x, float y)
+                {
+                    var local = veil.transform.InverseTransformPoint(frame.TransformPoint(new Vector3(x, y, 0f)));
+                    float u = (local.x - bounds.min.x) / bounds.size.x;
+                    float v = (local.y - bounds.min.y) / bounds.size.y;
+                    Assert.That(source.GetPixelBilinear(u, v).a, Is.GreaterThan(.8f), $"Зазор завесы у ({x}, {y})");
+                }
+            }
+            finally { Object.DestroyImmediate(source); }
+        }
+
+        [Test]
         public void ObservatoryHeartArmillary_StepsMeetBothCurbsCrystalSeatsInDoorwayAndOtherMissionsStayIsolated()
         {
             EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");

@@ -30,7 +30,7 @@ capture_battle() {
 }
 files=(Assets/_Game/Prefabs/Battlefield/P_Environment_Observatory.prefab
        Assets/_Game/Art/Models/Battlefield/ObservatoryRoute.asset
-       Assets/_Game/Art/Materials/Battlefield/MAT_Observatory_{Sky,Inlay,Island,Road}.mat
+       Assets/_Game/Art/Materials/Battlefield/MAT_Observatory_{Sky,Inlay,Island,Road,Rift}.mat
        Assets/_Game/Art/Sprites/Battlefield/Observatory{ToriiBack,ToriiFront,Veil,Rotunda}.png.meta
        Assets/_Game/Art/Textures/Battlefield/Observatory{Inlay,Island,Sky}.png.meta)
 for pass in 1 2; do
@@ -52,7 +52,7 @@ python3 Scripts/verify_unity_test_results.py "$d"
 git diff --check
 ```
 
-Первая съёмка подготовки и волны прошла до изменения префаба. Для парного контроля перед пересборками в этом же checkout временно подставлены байты исходного P_Environment_Observatory.prefab из `git show 4d9c05b:Assets/_Game/Prefabs/Battlefield/P_Environment_Observatory.prefab` и только прежнее тело AssertObservatoryArmillaryState из того же коммита. Новая проверка ожидает спрайт, которого в базе нет. Те же команды `capture_taps before-taps` и `capture_battle baseline`, затем возврат обоих рабочих файлов из сохранённых байтов через EXIT trap. Генератор для контроля не вызывался. Все слоты создаются в новых временных профилях. Для повтора на чистой ветке сохранить эти два файла до подстановки. Не подменять при наличии чужих изменений.
+Первая съёмка подготовки и волны прошла до изменения префаба. Для парного контроля перед пересборками в этом же checkout временно подставлены байты исходного P_Environment_Observatory.prefab из `git show 4d9c05b:Assets/_Game/Prefabs/Battlefield/P_Environment_Observatory.prefab` и только прежнее тело AssertObservatoryArmillaryState из того же коммита. На момент этой контрольной съёмки проверки AssertRiftFollowsBattleClock ещё не было. При повторении старого контроля использовать съёмочный тест из 9cbd9da с той же подстановкой тела метода. Новая проверка ожидает спрайт, которого в базе нет. Те же команды `capture_taps before-taps` и `capture_battle baseline`, затем возврат обоих рабочих файлов из сохранённых байтов через EXIT trap. Генератор для контроля не вызывался. Все слоты создаются в новых временных профилях. Для повтора на чистой ветке сохранить эти два файла до подстановки. Не подменять при наличии чужих изменений.
 
 Тесты полного EditMode сами вызывают BattleSceneBuilder.Build. При сравнении рабочего каталога проверять отдельно автосериализацию URP, общих материалов, сцен и двух служебных префабов. В данном прогоне перед каждым этапом фиксировалось исходное состояние, после выхода Unity проверены изменения и возвращены только побочные правки редактора. Для проверки готового коммита применить `git diff --check 4d9c05b HEAD` и `shasum -a 256 -c Docs/review/OBSERVATORY-ART/round-2.sha256`.
 
@@ -78,3 +78,16 @@ ffmpeg -v error -i "$d/first.mp4" -i "$d/swarm.mp4" -filter_complex \
   "[0:v]crop=360:304:214:414[l];[1:v]crop=360:304:214:414[r];[l][r]hstack,scale=1080:456:flags=lanczos" \
   -c:v libx264 -threads 2 -crf 15 -pix_fmt yuv420p -movflags +faststart "$d/portal-review.mp4"
 ```
+
+## Сравнение коррекции OBS-11
+
+Материал слева записан в Play Mode на `9cbd9da`, справа — в том же сценарии после двух пересборок. В lightning.png из двух PNG подготовки 1600×1000 взяты области 188×268 от (232,434), из двух PNG 1600×720 — 148×268 от (382,282). Координаты отсчитываются от левого верхнего угла. Вся полоса увеличена вдвое. В lightning.mp4 — одинаковые участки полных записей пятой волны.
+
+```bash
+git show 9cbd9da:Docs/review/OBSERVATORY-ART/swarm.mp4 > "$d/previous.mp4"
+ffmpeg -v error -i "$d/previous.mp4" -i "$d/swarm.mp4" -filter_complex \
+  "[0:v]crop=232:252:238:442[l];[1:v]crop=232:252:238:442[r];[l][r]hstack,scale=928:504:flags=lanczos" \
+  -c:v libx264 -threads 2 -crf 14 -pix_fmt yuv420p -movflags +faststart "$d/lightning.mp4"
+```
+
+Контроль альфы в BattlefieldHybridEditModeTests.ObservatoryRift_CoversBothPostsAndSillAndKeepsLightningLocal использует билинейную выборку. Для дополнительного замера без Unity на тех же трёх отрезках взят ближайший пиксель PNG 846×1860. Для координат (x, y) в плоскости Billboard вычислить u = pivotX + x / width, v = pivotY + y / height. Индексы от верхнего левого угла — floor(846 u), floor(1860 (1 − v)). Старые параметры (0.517, 0.168, 0.465, 1.50), новые (0.497, 0.210, 0.49, 1.745).

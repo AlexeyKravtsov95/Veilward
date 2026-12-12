@@ -130,6 +130,8 @@ namespace Veilward.Tests.PlayMode
                 }
             }
 
+            AssertRiftFollowsBattleClock(battle);
+
             // Два профиля. Расстановка по иллюстрации для сравнения и исходная слабая оборона для проверки прорыва.
             var config = Resources.FindObjectsOfTypeAll<BattleScenarioConfig>()
                 .Single(c => c.ScenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId);
@@ -621,6 +623,28 @@ namespace Veilward.Tests.PlayMode
             pause.OnApplicationFocus(true);
             if (pause.CanResume) pause.Resume();
             return battle;
+        }
+
+        private static void AssertRiftFollowsBattleClock(BattleSceneController battle)
+        {
+            var veil = battle.SpawnPortal.BillboardTransform.Find("Portal Veil").GetComponent<SpriteRenderer>();
+            Assert.That(veil.sharedMaterial.shader.name, Is.EqualTo("Veilward/ObservatoryRift"));
+            var block = new MaterialPropertyBlock();
+            Vector4 Flow()
+            {
+                veil.GetPropertyBlock(block);
+                return block.GetVector("_RiftFlow");
+            }
+
+            var pause = battle.GetComponent<BattlePauseController>();
+            var before = Flow();
+            pause.Pause();
+            battle.AdvanceFrame(.1f);
+            Assert.That(Flow(), Is.EqualTo(before));
+            Assert.That(pause.Resume(), Is.True);
+            battle.AdvanceFrame(0);
+            battle.AdvanceFrame(StepSeconds);
+            Assert.That(Flow().x, Is.Not.EqualTo(before.x));
         }
 
         private static void AssertObservatoryArmillaryState(BattleSceneController battle)
