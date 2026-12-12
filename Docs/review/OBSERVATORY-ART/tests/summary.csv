@@ -1,0 +1,11 @@
+report,total,passed,failed,skipped,inconclusive,seconds
+EditMode,1535,1535,0,0,0,73.4393789
+PlayMode,272,272,0,0,0,143.9846878
+Gate,1,1,0,0,0,0.6120352
+Gale,1,1,0,0,0,1.2094676
+Focused,66,66,0,0,0,1.5709662
+After,1,1,0,0,0,15.6101597
+AfterTaps,1,1,0,0,0,1.5017726
+baseline,1,1,0,0,0,2.6651167
+before-taps,1,1,0,0,0,1.4313315
+Before,1,1,0,0,0,1.9818862

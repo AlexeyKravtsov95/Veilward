@@ -1,0 +1,3 @@
+1600x1000 Metal Apple M4 Pro
+Mobile Mobile_RPAsset
+Environment dependencies: 28 textures, 40923501 bytes

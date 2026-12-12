@@ -232,7 +232,7 @@ namespace Veilward.Tests.EditMode
         }
 
         [Test]
-        public void ObservatoryHeartArmillary_StepsMeetTheRoadCrystalSeatsInSphereAndOtherMissionsStayIsolated()
+        public void ObservatoryHeartArmillary_StepsMeetBothCurbsCrystalSeatsInDoorwayAndOtherMissionsStayIsolated()
         {
             EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
             var camera = Camera.main;
@@ -262,8 +262,7 @@ namespace Veilward.Tests.EditMode
             Assert.That(windHeart.transform.Find("Sanctuary Temple"), Is.Null);
             Assert.That(windHeart.transform.Find("Wind Garden Mill").gameObject.activeSelf, Is.True);
 
-            // 2. Префаб Обсерватории использует двухслойную компактную армиллярную сферу с корректным импортом,
-            //    разделением глубины вокруг живого кристалла, контактной тенью и стыком ступеней с дорогой.
+            // 2. Локальные слои тории и ротонды должны пережить импорт вместе с живыми компонентами.
             var obsPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
                 BattleEnvironmentBuilder.BattlefieldPrefabsFolder + "P_Environment_Observatory.prefab");
             foreach (var child in obsPrefab.GetComponentsInChildren<Transform>(true))
@@ -280,76 +279,65 @@ namespace Veilward.Tests.EditMode
                 Assert.That(heart.BillboardTransform.Find("Dais").gameObject.activeSelf, Is.False);
 
                 var back = heart.transform.Find("Observatory Armillary").GetComponent<SpriteRenderer>();
-                var crown = heart.transform.Find("Observatory Armillary Crown").GetComponent<SpriteRenderer>();
-                var front = heart.transform.Find("Observatory Armillary Front").GetComponent<SpriteRenderer>();
-                Assert.That(back.sprite.name, Is.EqualTo("ObservatoryHeartArmillaryBack"));
-                Assert.That(crown.sprite.name, Is.EqualTo("ObservatoryHeartArmillaryCrown"));
-                Assert.That(front.sprite.name, Is.EqualTo("ObservatoryHeartArmillaryFront"));
-                Assert.That(crown.transform.localScale, Is.EqualTo(back.transform.localScale));
-                Assert.That(front.transform.localScale, Is.EqualTo(back.transform.localScale));
-                foreach (var layer in new[] { back, crown, front })
+                Assert.That(back.sprite.name, Is.EqualTo("ObservatoryRotunda"));
+                Assert.That(heart.transform.Find("Observatory Armillary Crown"), Is.Null);
+                Assert.That(heart.transform.Find("Observatory Armillary Front"), Is.Null);
+                Assert.That(back.sharedMaterial.shader.name, Is.EqualTo("Veilward/InkBattleSprite"));
+                Assert.That(back.sharedMaterial.GetFloat("_DepthWrite"), Is.Zero);
+                Assert.That(back.sharedMaterial.GetFloat("_StencilWriteMask"), Is.Zero);
+                Assert.That(Quaternion.Angle(back.transform.rotation, camera.transform.rotation), Is.LessThan(.01f));
+                var gate = instance.GetComponentInChildren<SpawnPortalView>();
+                Assert.That(gate.transform.position, Is.EqualTo(new Vector3(-6f, 0f, -2f)));
+                var rear = gate.BillboardTransform.Find("Torii Back").GetComponent<SpriteRenderer>();
+                var veil = gate.BillboardTransform.Find("Portal Veil").GetComponent<SpriteRenderer>();
+                var front = gate.BillboardTransform.Find("Torii Front").GetComponent<SpriteRenderer>();
+                Assert.That(rear.sprite.name, Is.EqualTo("ObservatoryToriiBack"));
+                Assert.That(veil.sprite.name, Is.EqualTo("ObservatoryVeil"));
+                Assert.That(front.sprite.name, Is.EqualTo("ObservatoryToriiFront"));
+                Assert.That(front.transform.localPosition.z, Is.LessThan(veil.transform.localPosition.z));
+                Assert.That(veil.transform.localPosition.z, Is.LessThan(rear.transform.localPosition.z));
+                Assert.That(front.sharedMaterial.GetFloat("_DepthWrite"), Is.EqualTo(1f));
+                foreach (var layer in new[] { back, rear, veil, front })
                 {
-                    Assert.That(layer.sharedMaterial.shader.name, Is.EqualTo("Veilward/InkBattleSprite"));
-                    Assert.That(layer.sharedMaterial.GetFloat("_DepthWrite"), Is.EqualTo(layer == crown ? 1f : 0f), layer.name);
-                    Assert.That(layer.sharedMaterial.GetFloat("_StencilWriteMask"), Is.EqualTo(0f), layer.name);
-                    Assert.That(Quaternion.Angle(layer.transform.rotation, camera.transform.rotation), Is.LessThan(.01f));
-
                     var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(layer.sprite));
-                    Assert.That(importer.alphaIsTransparency, Is.True, layer.name);
-                    Assert.That(importer.mipMapsPreserveCoverage, Is.True, layer.name);
+                    Assert.That(importer.alphaIsTransparency && importer.mipmapEnabled, Is.True, layer.name);
+                    Assert.That(importer.mipMapsPreserveCoverage, Is.EqualTo(layer == rear || layer == front));
                     foreach (var platform in new[] { "iPhone", "Android" })
                     {
                         var mobile = importer.GetPlatformTextureSettings(platform);
                         Assert.That(mobile.overridden, Is.True, $"{layer.name}/{platform}");
-                        Assert.That(mobile.maxTextureSize, Is.EqualTo(1024), $"{layer.name}/{platform}");
-                        Assert.That(mobile.format, Is.EqualTo(TextureImporterFormat.ASTC_6x6), $"{layer.name}/{platform}");
+                        Assert.That(mobile.maxTextureSize, Is.EqualTo(layer == back ? 1024 : 512));
+                        Assert.That(mobile.format, Is.EqualTo(TextureImporterFormat.ASTC_6x6));
                     }
                 }
 
                 var shadow = heart.transform.Find("Observatory Contact Shadow").GetComponent<SpriteRenderer>();
                 Assert.That(shadow.color.a, Is.GreaterThan(.3f));
                 Assert.That(shadow.sortingOrder, Is.LessThan(back.sortingOrder));
-                Assert.That(back.sortingOrder, Is.LessThan(front.sortingOrder));
+                var glow = heart.transform.Find("Observatory Core Glow").GetComponent<SpriteRenderer>();
+                Assert.That(glow.color.g, Is.GreaterThan(.8f));
+                Assert.That(glow.color.b, Is.GreaterThan(.8f));
+                float Depth(Transform layer) => camera.WorldToScreenPoint(layer.position).z;
+                Assert.That(Depth(heart.CrystalTransform), Is.LessThan(Depth(glow.transform)));
+                Assert.That(Depth(glow.transform), Is.LessThan(Depth(back.transform)));
 
-                // Проверяем истинный порядок глубины вдоль оси камеры: передняя дуга < кристалл < бирюзовая подложка < верхний венец < задний слой.
-                var coreGlow = heart.transform.Find("Observatory Core Glow").GetComponent<SpriteRenderer>();
-                Assert.That(coreGlow.color.g, Is.GreaterThan(.8f));
-                Assert.That(coreGlow.color.b, Is.GreaterThan(.8f));
-                var camFwd = camera.transform.forward;
-                var camPos = camera.transform.position;
-                var backDepth = Vector3.Dot(back.transform.position - camPos, camFwd);
-                var crownDepth = Vector3.Dot(crown.transform.position - camPos, camFwd);
-                var coreGlowDepth = Vector3.Dot(coreGlow.transform.position - camPos, camFwd);
-                var crystalDepth = Vector3.Dot(heart.CrystalTransform.position - camPos, camFwd);
-                var frontDepth = Vector3.Dot(front.transform.position - camPos, camFwd);
-                Assert.That(frontDepth, Is.LessThan(crystalDepth), "Front armillary arc must sit closer to camera than crystal.");
-                Assert.That(crystalDepth, Is.LessThan(coreGlowDepth), "Crystal must sit closer to camera than turquoise core glow.");
-                Assert.That(coreGlowDepth, Is.LessThan(crownDepth), "Turquoise core glow must sit in front of back crown.");
-                Assert.That(crownDepth, Is.LessThan(backDepth), "Armillary crown must sit slightly in front of base to reject sky mist.");
-
-                // Нижняя ступень рисунка должна попадать в проекцию последнего прямого участка дороги (3,3) -> (5,3).
-                var bounds = back.sprite.bounds;
-                var step = new Vector3(Mathf.Lerp(bounds.min.x, bounds.max.x, .101f),
-                    Mathf.Lerp(bounds.min.y, bounds.max.y, .384f), 0f);
-                var stepOnScreen = (Vector2)camera.WorldToViewportPoint(back.transform.TransformPoint(step));
-                var roadStart = (Vector2)camera.WorldToViewportPoint(new Vector3(3.25f, BattleEnvironmentBuilder.RoadSurfaceY, 3f));
-                var roadEnd = (Vector2)camera.WorldToViewportPoint(new Vector3(5.00f, BattleEnvironmentBuilder.RoadSurfaceY, 3f));
-                var direction = roadEnd - roadStart;
-                var normal = new Vector2(-direction.y, direction.x).normalized;
-                var roadEdge = (Vector2)camera.WorldToViewportPoint(new Vector3(5.00f, BattleEnvironmentBuilder.RoadSurfaceY, 2.52f));
-                Assert.That(Vector2.Dot(stepOnScreen - roadStart, direction) / direction.sqrMagnitude, Is.InRange(0f, 1f));
-                Assert.That(Mathf.Abs(Vector2.Dot(stepOnScreen - roadStart, normal)),
-                    Is.LessThan(Mathf.Abs(Vector2.Dot(roadEdge - roadEnd, normal))));
-
-                // Живой кристалл выровнен по вертикальной оси гнезда и сидит внутри открытого центра колец.
-                var crystal = heart.CrystalTransform.Find("Crystal").GetComponent<SpriteRenderer>();
-                var crystalCenterOnScreen = camera.WorldToViewportPoint(crystal.transform.position);
-                var socketOnScreen = camera.WorldToViewportPoint(back.transform.position);
-                var topRingOnScreen = camera.WorldToViewportPoint(back.transform.TransformPoint(
-                    new Vector3(bounds.center.x, Mathf.Lerp(bounds.min.y, bounds.max.y, .894f), 0f)));
-                Assert.That(crystalCenterOnScreen.x, Is.EqualTo(socketOnScreen.x).Within(.003f));
-                Assert.That(crystalCenterOnScreen.y, Is.GreaterThan(socketOnScreen.y));
-                Assert.That(crystalCenterOnScreen.y, Is.LessThan(topRingOnScreen.y));
+                // Опорные точки рисунка в UV. Сравнение в плоскости камеры не зависит от разрешения Game View.
+                Vector2 Project(Vector3 p) => camera.transform.InverseTransformPoint(p);
+                Vector2 OnFacade(float u, float v)
+                {
+                    var bounds = back.sprite.bounds;
+                    return Project(back.transform.TransformPoint(new Vector3(
+                        Mathf.Lerp(bounds.min.x, bounds.max.x, u), Mathf.Lerp(bounds.min.y, bounds.max.y, v), 0f)));
+                }
+                var crystal = Project(heart.CrystalTransform.position);
+                Assert.That(Vector2.Distance(crystal, OnFacade(.26f, .395f)), Is.LessThan(.055f));
+                var direction = (Project(Vector3.right) - Project(Vector3.zero)).normalized;
+                foreach (var (rail, z) in new[] { (OnFacade(.025f, .43f), 3.48f), (OnFacade(.22f, .10f), 2.52f) })
+                {
+                    var edge = Project(new Vector3(5f, BattleEnvironmentBuilder.RoadSurfaceY, z));
+                    Assert.That(Vector2.Dot(edge - rail, direction), Is.InRange(.12f, .95f));
+                    Assert.That(Mathf.Abs(Vector2.Dot(edge - rail, Vector2.Perpendicular(direction))), Is.LessThan(.065f));
+                }
             }
             finally { Object.DestroyImmediate(instance); }
         }

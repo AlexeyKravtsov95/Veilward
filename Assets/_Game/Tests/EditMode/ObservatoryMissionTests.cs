@@ -37,43 +37,48 @@ namespace Veilward.Tests.EditMode
         }
 
         [Test]
-        public void PaintedProps_UseLocalFbxAndLeaveConstructionPlanesClear()
+        public void Observatory_StarTerraceSitsBelowSelectionAndReplacesOldProps()
         {
             var observatory = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Observatory.prefab");
-            foreach (var (node, part, resolution) in new[] { ("Armillary", "Armillary", 512), ("Central Terrace", "Terrace", 1024) })
+            var transforms = observatory.GetComponentsInChildren<Transform>(true);
+            foreach (var legacy in new[] { "Armillary", "Central Terrace", "Gate Lantern", "Bend Lantern",
+                         "Spur Chevron", "Return Chevron", "Heart Chevron" })
+                Assert.That(transforms.Any(t => t.name == legacy), Is.False, legacy);
+            Assert.That(observatory.GetComponentInChildren<Collider>(true), Is.Null);
+            foreach (var (node, texture, size) in new[]
+                     {
+                         ("Twilight Sky", "ObservatorySky", 1024),
+                         ("Observatory Island", "ObservatoryIsland", 2048),
+                         ("Star Terrace", "ObservatoryInlay", 1024)
+                     })
             {
-                var prop = observatory.transform.Find(node);
-                Assert.That(prop, Is.Not.Null, node);
-                Assert.That(prop.GetComponentInChildren<Collider>(), Is.Null, node);
-                var mesh = prop.GetComponent<MeshFilter>().sharedMesh;
-                Assert.That(AssetDatabase.GetAssetPath(mesh), Does.EndWith($"/Environment_Observatory{part}.fbx"));
-                Assert.That(mesh.subMeshCount, Is.EqualTo(1));
-                Assert.That(mesh.GetIndexCount(0) / 3, Is.InRange(1u, 10000u));
-                var renderer = prop.GetComponent<MeshRenderer>();
-                Assert.That(renderer.sharedMaterials.Length, Is.EqualTo(1));
-                var texture = renderer.sharedMaterial.mainTexture;
-                Assert.That(texture.width, Is.EqualTo(resolution));
-                Assert.That(texture.name, Is.EqualTo($"Environment_Observatory{part}_BaseColor_{resolution}"));
+                var renderer = observatory.transform.Find(node).GetComponent<MeshRenderer>();
+                var map = renderer.sharedMaterial.mainTexture;
+                Assert.That(map.name, Is.EqualTo(texture));
+                var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(map));
+                Assert.That(importer.alphaIsTransparency, Is.EqualTo(node != "Twilight Sky"));
+                Assert.That(importer.isReadable, Is.False);
+                foreach (var platform in new[] { "iPhone", "Android" })
+                {
+                    var settings = importer.GetPlatformTextureSettings(platform);
+                    Assert.That(settings.overridden, Is.True);
+                    Assert.That(settings.format, Is.EqualTo(TextureImporterFormat.ASTC_6x6));
+                    Assert.That(settings.maxTextureSize, Is.EqualTo(size));
+                }
             }
 
-            var deck = observatory.transform.Find("Central Terrace").GetComponent<Renderer>().bounds;
-            Assert.That(deck.max.y, Is.EqualTo(-.064f).Within(.0001f));
-            Assert.That(deck.max.y, Is.LessThan(BuildCellOverlay.MarkY));
-            var map = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath).CreateSimulation().Grid.Map;
+            var deck = observatory.transform.Find("Star Terrace");
+            Assert.That(deck.position.y, Is.InRange(BuildCellOverlay.IslandSurfaceY, BuildCellOverlay.MarkY - .001f));
+            var simulation = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath).CreateSimulation();
             foreach (var cell in new[] { new GridCoordinate(-1, 0), new GridCoordinate(0, -1),
                          new GridCoordinate(1, 0), new GridCoordinate(2, -1) })
             {
-                var center = map.GetCellCenter(cell);
-                Assert.That(deck.Contains(new Vector3(center.X, deck.center.y, center.Y)), Is.True, cell.ToString());
+                Assert.That(simulation.Grid.GetState(cell), Is.EqualTo(GridCellState.Available));
+                var local = deck.InverseTransformPoint(new Vector3(cell.X, deck.position.y, cell.Y));
+                Assert.That(Mathf.Abs(local.z), Is.LessThan(.0001f));
+                Assert.That(Mathf.Abs(local.x), Is.LessThan(.5f), cell.ToString());
+                Assert.That(Mathf.Abs(local.y), Is.LessThan(.375f), cell.ToString());
             }
-
-            var instrumentRenderer = observatory.transform.Find("Armillary").GetComponent<Renderer>();
-            var instrument = instrumentRenderer.bounds;
-            Assert.That(instrument.min.y, Is.LessThan(BuildCellOverlay.IslandSurfaceY));
-            Assert.That(instrument.size.y, Is.InRange(1.05f, 1.35f));
-            Assert.That(instrument.max.x, Is.LessThan(-3.48f));
-            var armillaryTint = instrumentRenderer.sharedMaterial.GetColor("_BaseColor");
-            Assert.That(armillaryTint.maxColorComponent, Is.LessThanOrEqualTo(.75f));
         }
 
         [Test]
@@ -195,8 +200,10 @@ namespace Veilward.Tests.EditMode
             var bridge = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "BridgeBetweenIslands.prefab");
             var route = observatory.transform.Find("Route");
             var bridgeRoute = bridge.transform.Find("Route");
-            Assert.That(route.GetComponent<MeshRenderer>().sharedMaterial,
-                Is.SameAs(bridgeRoute.GetComponent<MeshRenderer>().sharedMaterial));
+            var paving = route.GetComponent<MeshRenderer>().sharedMaterial;
+            var bridgePaving = bridgeRoute.GetComponent<MeshRenderer>().sharedMaterial;
+            Assert.That(paving, Is.Not.SameAs(bridgePaving));
+            Assert.That(paving.mainTexture, Is.SameAs(bridgePaving.mainTexture));
 
             var road = route.GetComponent<MeshFilter>().sharedMesh;
             var bridgeRoad = bridgeRoute.GetComponent<MeshFilter>().sharedMesh;
