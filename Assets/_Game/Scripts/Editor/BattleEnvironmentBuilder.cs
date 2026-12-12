@@ -29,10 +29,6 @@ namespace Veilward.Editor
         private static readonly Vector2 SanctuaryTempleSocketPivot = new Vector2(.516f, .402f);
         private const string BridgeAltarSprite = "BridgeHeartAltar";
         private static readonly Vector2 BridgeAltarSocketPivot = new Vector2(.5667f, .4866f);
-        private const string ObservatoryArmillaryBackSprite = "ObservatoryHeartArmillaryBack";
-        private const string ObservatoryArmillaryCrownSprite = "ObservatoryHeartArmillaryCrown";
-        private const string ObservatoryArmillaryFrontSprite = "ObservatoryHeartArmillaryFront";
-        private static readonly Vector2 ObservatoryArmillarySocketPivot = new Vector2(.5803f, .4914f);
         private const string WindGardenMillBackSprite = "WindGardenHeartMill";
         private const string WindGardenMillCrownSprite = "WindGardenHeartMillCrown";
         private static readonly Vector2 WindGardenMillSocketPivot = new Vector2(.4596f, .1520f);
@@ -308,90 +304,28 @@ namespace Veilward.Editor
 
         internal static void AddObservatoryArmillary(Transform heart)
         {
-            foreach (var spriteName in new[] { ObservatoryArmillaryBackSprite, ObservatoryArmillaryCrownSprite, ObservatoryArmillaryFrontSprite })
-            {
-                var artPath = BattlefieldSpritesFolder + spriteName + ".png";
-                var importer = AssetImporter.GetAtPath(artPath) as TextureImporter;
-                if (AssetDatabase.LoadAssetAtPath<Sprite>(artPath) == null ||
-                    (importer != null && (importer.spritePivot - ObservatoryArmillarySocketPivot).sqrMagnitude > 1e-6f))
-                    ConfigureBattlefieldSprite(spriteName, ObservatoryArmillarySocketPivot, 1024, true);
-            }
-
+            // Центр боковой лестницы лежит на оси дороги. У фасада и сферы один равномерный масштаб.
+            ConfigureBattlefieldSprite("ObservatoryRotunda", new Vector2(.376f, .412f), 1024, false, mipBias: -.65f);
             var billboard = heart.GetComponent<SealHeartView>().BillboardTransform;
             var basinMat = LoadMat("MAT_Battle_WaterfallBasin");
-            var toriiMat = LoadMat("MAT_Battle_Torii");
-            // Pivot рисованной армиллярной сферы — центр бирюзового гнезда каменного основания.
-            // Основание и ступени (Observatory Armillary, Queue 2985, _DepthWrite=0, _StencilWriteMask=0) пропускают
-            // врагов без синего силуэта и стыкуются с дорогой; верхний венец колец (Observatory Armillary Crown,
-            // MAT_Battle_Torii, Queue 2450, _DepthWrite=1, _StencilWriteMask=0) отсекает фоновый туман за краем острова,
-            // а передняя дуга экваториального кольца (Observatory Armillary Front, Queue 2985) охватывает живой кристалл спереди.
-            const float armillaryHeight = 1.98f;
-            var socket = new Vector3(.04f, .20f, -.81f);
-            var backObject = heart.Find("Observatory Armillary");
-            var back = backObject != null ? backObject.GetComponent<SpriteRenderer>() :
-                CreateSpriteChild("Observatory Armillary", heart, LoadSprite(ObservatoryArmillaryBackSprite), basinMat,
-                    Vector3.zero, armillaryHeight);
-            back.sharedMaterial = basinMat;
-            back.sortingOrder = 0;
-            back.transform.localScale = Vector3.one * (armillaryHeight / back.sprite.bounds.size.y);
-            back.transform.localPosition = billboard.localPosition + billboard.localRotation * socket;
+            var landing = new Vector3(.04f, 0f, -.81f);
+            var socket = landing + new Vector3(0f, -.10f, 0f);
+            var back = CreateSpriteChild("Observatory Armillary", heart, LoadSprite("ObservatoryRotunda"), basinMat,
+                billboard.localPosition + billboard.localRotation * landing, 2.07f);
             back.transform.localRotation = billboard.localRotation;
 
-            var crownObject = heart.Find("Observatory Armillary Crown");
-            var crown = crownObject != null ? crownObject.GetComponent<SpriteRenderer>() :
-                CreateSpriteChild("Observatory Armillary Crown", heart, LoadSprite(ObservatoryArmillaryCrownSprite), toriiMat,
-                    Vector3.zero, armillaryHeight);
-            crown.sharedMaterial = toriiMat;
-            crown.sortingOrder = 0;
-            crown.transform.localScale = back.transform.localScale;
-            crown.transform.localPosition = billboard.localPosition + billboard.localRotation * (socket + new Vector3(0f, 0f, -.01f));
-            crown.transform.localRotation = billboard.localRotation;
-
-            var frontObject = heart.Find("Observatory Armillary Front");
-            var front = frontObject != null ? frontObject.GetComponent<SpriteRenderer>() :
-                CreateSpriteChild("Observatory Armillary Front", heart, LoadSprite(ObservatoryArmillaryFrontSprite), basinMat,
-                    Vector3.zero, armillaryHeight);
-            front.sharedMaterial = basinMat;
-            front.sortingOrder = 1;
-            front.transform.localScale = back.transform.localScale;
-            front.transform.localPosition = billboard.localPosition + billboard.localRotation * (socket + new Vector3(0f, 0f, -.21f));
-            front.transform.localRotation = billboard.localRotation;
-
-            var shadowObject = heart.Find("Observatory Contact Shadow");
-            var shadow = shadowObject != null ? shadowObject.GetComponent<SpriteRenderer>() :
-                CreateSpriteChild("Observatory Contact Shadow", heart, LoadSprite("SealHeartGlow"), basinMat,
-                    Vector3.zero, 1.92f);
-            shadow.sharedMaterial = basinMat;
+            var shadow = CreateSpriteChild("Observatory Contact Shadow", heart, LoadSprite("SealHeartGlow"), basinMat,
+                new Vector3(.37f, RoadSurfaceY + .005f, -.84f), 2.05f);
             shadow.sortingOrder = -2;
-            shadow.transform.localPosition = new Vector3(.06f, RoadSurfaceY + .005f, -.01f);
             shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            var shadowScale = 1.92f / shadow.sprite.bounds.size.y;
-            shadow.transform.localScale = new Vector3(1.52f * shadowScale, shadowScale, shadowScale);
-            shadow.color = new Color(.04f, .06f, .06f, .48f);
+            shadow.transform.localScale = Vector3.Scale(shadow.transform.localScale, new Vector3(1.70f, 1f, 1f));
+            shadow.color = new Color(.04f, .06f, .12f, .58f);
 
-            // Контрастная бирюзовая подложка внутри венца колец (за кристаллом, перед задними кольцами):
-            // усиливает читаемость живого бирюзового кристалла на светлом фоне неба без заслонения колец и прорыва.
-            var coreShadowObject = heart.Find("Observatory Core Shadow");
-            var coreShadow = coreShadowObject != null ? coreShadowObject.GetComponent<SpriteRenderer>() :
-                CreateSpriteChild("Observatory Core Shadow", heart, LoadSprite("SealHeartGlow"), basinMat,
-                    Vector3.zero, .72f);
-            coreShadow.sharedMaterial = basinMat;
-            coreShadow.sortingOrder = 0;
-            coreShadow.transform.localScale = Vector3.one * (.72f / coreShadow.sprite.bounds.size.y);
-            coreShadow.transform.localPosition = billboard.localPosition + billboard.localRotation * (socket + new Vector3(0f, .42f, -.07f));
-            coreShadow.transform.localRotation = billboard.localRotation;
-            coreShadow.color = new Color(.03f, .16f, .20f, .52f);
-
-            var coreGlowObject = heart.Find("Observatory Core Glow");
-            var coreGlow = coreGlowObject != null ? coreGlowObject.GetComponent<SpriteRenderer>() :
-                CreateSpriteChild("Observatory Core Glow", heart, LoadSprite("SealHeartGlow"), basinMat,
-                    Vector3.zero, .66f);
-            coreGlow.sharedMaterial = basinMat;
+            var coreGlow = CreateSpriteChild("Observatory Core Glow", heart, LoadSprite("SealHeartGlow"), basinMat,
+                billboard.localPosition + billboard.localRotation * (socket + new Vector3(0f, 0f, -.08f)), .78f);
             coreGlow.sortingOrder = 1;
-            coreGlow.transform.localScale = Vector3.one * (.66f / coreGlow.sprite.bounds.size.y);
-            coreGlow.transform.localPosition = billboard.localPosition + billboard.localRotation * (socket + new Vector3(0f, .42f, -.08f));
             coreGlow.transform.localRotation = billboard.localRotation;
-            coreGlow.color = new Color(.10f, .98f, .94f, .88f);
+            coreGlow.color = new Color(.04f, .96f, 1f, .67f);
 
             var ringPose = billboard.Find("Rune Ring Pose");
             foreach (var legacy in new[]
@@ -406,13 +340,13 @@ namespace Veilward.Editor
                 PrefabUtility.RecordPrefabInstancePropertyModifications(legacy.gameObject);
             }
 
-            PlaceHeartLayer(billboard.Find("Crystal Pose"), socket + new Vector3(0f, .415f, -.14f), new Vector3(.74f, .58f, .58f));
-            PlaceHeartLayer(ringPose, socket + new Vector3(0f, .38f, -.20f), new Vector3(.56f, .36f, .56f));
+            PlaceHeartLayer(billboard.Find("Crystal Pose"), socket + new Vector3(0f, 0f, -.14f), new Vector3(.89f, .49f, .49f));
+            PlaceHeartLayer(ringPose, socket + new Vector3(0f, 0f, -.20f), new Vector3(.56f, .36f, .56f));
             var idleGlow = billboard.Find("Idle Glow").GetComponent<SpriteRenderer>();
-            PlaceHeartLayer(idleGlow.transform, socket + new Vector3(0f, .16f, -.08f),
+            PlaceHeartLayer(idleGlow.transform, socket + new Vector3(0f, 0f, -.08f),
                 Vector3.one * (.68f / idleGlow.sprite.bounds.size.y));
-            PlaceHeartLayer(billboard.Find("Shock Ring Pose"), socket + new Vector3(0f, .42f, -.23f), Vector3.one * .72f);
-            PlaceHeartLayer(billboard.Find("Void Wisps Pose"), socket + new Vector3(0f, .16f, -.23f), Vector3.one * .72f);
+            PlaceHeartLayer(billboard.Find("Shock Ring Pose"), socket + new Vector3(0f, 0f, -.23f), Vector3.one * .72f);
+            PlaceHeartLayer(billboard.Find("Void Wisps Pose"), socket + new Vector3(0f, 0f, -.23f), Vector3.one * .72f);
         }
 
         internal static void AddWindGardenMill(Transform heart)
@@ -591,66 +525,235 @@ namespace Veilward.Editor
             finally { Object.DestroyImmediate(root); }
         }
 
+        private static Material EnsureObservatoryRift()
+        {
+            var path = BattlefieldMaterialsFolder + "MAT_Observatory_Rift.mat";
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Game/Art/Shaders/ObservatoryRift.shader");
+            if (shader == null) throw new InvalidOperationException("Missing ObservatoryRift shader.");
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = shader;
+            material.renderQueue = (int)RenderQueue.Transparent - 4;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        private static void DressObservatoryGate(SpawnPortalView gate, Material rift)
+        {
+            var billboard = gate.BillboardTransform;
+            billboard.localScale = new Vector3(1.64f, 1f, 1f);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(billboard);
+            // Обе стойки и подвесы перед завесой. Торцевая стойка перекрывает Тень, дальняя остаётся за ней.
+            // Pivot проёма на оси пути. Ширина учитывает масштаб родителя силуэта Тени.
+            foreach (var (layer, spriteName, pivot, width, height, depth) in new[]
+                     {
+                         ("Torii Back", "ObservatoryToriiBack", new Vector2(.500f, .263f), 1.57f, 3.18f, -.16f),
+                         ("Torii Front", "ObservatoryToriiFront", new Vector2(.381f, .333f), 1.27f, 2.65f, -.82f),
+                         ("Portal Veil", "ObservatoryVeil", new Vector2(.497f, .210f), .49f, 1.745f, -.12f)
+                     })
+            {
+                ConfigureBattlefieldSprite(spriteName, pivot, 512, layer != "Portal Veil", mipBias: -.65f);
+                var renderer = billboard.Find(layer).GetComponent<SpriteRenderer>();
+                renderer.sprite = LoadSprite(spriteName);
+                renderer.transform.localPosition = new Vector3(0f, 0f, depth);
+                var size = renderer.sprite.bounds.size;
+                renderer.transform.localScale = new Vector3(width / size.x, height / size.y, 1f);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(renderer.transform);
+            }
+            // Тёмная глубина за живой завесой не даёт светлой кладке просвечивать в фазе покоя.
+            var veil = billboard.Find("Portal Veil").GetComponent<SpriteRenderer>();
+            var veilMaterial = veil.sharedMaterial;
+            var depthLayer = CreateSpriteChild("Rift Depth", billboard, veil.sprite, veilMaterial,
+                new Vector3(0f, 0f, -.10f), veil.sprite.bounds.size.y);
+            depthLayer.transform.localScale = veil.transform.localScale;
+            depthLayer.color = new Color(.78f, .87f, 1f, 1f);
+            var threshold = gate.transform.Find("Spawn Threshold");
+            // Повернуть порог по линии центров опор, не смещая точку появления врагов.
+            threshold.localScale = new Vector3(2.30f, 1.49f, 1f);
+            threshold.localPosition = new Vector3(-.305f, RoadSurfaceY + .012f, -.10f);
+            threshold.localRotation = Quaternion.Euler(0f, -13f, 0f) * Quaternion.Euler(90f, 0f, 0f);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(threshold);
+            var glow = LoadSprite("SealHeartGlow");
+            var material = LoadMat("MAT_Battle_WaterfallBasin");
+            var shadow = CreateSpriteChild("Torii Contact", gate.transform, glow, material,
+                new Vector3(-.08f, RoadSurfaceY + .002f, -.03f), 2.22f);
+            shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            shadow.transform.localScale = Vector3.Scale(shadow.transform.localScale, new Vector3(.66f, 1f, 1f));
+            shadow.color = new Color(.10f, .04f, .16f, .55f);
+            // Только живая завеса получает разряды. Фон и искра используют прежний материал.
+            veil.sharedMaterial = rift;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(veil);
+            // Отсвет порога остаётся на земле за стойками, а нижняя искра видна сквозь завесу.
+            var spill = CreateSpriteChild("Rift Threshold Light", billboard, glow, material,
+                new Vector3(-.03f, -.048f, -.08f), .96f);
+            spill.transform.localScale = Vector3.Scale(spill.transform.localScale, new Vector3(.73f, .69f, 1f));
+            spill.color = new Color(.61f, .14f, 1f, .68f);
+            var spark = CreateSpriteChild("Rift Spark", billboard, glow, veilMaterial,
+                new Vector3(.009f, .023f, -.14f), .255f);
+            spark.transform.localScale = Vector3.Scale(spark.transform.localScale, new Vector3(.61f, 1f, 1f));
+            spark.color = new Color(1f, .72f, 1f, 1f);
+            foreach (var (name, x, y, depth) in new[]
+                     {
+                         ("West Lamp Light", -.328f, 1.04f, -.22f),
+                         ("East Lamp Light", .258f, .442f, -.88f)
+                     })
+            {
+                var lamp = CreateSpriteChild(name, billboard, glow, material, new Vector3(x, y, depth), .82f);
+                lamp.transform.localScale = Vector3.Scale(lamp.transform.localScale, new Vector3(.65f, 1f, 1f));
+                lamp.color = new Color(1f, .55f, .08f, .47f);
+                var flame = CreateSpriteChild(name + " Core", billboard, glow, material, new Vector3(x, y, depth), .26f);
+                flame.transform.localScale = Vector3.Scale(flame.transform.localScale, new Vector3(.56f, 1f, 1f));
+                flame.color = new Color(1f, 1f, .77f, 1f);
+            }
+        }
+
+        // Область звезды и левый край остаются плоскими. Для правой нижней четверти
+        // совмещаем золотую кайму исходника с контуром площадки около (2, -1).
+        private static Mesh CreateObservatoryInlay()
+        {
+            var vertices = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var indices = new List<int>();
+
+            int Vertex(Vector2 position, Vector2 texcoord)
+            {
+                vertices.Add(position);
+                uv.Add(texcoord);
+                return vertices.Count - 1;
+            }
+
+            void Quad(int a, int b, int c, int d)
+            {
+                indices.Add(a); indices.Add(b); indices.Add(c);
+                indices.Add(a); indices.Add(c); indices.Add(d);
+            }
+
+            // Продольные полосы до левой и правой крайних плит.
+            foreach (var (x, u) in new[] { (-2.16f, 0f), (-1.535f, .18f), (-.25f, .40f), (.67f, .60f) })
+            {
+                int i = vertices.Count;
+                Vertex(new Vector2(x, -1.29f), new Vector2(u, 0f));
+                Vertex(new Vector2(x, 1.29f), new Vector2(u, 1f));
+                if (i > 0) Quad(i - 2, i - 1, i + 1, i);
+            }
+
+            var center = new Vector2(.67f, 0f);
+            var origin = new Vector2(.6f, .5f);
+            int topLeft = vertices.Count - 1;
+            int pivot = Vertex(center, origin);
+            int topRight = Vertex(new Vector2(2.51f, 1.29f), new Vector2(1f, 1f));
+            int right = Vertex(new Vector2(2.51f, 0f), new Vector2(1f, .5f));
+            Quad(pivot, topLeft, topRight, right);
+
+            // Точки наружной линии камня в пикселях PNG и их положение относительно оси террасы.
+            var rim = new (float u, float v, float x, float y)[]
+            {
+                (1950, 400.5f, 2.477f, 0f),
+                (1948, 430, 2.481f, -.155f),
+                (1940, 461, 2.48f, -.293f),
+                (1920, 498, 2.479f, -.43f),
+                (1880, 535, 2.476f, -.575f),
+                (1840, 551, 2.473f, -.669f),
+                (1817, 554, 2.465f, -.705f),
+                (1810, 575, 2.478f, -.799f),
+                (1790, 603, 2.469f, -.906f),
+                (1775, 615, 2.458f, -.936f),
+                (1760, 622, 2.446f, -.951f),
+                (1720, 629, 2.372f, -.967f),
+                (1702, 627, 2.302f, -.961f),
+                (1690, 651, 2.15f, -.973f),
+                (1680, 664, 2.055f, -.97f),
+                (1660, 682, 1.917f, -.973f),
+                (1640, 692, 1.811f, -.97f),
+                (1600, 700, 1.657f, -.97f),
+                (1178.4f, 700, .67f, -.97f)
+            };
+
+            // От центра до первого кольца сохраняем пропорции орбит. Промежуток до
+            // второго кольца растягивает камень, а наружная полоса сохраняет ширину каймы.
+            const float inside = .765f, border = .942f, outside = 1.025f;
+            int previous = -1;
+            foreach (var point in rim)
+            {
+                var offset = new Vector2(point.u / 1964f, 1f - point.v / 801f) - origin;
+                var original = Vector2.Scale(offset, new Vector2(4.6f, 2.58f));
+                var end = new Vector2(point.x, point.y) - center;
+                int current = Vertex(center + original * inside, origin + offset * inside);
+                Vertex(center + end * border, origin + offset * border);
+                Vertex(center + end * outside, origin + offset * outside);
+                if (previous >= 0)
+                {
+                    indices.Add(pivot); indices.Add(previous); indices.Add(current);
+                    Quad(previous, previous + 1, current + 1, current);
+                    Quad(previous + 1, previous + 2, current + 2, current + 1);
+                }
+                previous = current;
+            }
+
+            var mesh = new Mesh { name = "ObservatoryInlay" };
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(indices, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
         internal static void SaveObservatoryEnvironment(BattleScenarioConfig config, Camera camera)
         {
             EnsureBattlefieldAssetsExist();
             var simulation = config.CreateSimulation();
             SaveMeshAsset("ObservatoryRoute", CreateRoundedRouteMesh("ObservatoryRoute", simulation.Path.Points));
-            SaveMeshAsset("ObservatoryChevron", CreateObservatoryChevron());
             var route = LoadMesh("ObservatoryRoute");
-            var chevronMesh = LoadMesh("ObservatoryChevron");
-            var (terraceMesh, terraceMaterial) = ImportObservatoryProp("Terrace", 1024);
-            var (armillaryMesh, armillaryMaterial) = ImportObservatoryProp("Armillary", 512);
-            // Приглушаем декоративную западную сферу, чтобы фокус оставался на золотых кольцах и кристалле Сердца.
-            armillaryMaterial.SetColor("_BaseColor", new Color(.62f, .67f, .69f, 1f));
-            EditorUtility.SetDirty(armillaryMaterial);
-            var brass = EnsureUnlitMaterial("MAT_Observatory_Brass", null, false, (int)RenderQueue.Geometry);
-            brass.SetColor("_BaseColor", new Color(.74f, .53f, .29f));
+            SaveMeshAsset("ObservatoryInlay", CreateObservatoryInlay());
+            var terrace = LoadMesh("ObservatoryInlay");
+            ConfigureBattlefieldTexture("ObservatorySky", TextureWrapMode.Clamp, 1024, false);
+            ConfigureBattlefieldTexture("ObservatoryIsland", TextureWrapMode.Clamp, 2048, true);
+            ConfigureBattlefieldTexture("ObservatoryInlay", TextureWrapMode.Clamp, 1024, true);
+            var sky = EnsureUnlitMaterial("MAT_Observatory_Sky", LoadTex("ObservatorySky"), false, (int)RenderQueue.Geometry);
+            var island = EnsureUnlitMaterial("MAT_Observatory_Island", LoadTex("ObservatoryIsland"), true, 2950);
+            var inlay = EnsureUnlitMaterial("MAT_Observatory_Inlay", LoadTex("ObservatoryInlay"), true, 2960);
+            var road = EnsureUnlitMaterial("MAT_Observatory_Road", LoadTex("BattleRoadFlagstone"), true, 2970);
+            road.SetColor("_BaseColor", new Color(1.17f, 1.16f, 1.29f));
+            sky.SetColor("_BaseColor", new Color(.86f, .89f, .96f));
             var root = new GameObject("Observatory Environment");
             try
             {
-                var cameraRotation = camera.transform.rotation;
-                CreateBattleBackdrop(root.transform, cameraRotation);
-                var island = Child("Observatory Island", root.transform);
-                island.localPosition = new Vector3(0f, -.041f, .35f);
-                island.localScale = new Vector3(1f, 1f, .96f);
-                CreateStaticMesh("Plateau", island, LoadMesh("SanctuaryIslandTop"), LoadMat("MAT_Bridge_IslandGrass"), false);
-                CreateStaticMesh("Cliff", island, LoadMesh("SanctuaryIslandCliff"), LoadMat("MAT_Battle_IslandCliff"), false);
-                CreateStaticMesh("Route", root.transform, route, LoadMat("MAT_Battle_RoadFlagstone"), false);
+                var rotation = camera.transform.rotation;
+                var quad = LoadMesh("SanctuaryBackdropQuad");
+                // Статичные планы за игровым полем. Размер острова задан в единицах мира и не зависит от aspect.
+                CreateBackdropPlane("Twilight Sky", root.transform, quad, sky,
+                    CameraLookTarget + camera.transform.forward * 38f - camera.transform.up * 1.6f,
+                    rotation, new Vector3(27f, 16.8f, 1f));
+                CreateBackdropPlane("Observatory Island", root.transform, quad, island,
+                    CameraLookTarget + rotation * new Vector3(0f, -.50f, 12f), rotation, new Vector3(17.48f, 9.81f, 1f));
 
-                var terrace = CreateStaticMesh("Central Terrace", root.transform, terraceMesh, terraceMaterial, false).transform;
-                terrace.localPosition = new Vector3(.5f, 0f, -.47f);
-                foreach (var (name, position, heading) in new[]
-                         {
-                             ("Spur Chevron", new Vector2(-2.2f, -2f), 0f),
-                             ("Return Chevron", new Vector2(.35f, 1f), 180f),
-                             ("Heart Chevron", new Vector2(.35f, 3f), 0f)
-                         })
-                {
-                    var marker = CreateStaticMesh(name, root.transform, chevronMesh, brass, false).transform;
-                    marker.localPosition = new Vector3(position.x, RoadSurfaceY + .003f, position.y);
-                    marker.localRotation = Quaternion.Euler(0f, heading, 0f);
-                }
-                // Декоративные кольца обсерватории за западным краем разворота — компактные и приглушённые.
-                var instrument = CreateStaticMesh("Armillary", root.transform, armillaryMesh, armillaryMaterial, false).transform;
-                instrument.localPosition = new Vector3(-5.15f, -.03f, 2.48f);
-                instrument.localScale = Vector3.one * .62f;
+                // Покрытие остаётся между плоскостью травы и подсветкой клеток.
+                CreateBackdropPlane("Star Terrace", root.transform, terrace, inlay,
+                    new Vector3(0f, BuildCellOverlay.IslandSurfaceY + .001f, -.5f),
+                    Quaternion.Euler(90f, 0f, 0f), Vector3.one);
+                CreateStaticMesh("Route", root.transform, route, road, false);
 
-                var shrine = LoadShrineMaterial();
-                var lantern = LoadSprite("PropStoneLantern");
-                PlaceDecorSprite("Gate Lantern", root.transform, lantern, shrine,
-                    new Vector3(-6.48f, BuildCellOverlay.IslandSurfaceY, -.94f), cameraRotation, .50f, false);
-                PlaceDecorSprite("Bend Lantern", root.transform, lantern, shrine,
-                    new Vector3(4.55f, BuildCellOverlay.IslandSurfaceY, .87f), cameraRotation, .50f, false);
-
-                AddObservatoryArmillary(CreateRouteLandmarks(simulation, root.transform, cameraRotation,
-                    spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f)));
+                var heart = CreateRouteLandmarks(simulation, root.transform, rotation,
+                    spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
+                var rift = EnsureObservatoryRift();
+                DressObservatoryGate(root.GetComponentInChildren<SpawnPortalView>(), rift);
+                AddObservatoryArmillary(heart);
                 if (PrefabUtility.SaveAsPrefabAsset(root, ObservatoryPrefabPath) == null)
                     throw new InvalidOperationException("Failed to save Observatory environment.");
-                foreach (var asset in new Object[] { route, chevronMesh, brass, terraceMaterial, armillaryMaterial })
-                    AssetDatabase.SaveAssetIfDirty(asset);
-                foreach (var material in new[] { brass, terraceMaterial, armillaryMaterial })
+                EnemyModelBuilder.NormalizeSerializedWhitespace(ObservatoryPrefabPath);
+                AssetDatabase.SaveAssetIfDirty(route);
+                AssetDatabase.SaveAssetIfDirty(terrace);
+                foreach (var material in new[] { sky, island, inlay, road, rift })
+                {
+                    AssetDatabase.SaveAssetIfDirty(material);
                     EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(material));
+                }
             }
             finally { Object.DestroyImmediate(root); }
         }
@@ -1436,55 +1539,6 @@ namespace Veilward.Editor
             return material;
         }
 
-        private static (Mesh, Material) ImportObservatoryProp(string part, int textureSize)
-        {
-            var name = "Environment_Observatory" + part;
-            var modelPath = BattlefieldModelsFolder + name + ".fbx";
-            if (!(AssetImporter.GetAtPath(modelPath) is ModelImporter importer))
-                throw new InvalidOperationException("Missing Observatory source model: " + modelPath);
-            importer.globalScale = 1f;
-            importer.useFileScale = true;
-            importer.bakeAxisConversion = true;
-            importer.isReadable = false;
-            importer.importAnimation = false;
-            importer.importCameras = false;
-            importer.importLights = false;
-            importer.addCollider = false;
-            importer.importNormals = ModelImporterNormals.Import;
-            importer.importTangents = ModelImporterTangents.None;
-            importer.materialImportMode = ModelImporterMaterialImportMode.None;
-            importer.SaveAndReimport();
-
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
-            var mesh = model != null ? model.GetComponentInChildren<MeshFilter>()?.sharedMesh : null;
-            if (mesh == null)
-                throw new InvalidOperationException("Missing imported Observatory mesh: " + modelPath);
-
-            var textureName = name + "_BaseColor_" + textureSize;
-            ConfigureBattlefieldTexture(textureName, TextureWrapMode.Clamp, textureSize, alpha: false);
-            var material = EnsureUnlitMaterial("MAT_Observatory_" + part, LoadTex(textureName), false, (int)RenderQueue.Geometry);
-            EnemyModelBuilder.NormalizeSerializedWhitespace(modelPath + ".meta");
-            EnemyModelBuilder.NormalizeSerializedWhitespace(BattlefieldTexturesFolder + textureName + ".png.meta");
-            EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(material) + ".meta");
-            return (mesh, material);
-        }
-
-        private static Mesh CreateObservatoryChevron()
-        {
-            var mesh = new Mesh
-            {
-                name = "ObservatoryChevron",
-                vertices = new[]
-                {
-                    new Vector3(-.14f, 0f, -.20f), new Vector3(-.05f, 0f, -.20f), new Vector3(.16f, 0f, 0f),
-                    new Vector3(-.05f, 0f, .20f), new Vector3(-.14f, 0f, .20f), new Vector3(.065f, 0f, 0f)
-                },
-                triangles = new[] { 0, 5, 1, 1, 5, 2, 2, 5, 3, 3, 5, 4 }
-            };
-            mesh.RecalculateNormals();
-            return mesh;
-        }
-
         private static void CreateBridgeIsland(string name, Transform parent, Vector3 center, float depth, float rotation, Material grass)
         {
             var island = Child(name, parent);
@@ -1656,7 +1710,8 @@ namespace Veilward.Editor
             importer.SaveAndReimport();
         }
 
-        private static void ConfigureBattlefieldSprite(string name, Vector2 pivot, int maxSize, bool preserveCoverage)
+        private static void ConfigureBattlefieldSprite(string name, Vector2 pivot, int maxSize, bool preserveCoverage,
+            float? mipBias = null)
         {
             var path = BattlefieldSpritesFolder + name + ".png";
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;
@@ -1679,6 +1734,7 @@ namespace Veilward.Editor
 
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
+            if (mipBias.HasValue) settings.mipmapBias = mipBias.Value;
             settings.spriteAlignment = (int)SpriteAlignment.Custom;
             settings.spritePivot = pivot;
             settings.spriteMeshType = SpriteMeshType.FullRect;

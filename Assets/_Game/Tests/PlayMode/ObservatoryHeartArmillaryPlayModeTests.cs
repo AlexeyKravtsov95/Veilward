@@ -21,14 +21,18 @@ namespace Veilward.Tests.PlayMode
         private static readonly Vector3 RoadJoinCropCenter = new Vector3(4.5f, 0.72f, 3f);
         private const int RoadJoinCropWidth = 400;
         private const int RoadJoinCropHeight = 300;
-        private static readonly GridCoordinate[] ExpectedBuildCells =
+        private static readonly GridCoordinate[] TerraceCells =
+        {
+            new GridCoordinate(-1, 0), new GridCoordinate(0, -1),
+            new GridCoordinate(1, 0), new GridCoordinate(2, -1)
+        };
+        private static readonly GridCoordinate[] ExpectedBuildCells = TerraceCells.Concat(new[]
         {
             new GridCoordinate(-5, -1), new GridCoordinate(-4, -3), new GridCoordinate(-4, 0),
-            new GridCoordinate(-2, -3), new GridCoordinate(-1, 0), new GridCoordinate(0, -1),
-            new GridCoordinate(1, 0), new GridCoordinate(2, -1), new GridCoordinate(4, -1),
+            new GridCoordinate(-2, -3), new GridCoordinate(4, -1),
             new GridCoordinate(4, 0), new GridCoordinate(-1, 2), new GridCoordinate(1, 2),
             new GridCoordinate(3, 2), new GridCoordinate(0, 4), new GridCoordinate(3, 4)
-        };
+        }).ToArray();
 
         private string _profile;
         private WaveCheckpointStore _store;
@@ -116,42 +120,42 @@ namespace Veilward.Tests.PlayMode
             yield return CampaignMenuTestUi.Capture(output, "02b-road-join-preparation",
                 RoadJoinCropCenter, RoadJoinCropWidth, RoadJoinCropHeight);
 
-            // Восстанавливаем валидную подготовку пятой волны observatory-v3 с башнями на террасе и соседних клетках (3,2) и (3,4),
-            // чтобы Рой прошёл по верхней ветке мимо соседних башен прямо к армиллярному Сердцу и вызвал реальный импульс прорыва.
+            if (!string.IsNullOrEmpty(output))
+            {
+                Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                battle.enabled = false;
+                battle.FreezePresentationClock();
+                battle.AdvanceFrame(0);
+                for (int tick = 1; tick <= 28; tick++)
+                {
+                    battle.AdvanceFrame(StepSeconds);
+                    if (tick == 6 || tick == 16 || tick == 28)
+                        yield return CampaignMenuTestUi.Capture(output, $"shade-{tick:00}");
+                }
+            }
+
+            AssertRiftFollowsBattleClock(battle);
+
+            // Два профиля. Расстановка по иллюстрации для сравнения и исходная слабая оборона для проверки прорыва.
             var config = Resources.FindObjectsOfTypeAll<BattleScenarioConfig>()
                 .Single(c => c.ScenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId);
-            var waveFiveSlot = BuildWaveFiveCheckpoint(config, WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId,
-                new[]
+            if (!string.IsNullOrEmpty(output))
+            {
+                yield return LoadFifthWave(battle, config, concept: true);
+                battle = ResumeBattle();
+                Assert.That(battle.Simulation.State.Towers.Count, Is.EqualTo(6));
+                for (int tick = 1; tick <= 280; tick++)
                 {
-                    ("flame", new GridCoordinate(-1, 0)),
-                    ("stone", new GridCoordinate(1, 0)),
-                    ("stone", new GridCoordinate(3, 2)),
-                    ("flame", new GridCoordinate(3, 4))
-                });
-            Assert.That(_store.TrySave(waveFiveSlot, config.CreateSimulationForCheckpoint(waveFiveSlot).TryValidateCheckpoint,
-                out var error), Is.True, error);
+                    battle.AdvanceFrame(StepSeconds);
+                    if (tick == 180 || tick == 280)
+                        yield return CampaignMenuTestUi.Capture(output, $"lineup-{tick}");
+                }
+            }
 
-            battle.ReturnToMenu();
-            yield return null;
-            yield return null;
-            var menu = Object.FindFirstObjectByType<MainMenuController>();
-            Assert.That(menu.ContinueButton.interactable, Is.True);
-            menu.ContinueButton.onClick.Invoke();
-            yield return null;
-            yield return null;
-
+            yield return LoadFifthWave(battle, config, concept: false);
             battle = ResumeBattle();
-            AssertObservatoryArmillaryState(battle);
-            battle.OpeningFoxBanner.Dismiss();
             simulation = battle.Simulation;
-            Assert.That(simulation.State.WaveIndex, Is.EqualTo(4));
-            Assert.That(simulation.State.BaseHealth, Is.EqualTo(14));
-            Assert.That(simulation.Waves[4].Groups.Single(g => g.Enemy.Id.Value == BattleScenarioConfig.SwarmId).Count, Is.EqualTo(18));
-
-            Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
-            battle.enabled = false;
-            battle.FreezePresentationClock();
-            battle.AdvanceFrame(0);
+            if (!string.IsNullOrEmpty(output)) yield return CaptureWave(battle, output);
             var approach = simulation.Path.TotalLength - 1.05f;
             for (var tick = 0; tick < 2000 && !simulation.State.Enemies.Any(enemy =>
                      enemy.Definition.Id.Value == BattleScenarioConfig.SwarmId && enemy.DistanceAlongPath >= approach); tick++)
@@ -213,6 +217,188 @@ namespace Veilward.Tests.PlayMode
                 decayed = !battle.SealHeart.IsLeakPulseActive;
             }
             Assert.That(decayed, Is.True, $"Leak pulse did not decay (hp={healthBeforeDecay}->{simulation.State.BaseHealth}).");
+        }
+
+        private IEnumerator LoadFifthWave(BattleSceneController battle, BattleScenarioConfig config, bool concept)
+        {
+            var towers = concept
+                ? new[]
+                {
+                    ("flame", new GridCoordinate(-4, 0)), ("flame", new GridCoordinate(-1, 0)),
+                    ("flame", new GridCoordinate(1, 0)), ("tide", new GridCoordinate(2, -1)),
+                    ("tide", new GridCoordinate(-1, 2)), ("steam", new GridCoordinate(1, 2))
+                }
+                : new[]
+                {
+                    ("flame", new GridCoordinate(-1, 0)), ("stone", new GridCoordinate(1, 0)),
+                    ("stone", new GridCoordinate(3, 2)), ("flame", new GridCoordinate(3, 4))
+                };
+            var waveFiveSlot = BuildWaveFiveCheckpoint(config, WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId,
+                towers, concept ? "tide" : "stone");
+            Assert.That(_store.TrySave(waveFiveSlot, config.CreateSimulationForCheckpoint(waveFiveSlot).TryValidateCheckpoint,
+                out var error), Is.True, error);
+
+            battle.ReturnToMenu();
+            yield return null;
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            Assert.That(menu.ContinueButton.interactable, Is.True);
+            menu.ContinueButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+
+            battle = ResumeBattle();
+            AssertObservatoryArmillaryState(battle);
+            battle.OpeningFoxBanner.Dismiss();
+            var simulation = battle.Simulation;
+            Assert.That(simulation.State.WaveIndex, Is.EqualTo(4));
+            Assert.That(simulation.State.BaseHealth, Is.EqualTo(14));
+            Assert.That(simulation.Waves[4].Groups.Single(g => g.Enemy.Id.Value == BattleScenarioConfig.SwarmId).Count, Is.EqualTo(18));
+
+            Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            battle.enabled = false;
+            battle.FreezePresentationClock();
+            battle.AdvanceFrame(0);
+        }
+
+        private static IEnumerator CaptureWave(BattleSceneController battle, string output)
+        {
+            var clip = Environment.GetEnvironmentVariable("VEILWARD_OBSERVATORY_SWARM_CLIP");
+            var sim = battle.Simulation;
+            for (var tick = 0; tick <= 300; tick++)
+            {
+                if (tick > 0) battle.AdvanceFrame(StepSeconds);
+                if (tick == 6 || tick == 238 || tick == 285)
+                    yield return CampaignMenuTestUi.Capture(output, $"wave-{tick:000}");
+                if (tick == 170)
+                {
+                    Assert.That(sim.State.Enemies.Count(e => e.Definition.Id.Value == BattleScenarioConfig.SwarmId), Is.GreaterThan(5));
+                    Assert.That(sim.State.Enemies.Any(e => e.Definition.Id.Value == "armored-shade"), Is.True);
+                    yield return CampaignMenuTestUi.Capture(output, "wave-170");
+#if UNITY_EDITOR
+                    yield return MeasureFrame(output, battle.SealHeart.transform.parent.gameObject);
+#endif
+                }
+                if (!string.IsNullOrEmpty(clip) && Path.GetFileName(output) == "16x10" && tick % 2 == 0)
+                    yield return CampaignMenuTestUi.Capture(clip, $"frame-{tick / 2:000}");
+            }
+        }
+
+#if UNITY_EDITOR
+        private static IEnumerator MeasureFrame(string output, GameObject environment)
+        {
+            var textures = UnityEditor.EditorUtility.CollectDependencies(new Object[] { environment })
+                .OfType<Texture2D>().Distinct().ToArray();
+            var bytes = textures.Sum(t => UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(t));
+            File.WriteAllLines(Path.Combine(output, "profile.txt"), new[]
+            {
+                $"{Screen.width}x{Screen.height} {SystemInfo.graphicsDeviceType} {SystemInfo.graphicsDeviceName}",
+                $"{QualitySettings.names[QualitySettings.GetQualityLevel()]} {UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline.name}",
+                $"Environment dependencies: {textures.Length} textures, {bytes} bytes"
+            });
+            for (int i = 0; i < 6; i++) yield return null;
+            var rows = new string[31];
+            rows[0] = "frame,batches,drawCalls,triangles,vertices";
+            for (var i = 1; i < rows.Length; i++)
+            {
+                yield return new WaitForEndOfFrame();
+                rows[i] = $"{i},{UnityEditor.UnityStats.batches},{UnityEditor.UnityStats.drawCalls}," +
+                    $"{UnityEditor.UnityStats.triangles},{UnityEditor.UnityStats.vertices}";
+            }
+            File.WriteAllLines(Path.Combine(output, "render.csv"), rows);
+        }
+#endif
+
+        [UnityTest]
+        public IEnumerator Observatory_TouchBuildAndReselectEveryFoundation()
+        {
+            var output = Environment.GetEnvironmentVariable("VEILWARD_OBSERVATORY_CELLS");
+#if UNITY_EDITOR
+            if (!string.IsNullOrEmpty(output))
+            {
+                yield return CampaignMenuTestUi.AtGameViewSizes(aspect => CheckCells(Path.Combine(output, aspect)));
+                yield break;
+            }
+#endif
+            yield return CheckCells(null);
+        }
+
+        private IEnumerator CheckCells(string output)
+        {
+            Assert.That(new CampaignProgressStore(_profile).TryUnlockObservatory(), Is.True);
+            Assert.That(new TutorialProgressStore(_profile).TryWrite(TutorialProgress.Skipped), Is.True);
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var config = Resources.FindObjectsOfTypeAll<BattleScenarioConfig>()
+                .Single(c => c.ScenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId);
+            // Только для проверки ввода. Хватает на 15 башен в одном профиле без продажи и перемотки боя.
+            var slot = BuildWaveFiveCheckpoint(config, WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId,
+                Array.Empty<(string, GridCoordinate)>());
+            slot.state.gold = 1500;
+            Assert.That(_store.TrySave(slot, config.CreateSimulationForCheckpoint(slot).TryValidateCheckpoint,
+                out var error), Is.True, error);
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            Assert.That(menu.ContinueButton.interactable, Is.True);
+            menu.ContinueButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            var battle = ResumeBattle();
+            battle.OpeningFoxBanner.Dismiss();
+            yield return null;
+            var input = battle.GetComponent<BattlePlacementController>();
+            var camera = Camera.main;
+            var state = battle.Simulation.State;
+            AssertBuildMaskPreserved(battle.Simulation);
+            using var touch = new SyntheticTouchscreen();
+            int id = 1;
+            foreach (var point in new[]
+                     {
+                         new Vector3(-6, 0, -2), new Vector3(3, 0, -2), new Vector3(3, 0, 1),
+                         new Vector3(-3, 0, 1), new Vector3(-3, 0, 3), new Vector3(5, 0, 3),
+                         new Vector3(-1.6f, 0, 0), new Vector3(.56f, 0, -1), new Vector3(2.56f, 0, -1),
+                         new Vector3(1f, 0, .56f), new Vector3(0, 0, -1.56f)
+                     })
+            {
+                yield return touch.Tap(battle, camera.WorldToScreenPoint(point), id++);
+                Assert.That(input.HasSelection, Is.False, point.ToString());
+            }
+
+            var rows = new System.Collections.Generic.List<string>
+                { "cellX,cellZ,screenX,screenY,selectedX,selectedZ,rootX,rootY,rootZ,towerId,reselectedId" };
+            yield return CampaignMenuTestUi.Capture(output, "terrace-empty");
+            // Сначала застраиваем террасу, чтобы сравнить одинаковые точки на всех трёх кадрах.
+            foreach (var cell in ExpectedBuildCells)
+            {
+                var point = new Vector3(cell.X, BuildCellOverlay.MarkY, cell.Y);
+                var screen = camera.WorldToScreenPoint(point);
+                yield return touch.Tap(battle, screen, id++);
+                Assert.That(input.HasSelection, Is.True, $"{cell} at {screen}");
+                var selected = input.SelectedCell;
+                Assert.That(selected, Is.EqualTo(cell));
+                input.SelectTowerType(new TowerDefinitionId("flame"));
+                input.ConfirmSelection();
+                yield return null;
+                var tower = state.Towers.Single(t => t.Coordinate == cell);
+                var root = battle.transform.Find($"Tower {tower.Id.Value}").position;
+                Assert.That(root, Is.EqualTo(new Vector3(cell.X, BattleSceneController.TowerRootY, cell.Y)));
+                yield return touch.Tap(battle, screen, id++);
+                Assert.That(input.SelectedTowerId, Is.EqualTo(tower.Id), $"{cell} at {screen}");
+                Assert.That(input.SelectedCell, Is.EqualTo(cell));
+                rows.Add(FormattableString.Invariant(
+                    $"{cell.X},{cell.Y},{screen.x:F2},{screen.y:F2},{selected.X},{selected.Y},{root.x},{root.y},{root.z},{tower.Id.Value},{input.SelectedTowerId.Value.Value}"));
+                input.CancelSelection();
+                yield return null;
+                if (state.Towers.Count == TerraceCells.Length)
+                {
+                    Assert.That(state.Towers.Select(t => t.Coordinate), Is.EquivalentTo(TerraceCells));
+                    yield return CampaignMenuTestUi.Capture(output, "terrace-four");
+                }
+            }
+            Assert.That(state.Towers.Count, Is.EqualTo(ExpectedBuildCells.Length));
+            yield return CampaignMenuTestUi.Capture(output, "all-cells");
+            if (!string.IsNullOrEmpty(output)) File.WriteAllLines(Path.Combine(output, "cells.csv"), rows);
         }
 
         [UnityTest]
@@ -412,7 +598,7 @@ namespace Veilward.Tests.PlayMode
         }
 
         private static WaveCheckpointEnvelope BuildWaveFiveCheckpoint(BattleScenarioConfig config, string contentId,
-            (string Tower, GridCoordinate Cell)[] towers)
+            (string Tower, GridCoordinate Cell)[] towers, string second = "stone")
         {
             var sim = config.CreateSessionSimulation(contentId);
             var cp = sim.ExportCheckpoint();
@@ -423,10 +609,10 @@ namespace Veilward.Tests.PlayMode
             {
                 rulesId = "wave-unlocks-v1",
                 startResonanceId = "flame",
-                unlockedElementIds = new[] { "flame", "stone" },
+                unlockedElementIds = new[] { "flame", second },
                 choicesEarned = 1,
                 choicesSpent = 1,
-                spentChoices = new[] { new SpentElementChoiceCheckpoint { choiceId = "after-wave-3", elementId = "stone" } },
+                spentChoices = new[] { new SpentElementChoiceCheckpoint { choiceId = "after-wave-3", elementId = second } },
                 pendingChoiceId = "none"
             };
             sim.RestoreCheckpoint(cp);
@@ -450,13 +636,37 @@ namespace Veilward.Tests.PlayMode
             return battle;
         }
 
+        private static void AssertRiftFollowsBattleClock(BattleSceneController battle)
+        {
+            var veil = battle.SpawnPortal.BillboardTransform.Find("Portal Veil").GetComponent<SpriteRenderer>();
+            Assert.That(veil.sharedMaterial.shader.name, Is.EqualTo("Veilward/ObservatoryRift"));
+            var block = new MaterialPropertyBlock();
+            Vector4 Flow()
+            {
+                veil.GetPropertyBlock(block);
+                return block.GetVector("_RiftFlow");
+            }
+
+            var pause = battle.GetComponent<BattlePauseController>();
+            var before = Flow();
+            pause.Pause();
+            battle.AdvanceFrame(.1f);
+            Assert.That(Flow(), Is.EqualTo(before));
+            Assert.That(pause.Resume(), Is.True);
+            battle.AdvanceFrame(0);
+            battle.AdvanceFrame(StepSeconds);
+            Assert.That(Flow().x, Is.Not.EqualTo(before.x));
+        }
+
         private static void AssertObservatoryArmillaryState(BattleSceneController battle)
         {
             var heart = battle.SealHeart.transform;
             Assert.That(heart.position, Is.EqualTo(new Vector3(5, 0, 3)));
             Assert.That(heart.Find("Observatory Armillary").gameObject.activeInHierarchy, Is.True);
-            Assert.That(heart.Find("Observatory Armillary Crown").gameObject.activeInHierarchy, Is.True);
-            Assert.That(heart.Find("Observatory Armillary Front").gameObject.activeInHierarchy, Is.True);
+            Assert.That(heart.Find("Observatory Armillary").GetComponent<SpriteRenderer>().sprite.name,
+                Is.EqualTo("ObservatoryRotunda"));
+            Assert.That(heart.Find("Observatory Armillary Front"), Is.Null);
+            Assert.That(heart.Find("Observatory Armillary Crown"), Is.Null);
             Assert.That(heart.Find("Observatory Contact Shadow").gameObject.activeInHierarchy, Is.True);
             Assert.That(heart.Find("Bridge Altar"), Is.Null);
             Assert.That(heart.Find("Sanctuary Temple"), Is.Null);
