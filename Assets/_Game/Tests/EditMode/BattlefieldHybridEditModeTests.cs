@@ -260,7 +260,7 @@ namespace Veilward.Tests.EditMode
             Assert.That(windHeart.transform.Find("Observatory Armillary"), Is.Null);
             Assert.That(windHeart.transform.Find("Bridge Altar"), Is.Null);
             Assert.That(windHeart.transform.Find("Sanctuary Temple"), Is.Null);
-            Assert.That(windHeart.transform.Find("Sanctuary Stairs").gameObject.activeSelf, Is.True);
+            Assert.That(windHeart.transform.Find("Wind Garden Mill").gameObject.activeSelf, Is.True);
 
             // 2. Префаб Обсерватории использует двухслойную компактную армиллярную сферу с корректным импортом,
             //    разделением глубины вокруг живого кристалла, контактной тенью и стыком ступеней с дорогой.
@@ -431,6 +431,231 @@ namespace Veilward.Tests.EditMode
                 var leakGap = minLeakY - swBottomTopDownPx;
                 Assert.That(leakGap, Is.GreaterThanOrEqualTo(15f),
                     $"Observatory Armillary leak gap too small on {width}x{height} ({left}/{right}/{bottom}/{top}): {leakGap:F1}px");
+            }
+            finally
+            {
+                camera.aspect = prevAspect;
+                camera.ResetAspect();
+                camera.orthographicSize = prevOrtho;
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [Test]
+        public void WindGardenHeartMill_RightStepsMeetTheRoadCrystalSeatsInArchwayAndOtherMissionsStayIsolated()
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var camera = Camera.main;
+
+            // 1. Базовый префаб Сердца, Святилище, Мост, Обсерватория и Туманные террасы остаются без мельницы Сада ветров.
+            var baseHeart = AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.SealHeartPrefabPath);
+            Assert.That(baseHeart.transform.Find("Wind Garden Mill"), Is.Null);
+            Assert.That(baseHeart.transform.Find("Wind Garden Mill Crown"), Is.Null);
+            Assert.That(baseHeart.transform.Find("Sanctuary Stairs").gameObject.activeSelf, Is.True);
+            Assert.That(baseHeart.GetComponent<SealHeartView>().BillboardTransform.Find("Dais").gameObject.activeSelf, Is.True);
+
+            var sanctuaryHeart = Object.FindFirstObjectByType<SealHeartView>();
+            Assert.That(sanctuaryHeart.transform.Find("Wind Garden Mill"), Is.Null);
+            Assert.That(sanctuaryHeart.transform.Find("Sanctuary Temple").gameObject.activeSelf, Is.True);
+
+            var bridge = AssetDatabase.LoadAssetAtPath<GameObject>(
+                BattleEnvironmentBuilder.BattlefieldPrefabsFolder + "P_Environment_BridgeBetweenIslands.prefab");
+            var bridgeHeart = bridge.GetComponentInChildren<SealHeartView>(true);
+            Assert.That(bridgeHeart.transform.Find("Wind Garden Mill"), Is.Null);
+            Assert.That(bridgeHeart.transform.Find("Bridge Altar").gameObject.activeSelf, Is.True);
+
+            var observatory = AssetDatabase.LoadAssetAtPath<GameObject>(
+                BattleEnvironmentBuilder.BattlefieldPrefabsFolder + "P_Environment_Observatory.prefab");
+            var obsHeart = observatory.GetComponentInChildren<SealHeartView>(true);
+            Assert.That(obsHeart.transform.Find("Wind Garden Mill"), Is.Null);
+            Assert.That(obsHeart.transform.Find("Observatory Armillary").gameObject.activeSelf, Is.True);
+
+            var mistTerraces = AssetDatabase.LoadAssetAtPath<GameObject>(
+                BattleEnvironmentBuilder.BattlefieldPrefabsFolder + "P_Environment_MistTerraces.prefab");
+            var mistHeart = mistTerraces.GetComponentInChildren<SealHeartView>(true);
+            Assert.That(mistHeart.transform.Find("Wind Garden Mill"), Is.Null);
+            Assert.That(mistHeart.transform.Find("Observatory Armillary"), Is.Null);
+            Assert.That(mistHeart.transform.Find("Bridge Altar"), Is.Null);
+            Assert.That(mistHeart.transform.Find("Sanctuary Temple"), Is.Null);
+            Assert.That(mistHeart.transform.Find("Sanctuary Stairs").gameObject.activeSelf, Is.True);
+
+            // 2. Префаб «Сада ветров» использует двухслойную компактную мельницу с правыми ступенями,
+            //    открытым каменным проёмом, корректным импортом, контактной тенью и порядком глубины.
+            var windPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                BattleEnvironmentBuilder.BattlefieldPrefabsFolder + "P_Environment_WindGarden.prefab");
+            foreach (var child in windPrefab.GetComponentsInChildren<Transform>(true))
+                Assert.That(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(child.gameObject),
+                    Is.Zero, child.name);
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(windPrefab);
+            try
+            {
+                var heart = instance.GetComponentInChildren<SealHeartView>(true);
+                Assert.That(heart.transform.position, Is.EqualTo(new Vector3(1f, 0f, 2f)));
+                Assert.That(heart.transform.Find("Sanctuary Temple"), Is.Null);
+                Assert.That(heart.transform.Find("Bridge Altar"), Is.Null);
+                Assert.That(heart.transform.Find("Observatory Armillary"), Is.Null);
+                Assert.That(heart.transform.Find("Sanctuary Stairs").gameObject.activeSelf, Is.False);
+                Assert.That(heart.BillboardTransform.Find("Dais").gameObject.activeSelf, Is.False);
+
+                var back = heart.transform.Find("Wind Garden Mill").GetComponent<SpriteRenderer>();
+                var crown = heart.transform.Find("Wind Garden Mill Crown").GetComponent<SpriteRenderer>();
+                Assert.That(back.sprite.name, Is.EqualTo("WindGardenHeartMill"));
+                Assert.That(crown.sprite.name, Is.EqualTo("WindGardenHeartMillCrown"));
+                Assert.That(crown.transform.localScale, Is.EqualTo(back.transform.localScale));
+                foreach (var layer in new[] { back, crown })
+                {
+                    Assert.That(layer.sharedMaterial.shader.name, Is.EqualTo("Veilward/InkBattleSprite"));
+                    Assert.That(layer.sharedMaterial.GetFloat("_DepthWrite"), Is.EqualTo(layer == crown ? 1f : 0f), layer.name);
+                    Assert.That(layer.sharedMaterial.GetFloat("_StencilWriteMask"), Is.EqualTo(0f), layer.name);
+                    Assert.That(Quaternion.Angle(layer.transform.rotation, camera.transform.rotation), Is.LessThan(.01f));
+
+                    var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(layer.sprite));
+                    Assert.That(importer.alphaIsTransparency, Is.True, layer.name);
+                    Assert.That(importer.mipMapsPreserveCoverage, Is.True, layer.name);
+                    foreach (var platform in new[] { "iPhone", "Android" })
+                    {
+                        var mobile = importer.GetPlatformTextureSettings(platform);
+                        Assert.That(mobile.overridden, Is.True, $"{layer.name}/{platform}");
+                        Assert.That(mobile.maxTextureSize, Is.EqualTo(1024), $"{layer.name}/{platform}");
+                        Assert.That(mobile.format, Is.EqualTo(TextureImporterFormat.ASTC_6x6), $"{layer.name}/{platform}");
+                    }
+                }
+
+                var shadow = heart.transform.Find("Wind Garden Contact Shadow").GetComponent<SpriteRenderer>();
+                Assert.That(shadow.color.a, Is.GreaterThan(.3f));
+                Assert.That(shadow.sortingOrder, Is.LessThan(back.sortingOrder));
+
+                // Проверяем истинный порядок глубины вдоль оси камеры: кристалл < бирюзовая подложка < базовый слой < верхний венец.
+                var coreGlow = heart.transform.Find("Wind Garden Core Glow").GetComponent<SpriteRenderer>();
+                Assert.That(coreGlow.color.g, Is.GreaterThan(.8f));
+                Assert.That(coreGlow.color.b, Is.GreaterThan(.8f));
+                var camFwd = camera.transform.forward;
+                var camPos = camera.transform.position;
+                var crystalDepth = Vector3.Dot(heart.CrystalTransform.position - camPos, camFwd);
+                var coreGlowDepth = Vector3.Dot(coreGlow.transform.position - camPos, camFwd);
+                var backDepth = Vector3.Dot(back.transform.position - camPos, camFwd);
+                var crownDepth = Vector3.Dot(crown.transform.position - camPos, camFwd);
+                var thresholdShadeDepth = Vector3.Dot(new Vector3(1.68f, BattleEnvironmentBuilder.RoadSurfaceY, 2f) - camPos, camFwd);
+                Assert.That(crystalDepth, Is.LessThan(coreGlowDepth), "Crystal must sit closer to camera than turquoise core glow.");
+                Assert.That(coreGlowDepth, Is.LessThan(backDepth), "Turquoise core glow must sit in front of windmill base.");
+                Assert.That(backDepth, Is.LessThan(crownDepth), "Base RGBA sprite must cover Crown cut line cleanly while Crown rejects sky mist.");
+                Assert.That(thresholdShadeDepth, Is.LessThan(crownDepth), "Crown depth write must sit behind approaching Shades on the threshold.");
+
+                // Порог и обе кромки (северный и южный бордюры) арки должны точно стыковаться с последним участком дороги (2.6,2) -> (1,2).
+                var bounds = back.sprite.bounds;
+                Vector2 SpriteUvToViewport(float u, float v)
+                {
+                    var local = new Vector3(Mathf.Lerp(bounds.min.x, bounds.max.x, u),
+                        Mathf.Lerp(bounds.min.y, bounds.max.y, v), 0f);
+                    return camera.WorldToViewportPoint(back.transform.TransformPoint(local));
+                }
+
+                var thresholdCenterOnScreen = SpriteUvToViewport(.7470f, .1714f);
+                var northCurbSpriteOnScreen = SpriteUvToViewport(.7252f, .2913f);
+                var southCurbSpriteOnScreen = SpriteUvToViewport(.7688f, .0516f);
+                var roadStart = (Vector2)camera.WorldToViewportPoint(new Vector3(2.60f, BattleEnvironmentBuilder.RoadSurfaceY, 2f));
+                var roadEnd = (Vector2)camera.WorldToViewportPoint(new Vector3(1.00f, BattleEnvironmentBuilder.RoadSurfaceY, 2f));
+                var roadNorthCurb = (Vector2)camera.WorldToViewportPoint(new Vector3(1.80f, BattleEnvironmentBuilder.RoadSurfaceY, 2.48f));
+                var roadSouthCurb = (Vector2)camera.WorldToViewportPoint(new Vector3(1.80f, BattleEnvironmentBuilder.RoadSurfaceY, 1.52f));
+                var direction = roadEnd - roadStart;
+                var normal = new Vector2(-direction.y, direction.x).normalized;
+                var halfRoadScreen = Mathf.Abs(Vector2.Dot(roadSouthCurb - roadEnd, normal));
+                Assert.That(Vector2.Dot(thresholdCenterOnScreen - roadStart, direction) / direction.sqrMagnitude, Is.InRange(0f, 1f));
+                Assert.That(Mathf.Abs(Vector2.Dot(thresholdCenterOnScreen - roadStart, normal)), Is.LessThan(halfRoadScreen * .25f));
+                Assert.That(Vector2.Distance(northCurbSpriteOnScreen, roadNorthCurb), Is.LessThan(.004f),
+                    "North curb of archway threshold must align flush with the incoming road's north curb.");
+                Assert.That(Vector2.Distance(southCurbSpriteOnScreen, roadSouthCurb), Is.LessThan(.004f),
+                    "South curb of archway threshold must align flush with the incoming road's south curb.");
+
+                // Живой кристалл выровнен по вертикальной оси гнезда и читается в глубине раскрытого каменного проёма.
+                var crystal = heart.CrystalTransform.Find("Crystal").GetComponent<SpriteRenderer>();
+                var crystalCenterOnScreen = camera.WorldToViewportPoint(crystal.transform.position);
+                var socketOnScreen = camera.WorldToViewportPoint(back.transform.position);
+                var archInnerSoffitOnScreen = SpriteUvToViewport(.4596f, .3504f);
+                Assert.That(crystalCenterOnScreen.x, Is.EqualTo(socketOnScreen.x).Within(.003f));
+                Assert.That(crystalCenterOnScreen.y, Is.GreaterThan(socketOnScreen.y));
+                Assert.That(crystalCenterOnScreen.y, Is.LessThan(archInnerSoffitOnScreen.y));
+            }
+            finally { Object.DestroyImmediate(instance); }
+        }
+
+        [TestCase(1600, 720, 0, 0, 0, 0)]
+        [TestCase(1600, 900, 0, 0, 0, 0)]
+        [TestCase(1136, 640, 0, 0, 0, 0)]
+        [TestCase(2560, 1600, 0, 0, 0, 0)]
+        [TestCase(2048, 1536, 0, 0, 0, 0)]
+        [TestCase(1600, 720, 80, 0, 48, 0)]
+        [TestCase(1600, 720, 0, 80, 48, 0)]
+        [TestCase(1600, 900, 70, 120, 0, 0)]
+        [TestCase(2560, 1600, 0, 0, 96, 48)]
+        [TestCase(2048, 1536, 0, 0, 40, 0)]
+        public void WindGardenHeartMill_StartWaveToSilhouetteGap_AtLeast15PxAcrossAllProfilesAndSafeAreas(
+            int width, int height, int left, int right, int bottom, int top)
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var camera = Camera.main;
+            var framing = camera.GetComponent<BattleCameraFraming>();
+            var windPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                BattleEnvironmentBuilder.BattlefieldPrefabsFolder + "P_Environment_WindGarden.prefab");
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(windPrefab);
+            var aspect = width / (float)height;
+            var prevAspect = camera.aspect;
+            var prevOrtho = camera.orthographicSize;
+            try
+            {
+                var heart = instance.GetComponentInChildren<SealHeartView>(true);
+                camera.aspect = aspect;
+                framing.ApplyForAspect(aspect);
+                heart.Face(camera);
+                heart.ResetVisuals();
+                heart.Advance(SealHeartView.IdleCycleSeconds * 0.25f);
+
+                var scale = Mathf.Min(width / 740f, height / 400f);
+                var swBottomTopDownPx = top + (8f + 60f) * scale;
+
+                float MinTopDownY(SpriteRenderer[] renderers)
+                {
+                    var minY = float.PositiveInfinity;
+                    foreach (var sr in renderers)
+                    {
+                        var b = sr.sprite.bounds;
+                        foreach (var c in new[]
+                                 {
+                                     new Vector3(b.min.x, b.min.y, 0f), new Vector3(b.min.x, b.max.y, 0f),
+                                     new Vector3(b.max.x, b.min.y, 0f), new Vector3(b.max.x, b.max.y, 0f)
+                                 })
+                        {
+                            var vp = camera.WorldToViewportPoint(sr.transform.TransformPoint(c));
+                            var py = (1f - vp.y) * height;
+                            if (py < minY) minY = py;
+                        }
+                    }
+                    return minY;
+                }
+
+                var idleSprites = heart.GetComponentsInChildren<SpriteRenderer>(true)
+                    .Where(sr => sr.enabled && sr.gameObject.activeInHierarchy &&
+                                 sr.name != "Idle Glow" && sr.name != "Wind Garden Contact Shadow")
+                    .ToArray();
+                var idleGap = MinTopDownY(idleSprites) - swBottomTopDownPx;
+                Assert.That(idleGap, Is.GreaterThanOrEqualTo(15f),
+                    $"Wind Garden Mill idle gap too small on {width}x{height} ({left}/{right}/{bottom}/{top}): {idleGap:F1}px");
+
+                var minLeakY = float.PositiveInfinity;
+                for (var k = 0; k < 6; k++)
+                {
+                    heart.ResetVisuals();
+                    heart.TriggerLeakPulse();
+                    heart.Advance(0.03f + k * 0.05f);
+                    var leakSprites = heart.GetComponentsInChildren<SpriteRenderer>(true)
+                        .Where(sr => sr.enabled && sr.gameObject.activeInHierarchy &&
+                                     sr.name != "Idle Glow" && sr.name != "Wind Garden Contact Shadow")
+                        .ToArray();
+                    minLeakY = Mathf.Min(minLeakY, MinTopDownY(leakSprites));
+                }
+                var leakGap = minLeakY - swBottomTopDownPx;
+                Assert.That(leakGap, Is.GreaterThanOrEqualTo(15f),
+                    $"Wind Garden Mill leak gap too small on {width}x{height} ({left}/{right}/{bottom}/{top}): {leakGap:F1}px");
             }
             finally
             {

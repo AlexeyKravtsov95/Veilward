@@ -33,6 +33,9 @@ namespace Veilward.Editor
         private const string ObservatoryArmillaryCrownSprite = "ObservatoryHeartArmillaryCrown";
         private const string ObservatoryArmillaryFrontSprite = "ObservatoryHeartArmillaryFront";
         private static readonly Vector2 ObservatoryArmillarySocketPivot = new Vector2(.5803f, .4914f);
+        private const string WindGardenMillBackSprite = "WindGardenHeartMill";
+        private const string WindGardenMillCrownSprite = "WindGardenHeartMillCrown";
+        private static readonly Vector2 WindGardenMillSocketPivot = new Vector2(.4596f, .1520f);
         internal const string WindGardenPrefabPath = BattlefieldPrefabsFolder + "P_Environment_WindGarden.prefab";
         internal const string StormPassPrefabPath = BattlefieldPrefabsFolder + "P_Environment_StormPass.prefab";
         internal const string LastSealPrefabPath = BattlefieldPrefabsFolder + "P_Environment_LastSeal.prefab";
@@ -412,6 +415,107 @@ namespace Veilward.Editor
             PlaceHeartLayer(billboard.Find("Void Wisps Pose"), socket + new Vector3(0f, .16f, -.23f), Vector3.one * .72f);
         }
 
+        internal static void AddWindGardenMill(Transform heart)
+        {
+            foreach (var spriteName in new[] { WindGardenMillBackSprite, WindGardenMillCrownSprite })
+            {
+                var artPath = BattlefieldSpritesFolder + spriteName + ".png";
+                var importer = AssetImporter.GetAtPath(artPath) as TextureImporter;
+                if (AssetDatabase.LoadAssetAtPath<Sprite>(artPath) == null ||
+                    (importer != null && (importer.spritePivot - WindGardenMillSocketPivot).sqrMagnitude > 1e-6f))
+                    ConfigureBattlefieldSprite(spriteName, WindGardenMillSocketPivot, 1024, true);
+            }
+
+            var billboard = heart.GetComponent<SealHeartView>().BillboardTransform;
+            var basinMat = LoadMat("MAT_Battle_WaterfallBasin");
+            var toriiMat = LoadMat("MAT_Battle_Torii");
+            // Pivot рисованной мельницы — центр пустого бирюзового гнезда в глубине каменного проёма, раскрытого
+            // вправо к подходу дороги. Основание, каменная арка и порог вровень с обеими кромками последних плит
+            // (Wind Garden Mill, Queue 2985, _DepthWrite=0, _StencilWriteMask=0) стыкуются с WindGardenRoute по фазе
+            // кладки и не перекрывают подходящих врагов; верхний силуэт крыши, лопастей и алого вымпела
+            // (Wind Garden Mill Crown, MAT_Battle_Torii, Queue 2450, _DepthWrite=1, _StencilWriteMask=0) стоит на
+            // +1.15f глубже вдоль оси камеры (за трассой врагов на (5,2)->(1,2), но перед облаками/туманом фона),
+            // поэтому отсекает небесный туман без шва обрезки и без перекрытия голов врагов на пороге.
+            const float millHeight = 2.42f;
+            var socket = new Vector3(-.001f, .014f, -.80f);
+            var backObject = heart.Find("Wind Garden Mill");
+            var back = backObject != null ? backObject.GetComponent<SpriteRenderer>() :
+                CreateSpriteChild("Wind Garden Mill", heart, LoadSprite(WindGardenMillBackSprite), basinMat,
+                    Vector3.zero, millHeight);
+            back.sharedMaterial = basinMat;
+            back.sortingOrder = 0;
+            back.transform.localScale = Vector3.one * (millHeight / back.sprite.bounds.size.y);
+            back.transform.localPosition = billboard.localPosition + billboard.localRotation * socket;
+            back.transform.localRotation = billboard.localRotation;
+
+            var crownObject = heart.Find("Wind Garden Mill Crown");
+            var crown = crownObject != null ? crownObject.GetComponent<SpriteRenderer>() :
+                CreateSpriteChild("Wind Garden Mill Crown", heart, LoadSprite(WindGardenMillCrownSprite), toriiMat,
+                    Vector3.zero, millHeight);
+            crown.sharedMaterial = toriiMat;
+            crown.sortingOrder = 0;
+            crown.transform.localScale = back.transform.localScale;
+            crown.transform.localPosition = billboard.localPosition + billboard.localRotation * (socket + new Vector3(0f, 0f, 1.15f));
+            crown.transform.localRotation = billboard.localRotation;
+
+            var shadowObject = heart.Find("Wind Garden Contact Shadow");
+            var shadow = shadowObject != null ? shadowObject.GetComponent<SpriteRenderer>() :
+                CreateSpriteChild("Wind Garden Contact Shadow", heart, LoadSprite("SealHeartGlow"), basinMat,
+                    Vector3.zero, 2.04f);
+            shadow.sharedMaterial = basinMat;
+            shadow.sortingOrder = -2;
+            shadow.transform.localPosition = new Vector3(-.04f, RoadSurfaceY + .005f, .02f);
+            shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var shadowScale = 2.04f / shadow.sprite.bounds.size.y;
+            shadow.transform.localScale = new Vector3(1.68f * shadowScale, shadowScale, shadowScale);
+            shadow.color = new Color(.04f, .06f, .05f, .48f);
+
+            // Контрастная бирюзовая подложка внутри открытого каменного проёма (за живым кристаллом):
+            // усиливает мгновенную читаемость бирюзового Сердца на штатной камере, в том числе с врагами и башнями рядом.
+            var coreShadowObject = heart.Find("Wind Garden Core Shadow");
+            var coreShadow = coreShadowObject != null ? coreShadowObject.GetComponent<SpriteRenderer>() :
+                CreateSpriteChild("Wind Garden Core Shadow", heart, LoadSprite("SealHeartGlow"), basinMat,
+                    Vector3.zero, .52f);
+            coreShadow.sharedMaterial = basinMat;
+            coreShadow.sortingOrder = 0;
+            coreShadow.transform.localScale = Vector3.one * (.52f / coreShadow.sprite.bounds.size.y);
+            coreShadow.transform.localPosition = billboard.localPosition + billboard.localRotation * (socket + new Vector3(0f, .19f, -.07f));
+            coreShadow.transform.localRotation = billboard.localRotation;
+            coreShadow.color = new Color(.02f, .14f, .18f, .55f);
+
+            var coreGlowObject = heart.Find("Wind Garden Core Glow");
+            var coreGlow = coreGlowObject != null ? coreGlowObject.GetComponent<SpriteRenderer>() :
+                CreateSpriteChild("Wind Garden Core Glow", heart, LoadSprite("SealHeartGlow"), basinMat,
+                    Vector3.zero, .50f);
+            coreGlow.sharedMaterial = basinMat;
+            coreGlow.sortingOrder = 1;
+            coreGlow.transform.localScale = Vector3.one * (.50f / coreGlow.sprite.bounds.size.y);
+            coreGlow.transform.localPosition = billboard.localPosition + billboard.localRotation * (socket + new Vector3(0f, .19f, -.08f));
+            coreGlow.transform.localRotation = billboard.localRotation;
+            coreGlow.color = new Color(.12f, 1f, .96f, .92f);
+
+            var ringPose = billboard.Find("Rune Ring Pose");
+            foreach (var legacy in new[]
+                     {
+                         heart.Find("Sanctuary Stairs"),
+                         billboard.Find("Dais"),
+                         ringPose.Find("Rune Ring"),
+                         ringPose.Find("Rune Ring Front")
+                     })
+            {
+                legacy.gameObject.SetActive(false);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(legacy.gameObject);
+            }
+
+            PlaceHeartLayer(billboard.Find("Crystal Pose"), socket + new Vector3(0f, .19f, -.14f), new Vector3(.60f, .43f, .43f));
+            PlaceHeartLayer(ringPose, socket + new Vector3(0f, .16f, -.20f), new Vector3(.40f, .25f, .40f));
+            var idleGlow = billboard.Find("Idle Glow").GetComponent<SpriteRenderer>();
+            PlaceHeartLayer(idleGlow.transform, socket + new Vector3(0f, .13f, -.08f),
+                Vector3.one * (.58f / idleGlow.sprite.bounds.size.y));
+            PlaceHeartLayer(billboard.Find("Shock Ring Pose"), socket + new Vector3(0f, .19f, -.23f), Vector3.one * .66f);
+            PlaceHeartLayer(billboard.Find("Void Wisps Pose"), socket + new Vector3(0f, .04f, -.23f), Vector3.one * .66f);
+        }
+
         private static void PlaceHeartLayer(Transform layer, Vector3 position, Vector3 scale)
         {
             layer.localPosition = position;
@@ -599,6 +703,7 @@ namespace Veilward.Editor
                 var stepsPosition = stairs.localPosition;
                 stairs.localPosition = new Vector3(-stepsPosition.x, stepsPosition.y, stepsPosition.z);
                 stairs.localRotation = Quaternion.AngleAxis(180f, Vector3.up) * stairs.localRotation;
+                AddWindGardenMill(heart);
                 if (PrefabUtility.SaveAsPrefabAsset(root, WindGardenPrefabPath) == null)
                     throw new InvalidOperationException("Failed to save Wind Garden environment.");
                 var route = LoadMesh("WindGardenRoute");

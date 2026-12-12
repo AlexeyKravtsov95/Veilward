@@ -403,7 +403,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(windGarden.SealHeart.transform.Find("Observatory Armillary"), Is.Null);
             Assert.That(windGarden.SealHeart.transform.Find("Bridge Altar"), Is.Null);
             Assert.That(windGarden.SealHeart.transform.Find("Sanctuary Temple"), Is.Null);
-            Assert.That(windGarden.SealHeart.transform.Find("Sanctuary Stairs").gameObject.activeInHierarchy, Is.True);
+            Assert.That(windGarden.SealHeart.transform.Find("Wind Garden Mill").gameObject.activeInHierarchy, Is.True);
             Assert.That(windGarden.ChooseElement(new ChooseElementCommand(
                 windGarden.Simulation.State.ElementProgression.PendingChoiceId, "flame")).Success, Is.True);
             windGarden.OpeningFoxBanner.Dismiss();
