@@ -249,7 +249,7 @@ namespace Veilward.Presentation
             else _basicProjectiles.Clear();
             if (_hybridProjectiles == null)
                 _hybridProjectiles = new HybridProjectilePool(transform,
-                    reactionEffectMaterial != null ? reactionEffectMaterial : attackBeamMaterial);
+                    reactionEffectMaterial != null ? reactionEffectMaterial : attackBeamMaterial, ProjectileTarget);
             else _hybridProjectiles.Clear();
 
             for (var i = 0; i < _reactionPool.Length; i++)
@@ -691,6 +691,7 @@ namespace Veilward.Presentation
 
         private void AdvanceProjectiles(float seconds)
         {
+            _hybridProjectiles?.Advance(seconds);
             _basicProjectiles?.Advance(seconds);
             _flameProjectiles?.Advance(seconds);
         }
@@ -698,7 +699,6 @@ namespace Veilward.Presentation
         private void AdvancePresentation(float activeDelta)
         {
             Presentation.Advance(activeDelta);
-            _hybridProjectiles?.Advance(activeDelta);
             for (var i = _attackBeams.Count - 1; i >= 0; i--)
                 if (_attackBeams[i] == null || _attackBeams[i].Advance(activeDelta)) _attackBeams.RemoveAt(i);
             foreach (var binding in _inkFlameBindings.Values) binding.AdvanceInk(activeDelta);
@@ -823,7 +823,9 @@ namespace Veilward.Presentation
                             if (anchor != null && (anchor.position - GetCellCenter(attacker.Coordinate)).sqrMagnitude <= limit * limit)
                                 source = anchor.position;
                         }
-                        if (hybridKind != HybridShotKind.None) _hybridProjectiles?.Play(hybridKind, attack, attacker.Level, source, end);
+                        if (hybridKind != HybridShotKind.None)
+                            _hybridProjectiles?.Play(hybridKind, attack, attacker.Level, source, end,
+                                SpreadPosition(attack.FirstSpread), SpreadPosition(attack.SecondSpread));
                         else if (basicKind != BasicShotKind.None) _basicProjectiles?.Play(basicKind, attack, attacker.Level, source, end);
                         else _flameProjectiles?.Play(attack, attacker.Level, source, end);
                         continue;
@@ -851,6 +853,13 @@ namespace Veilward.Presentation
                 _simulation.ClearReactionEvents();
                 _simulation.ClearDamageEvents();
             }
+        }
+
+        private Vector3? SpreadPosition(SpreadHit hit)
+        {
+            if (!hit.Present) return null;
+            var point = ProjectEnemyPosition(hit.Id, hit.Position);
+            return new Vector3(point.X, .57f, point.Y);
         }
 
         private void ObserveBaseHealthLoss()

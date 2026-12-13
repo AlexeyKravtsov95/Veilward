@@ -75,7 +75,9 @@ namespace Veilward.Presentation
                 var from = i == 0 ? reaction.PrimaryEnemyId : _hits[i - 1].TargetEnemyId;
                 _sources[i] = battle?.ProjectEnemyPosition(from, hit.FromPosition) ?? hit.FromPosition;
             }
-            RemainingSeconds = Lifetime;
+            // События уже применены. Встроенный эффект показываем только по прилёте.
+            var flight = steam ? HybridStrikeView.SteamFlight : HybridStrikeView.StormFlight;
+            RemainingSeconds = Lifetime + (reaction.TriggerKind == ReactionTriggerKind.Intrinsic ? flight : 0);
             gameObject.SetActive(true);
             Draw();
         }
@@ -91,6 +93,7 @@ namespace Veilward.Presentation
         private void Draw()
         {
             var age = Lifetime - RemainingSeconds;
+            if (age < 0) return;
             var primary = Position(_primary, .34f);
             var intrinsic = Event.TriggerKind == ReactionTriggerKind.Intrinsic;
             if (Event.Kind == ReactionKind.Steam) DrawSteam(primary, age / Lifetime, intrinsic);
@@ -155,8 +158,9 @@ namespace Veilward.Presentation
                 var target = Position(_targets[i], .57f);
                 var t = Mathf.Clamp01(.28f + .72f * elapsed / HopReveal);
                 var fade = 1 - elapsed / HopDuration;
-                var amplitude = Mathf.Min(.19f, Event.RadiusOrHopRange * .17f) * fade;
-                HybridEffectGeometry.Style(line, 9, .074f * fade, tint, _color);
+                var amplitude = Mathf.Min(intrinsic ? .24f : .19f, Event.RadiusOrHopRange * .17f) * fade;
+                if (intrinsic) tint = Color.Lerp(Color.white, EnemyStatusView.StormColor, Mathf.Clamp01(elapsed * 12));
+                HybridEffectGeometry.Style(line, 9, (intrinsic ? .108f : .074f) * fade, tint, _color);
                 HybridEffectGeometry.Bolt(line, from, Vector3.Lerp(from, target, t), age * 90 + hit.HitIndex * 5, amplitude);
                 if (t < 1 || hit.AppliedHpLoss <= 0) continue;
                 HybridEffectGeometry.Style(flash, 5, .073f * fade, new Color(.87f, .96f, 1f), _color);

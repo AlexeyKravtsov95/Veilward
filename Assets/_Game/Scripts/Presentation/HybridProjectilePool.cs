@@ -4,7 +4,7 @@ using Veilward.Domain;
 
 namespace Veilward.Presentation
 {
-    public enum HybridShotKind { None, Steam, Storm }
+    public enum HybridShotKind { None, Steam, Storm, Wildfire, Magma }
 
     public sealed class HybridProjectilePool
     {
@@ -12,10 +12,12 @@ namespace Veilward.Presentation
         private readonly HybridStrikeView[] _views = new HybridStrikeView[Capacity];
         private long _sequence;
 
-        public HybridProjectilePool(Transform parent, Material material)
+        public HybridProjectilePool(Transform parent, Material material) : this(parent, material, null) { }
+
+        internal HybridProjectilePool(Transform parent, Material material, ProjectileTargetResolver resolve)
         {
             for (var i = 0; i < Capacity; i++)
-                _views[i] = new HybridStrikeView(parent, material, i);
+                _views[i] = new HybridStrikeView(parent, material, i, resolve);
         }
 
         public HybridStrikeView GetView(int index) => _views[index];
@@ -26,11 +28,14 @@ namespace Veilward.Presentation
             {
                 case "steam": return HybridShotKind.Steam;
                 case "storm": return HybridShotKind.Storm;
+                case "wildfire": return HybridShotKind.Wildfire;
+                case "magma": return HybridShotKind.Magma;
                 default: return HybridShotKind.None;
             }
         }
 
-        public void Play(HybridShotKind kind, AttackEvent attack, int level, Vector3 source, Vector3? impact = null)
+        public void Play(HybridShotKind kind, AttackEvent attack, int level, Vector3 source, Vector3? impact = null,
+            Vector3? first = null, Vector3? second = null)
         {
             if (kind == HybridShotKind.None) return;
             // Сначала свободный slot, затем самый ранний запуск среди активных.
@@ -40,7 +45,7 @@ namespace Veilward.Presentation
                 if (_views[i].Remaining <= 0) { slot = i; break; }
                 if (_views[i].Order < _views[slot].Order) slot = i;
             }
-            _views[slot].Play(kind, attack, level, source, ++_sequence, impact);
+            _views[slot].Play(kind, attack, level, source, ++_sequence, impact, first, second);
         }
 
         public void Advance(float delta)
@@ -63,6 +68,10 @@ namespace Veilward.Presentation
         private Vector3 _forward;
         private Vector3 _side;
         private float _age;
+        private ProjectileTracking _tracking;
+        private readonly ProjectileTargetResolver _resolve;
+        private Vector3? _first, _second;
+        internal const float SteamFlight = .22f, StormFlight = .14f;
 
         public HybridShotKind Kind { get; private set; }
         public AttackEvent Event { get; private set; }
@@ -71,20 +80,28 @@ namespace Veilward.Presentation
         public Vector3 Target { get; private set; }
         public Vector3 HeadPosition { get; private set; }
         public float Remaining { get; private set; }
-        public float FlightDuration => Kind == HybridShotKind.Steam ? .22f : .14f;
+        public float FlightDuration => Kind switch
+        {
+            HybridShotKind.Steam => SteamFlight,
+            HybridShotKind.Magma => .29f,
+            HybridShotKind.Wildfire => .20f,
+            _ => StormFlight
+        };
         private float ImpactDuration => Kind == HybridShotKind.Steam ? .18f : .16f;
         public bool IsFlying => Remaining > 0 && _age < FlightDuration;
         internal long Order { get; private set; }
 
-        internal HybridStrikeView(Transform parent, Material material, int index)
+        internal HybridStrikeView(Transform parent, Material material, int index, ProjectileTargetResolver resolve)
         {
+            _resolve = resolve;
             var root = new GameObject("Hybrid Projectile Pool " + index).transform;
             root.SetParent(parent, false);
             for (var i = 0; i < RendererCount; i++)
                 _lines[i] = HybridEffectGeometry.CreateLine(root, material, "Hybrid stroke " + i);
         }
 
-        internal void Play(HybridShotKind kind, AttackEvent attack, int level, Vector3 source, long order, Vector3? impact = null)
+        internal void Play(HybridShotKind kind, AttackEvent attack, int level, Vector3 source, long order, Vector3? impact,
+            Vector3? first, Vector3? second)
         {
             Clear();
             Kind = kind;
@@ -92,6 +109,9 @@ namespace Veilward.Presentation
             Level = level;
             Source = source;
             Target = impact ?? new Vector3(attack.TargetPosition.X, .60f, attack.TargetPosition.Y);
+            _first = first;
+            _second = second;
+            _tracking.Begin(Target, _resolve?.Invoke(attack, FlightDuration));
             _forward = (Target - Source).normalized;
             _side = HybridEffectGeometry.Side(_forward);
             Order = order;
@@ -102,6 +122,11 @@ namespace Veilward.Presentation
         internal void Advance(float delta)
         {
             if (Remaining <= 0 || delta <= 0) return;
+            if (IsFlying)
+            {
+                _tracking.Advance(_tracking.Active ? _resolve(Event, FlightDuration) : null, delta, FlightDuration - _age);
+                Target = _tracking.Aim;
+            }
             _age += delta;
             Remaining = FlightDuration + ImpactDuration - _age;
             if (Remaining <= 0) Clear();
@@ -113,24 +138,29 @@ namespace Veilward.Presentation
             var travel = Mathf.Clamp01(_age / FlightDuration);
             var impact = Mathf.Clamp01((_age - FlightDuration) / ImpactDuration);
             HeadPosition = Vector3.Lerp(Source, Target, travel);
-            if (Kind == HybridShotKind.Steam) DrawSteam(travel, impact);
-            else DrawStorm(travel, impact);
+            switch (Kind)
+            {
+                case HybridShotKind.Steam: DrawSteam(travel, impact); break;
+                case HybridShotKind.Storm: DrawStorm(travel, impact); break;
+                case HybridShotKind.Wildfire: DrawWildfire(travel, impact); break;
+                case HybridShotKind.Magma: DrawMagma(travel, impact); break;
+            }
         }
 
         private void DrawSteam(float travel, float impact)
         {
-            HeadPosition += Vector3.up * (.12f * Mathf.Sin(Mathf.PI * travel));
+            HeadPosition += Vector3.up * (.24f * Mathf.Sin(Mathf.PI * travel));
             var fade = 1 - impact;
             for (var i = 0; i < 3; i++)
             {
                 var spread = i - 1;
-                var center = HeadPosition - _forward * (.07f * i * fade)
-                    + _side * (spread * (.12f + .25f * impact))
+                var center = HeadPosition - _forward * (.23f * i * fade * Mathf.Min(1, travel * 4))
+                    + _side * (spread * (.10f + .37f * impact))
                     + Vector3.up * (.08f * i + .20f * impact);
                 var tint = i == 1 ? new Color(.96f, .99f, 1f) : new Color(.52f, .77f, .81f);
-                HybridEffectGeometry.Style(_lines[i], 12, (.052f - i * .006f) * fade, tint, _color);
-                HybridEffectGeometry.Curl(_lines[i], center, _side, Vector3.up, .14f + .09f * travel + .10f * impact,
-                    i * 2.2f + _age * 8, 4.1f);
+                HybridEffectGeometry.Style(_lines[i], 12, (.095f - i * .018f) * fade, tint, _color);
+                HybridEffectGeometry.Curl(_lines[i], center, _side, Vector3.up, .11f + .06f * travel + .24f * impact,
+                    i * 2.2f + _age * 12, 5.3f);
             }
 
             if (IsFlying && travel < .4f)
@@ -158,7 +188,8 @@ namespace Veilward.Presentation
                 HybridEffectGeometry.Style(_lines[2], 5, .026f, blue, _color);
                 HybridEffectGeometry.Bolt(_lines[2], Vector3.Lerp(tail, HeadPosition, .30f),
                     HeadPosition - _side * .24f, _age * 99 + 3, .11f);
-                HybridEffectGeometry.Clear(_lines[3]);
+                HybridEffectGeometry.Style(_lines[3], 12, .095f, Color.white, _color);
+                HybridEffectGeometry.Curl(_lines[3], HeadPosition, _side, Vector3.up, .10f, _age * 24, 6.28f);
                 return;
             }
 
@@ -174,8 +205,77 @@ namespace Veilward.Presentation
             }
         }
 
+        private static readonly Color Ember = new Color(1f, .29f, .055f);
+        private static readonly Color Honey = new Color(1f, .84f, .33f);
+
+        private void DrawWildfire(float travel, float impact)
+        {
+            var fade = 1 - impact;
+            HeadPosition += (_side * .19f + Vector3.up * .25f) * Mathf.Sin(travel * Mathf.PI);
+            if (IsFlying)
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    var line = _lines[i];
+                    var tint = i == 0 ? Ember : i == 1 ? Honey : new Color(.23f, .95f, .78f);
+                    HybridEffectGeometry.Style(line, 12, i == 0 ? .135f : .046f, tint, _color);
+                    for (int j = 0; j < 12; j++)
+                    {
+                        var t = j / 11f;
+                        var offset = Mathf.Sin(7 * t + travel * 5 + i) * t;
+                        line.SetPosition(j, Vector3.MoveTowards(HeadPosition, Source, t * 1.12f)
+                            + _side * (.2f * offset) + Vector3.up * (.07f * i * t));
+                    }
+                }
+                return;
+            }
+            HybridEffectGeometry.Style(_lines[0], 14, .09f * fade, Honey, _color);
+            HybridEffectGeometry.Curl(_lines[0], Target, _side, Vector3.up, .13f + .26f * impact, impact * 4, 5);
+            Branch(_lines[1], _first, impact);
+            Branch(_lines[2], _second, impact);
+        }
+
+        private void Branch(LineRenderer line, Vector3? point, float impact)
+        {
+            if (!point.HasValue) { HybridEffectGeometry.Clear(line); return; }
+            HybridEffectGeometry.Style(line, 11, .10f * (1 - impact), Ember, _color);
+            for (int i = 0; i <= 10; i++)
+            {
+                var t = i * .1f * Mathf.Min(1, impact * 3);
+                line.SetPosition(i, Vector3.Lerp(Target, point.Value, t) + Vector3.up * (.27f * Mathf.Sin(Mathf.PI * t)));
+            }
+        }
+
+        private void DrawMagma(float travel, float impact)
+        {
+            HeadPosition += Vector3.up * (.72f * 4 * travel * (1 - travel));
+            if (IsFlying)
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    var radius = .14f - .04f * i + .012f * Level;
+                    var tint = i == 0 ? new Color(.32f, .13f, .12f) : i == 1 ? Ember : Honey;
+                    HybridEffectGeometry.Style(_lines[i], 8, .13f - .02f * i, tint, _color);
+                    HybridEffectGeometry.Curl(_lines[i], HeadPosition, _side, Vector3.up, radius, travel * 9 + i, 6.28f);
+                }
+                HybridEffectGeometry.Style(_lines[3], 2, .13f, Ember, _color);
+                _lines[3].SetPosition(0, HeadPosition);
+                _lines[3].SetPosition(1, HeadPosition - _forward * .36f + Vector3.up * (travel - .5f) * .55f);
+                return;
+            }
+            for (int i = 0; i < RendererCount; i++)
+            {
+                var direction = Quaternion.Euler(0, 90 * i + 25, 0) * Vector3.forward;
+                var origin = Target - Vector3.up * .25f;
+                HybridEffectGeometry.Style(_lines[i], 6, .11f * (1 - impact), i % 2 == 0 ? Ember : Honey, _color);
+                HybridEffectGeometry.Bolt(_lines[i], origin, origin + direction * (.24f + .42f * impact), i, .12f);
+            }
+        }
+
         internal void Clear()
         {
+            _tracking = default;
+            _first = _second = null;
             Kind = HybridShotKind.None;
             Event = default;
             Level = 0;

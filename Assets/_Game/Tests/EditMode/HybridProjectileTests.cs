@@ -227,6 +227,43 @@ namespace Veilward.Tests.EditMode
             });
         }
 
+        [TestCase(HybridShotKind.Steam)]
+        [TestCase(HybridShotKind.Storm)]
+        [TestCase(HybridShotKind.Wildfire)]
+        [TestCase(HybridShotKind.Magma)]
+        public void TrackingStopsAtLastCenterAfterRemovalAndSlotsReset(HybridShotKind kind)
+        {
+            var root = new GameObject();
+            var material = new Material(Shader.Find("Sprites/Default"));
+            try
+            {
+                var alive = true;
+                var center = new Vector3(3, .6f, 4);
+                var pool = new HybridProjectilePool(root.transform, material, (attack, flight) =>
+                {
+                    Assert.That(attack.TargetEnemyId.Value, Is.EqualTo(42));
+                    return alive ? (center, Vector3.right) : null;
+                });
+                for (int i = 0; i <= HybridProjectilePool.Capacity; i++) Play(pool, kind, 42);
+                var shot = pool.GetView(0);
+                center += Vector3.forward;
+                pool.Advance(.05f);
+                var frozen = shot.HeadPosition;
+                pool.Advance(0);
+                Assert.That(shot.HeadPosition, Is.EqualTo(frozen));
+                alive = false;
+                pool.Advance(.02f);
+                var last = center;
+                center += Vector3.one * 10;
+                alive = true;
+                pool.Advance(shot.FlightDuration - .06f);
+                Assert.That(Vector3.Distance(shot.HeadPosition, last), Is.LessThan(.0001f));
+                pool.Clear();
+                Assert.That(root.GetComponentsInChildren<LineRenderer>().All(l => !l.enabled && l.positionCount == 0));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); UnityEngine.Object.DestroyImmediate(material); }
+        }
+
         private static void Play(HybridProjectilePool pool, HybridShotKind kind, int tick) =>
             pool.Play(kind, new AttackEvent(new TowerId(1), new EnemyId(tick), new PathPosition(3, 1), tick, 10, false), 2, Vector3.one);
 

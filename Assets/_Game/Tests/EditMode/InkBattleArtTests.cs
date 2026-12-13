@@ -35,6 +35,27 @@ namespace Veilward.Tests.EditMode
             }
         }
 
+        [TestCase("Wildfire")]
+        [TestCase("Magma")]
+        public void ExpandedInkLayersAndAnchors(string family)
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var binding = new SerializedObject(Object.FindFirstObjectByType<BattleSceneController>());
+            var stages = binding.FindProperty("ink" + family + "Levels");
+            Assert.That(stages.arraySize, Is.EqualTo(3));
+            for (int i = 0; i < 3; i++)
+            {
+                var stage = (InkHybridView)stages.GetArrayElementAtIndex(i).objectReferenceValue;
+                string prefix = family + (i + 1);
+                Assert.That(AssetDatabase.GetAssetPath(stage), Is.EqualTo(InkBattleArtBuilder.Prefabs + prefix + ".prefab"));
+                var layers = stage.GetComponentsInChildren<SpriteRenderer>();
+                Assert.That(layers.Select(l => l.sprite.name), Is.EquivalentTo(new[] { prefix + "Base", prefix + "Spirit" }));
+                Assert.That(layers.Select(l => l.sharedMaterial).Distinct().Count(), Is.EqualTo(1));
+                Assert.That(stage.Muzzle.parent, Is.SameAs(layers.Single(l => l.name == "Spirit").transform.parent));
+                Assert.That(stage.Muzzle.position.magnitude, Is.LessThan(2f));
+            }
+        }
+
         [TestCase("Shade")]
         [TestCase("ArmoredShade")]
         [TestCase("Swarm")]
@@ -74,7 +95,7 @@ namespace Veilward.Tests.EditMode
         {
             var paths = AssetDatabase.FindAssets("t:Sprite", new[] { InkBattleArtBuilder.Sprites.TrimEnd('/') })
                 .Select(AssetDatabase.GUIDToAssetPath).ToArray();
-            Assert.That(paths.Length, Is.EqualTo(66));
+            Assert.That(paths.Length, Is.EqualTo(78));
             foreach (var path in paths)
             {
                 var importer = (TextureImporter)AssetImporter.GetAtPath(path);
@@ -103,7 +124,9 @@ namespace Veilward.Tests.EditMode
                         name.StartsWith("Gale", System.StringComparison.Ordinal) ||
                         name.StartsWith("Stone", System.StringComparison.Ordinal) ||
                         name.StartsWith("Steam", System.StringComparison.Ordinal) ||
-                        name.StartsWith("Storm", System.StringComparison.Ordinal)), path);
+                        name.StartsWith("Storm", System.StringComparison.Ordinal) ||
+                        name.StartsWith("Wildfire", System.StringComparison.Ordinal) ||
+                        name.StartsWith("Magma", System.StringComparison.Ordinal)), path);
                 Assert.That(sprite.pivot.x / sprite.rect.width, Is.EqualTo(expectedPivotX).Within(.002f), path);
                 Assert.That(sprite.pivot.y / sprite.rect.height, Is.EqualTo(expectedPivotY).Within(.002f), path);
                 Assert.That(sprite.rect.size.x, Is.LessThanOrEqualTo(512f), path);
@@ -1065,7 +1088,7 @@ namespace Veilward.Tests.EditMode
         }
 
         [Test]
-        public void Issue133_AllSixInkFamiliesCenterBaseContactOnSlabTopFaceAcrossGrid()
+        public void Issue133_AllEightInkFamiliesCenterBaseContactOnSlabTopFaceAcrossGrid()
         {
             EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
             var battle = Object.FindFirstObjectByType<BattleSceneController>();
@@ -1082,7 +1105,7 @@ namespace Veilward.Tests.EditMode
             horizontalForward.Normalize();
             var sinPitch = Mathf.Max(0.01f, -camera.transform.forward.y);
 
-            var families = new[] { "flame", "tide", "gale", "stone", "steam", "storm" };
+            var families = new[] { "flame", "tide", "gale", "stone", "steam", "storm", "wildfire", "magma" };
             var cells = new[]
             {
                 new GridCoordinate(1, 1),    // внутренний угол верхнего поворота
