@@ -37,7 +37,7 @@ namespace Veilward.Editor
                 throw new InvalidOperationException("Enabled scenes must be Bootstrap, MainMenu, Battle in that order.");
             var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/EightWaveAbilityBossV3.asset");
             if (config == null || config.NewGameContentId != "eight-wave-ability-boss-v5")
-                throw new InvalidOperationException("Production content v4 required.");
+                throw new InvalidOperationException("Production content v5 required.");
             config.CreateSessionSimulation(config.NewGameContentId);
             var errors = BattleAssetValidator.ValidateSavedMainMenu().Concat(BattleAssetValidator.ValidateSavedBattle()).ToArray();
             if (errors.Length > 0) throw new InvalidOperationException(string.Join("\n", errors));

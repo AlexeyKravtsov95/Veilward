@@ -14,6 +14,7 @@ namespace Veilward.Presentation
         [SerializeField] private float referenceMinAspect = DefaultReferenceMinAspect;
 
         private Camera _camera;
+        private (Transform Plane, Vector3 Scale)[] _backdrop;
         private float _appliedAspect = -1f;
 
         public float BaseOrthoSize => baseOrthoSize;
@@ -54,6 +55,28 @@ namespace Veilward.Presentation
                 ? ComputeOrthoSize(aspect, baseOrthoSize, Mathf.Min(1.48f, referenceMinAspect))
                 : ComputeOrthoSize(aspect);
             _appliedAspect = aspect;
+            if (_backdrop == null) return;
+            // После сужения viewport края неба, облаков и тумана должны оставаться за границами кадра.
+            foreach (var (plane, original) in _backdrop)
+            {
+                if (plane == null) continue;
+                var offset = Mathf.Abs(Vector3.Dot(plane.position - transform.position, transform.up));
+                var height = 2f * (_camera.orthographicSize + offset + .02f);
+                var scale = _camera.rect.width < 1f ? Mathf.Max(1f, height / original.y) : 1f;
+                plane.localScale = new Vector3(original.x * scale, original.y * scale, original.z);
+            }
+        }
+
+        internal void SetBackdrop(GameObject environment)
+        {
+            if (environment == null) return;
+            var root = environment.transform.Find("Sanctuary Backdrop");
+            var planes = root != null
+                ? new[] { root.Find("Backdrop Sky"), root.Find("Backdrop Clouds Mid"), root.Find("Backdrop Mist Near") }
+                : new[] { environment.transform.Find("Twilight Sky") };
+            _backdrop = new (Transform, Vector3)[planes.Length];
+            for (int i = 0; i < planes.Length; i++)
+                if (planes[i] != null) _backdrop[i] = (planes[i], planes[i].localScale);
         }
 
         internal void ReserveRight(float fraction)

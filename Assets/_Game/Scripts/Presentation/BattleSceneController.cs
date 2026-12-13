@@ -330,15 +330,17 @@ namespace Veilward.Presentation
             UpdateHud();
         }
 
+        private GameObject _missionEnvironment;
+
         private void SelectMission(BattleScenarioConfig selectedScenario, GameObject environmentPrefab)
         {
             if (selectedScenario == null || environmentPrefab == null || sanctuaryEnvironment == null)
                 throw new InvalidOperationException("The selected mission requires its scenario and environment references.");
             scenario = selectedScenario;
             sanctuaryEnvironment.SetActive(false);
-            var environment = Instantiate(environmentPrefab);
-            sealHeart = environment.GetComponentInChildren<SealHeartView>();
-            spawnPortal = environment.GetComponentInChildren<SpawnPortalView>();
+            _missionEnvironment = Instantiate(environmentPrefab);
+            sealHeart = _missionEnvironment.GetComponentInChildren<SealHeartView>();
+            spawnPortal = _missionEnvironment.GetComponentInChildren<SpawnPortalView>();
         }
 
         private BattlePhase _observedPhase;
@@ -1041,6 +1043,8 @@ namespace Veilward.Presentation
                 _inkFlameBindings.Remove(towerId);
             }
         }
+
+        internal GameObject ActiveEnvironment => _missionEnvironment != null ? _missionEnvironment : sanctuaryEnvironment;
 
         internal SpriteRenderer[] TowerIllustration(TowerDefinitionId id, int level)
         {

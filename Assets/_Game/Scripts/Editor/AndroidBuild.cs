@@ -53,7 +53,7 @@ namespace Veilward.Editor
 
             var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ExpectedScenarioPath);
             if (config == null || config.NewGameContentId != ExpectedContentId)
-                throw new InvalidOperationException("Production content v4 required.");
+                throw new InvalidOperationException("Production content v5 required.");
             config.CreateSessionSimulation(config.NewGameContentId);
 
             var errors = BattleAssetValidator.ValidateSavedMainMenu()

@@ -77,6 +77,103 @@ namespace Veilward.Tests.PlayMode
         private static Button Confirm => Button("Evolution/Confirm");
         private const string Current = "eight-wave-ability-boss-v5";
         [UnityTest]
+        public IEnumerator ContinueV4FromCurrentMenu()
+        {
+            yield return Load(Content.SanctuaryTowerUpgradeContentId);
+            Assert.That(Battle.ChooseElement(new ChooseElementCommand("start-resonance", "flame")).Success);
+            Assert.That(Battle.PlaceTower(new TowerDefinitionId("flame"), Left).Success);
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            var slot = new WaveCheckpointStore(_root);
+            menu.ConfigureStore(slot);
+            Assert.That(menu.ContinueButton.interactable);
+            var saved = File.ReadAllBytes(slot.PrimaryPath);
+            menu.ContinueButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            var state = Battle.Simulation.State;
+            Assert.That(state.ElementProgression.RulesId, Is.EqualTo("wave-unlocks-v1"));
+            Assert.That(state.ElementProgression.StartResonanceId, Is.EqualTo("flame"));
+            Assert.That(state.Gold, Is.EqualTo(80));
+            Assert.That(Placement.CatalogButtons.Count, Is.EqualTo(6));
+            Assert.That(Battle.PlaceTower(new TowerDefinitionId("tide"), Right).Success, Is.False);
+            Assert.That(File.ReadAllBytes(slot.PrimaryPath), Is.EqualTo(saved));
+        }
+
+        private static Vector2 Center(Button button)
+        {
+            var rect = (RectTransform)button.transform;
+            return RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center));
+        }
+
+        [UnityTest]
+        public IEnumerator TwoTouchesCannotChangePendingPurchase()
+        {
+            using var touch = new SyntheticTouchscreen();
+            yield return Load(Current);
+            var battle = Battle;
+            var state = battle.Simulation.State;
+            Assert.That(battle.PlaceTower(new TowerDefinitionId("flame"), Left).Success);
+            Assert.That(battle.PlaceTower(new TowerDefinitionId("tide"), Right).Success);
+            yield return null;
+            yield return touch.Tap(battle, Camera.main.WorldToScreenPoint(battle.GetCellCenter(Left)), 1);
+            Assert.That(Placement.SelectedTowerId, Is.EqualTo(state.Towers[0].Id));
+            var action = Center(Confirm);
+            Assert.That(Confirm.interactable);
+            touch.Press(action, 2);
+            yield return null;
+            yield return touch.Tap(battle, Center(Option(1)), 3);
+            Assert.That(Confirm.GetComponentInChildren<Text>().text, Is.EqualTo(UiStrings.Format("evolution.confirm", 40)));
+            touch.Release(action, 2);
+            yield return null;
+            yield return null;
+            Assert.That(state.Gold, Is.EqualTo(110));
+            Assert.That(state.Towers[0].Definition.Id.Value, Is.EqualTo("flame"));
+            yield return touch.Tap(battle, action, 4);
+            Assert.That(state.Gold, Is.EqualTo(70));
+            Assert.That(state.Towers[0].Definition.Id.Value, Is.EqualTo("steam"));
+            Assert.That(state.Towers[1].Definition.Id.Value, Is.EqualTo("tide"));
+        }
+
+        [UnityTest]
+        public IEnumerator FirstRunTeachesPairAfterIntrinsic()
+        {
+            using var touch = new SyntheticTouchscreen();
+            var progress = new TutorialProgressStore(_root);
+            Assert.That(progress.TryWrite(TutorialProgress.InProgress));
+            yield return Load(Current);
+            var battle = Battle;
+            var banner = battle.OpeningFoxBanner;
+            Assert.That(banner.TryGetFirstBuildCell(battle.Simulation.Grid, out var first));
+            Assert.That(first, Is.EqualTo(Left));
+            var tide = new GridCoordinate(-1, 0);
+            yield return null;
+            yield return touch.Tap(battle, Camera.main.WorldToScreenPoint(battle.GetCellCenter(first)), 1);
+            yield return touch.Tap(battle, Center(Placement.CatalogButtons[0]), 2);
+            yield return touch.Tap(battle, Center(Button("Confirm Button")), 3);
+            Assert.That(banner.Message, Is.EqualTo(UiStrings.Get("evolution.opening")));
+            Assert.That(battle.PlaceTower(new TowerDefinitionId("tide"), tide).Success);
+            yield return touch.Tap(battle, Camera.main.WorldToScreenPoint(battle.GetCellCenter(first)), 4);
+            yield return touch.Tap(battle, Center(Option(1)), 5);
+            yield return touch.Tap(battle, Center(Confirm), 6);
+            Assert.That(battle.Simulation.State.Towers[0].Definition.Id.Value, Is.EqualTo("steam"));
+            for (int wave = 0; wave < 2; wave++)
+            {
+                if (wave == 1) Assert.That(battle.PlaceTower(new TowerDefinitionId("gale"), new GridCoordinate(1, 0)).Success);
+                Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                for (int i = 0; i < 2000 && battle.Simulation.State.Phase == BattlePhase.Combat; i++)
+                    battle.AdvanceFrame(1f / 30f);
+                Assert.That(battle.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+                yield return null;
+                Assert.That(progress.Read(), Is.EqualTo(wave == 0 ? TutorialProgress.InProgress : TutorialProgress.Completed));
+                Assert.That(banner.IsVisible);
+                Assert.That(banner.Message, Is.EqualTo(UiStrings.Get(wave == 0 ? "evolution.pair" : "evolution.hint")));
+                yield return CampaignMenuTestUi.Capture(Output, "tutorial-" + (wave + 2));
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ResumeEvolutionFromDisk()
         {
             // Отдельные запуски Editor передают слот через TestResults. Обычный suite сам создаёт оба состояния.
@@ -159,6 +256,9 @@ namespace Veilward.Tests.PlayMode
             var placement = Placement;
             var camera = Camera.main;
             var normal = camera.rect;
+            var backdrop = battle.ActiveEnvironment.transform.Find("Sanctuary Backdrop");
+            var planes = new[] { backdrop.Find("Backdrop Sky"), backdrop.Find("Backdrop Clouds Mid"), backdrop.Find("Backdrop Mist Near") };
+            var initialScales = planes.Select(plane => plane.localScale).ToArray();
             Assert.That(sim.State.ElementProgression.PendingChoiceId, Is.EqualTo("none"));
             Assert.That(placement.CatalogButtons.Count, Is.EqualTo(4));
             Assert.That(placement.TrySelectCell(Left));
@@ -170,6 +270,13 @@ namespace Veilward.Tests.PlayMode
             Assert.That(Confirm.interactable);
             yield return Hold(path, "02-upgrade", video);
             Assert.That(camera.rect.width, Is.LessThan(normal.width));
+            foreach (var plane in planes)
+            {
+                var bottom = camera.WorldToViewportPoint(plane.TransformPoint(Vector3.down * .5f));
+                var top = camera.WorldToViewportPoint(plane.TransformPoint(Vector3.up * .5f));
+                Assert.That(bottom.y, Is.LessThanOrEqualTo(0f));
+                Assert.That(top.y, Is.GreaterThanOrEqualTo(1f));
+            }
             foreach (var point in sim.Path.Points)
             {
                 var viewport = camera.WorldToViewportPoint(new Vector3(point.X, 0, point.Y));
@@ -181,6 +288,7 @@ namespace Veilward.Tests.PlayMode
             yield return Hold(path, "03-locked", video);
             Button("Evolution/Close").onClick.Invoke();
             Assert.That(camera.rect, Is.EqualTo(normal));
+            Assert.That(planes.Select(plane => plane.localScale), Is.EqualTo(initialScales));
             Assert.That(placement.TrySelectCell(Right));
             placement.CatalogButtons[1].onClick.Invoke();
             yield return Hold(path, "04-partner", video);

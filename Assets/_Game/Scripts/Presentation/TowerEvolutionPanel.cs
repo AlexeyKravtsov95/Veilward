@@ -22,7 +22,7 @@ namespace Veilward.Presentation
         private readonly Image[] _art;
         private readonly Row[] _rows = new Row[3];
         private readonly VeilwardUiGlyph _symbol;
-        private readonly Button _confirm;
+        private readonly EvolutionButton _confirm;
         private readonly BattleCameraFraming _camera;
         private TowerState _tower;
         private TowerDefinition _shown;
@@ -51,6 +51,7 @@ namespace Veilward.Presentation
             _safe = safe;
             _body = body;
             _camera = camera.GetComponent<BattleCameraFraming>();
+            if (_camera != null) _camera.SetBackdrop(battle.ActiveEnvironment);
             _display = safe.Find("Phase Plate/Battle Phase")?.GetComponent<Text>()?.font ?? body;
             _backing = Rect("Panel Backdrop", safe, 0, 0, 1, 1);
             _backing.gameObject.AddComponent<Image>().color = Ink;
@@ -169,6 +170,7 @@ namespace Veilward.Presentation
         {
             if (_tower == null || !_root.gameObject.activeInHierarchy ||
                 !_battle.CanAcceptInput(BattleInputOwner.Placement) || !_rows[index].Button.gameObject.activeSelf) return;
+            _confirm.CancelPress();
             _selected = index;
             for (int i = 0; i < _rows.Length; i++)
             {
@@ -219,13 +221,13 @@ namespace Veilward.Presentation
             rect.sizeDelta = new Vector2(w, h);
         }
 
-        private static Button Action(string name, Transform parent, float x, float y, float w, float h,
+        private static EvolutionButton Action(string name, Transform parent, float x, float y, float w, float h,
             Color32 color, UnityEngine.Events.UnityAction click)
         {
             var rect = Rect(name, parent, x, y, w, h);
             var frame = rect.gameObject.AddComponent<EvolutionFrame>();
             frame.color = color;
-            var button = rect.gameObject.AddComponent<Button>();
+            var button = rect.gameObject.AddComponent<EvolutionButton>();
             button.targetGraphic = frame;
             var colors = button.colors;
             colors.fadeDuration = 0;
