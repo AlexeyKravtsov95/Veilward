@@ -92,8 +92,7 @@ namespace Veilward.Infrastructure
             var historicalBridge = id == LegacyBridgeContentId && priorRulesId == BridgeContentId;
             var historicalObservatory = requestedScenarioContentId == ObservatoryCampaignSwarmContentId &&
                 (id == ObservatoryContentId || id == ObservatoryTowerUpgradeContentId);
-            var compatibleMission = CampaignCatalog.UsesEvolution(requestedScenarioContentId) &&
-                CampaignCatalog.MissionIndex(id) == CampaignCatalog.MissionIndex(requestedScenarioContentId);
+            var compatibleMission = CampaignCatalog.CanContinue(id, requestedScenarioContentId);
             if (!compatibleMission && id != requestedScenarioContentId && id != priorRulesId && !eightWave && !historicalBoss &&
                 !historicalBridge && !historicalObservatory)
                 return false;
@@ -106,7 +105,10 @@ namespace Veilward.Infrastructure
             if (native && source.schemaVersion < (usesAbility ? 4 : 3)) return false;
             var progression = source.state.elementProgression;
             if (source.schemaVersion >= 3 && (progression == null ||
-                progression.rulesId != (evolution ? ElementUnlockRules.EvolutionRulesId : native ? "wave-unlocks-v1" : "legacy-all-open-v1"))) return false;
+                progression.rulesId != (evolution ? CampaignCatalog.EvolutionFor(id).EvolutionId : native ? "wave-unlocks-v1" : "legacy-all-open-v1"))) return false;
+            if (source.state.towers != null && CampaignCatalog.EvolutionFor(id) != ElementUnlockRules.ExpandedEvolution)
+                foreach (var tower in source.state.towers)
+                    if (tower?.towerTypeId is "wildfire" or "magma") return false;
             // Не стирать повреждённую source progression при добавлении legacy defaults.
             if (source.schemaVersion < 3 && progression != null && !IsLegacy(progression)) return false;
             if (source.schemaVersion == 1 && source.state.towers != null)

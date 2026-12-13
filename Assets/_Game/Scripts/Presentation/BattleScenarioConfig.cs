@@ -253,9 +253,10 @@ namespace Veilward.Presentation
 
         internal BattleSimulation CreateSessionSimulation(string contentId)
         {
-            if (contentId == CurrentContentId && CampaignCatalog.UsesEvolution(contentId))
+            var evolution = CampaignCatalog.EvolutionFor(contentId);
+            if (evolution != null && CampaignCatalog.CanContinue(contentId, CurrentContentId))
             {
-                return CreateSimulationCore(null, false, ElementUnlockRules.Evolution, TowerUpgradeBalance.Load(),
+                return CreateSimulationCore(null, false, evolution, TowerUpgradeBalance.Load(),
                     scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId ? PreviousContentId : null);
             }
             if (contentId == scenarioContentId) return CreateSimulation();
@@ -301,7 +302,7 @@ namespace Veilward.Presentation
             if (scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId || IsStandaloneCampaignMap)
                 return CreateSessionSimulation(normalized.scenarioContentId);
             if (normalized.scenarioContentId != scenarioContentId &&
-                (normalized.scenarioContentId == NewGameContentId || normalized.scenarioContentId == PreviousContentId))
+                (CampaignCatalog.CanContinue(normalized.scenarioContentId, NewGameContentId) || normalized.scenarioContentId == PreviousContentId))
                 return CreateSessionSimulation(normalized.scenarioContentId);
             if (normalized.scenarioContentId != scenarioContentId &&
                 WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId))
@@ -476,7 +477,7 @@ namespace Veilward.Presentation
                     upgrade.damage);
             }
 
-            var towerCatalog = CreateTowerCatalog(shared, towerLevels, upgradeBalance, rules == ElementUnlockRules.Evolution);
+            var towerCatalog = CreateTowerCatalog(shared, towerLevels, upgradeBalance, rules);
             if (historical)
             {
                 // Только явный test path Empty выбирает прежние objects из уже validated каталога.
@@ -574,7 +575,7 @@ namespace Veilward.Presentation
                     settings.spawnIntervalTicks);
             }
 
-            var sanctuaryV5 = final && rules == ElementUnlockRules.Evolution;
+            var sanctuaryV5 = final && rules?.EvolutionId != null;
             if (sanctuaryV5 && sanctuaryV5StartingGold <= 0)
                 throw new ArgumentException("Sanctuary v5 requires a starting budget.");
             return new BattleSimulation(
@@ -611,7 +612,7 @@ namespace Veilward.Presentation
 
         private static TowerCatalog CreateTowerCatalog(
             BattleScenarioConfig shared,
-            IReadOnlyList<TowerDefinition> legacyLevels, TowerUpgradeBalance upgradeBalance, bool evolution)
+            IReadOnlyList<TowerDefinition> legacyLevels, TowerUpgradeBalance upgradeBalance, ElementUnlockRules rules)
         {
             var requiredIds = new[] { "flame", "tide", "gale", "stone", "steam", "storm" };
             var requirements = new[]
@@ -638,7 +639,7 @@ namespace Veilward.Presentation
                         nameof(towerArchetypes));
                 }
 
-                var hybrid = archetypeIndex >= 4;
+                var hybrid = settings.id is "steam" or "storm";
                 var levels = new TowerDefinition[settings.levels?.Length ?? 0];
                 for (var index = 0; index < levels.Length; index++)
                 {
@@ -673,9 +674,11 @@ namespace Veilward.Presentation
                         range, level.fireRate, level.damage, statusDefinition, level.armorPenetration, intrinsic);
                 }
                 var id = new TowerDefinitionId(settings.id);
-                archetypes.Add(new TowerArchetypeDefinition(id, !evolution || !hybrid, levels,
+                archetypes.Add(new TowerArchetypeDefinition(id, rules?.EvolutionId == null || !hybrid, levels,
                     requirements[archetypeIndex]));
             }
+            if (rules == ElementUnlockRules.ExpandedEvolution)
+                ExpandedHybridBalance.Load().AppendTo(archetypes);
             return new TowerCatalog(archetypes);
         }
 

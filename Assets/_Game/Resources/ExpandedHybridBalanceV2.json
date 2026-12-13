@@ -1,0 +1,12 @@
+{
+  "wildfire": [
+    { "price": 110, "range": 3, "rate": 1.25, "damage": 15, "power": 5, "duration": 60, "interval": 15, "radius": 1.5 },
+    { "price": 165, "range": 3.25, "rate": 1.25, "damage": 24, "power": 8, "duration": 60, "interval": 15, "radius": 1.5 },
+    { "price": 220, "range": 3.5, "rate": 1.25, "damage": 36, "power": 12, "duration": 60, "interval": 15, "radius": 1.5 }
+  ],
+  "magma": [
+    { "price": 110, "range": 3, "rate": 1, "damage": 32, "power": 3, "duration": 60 },
+    { "price": 165, "range": 3.25, "rate": 1, "damage": 50, "power": 4, "duration": 60 },
+    { "price": 220, "range": 3.5, "rate": 1, "damage": 75, "power": 5, "duration": 60 }
+  ]
+}
