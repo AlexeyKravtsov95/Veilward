@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using Veilward.Domain;
@@ -22,7 +23,14 @@ namespace Veilward.Presentation
         private bool _legacyIntro;
         private bool _onRight;
         private string _shownHint, _dismissedHint;
-        private readonly System.Collections.Generic.HashSet<string> _dismissed = new();
+        private readonly HashSet<string> _dismissed = new();
+        private readonly List<TowerDefinition> _checkedLevels = new();
+        private BattleState _checkedState;
+        private int _checkedGold;
+        private bool _canSpend;
+#if UNITY_EDITOR
+        internal int SpendChecks { get; private set; }
+#endif
         private bool UsesBlessings => _store != null && battle.Simulation?.Blessings != null;
         private int _hintFontSize;
         private UiLanguage _shownLanguage;
@@ -190,8 +198,31 @@ namespace Veilward.Presentation
             return false;
         }
 
+        private bool ShowSpendingHint(BattleState state)
+        {
+            if (battle.IsPaused || _dismissed.Contains("blessing.spend") ||
+                battle.ActiveModalOwner != BattleInputOwner.None) return false;
+
+            // Загрузка заменяет состояние. В подготовке меняются деньги, состав и уровни башен.
+            var towers = state.Towers;
+            bool same = state == _checkedState && state.Gold == _checkedGold && towers.Count == _checkedLevels.Count;
+            for (int i = 0; same && i < towers.Count; i++)
+                same = towers[i].Definition == _checkedLevels[i];
+            if (same) return _canSpend;
+
+            _checkedState = state;
+            _checkedGold = state.Gold;
+            _checkedLevels.Clear();
+            for (int i = 0; i < towers.Count; i++) _checkedLevels.Add(towers[i].Definition);
+            _canSpend = CanSpend(state);
+            return _canSpend;
+        }
+
         private bool CanSpend(BattleState state)
         {
+#if UNITY_EDITOR
+            SpendChecks++;
+#endif
             if (CanBuild(state)) return true;
             var sim = battle.Simulation;
             for (int i = 0; i < state.Towers.Count; i++)
@@ -217,7 +248,7 @@ namespace Veilward.Presentation
             var wave = state.WaveIndex + 1;
             if (UsesBlessings && state.Phase == BattlePhase.Preparation)
             {
-                if (wave == state.WaveCount) return CanSpend(state) ? "blessing.spend" : null;
+                if (wave == state.WaveCount) return ShowSpendingHint(state) ? "blessing.spend" : null;
                 if (wave == battle.Simulation.Blessings.Wave) return "blessing.once";
                 if (wave == 1 && state.Towers.Count == 0) return "blessing.road";
                 if (wave <= 2)

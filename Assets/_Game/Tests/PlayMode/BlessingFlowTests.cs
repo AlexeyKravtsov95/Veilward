@@ -329,11 +329,35 @@ namespace Veilward.Tests.PlayMode
             sim.RestoreCheckpoint(cp);
             fox.Refresh();
             Assert.That(fox.IsVisible, Is.False);
+            var checks = fox.SpendChecks;
+            Assert.That(checks, Is.Positive);
+            for (int i = 0; i < 64; i++) fox.Refresh();
+            Assert.That(fox.SpendChecks, Is.EqualTo(checks));
+            var pause = b.GetComponent<BattlePauseController>();
+            pause.Pause();
             cp.gold = 40;
             sim.RestoreCheckpoint(cp);
             fox.Refresh();
+            Assert.That(fox.SpendChecks, Is.EqualTo(checks));
+            Assert.That(pause.Resume());
+            fox.Refresh();
+            Assert.That(fox.SpendChecks, Is.EqualTo(checks + 1));
             Assert.That(fox.IsVisible);
             Assert.That(fox.Message, Is.EqualTo(UiStrings.Get("blessing.spend")));
+            Assert.That(sim.TryPreviewEvolution(sim.State.Towers[0].Id, new TowerDefinitionId("steam"), out var proposal));
+            Assert.That(sim.EvolveTower(proposal).Success);
+            fox.Refresh();
+            Assert.That(fox.SpendChecks, Is.EqualTo(checks + 2));
+            Assert.That(fox.IsVisible, Is.False);
+            sim.RestoreCheckpoint(cp);
+            fox.Refresh();
+            Assert.That(fox.IsVisible);
+            fox.Dismiss();
+            checks = fox.SpendChecks;
+            sim.RestoreCheckpoint(cp);
+            fox.Refresh();
+            Assert.That(fox.SpendChecks, Is.EqualTo(checks));
+            Assert.That(fox.IsVisible, Is.False);
         }
     }
 }
