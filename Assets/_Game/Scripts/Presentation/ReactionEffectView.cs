@@ -15,9 +15,9 @@ namespace Veilward.Presentation
         private const float HopReveal = .045f;
         private const float HopDuration = .21f;
         private readonly DamageResolvedEvent[] _hits = new DamageResolvedEvent[SteamHitCapacity];
-#if UNITY_EDITOR
-        private BattleSceneController _trace;
-#endif
+        private BattleSceneController _battle;
+        private SoundCue? _impact;
+        private PathPosition _position;
         private EnemyCenterResolver _center;
         private ProjectileContact _primary;
         private readonly ProjectileContact[] _targets = new ProjectileContact[SteamHitCapacity];
@@ -51,9 +51,9 @@ namespace Veilward.Presentation
         {
             Clear();
             Event = reaction;
-#if UNITY_EDITOR
-            _trace = battle;
-#endif
+            _battle = battle;
+            if (battle != null && BattleSoundEvents.TryReactionCue(reaction, damages, out var cue, out _position))
+                _impact = cue;
             var steam = reaction.Kind == ReactionKind.Steam;
             var first = steam ? 0 : 1;
             var limit = Mathf.Clamp(reaction.TargetLimit, 0, steam ? SteamHitCapacity : StormHitCapacity);
@@ -114,10 +114,16 @@ namespace Veilward.Presentation
         {
             var age = Lifetime - RemainingSeconds;
             if (age < 0) return;
+            // У пары основ age уже равен нулю при запуске. У гибрида ждём первого видимого кадра.
+            if (_battle != null)
+            {
+                if (_impact.HasValue) _battle.PlayReactionImpact(Event, _impact.Value, _position);
 #if UNITY_EDITOR
-            _trace?.TraceReaction(Event, false);
-            _trace = null;
+                _battle.TraceReaction(Event, false);
 #endif
+                _battle = null;
+                _impact = null;
+            }
             var primary = _primary.Point.Value;
             var intrinsic = Event.TriggerKind == ReactionTriggerKind.Intrinsic;
             if (Event.Kind == ReactionKind.Steam) DrawSteam(primary, age / Lifetime, intrinsic);
@@ -198,6 +204,8 @@ namespace Veilward.Presentation
 
         public void Clear()
         {
+            _battle = null;
+            _impact = null;
             RemainingSeconds = 0;
             HitCount = 0;
             Event = default;

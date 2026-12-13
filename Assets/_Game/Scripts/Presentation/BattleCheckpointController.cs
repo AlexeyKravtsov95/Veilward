@@ -16,7 +16,8 @@ namespace Veilward.Presentation
         private void HandleRetrySave() => RetrySave();
         public bool RetrySave()
         {
-            if (battle != null && !battle.CanAcceptInput(BattleInputOwner.ElementChoice)) return false;
+            if (battle != null && !battle.CanAcceptInput(battle.BlessingSaveBlocked
+                ? BattleInputOwner.Blessing : BattleInputOwner.ElementChoice)) return false;
             return SaveCurrentState();
         }
 

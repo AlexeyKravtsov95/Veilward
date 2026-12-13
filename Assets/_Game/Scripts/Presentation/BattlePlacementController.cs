@@ -58,6 +58,10 @@ namespace Veilward.Presentation
         public UnityEngine.UI.Text BuildStatsText => buildStatsText;
 
         private TowerEvolutionPanel _evolution;
+        internal BlessingPanel CreateBlessingPanel(BattleCheckpointController checkpoints, BattlePauseController pause) =>
+            new BlessingPanel(battle, checkpoints, pause, (RectTransform)towerPanel.transform.parent,
+                towerStatsText.font, catalogButtonTemplate.GetComponentInChildren<VeilwardUiGlyph>(true));
+
         internal void ShowResultRange(float radius) => ShowSelectionVisual(SelectedCell, radius, false);
 
         private bool _hasSelection;
@@ -324,7 +328,7 @@ namespace Veilward.Presentation
                 if (archetype.Id != id || !archetype.ShowInCatalog) continue;
                 SelectedTowerTypeId = id;
                 _selectedDefinition = archetype.Levels[0];
-                ShowSelectionVisual(SelectedCell, _selectedDefinition.Range, isPlacement: true);
+                ShowSelectionVisual(SelectedCell, battle.Simulation.AttackRange(_selectedDefinition), isPlacement: true);
                 _catalogSimulation = null;
                 RefreshUi();
                 return;
@@ -339,7 +343,7 @@ namespace Veilward.Presentation
             _hasSelection = true;
             _hasTowerSelection = true;
             _nextUpgradeTap = 0;
-            ShowSelectionVisual(tower.Coordinate, tower.Definition.Range, isPlacement: false);
+            ShowSelectionVisual(tower.Coordinate, battle.Simulation.AttackRange(tower.Definition), isPlacement: false);
             RefreshUi();
         }
 
@@ -436,7 +440,7 @@ namespace Veilward.Presentation
             var result = battle.UpgradeTowerForOwner(SelectedTowerId.Value, BattleInputOwner.Placement);
             var tower = FindSelectedTower();
             if (result.Success && tower != null)
-                ShowSelectionVisual(tower.Coordinate, tower.Definition.Range, isPlacement: false);
+                ShowSelectionVisual(tower.Coordinate, battle.Simulation.AttackRange(tower.Definition), isPlacement: false);
             RefreshUi();
             return result;
         }
@@ -651,7 +655,7 @@ namespace Veilward.Presentation
                     var detail = requirement.Length == 0 ? TowerDisplay.Effect(_selectedDefinition) : requirement;
                     buildStatsText.text = UiStrings.Format("tower.build.details",
                         TowerDisplay.ArchetypeName(archetype.Id), _selectedDefinition.Price,
-                        TowerDisplay.CoreStats(_selectedDefinition, compact: true), detail);
+                        TowerDisplay.CoreStats(_selectedDefinition, true, battle.Simulation), detail);
                 }
             }
             _catalogSimulation = battle.Simulation; _catalogGrid = grid; _catalogGold = state.Gold; _catalogPhase = state.Phase;
@@ -705,7 +709,7 @@ namespace Veilward.Presentation
                 var name = TowerDisplay.ArchetypeName(tower.Definition.Id);
                 var element = TowerDisplay.Name(tower.Definition.Id);
                 var title = name == element ? name : UiStrings.Format("tower.inspect.title", name, element);
-                towerStatsText.text = UiStrings.Format("tower.inspect.details", title, tower.Level, TowerDisplay.CoreStats(tower.Definition),
+                towerStatsText.text = UiStrings.Format("tower.inspect.details", title, tower.Level, TowerDisplay.CoreStats(tower.Definition, false, battle.Simulation),
                     TowerDisplay.Effect(tower.Definition), hasNextLevel
                         ? UiStrings.Format("tower.upgrade.cost", nextLevel.Price)
                         : UiStrings.Get("tower.upgrade.max"), refund);

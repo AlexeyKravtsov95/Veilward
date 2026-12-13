@@ -65,6 +65,13 @@ namespace Veilward.Tests.PlayMode
                         yield return null;
                         Assert.That(Object.FindObjectsByType<EnemyStatusView>(FindObjectsSortMode.None)
                             .All(view => view.VisibleSlotCount <= 2));
+                        Assert.That(inspector.Details, Does.Contain(UiStrings.Get("status.crack")));
+                        Assert.That(inspector.Details, Does.Contain(UiStrings.Get("status.fracture")));
+                        Canvas.ForceUpdateCanvases();
+                        var signs = Object.FindObjectsByType<StatusCueGraphic>(FindObjectsSortMode.None);
+                        Assert.That(signs.Any(g => g.isActiveAndEnabled && g.Kind == StatusKind.Fracture &&
+                            g.canvasRenderer.GetMesh() != null && g.canvasRenderer.GetMesh().vertexCount >= 12));
+                        if (boss) Assert.That(Object.FindFirstObjectByType<BossHudController>().VisibleBadgeCount, Is.EqualTo(2));
                         yield return CampaignMenuTestUi.Capture(path, id);
                         break;
                     }
@@ -98,7 +105,11 @@ namespace Veilward.Tests.PlayMode
                     var key = (e.Tick, e.SequenceInTick);
                     rows.Add(FormattableString.Invariant($"{speed},{e.Kind},{e.TriggerKind},{e.Tick},{e.SequenceInTick},{(sound ? "sound" : "visual")},{time:F6}"));
                     if (sound) sounds.Add(key, time);
-                    else if (sounds.TryGetValue(key, out var heard)) contacts.Add(e.Kind);
+                    else if (sounds.TryGetValue(key, out var heard))
+                    {
+                        Assert.That(heard, Is.EqualTo(time));
+                        contacts.Add(e.Kind);
+                    }
                 };
                 Assert.That(b.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
                 if (speed == 2) Assert.That(b.TryToggleBattleSpeed());
