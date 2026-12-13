@@ -240,9 +240,7 @@ namespace Veilward.Presentation
             if (openingFoxBanner != null)
                 openingFoxBanner.ConfigureSession(_sessionStore, session?.ScenarioContentId, checkpoint != null || _bridgeTrial != null);
             if (_flameProjectiles == null)
-                _flameProjectiles = new FlameProjectilePool(transform,
-                    flameProjectileMaterial != null ? flameProjectileMaterial : attackBeamMaterial,
-                    flameProjectileCoreMaterial != null ? flameProjectileCoreMaterial : attackBeamMaterial);
+                _flameProjectiles = new FlameProjectilePool(transform, worldCamera, ProjectileTarget);
             else _flameProjectiles.Clear();
             if (_basicProjectiles == null)
                 _basicProjectiles = new BasicProjectilePool(transform,
@@ -670,15 +668,20 @@ namespace Veilward.Presentation
             if (remaining > 0f)
             {
                 AdvancePresentation(remaining);
-                _basicProjectiles?.Advance(remaining);
+                AdvanceProjectiles(remaining);
             }
             _accumulator += remaining;
+        }
+
+        private void AdvanceProjectiles(float seconds)
+        {
+            _basicProjectiles?.Advance(seconds);
+            _flameProjectiles?.Advance(seconds);
         }
 
         private void AdvancePresentation(float activeDelta)
         {
             Presentation.Advance(activeDelta);
-            _flameProjectiles?.Advance(activeDelta);
             _hybridProjectiles?.Advance(activeDelta);
             for (var i = _attackBeams.Count - 1; i >= 0; i--)
                 if (_attackBeams[i] == null || _attackBeams[i].Advance(activeDelta)) _attackBeams.RemoveAt(i);
@@ -751,7 +754,7 @@ namespace Veilward.Presentation
                         target.Model.Hit();
                 }
                 // На границе тика старые снаряды видят уже новую позу, новые ещё не запущены.
-                if (untilTick > 0) _basicProjectiles?.Advance(untilTick);
+                if (untilTick > 0) AdvanceProjectiles(untilTick);
                 var abilities = _simulation.AbilityEvents;
                 var ai = 0; var ri = 0;
                 while (ai < abilities.Count || ri < reactions.Count)

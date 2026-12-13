@@ -16,9 +16,17 @@ namespace Veilward.Tests.PlayMode
     {
         private BattleSceneController Battle => Object.FindFirstObjectByType<BattleSceneController>();
         private static void Call(object target, string name) => target.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(target, null);
-        private static object[] Geometry(BattleSceneController battle) => battle.GetComponentsInChildren<LineRenderer>(true)
-            .Where(l => l.transform.parent.name.StartsWith("Flame Projectile Pool"))
-            .SelectMany(l => new object[] { l.enabled, l.GetPosition(0), l.GetPosition(1), l.GetPosition(2), l.widthMultiplier, l.startWidth, l.endWidth }).ToArray();
+        private static MeshRenderer Batch(BattleSceneController battle) =>
+            battle.GetComponentsInChildren<FlameProjectileBatch>(true).Single().GetComponent<MeshRenderer>();
+
+        private static object[] Geometry(BattleSceneController battle)
+        {
+            var renderer = Batch(battle);
+            var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
+            Assert.That(renderer.enabled, Is.True);
+            Assert.That(mesh.vertexCount, Is.Positive);
+            return new object[] { renderer, renderer.sharedMaterial, mesh, mesh.vertices, mesh.uv, mesh.colors32, mesh.triangles };
+        }
 
         private IEnumerator StartProduction()
         {
@@ -39,7 +47,7 @@ namespace Veilward.Tests.PlayMode
         [UnityTearDown] public IEnumerator Cleanup() { yield return SceneManager.LoadSceneAsync("MainMenu"); yield return null; }
 
         [UnityTest]
-        public IEnumerator Vfx1A05_ProductionUpdateMovesHeadFreezesEveryLineOnPauseAndBackgroundThenExpires()
+        public IEnumerator Vfx1A05_ProductionUpdateMovesHeadFreezesEveryLayerOnPauseAndBackgroundThenExpires()
         {
             yield return StartProduction(); Assert.That(Battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
             yield return WaitForShot();
@@ -74,16 +82,17 @@ namespace Veilward.Tests.PlayMode
             yield return StartProduction();
             var s = Battle.Simulation;
             var safe = new WaveCheckpointEnvelope { schemaVersion = WaveCheckpointStore.CurrentSchemaVersion, scenarioContentId = WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId, state = s.ExportCheckpoint() };
-            var pool = Battle.FlameProjectiles; var renderers = Battle.GetComponentsInChildren<LineRenderer>(true).Count(l => l.name == "Fire head layer");
+            var pool = Battle.FlameProjectiles; var renderer = Batch(Battle);
             Battle.StartWave(); yield return WaitForShot();
             var checkpoint = Battle.GetComponent<BattleCheckpointController>();
             checkpoint.RestoreCheckpoint(safe);
             Assert.That(Battle.FlameProjectiles, Is.SameAs(pool));
             Assert.That(Enumerable.Range(0, 8).All(i => pool.GetView(i).Remaining == 0 && pool.GetEvent(i).TargetEnemyId.Value == 0), Is.True);
-            Assert.That(Geometry(Battle).Where((o, i) => i % 7 == 0).Cast<bool>().All(v => !v), Is.True);
+            Assert.That(renderer.enabled, Is.False);
+            Assert.That(renderer.GetComponent<MeshFilter>().sharedMesh.vertexCount, Is.Zero);
             Assert.That(s.State.Phase, Is.EqualTo(BattlePhase.Preparation)); Assert.That(s.State.Gold, Is.EqualTo(80)); Assert.That(s.State.Kills, Is.Zero);
             yield return null;
-            Assert.That(Battle.GetComponentsInChildren<LineRenderer>(true).Count(l => l.name == "Fire head layer"), Is.EqualTo(renderers));
+            Assert.That(Batch(Battle), Is.SameAs(renderer));
             Battle.StartWave(); yield return WaitForShot();
             pool.Advance(.21f); Assert.That(pool.GetView(0).ImpactVisible, Is.True);
             Battle.ResetPresentation(); Assert.That(pool.GetView(0).ImpactVisible, Is.False);
@@ -93,10 +102,12 @@ namespace Veilward.Tests.PlayMode
         public IEnumerator Vfx1A05_MenuUnloadDestroysOldPoolAndNewGameHasNoGhostShots()
         {
             yield return StartProduction(); Battle.StartWave(); yield return WaitForShot();
-            var old = Battle.GetComponentsInChildren<LineRenderer>(true).First(l => l.name == "Fire head layer");
+            var old = Batch(Battle);
+            var mesh = old.GetComponent<MeshFilter>().sharedMesh;
             Battle.ReturnToMenu(); yield return null; yield return null;
             Assert.That(old == null, Is.True);
-            Assert.That(Object.FindObjectsByType<LineRenderer>(FindObjectsSortMode.None).Any(l => l.name == "Fire head layer"), Is.False);
+            Assert.That(mesh == null, Is.True);
+            Assert.That(Object.FindObjectsByType<FlameProjectileBatch>(FindObjectsSortMode.None), Is.Empty);
             yield return StartProduction();
             Assert.That(Enumerable.Range(0, 8).All(i => Battle.FlameProjectiles.GetView(i).Remaining == 0), Is.True);
         }

@@ -56,6 +56,110 @@ namespace Veilward.Tests.PlayMode
             else yield return CampaignMenuTestUi.AtGameViewSizes(aspect => Sequence(Path.Combine(output, aspect)));
         }
 
+        [UnityTest]
+        public IEnumerator MovingFlyer_BurnOnAttack_SpeedChangesAndNoSecondDamageAtContact()
+        {
+            yield return Start(Content.MistTerracesContentId, 4, (4, 0, 1));
+            for (int i = 0; i < 140; i++) Step(1f / 30);
+            Sim.Step();
+            var attack = Sim.AttackEvents.Single();
+            var damage = Sim.DamageEvents.Single(d => d.TargetEnemyId == attack.TargetEnemyId);
+            var flyer = Sim.State.Enemies.Single(e => e.Id == attack.TargetEnemyId);
+            Assert.That(flyer.Definition.Id.Value, Is.EqualTo("flyer"));
+            Assert.That(damage.Origin, Is.EqualTo(DamageOrigin.Direct));
+            Assert.That(damage.Tick, Is.EqualTo(attack.Tick));
+            Assert.That(damage.AppliedHpLoss, Is.Positive);
+            Assert.That(flyer.Health, Is.EqualTo(damage.HealthAfter));
+            Assert.That(flyer.Burn.SourceTowerId, Is.EqualTo(attack.AttackerTowerId));
+            long burn = attack.Tick + flyer.Burn.DamageIntervalTicks;
+            Assert.That(flyer.Burn.NextDamageTick, Is.EqualTo(burn));
+            _battle.SendMessage("ProcessAttackEvents");
+            _battle.SendMessage("ProcessAttackEvents");
+            var shot = Pool.GetView(0);
+            var body = _battle.GetFlyingBody(attack.TargetEnemyId);
+            int elapsed = 0;
+            for (int frame = 0; frame < 9; frame++)
+            {
+                if (frame == 2 || frame == 5) Assert.That(_battle.TryToggleBattleSpeed(), Is.True);
+                elapsed += frame >= 2 && frame < 5 ? 2 : 1;
+                Step(1f / 60);
+                Assert.That(shot.Age, Is.EqualTo(elapsed / 60f).Within(.00001f));
+                Assert.That(shot.IsFlying, Is.EqualTo(elapsed < 12));
+                Assert.That(Pool.GetEvent(0), Is.EqualTo(attack));
+                Assert.That(flyer.Health, Is.EqualTo(damage.HealthAfter));
+            }
+            Assert.That(Sim.State.Tick, Is.EqualTo(attack.Tick + 6));
+            Assert.That(flyer.Burn.NextDamageTick, Is.EqualTo(burn));
+            Assert.That(Pool.GetView(1).Remaining, Is.Zero);
+            Assert.That(Vector3.Distance(FlashCenter(shot), body.bounds.center), Is.LessThan(.0001f));
+            var frozen = shot.HeadPosition;
+            Step(1f / 30);
+            Assert.That(shot.HeadPosition, Is.EqualTo(frozen));
+            Assert.That(Vector3.Distance(frozen, body.bounds.center), Is.GreaterThan(.01f));
+            while (Sim.State.Tick < burn - 1) Step(1f / 30);
+            Sim.Step();
+            var dot = Sim.DamageEvents.Single(d => d.TargetEnemyId == attack.TargetEnemyId);
+            Assert.That(dot.Origin, Is.EqualTo(DamageOrigin.Burn));
+            Assert.That(dot.Tick, Is.EqualTo(burn));
+            Assert.That(flyer.Health, Is.EqualTo(damage.HealthAfter - dot.AppliedHpLoss));
+        }
+
+        [UnityTest]
+        public IEnumerator ContinueDuringFlight_DefeatAndRetry_ClearMeshAndAttribution()
+        {
+            const string id = Content.BridgeTowerUpgradeContentId;
+            yield return Start(id, 6, (-2, 1, 1));
+            for (int i = 0; i < 250 && !Pool.GetView(0).IsFlying; i++) Step(1f / 30);
+            Assert.That(Pool.GetView(0).IsFlying, Is.True);
+            var mesh = _battle.GetComponentInChildren<FlameProjectileBatch>().GetComponent<MeshFilter>().sharedMesh;
+            Assert.That(mesh.vertexCount, Is.Positive);
+            var store = new WaveCheckpointStore(_profile);
+            Assert.That(store.TryLoad(id, Sim.TryValidateCheckpoint, out var saved), Is.True, saved.Error);
+            BattleSessionContext.SetContinue(store, saved.Envelope);
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+            Assert.That(mesh == null, Is.True);
+            _battle = Object.FindFirstObjectByType<BattleSceneController>();
+            AssertEmpty();
+            Assert.That(Sim.State.Towers.Single().Definition.Id.Value, Is.EqualTo("flame"));
+            Assert.That(_battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            _battle.enabled = false;
+            bool fired = false;
+            for (var i = 0; i < 1300 && Sim.State.Phase == BattlePhase.Combat; i++)
+            {
+                Step(1f / 30);
+                fired |= Pool.GetView(0).IsFlying;
+                if (i % 80 == 0) yield return null;
+            }
+            Assert.That(fired, Is.True);
+            Assert.That(Sim.State.Phase, Is.EqualTo(BattlePhase.Defeat));
+            Step(.22f);
+            Step(.22f);
+            AssertEmpty();
+            var old = _battle;
+            _battle.RetryBattle();
+            yield return null;
+            yield return null;
+            Assert.That(old == null, Is.True);
+            _battle = Object.FindFirstObjectByType<BattleSceneController>();
+            AssertEmpty();
+            Assert.That(Sim.State.Towers, Is.Empty);
+        }
+
+        private void AssertEmpty()
+        {
+            var batch = _battle.GetComponentsInChildren<FlameProjectileBatch>().Single();
+            Assert.That(batch.GetComponent<MeshRenderer>().enabled, Is.False);
+            Assert.That(batch.GetComponent<MeshFilter>().sharedMesh.vertexCount, Is.Zero);
+            for (int i = 0; i < FlameProjectilePool.Capacity; i++)
+            {
+                Assert.That(Pool.GetView(i).Remaining, Is.Zero);
+                Assert.That(Pool.GetView(i).Target, Is.EqualTo(Vector3.zero));
+                Assert.That(Pool.GetEvent(i).Tick, Is.Zero);
+                Assert.That(Pool.GetLevel(i), Is.Zero);
+            }
+        }
+
         private IEnumerator Start(string id, int wave, params (int x, int y, int level)[] towers)
         {
             Time.captureFramerate = 30;
@@ -83,6 +187,7 @@ namespace Veilward.Tests.PlayMode
             _battle.GetComponent<BattleCheckpointController>().RestoreCheckpoint(new WaveCheckpointEnvelope
                 { schemaVersion = WaveCheckpointStore.CurrentSchemaVersion, scenarioContentId = id, state = cp });
             _battle.OpeningFoxBanner.Dismiss();
+            // Отрицательный уровень задаёт Stone в смешанном эпизоде.
             foreach (var (x, y, level) in towers)
             {
                 Assert.That(_battle.PlaceTower(new TowerDefinitionId(level < 0 ? "stone" : "flame"), new GridCoordinate(x, y)).Success, Is.True, $"{id} {x} {y}");
@@ -163,15 +268,15 @@ namespace Veilward.Tests.PlayMode
                     var hit = target == "flyer" ? attack.TargetPosition : EnemyRoad.Project(Sim.Path, attack.TargetPosition);
                     if (name == "bend" && hit.Equals(attack.TargetPosition)) continue;
                     if (name == "grass" && attack.Tick < 155) continue;
-                    if (name == "mixed" && attack.Tick < 178 || name == "swarm" && attack.Tick < 128) continue;
+                    if ((name == "mixed" && attack.Tick < 178) || (name == "swarm" && attack.Tick < 128)) continue;
                     if (name == "mixed" && !Enumerable.Range(0, BasicProjectilePool.Capacity)
                         .Any(j => _battle.BasicProjectiles.GetView(j).Kind == BasicShotKind.Stone &&
                             _battle.BasicProjectiles.GetView(j).IsFlying)) continue;
                     if (name == "volley")
                         Assert.That(Enumerable.Range(0, FlameProjectilePool.Capacity).Count(j => Pool.GetView(j).IsFlying), Is.GreaterThanOrEqualTo(2));
                     var view = Pool.GetView(slot);
-                    Assert.That(view.Target, Is.EqualTo(new Vector3(hit.X, .6f, hit.Y)));
-                    Assert.That(FlameStrikeView.FlightDuration, Is.EqualTo(.20f));
+                    Assert.That(view.Age, Is.Zero);
+                    Assert.That(FlameShot.FlightDuration, Is.EqualTo(.20f));
                     Assert.That(view.Source, Is.EqualTo(_battle.GetComponentsInChildren<FlameModelBinding>()
                         .Single(b => b.transform.name == "Tower " + attack.AttackerTowerId.Value).ShotSource.position));
                     var model = Body(attack, target, hit);
@@ -179,7 +284,7 @@ namespace Veilward.Tests.PlayMode
                     yield return Capture(path, name + "-launch", slot, contact);
                     for (int tick = 0; tick < 3; tick++) Step(1f / 30);
                     Assert.That(Vector3.Distance(view.HeadPosition,
-                        (view.Source + view.Target) / 2 + Vector3.up * .10f), Is.LessThan(.0001f));
+                        (view.Source + view.Aim) / 2 + Vector3.up * .10f), Is.LessThan(.0001f));
                     Assert.That(Pool.GetEvent(slot), Is.EqualTo(attack));
                     yield return Capture(path, name + "-flight", slot, attack.WasLethal ? contact : model.bounds.center);
                     for (int tick = 0; tick < 3; tick++) Step(1f / 30);
@@ -187,9 +292,9 @@ namespace Veilward.Tests.PlayMode
                     Assert.That(view.HeadPosition, Is.EqualTo(view.Target));
                     Assert.That(Pool.GetEvent(slot), Is.EqualTo(attack));
                     var center = attack.WasLethal ? contact : model.bounds.center;
-                    var flash = _battle.transform.Find("Flame Projectile Pool " + slot)
-                        .GetComponentsInChildren<LineRenderer>().Where(l => l.name == "Arrival impact").ElementAt(1).GetPosition(0) + Vector3.up * .07f;
-                    Assert.That(Vector3.Distance(flash, view.HeadPosition), Is.LessThan(.0001f));
+                    var flash = FlashCenter(view);
+                    Assert.That(Vector2.Distance(Camera.main.WorldToScreenPoint(flash),
+                        Camera.main.WorldToScreenPoint(center)), Is.LessThan(1f), name);
                     Assert.That(Sim.State.Tick, Is.EqualTo(attack.Tick + 6));
                     if (!attack.WasLethal)
                         Assert.That(Sim.State.Enemies.Any(e => e.Id == attack.TargetEnemyId), Is.True, name);
@@ -215,6 +320,20 @@ namespace Veilward.Tests.PlayMode
             var model = _battle.GetComponentsInChildren<EnemyModelView>().Single(m =>
                 m.IsTail == attack.WasLethal && Vector3.Distance(m.Model.position, position) < .0001f);
             return model.Model.Find("Paper pose").GetComponent<SpriteRenderer>();
+        }
+
+        private Vector3 FlashCenter(FlameShot view)
+        {
+            var filter = _battle.transform.Find("Flame Projectiles").GetComponent<MeshFilter>();
+            var vertices = filter.sharedMesh.vertices;
+            var uv = filter.sharedMesh.uv;
+            for (int i = 0; i < vertices.Length; i += 4)
+            {
+                if (uv[i] != new Vector2(.75f, 0)) continue;
+                var center = filter.transform.TransformPoint((vertices[i] + vertices[i + 3]) / 2);
+                if (Vector3.Distance(center, view.HeadPosition) < .0001f) return center;
+            }
+            throw new AssertionException("Не найден блик в точке удара Flame");
         }
 
         private IEnumerator Capture(string path, string phase, int slot, Vector3 body, Vector3? flash = null)
@@ -257,12 +376,16 @@ namespace Veilward.Tests.PlayMode
             var file = Path.Combine(path, "stats.csv");
             File.WriteAllText(file, "phase,sample,drawCalls,triangles,enabledRenderers,atlasBytes,gc600Shots,us600Shots\n");
             var atlas = Resources.FindObjectsOfTypeAll<Texture2D>().SingleOrDefault(t => t.name == "FlameProjectile");
-            long memory = atlas == null ? 0 : Profiler.GetRuntimeMemorySizeLong(atlas);
+            Assert.That(atlas, Is.Not.Null);
+            long memory = Profiler.GetRuntimeMemorySizeLong(atlas);
             foreach (var phase in new[] { "idle", "flight", "impact", "clear" })
             {
                 if (phase == "flight") Volley();
                 if (phase == "clear") pool.Clear();
                 else pool.Advance(.10f);
+                if (phase == "flight" || phase == "impact")
+                    for (int slot = 0; slot < 8; slot++)
+                        Assert.That(phase == "flight" ? pool.GetView(slot).IsFlying : pool.GetView(slot).ImpactVisible, Is.True);
                 for (int i = 0; i < 14; i++)
                 {
                     yield return null;

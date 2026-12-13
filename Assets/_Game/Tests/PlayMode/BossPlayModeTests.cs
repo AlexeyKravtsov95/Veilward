@@ -171,6 +171,24 @@ namespace Veilward.Tests.PlayMode
                 if(s.State.Phase==BattlePhase.WaveComplete)Button("Next Wave Button").onClick.Invoke();
             }
             Assert.That(Battle.Simulation.State.Phase,Is.EqualTo(leak?BattlePhase.Defeat:BattlePhase.Victory));
+            // При ручных Step выше время визуализации не двигалось. Дожидаемся конца последней атаки.
+            if (start == "flame")
+            {
+                var controller = Battle;
+                var pool = controller.FlameProjectiles;
+                var batch = controller.GetComponentInChildren<FlameProjectileBatch>();
+                Assert.That(batch.GetComponent<MeshRenderer>().enabled, Is.EqualTo(!leak), "В сценарии утечки до начала волны проданы все башни");
+                var terminal = (controller.Simulation.State.Tick, controller.Simulation.State.Kills, controller.Simulation.State.Gold);
+                for (int i = 0; i < 3; i++) controller.AdvanceFrame(.2f);
+                Assert.That((controller.Simulation.State.Tick, controller.Simulation.State.Kills, controller.Simulation.State.Gold), Is.EqualTo(terminal));
+                Assert.That(batch.GetComponent<MeshRenderer>().enabled, Is.False);
+                Assert.That(batch.GetComponent<MeshFilter>().sharedMesh.vertexCount, Is.Zero);
+                for (int i = 0; i < FlameProjectilePool.Capacity; i++)
+                {
+                    Assert.That(pool.GetView(i).Remaining, Is.Zero);
+                    Assert.That(pool.GetEvent(i).Tick, Is.Zero);
+                }
+            }
             Assert.That(bossLeaks,Is.EqualTo(leak?1:0));if(!leak){Assert.That(bossKills,Is.EqualTo(1));Assert.That(bossLoss,Is.GreaterThan(0));}
             if(!leak)
             {
