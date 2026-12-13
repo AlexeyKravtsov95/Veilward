@@ -1,0 +1,20 @@
+Baseline total=2 passed=2 failed=0 skipped=0 inconclusive=0
+raw: Unity test report: PASS (complete, non-empty, zero skipped)
+unpacked: Unity test report: PASS (complete, non-empty, zero skipped)
+After total=5 passed=5 failed=0 skipped=0 inconclusive=0
+raw: Unity test report: PASS (complete, non-empty, zero skipped)
+unpacked: Unity test report: PASS (complete, non-empty, zero skipped)
+Focused total=78 passed=78 failed=0 skipped=0 inconclusive=0
+raw: Unity test report: PASS (complete, non-empty, zero skipped)
+unpacked: Unity test report: PASS (complete, non-empty, zero skipped)
+EditMode total=1576 passed=1576 failed=0 skipped=0 inconclusive=0
+raw: Unity test report: PASS (complete, non-empty, zero skipped)
+unpacked: Unity test report: PASS (complete, non-empty, zero skipped)
+PlayMode-Locked total=280 passed=276 failed=4 skipped=0 inconclusive=0
+2026-12-13T07:00:30Z 2026-12-13T07:03:49Z samples 184 unlocked+audio 0
+raw: ERROR: PlayMode.xml: Passed must equal Total
+ERROR: PlayMode.xml: Failed must be zero
+Unity test report: FAIL
+unpacked: ERROR: PlayMode-Locked.xml: Passed must equal Total
+ERROR: PlayMode-Locked.xml: Failed must be zero
+Unity test report: FAIL
