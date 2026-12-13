@@ -8,18 +8,31 @@ namespace Veilward.Infrastructure
     {
         private static readonly string[][] Missions =
         {
-            new[] { SanctuaryTowerUpgradeContentId, ProductionAbilityBossContentId, BalancedAbilityBossContentId,
+            new[] { "eight-wave-ability-boss-v5", SanctuaryTowerUpgradeContentId, ProductionAbilityBossContentId, BalancedAbilityBossContentId,
                 AbilityBossContentId, NativeContentId, LegacyEightWaveContentId },
-            new[] { BridgeTowerUpgradeContentId, BridgeContentId, LegacyBridgeContentId },
-            new[] { ObservatoryCampaignSwarmContentId, ObservatoryTowerUpgradeContentId, ObservatoryContentId },
-            new[] { WindGardenContentId },
-            new[] { MistTerracesContentId },
-            new[] { MoonlitRuinsContentId },
-            new[] { StormPassContentId },
-            new[] { SunkenArchiveContentId },
-            new[] { CrimsonGateContentId },
-            new[] { LastSealContentId }
+            new[] { "bridge-between-islands-v4", BridgeTowerUpgradeContentId, BridgeContentId, LegacyBridgeContentId },
+            new[] { "observatory-v4", ObservatoryCampaignSwarmContentId, ObservatoryTowerUpgradeContentId, ObservatoryContentId },
+            new[] { "wind-garden-v2", WindGardenContentId },
+            new[] { "mist-terraces-v2", MistTerracesContentId },
+            new[] { "moonlit-ruins-v2", MoonlitRuinsContentId },
+            new[] { "storm-pass-v2", StormPassContentId },
+            new[] { "sunken-archive-v2", SunkenArchiveContentId },
+            new[] { "crimson-gate-v2", CrimsonGateContentId },
+            new[] { "last-seal-v2", LastSealContentId }
         };
+
+        // Первый ID — выпуск с эволюцией, второй — предшествующий ему баланс.
+        public static string Latest(string id)
+        {
+            var index = MissionIndex(id);
+            return index < 0 ? id : Missions[index][0];
+        }
+
+        public static bool UsesEvolution(string id)
+        {
+            var index = MissionIndex(id);
+            return index >= 0 && Missions[index][0] == id;
+        }
 
         public static int MissionCount => Missions.Length;
         public static int MaximumStars => MissionCount * BattleSimulation.MaximumVictoryStars;

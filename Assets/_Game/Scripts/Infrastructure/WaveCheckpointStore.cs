@@ -60,12 +60,8 @@ namespace Veilward.Infrastructure
                 catch (Exception e) when (IsValidationException(e)) { error = e.Message; return false; }
             }
             // Каждый previous primary проверяется собственной factory, включая new→old session.
-            var eightWave = WaveCheckpointCompatibility.IsAbilityBossContent(envelope.scenarioContentId) ||
-                envelope.scenarioContentId == WaveCheckpointCompatibility.NativeContentId ||
-                envelope.scenarioContentId == WaveCheckpointCompatibility.LegacyEightWaveContentId;
-            var requestedId = simulationFactory == null ? envelope.scenarioContentId : eightWave
-                ? WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId
-                : WaveCheckpointCompatibility.WithTowerUpgrades(envelope.scenarioContentId);
+            var requestedId = simulationFactory == null ? envelope.scenarioContentId :
+                CampaignCatalog.Latest(envelope.scenarioContentId);
             try
             {
                 Directory.CreateDirectory(RootDirectory);

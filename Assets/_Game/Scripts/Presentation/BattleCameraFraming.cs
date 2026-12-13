@@ -50,8 +50,16 @@ namespace Veilward.Presentation
         {
             if (_camera == null) _camera = GetComponent<Camera>();
             if (_camera == null || !_camera.orthographic) return;
-            _camera.orthographicSize = ComputeOrthoSize(aspect);
+            _camera.orthographicSize = _camera.rect.width < 1f
+                ? ComputeOrthoSize(aspect, baseOrthoSize, Mathf.Min(1.48f, referenceMinAspect))
+                : ComputeOrthoSize(aspect);
             _appliedAspect = aspect;
+        }
+
+        internal void ReserveRight(float fraction)
+        {
+            _camera.rect = new Rect(0, 0, 1 - Mathf.Clamp(fraction, 0, .48f), 1);
+            ApplyCurrentAspect();
         }
 
         public void ApplyCurrentAspect()

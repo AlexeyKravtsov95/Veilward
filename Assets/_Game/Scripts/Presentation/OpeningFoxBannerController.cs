@@ -175,7 +175,8 @@ namespace Veilward.Presentation
                 state.ElementProgression.PendingChoiceId == "none")
                 return state.Towers.Count == 0 ? "tutorial.build" : "tutorial.start_wave";
             if (wave == 1 && state.Phase == BattlePhase.Combat) return "tutorial.seal";
-            if (wave == 2 && state.Phase == BattlePhase.Preparation) return "tutorial.manage_tower";
+            if (wave == 2 && state.Phase == BattlePhase.Preparation)
+                return state.ElementProgression.AllowsEvolution ? "evolution.hint" : "tutorial.manage_tower";
             if (wave == state.WaveCount && state.Phase == BattlePhase.Preparation) return "tutorial.warden";
 
             if (state.Phase == BattlePhase.Combat && state.WaveIndex == _reactionWave)
@@ -183,6 +184,7 @@ namespace Veilward.Presentation
             if (_sawReaction || wave < 3 || state.Phase != BattlePhase.Preparation) return null;
 
             var progression = state.ElementProgression;
+            if (progression.AllowsEvolution) return "evolution.hint";
             var hasTide = false;
             for (var i = 0; i < progression.UnlockedElements.Count; i++)
                 hasTide |= progression.UnlockedElements[i] == ElementKind.Tide;

@@ -42,6 +42,7 @@ namespace Veilward.Presentation
 
         [Header("Test Tower")]
         [SerializeField, Min(0)] private int startingGold = 150;
+        [SerializeField, Min(0)] private int sanctuaryV5StartingGold;
         [SerializeField] private string towerId = "test-tower";
         [SerializeField, Min(0)] private int towerPrice = 60;
         [SerializeField, Min(0.01f)] private float towerRange = 2.5f;
@@ -214,7 +215,25 @@ namespace Veilward.Presentation
         }
 
         public string ScenarioContentId => scenarioContentId;
-        public string NewGameContentId => scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId
+#if UNITY_EDITOR
+        // Исторические replay проверяют целиком прежний выпуск, включая переходы меню и Retry.
+        internal static bool ReplayPreviousRelease { get; set; }
+#endif
+        public string NewGameContentId
+        {
+            get
+            {
+#if UNITY_EDITOR
+                if (ReplayPreviousRelease) return PreviousContentId;
+#endif
+                return CurrentContentId;
+            }
+        }
+        private string CurrentContentId => PreviousContentId == WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId ||
+            PreviousContentId == WaveCheckpointCompatibility.BridgeTowerUpgradeContentId ||
+            PreviousContentId == WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId || IsStandaloneCampaignMap
+            ? CampaignCatalog.Latest(PreviousContentId) : PreviousContentId;
+        internal string PreviousContentId => scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId
             ? WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId
             : WaveCheckpointCompatibility.WithTowerUpgrades(scenarioContentId);
 
@@ -234,6 +253,11 @@ namespace Veilward.Presentation
 
         internal BattleSimulation CreateSessionSimulation(string contentId)
         {
+            if (contentId == CurrentContentId && CampaignCatalog.UsesEvolution(contentId))
+            {
+                return CreateSimulationCore(null, false, ElementUnlockRules.Evolution, TowerUpgradeBalance.Load(),
+                    scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId ? PreviousContentId : null);
+            }
             if (contentId == scenarioContentId) return CreateSimulation();
             if (scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId &&
                 WaveCheckpointCompatibility.IsObservatoryContent(contentId))
@@ -242,7 +266,7 @@ namespace Veilward.Presentation
                 return CreateSimulationCore(null, historical: false, CreateProgressionRules(),
                     TowerUpgradeBalance.Load(), swarmContentId);
             }
-            if (contentId == NewGameContentId)
+            if (contentId == PreviousContentId)
                 return CreateSimulationCore(null, historical: false, CreateProgressionRules(), TowerUpgradeBalance.Load());
             if (WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId))
             {
@@ -261,7 +285,7 @@ namespace Veilward.Presentation
                 throw new InvalidOperationException("The Flyer comparison requires the current Bridge scenario.");
             return hasFlyers
                 ? CreateSimulationCore(null, historical: false, CreateProgressionRules(), TowerUpgradeBalance.Load(), bridgeFlyers: true)
-                : CreateSessionSimulation(NewGameContentId);
+                : CreateSessionSimulation(PreviousContentId);
         }
 
         public BattleSimulation CreateSimulationForCheckpoint(WaveCheckpointEnvelope normalized)
@@ -276,8 +300,9 @@ namespace Veilward.Presentation
                 throw new ArgumentException("Checkpoint is incompatible with this scenario.", nameof(normalized));
             if (scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId || IsStandaloneCampaignMap)
                 return CreateSessionSimulation(normalized.scenarioContentId);
-            if (normalized.scenarioContentId != scenarioContentId && normalized.scenarioContentId == NewGameContentId)
-                return CreateSessionSimulation(requestedId);
+            if (normalized.scenarioContentId != scenarioContentId &&
+                (normalized.scenarioContentId == NewGameContentId || normalized.scenarioContentId == PreviousContentId))
+                return CreateSessionSimulation(normalized.scenarioContentId);
             if (normalized.scenarioContentId != scenarioContentId &&
                 WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId))
             {
@@ -451,7 +476,7 @@ namespace Veilward.Presentation
                     upgrade.damage);
             }
 
-            var towerCatalog = CreateTowerCatalog(shared, towerLevels, upgradeBalance);
+            var towerCatalog = CreateTowerCatalog(shared, towerLevels, upgradeBalance, rules == ElementUnlockRules.Evolution);
             if (historical)
             {
                 // Только явный test path Empty выбирает прежние objects из уже validated каталога.
@@ -549,13 +574,16 @@ namespace Veilward.Presentation
                     settings.spawnIntervalTicks);
             }
 
+            var sanctuaryV5 = final && rules == ElementUnlockRules.Evolution;
+            if (sanctuaryV5 && sanctuaryV5StartingGold <= 0)
+                throw new ArgumentException("Sanctuary v5 requires a starting budget.");
             return new BattleSimulation(
                 map,
                 path,
                 sequence,
                 towerCatalog,
                 terrain.baseHealth,
-                terrain.startingGold,
+                sanctuaryV5 ? sanctuaryV5StartingGold : terrain.startingGold,
                 waveCompletionBonus,
                 reactionCatalog, rules, final || customMap ? AbilityDefinition.RiftSeal : null);
         }
@@ -583,7 +611,7 @@ namespace Veilward.Presentation
 
         private static TowerCatalog CreateTowerCatalog(
             BattleScenarioConfig shared,
-            IReadOnlyList<TowerDefinition> legacyLevels, TowerUpgradeBalance upgradeBalance)
+            IReadOnlyList<TowerDefinition> legacyLevels, TowerUpgradeBalance upgradeBalance, bool evolution)
         {
             var requiredIds = new[] { "flame", "tide", "gale", "stone", "steam", "storm" };
             var requirements = new[]
@@ -645,7 +673,7 @@ namespace Veilward.Presentation
                         range, level.fireRate, level.damage, statusDefinition, level.armorPenetration, intrinsic);
                 }
                 var id = new TowerDefinitionId(settings.id);
-                archetypes.Add(new TowerArchetypeDefinition(id, true, levels,
+                archetypes.Add(new TowerArchetypeDefinition(id, !evolution || !hybrid, levels,
                     requirements[archetypeIndex]));
             }
             return new TowerCatalog(archetypes);

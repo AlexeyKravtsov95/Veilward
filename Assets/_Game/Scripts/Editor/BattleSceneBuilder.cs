@@ -145,6 +145,7 @@ namespace Veilward.Editor
                 config.name = "EightWaveAbilityBossV3";
                 var data = new SerializedObject(config);
                 data.FindProperty("scenarioContentId").stringValue = Infrastructure.WaveCheckpointCompatibility.ProductionAbilityBossContentId;
+                data.FindProperty("sanctuaryV5StartingGold").intValue = 240;
                 data.FindProperty("historicalBossScenario").objectReferenceValue = previous;
                 var waves = data.FindProperty("waves");
                 for (var i = 0; i < 4; i++)

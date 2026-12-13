@@ -65,6 +65,13 @@ namespace Veilward.Domain
             InvestedGold = checked(InvestedGold + nextLevel.Price);
         }
 
+        internal void Evolve(TowerDefinition result, int price)
+        {
+            // Сохраняем назначенный тик следующего выстрела даже при смене темпа.
+            InvestedGold = checked(InvestedGold + price);
+            Definition = result;
+        }
+
         internal void MarkAttacked(long tick)
         {
             NextAttackTick = tick + Definition.AttackIntervalTicks;

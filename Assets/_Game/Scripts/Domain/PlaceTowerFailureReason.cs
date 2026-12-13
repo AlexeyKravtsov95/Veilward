@@ -12,6 +12,7 @@ namespace Veilward.Domain
         IdentifierExhausted = 7,
         PendingElementChoice = 8,
         ElementLocked = 9,
-        LegacyTowerUnavailable = 10
+        LegacyTowerUnavailable = 10,
+        EvolutionRequired = 11
     }
 }

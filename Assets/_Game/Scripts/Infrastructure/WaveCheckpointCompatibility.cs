@@ -27,13 +27,14 @@ namespace Veilward.Infrastructure
             id == ObservatorySwarmContentId || id == ObservatorySwarmV2ContentId;
 
         public static bool IsBridgeContent(string id) =>
-            id == LegacyBridgeContentId || id == BridgeContentId || id == BridgeTowerUpgradeContentId;
+            CampaignCatalog.MissionIndex(id) == 1;
         public static bool IsObservatoryContent(string id) =>
             IsObservatoryCampaignContent(id) || IsObservatorySwarmContent(id);
         internal static bool IsObservatoryCampaignContent(string id) =>
-            id == ObservatoryContentId || id == ObservatoryTowerUpgradeContentId || id == ObservatoryCampaignSwarmContentId;
+            CampaignCatalog.MissionIndex(id) == 2;
         public static bool IsSanctuaryWithTutorial(string id) =>
-            id == ProductionAbilityBossContentId || id == SanctuaryTowerUpgradeContentId;
+            id == ProductionAbilityBossContentId || id == SanctuaryTowerUpgradeContentId ||
+            (CampaignCatalog.UsesEvolution(id) && CampaignCatalog.MissionIndex(id) == 0);
 
         internal static string WithTowerUpgrades(string id) => id switch
         {
@@ -91,10 +92,13 @@ namespace Veilward.Infrastructure
             var historicalBridge = id == LegacyBridgeContentId && priorRulesId == BridgeContentId;
             var historicalObservatory = requestedScenarioContentId == ObservatoryCampaignSwarmContentId &&
                 (id == ObservatoryContentId || id == ObservatoryTowerUpgradeContentId);
-            if (id != requestedScenarioContentId && id != priorRulesId && !eightWave && !historicalBoss &&
+            var compatibleMission = CampaignCatalog.UsesEvolution(requestedScenarioContentId) &&
+                CampaignCatalog.MissionIndex(id) == CampaignCatalog.MissionIndex(requestedScenarioContentId);
+            if (!compatibleMission && id != requestedScenarioContentId && id != priorRulesId && !eightWave && !historicalBoss &&
                 !historicalBridge && !historicalObservatory)
                 return false;
-            var usesAbility = id == SyntheticAbilityContentId || IsAbilityBossContent(id) || IsBridgeContent(id) ||
+            var evolution = CampaignCatalog.UsesEvolution(id);
+            var usesAbility = evolution || id == SyntheticAbilityContentId || IsAbilityBossContent(id) || IsBridgeContent(id) ||
                 IsObservatoryContent(id) || id == WindGardenContentId || id == MistTerracesContentId ||
                 id == MoonlitRuinsContentId || id == StormPassContentId || id == SunkenArchiveContentId ||
                 id == CrimsonGateContentId || id == LastSealContentId;
@@ -102,7 +106,7 @@ namespace Veilward.Infrastructure
             if (native && source.schemaVersion < (usesAbility ? 4 : 3)) return false;
             var progression = source.state.elementProgression;
             if (source.schemaVersion >= 3 && (progression == null ||
-                progression.rulesId != (native ? "wave-unlocks-v1" : "legacy-all-open-v1"))) return false;
+                progression.rulesId != (evolution ? ElementUnlockRules.EvolutionRulesId : native ? "wave-unlocks-v1" : "legacy-all-open-v1"))) return false;
             // Не стирать повреждённую source progression при добавлении legacy defaults.
             if (source.schemaVersion < 3 && progression != null && !IsLegacy(progression)) return false;
             if (source.schemaVersion == 1 && source.state.towers != null)
