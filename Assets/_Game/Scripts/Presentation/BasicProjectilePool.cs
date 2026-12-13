@@ -13,13 +13,17 @@ namespace Veilward.Presentation
         private readonly AttackEvent[] _events = new AttackEvent[Capacity];
         private readonly int[] _levels = new int[Capacity];
         private readonly long[] _order = new long[Capacity];
+        private readonly StoneProjectileBatch _stones;
         private long _sequence;
         public BasicStrikeView GetView(int index) => _views[index];
         public AttackEvent GetEvent(int index) => _events[index];
         public int GetLevel(int index) => _levels[index];
 
-        public BasicProjectilePool(Transform parent, Material material)
-        { for (var i = 0; i < Capacity; i++) _views[i] = new BasicStrikeView(parent, material, i); }
+        public BasicProjectilePool(Transform parent, Material material, Camera camera)
+        {
+            for (var i = 0; i < Capacity; i++) _views[i] = new BasicStrikeView(parent, material, i);
+            _stones = StoneProjectileBatch.Create(parent, camera);
+        }
 
         public static BasicShotKind KindFor(TowerDefinitionId id)
         {
@@ -37,22 +41,28 @@ namespace Veilward.Presentation
                 if (_views[i].Remaining <= 0) { slot = i; break; }
                 if (_order[i] < _order[slot]) slot = i;
             }
+            var changed = kind == BasicShotKind.Stone || _views[slot].Kind == BasicShotKind.Stone;
             _events[slot] = attack; _levels[slot] = level; _order[slot] = ++_sequence;
             _views[slot].Play(kind, source, impact ?? new Vector3(attack.TargetPosition.X, .6f, attack.TargetPosition.Y));
+            if (changed) _stones.Render(_views, _levels);
         }
 
         public void Advance(float seconds)
         {
+            var changed = false;
             for (var i = 0; i < Capacity; i++)
             {
+                changed |= _views[i].Kind == BasicShotKind.Stone;
                 _views[i].Advance(seconds);
                 if (_views[i].Remaining <= 0) ClearMetadata(i);
             }
+            if (changed) _stones.Render(_views, _levels);
         }
         private void ClearMetadata(int i) { _events[i] = default; _levels[i] = 0; _order[i] = 0; }
         public void Clear()
         {
             _sequence = 0;
+            _stones.Hide();
             for (var i = 0; i < Capacity; i++) { _views[i].Clear(); ClearMetadata(i); }
         }
     }

@@ -246,7 +246,7 @@ namespace Veilward.Presentation
             else _flameProjectiles.Clear();
             if (_basicProjectiles == null)
                 _basicProjectiles = new BasicProjectilePool(transform,
-                    reactionEffectMaterial != null ? reactionEffectMaterial : attackBeamMaterial);
+                    reactionEffectMaterial != null ? reactionEffectMaterial : attackBeamMaterial, worldCamera);
             else _basicProjectiles.Clear();
             if (_hybridProjectiles == null)
                 _hybridProjectiles = new HybridProjectilePool(transform,
