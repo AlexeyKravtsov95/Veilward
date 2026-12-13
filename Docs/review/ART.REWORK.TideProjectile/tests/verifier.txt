@@ -1,0 +1,12 @@
+Baseline
+Unity test report: PASS (complete, non-empty, zero skipped)
+Focused
+Unity test report: PASS (complete, non-empty, zero skipped)
+After
+Unity test report: PASS (complete, non-empty, zero skipped)
+EditMode
+Unity test report: PASS (complete, non-empty, zero skipped)
+PlayMode
+Unity test report: PASS (complete, non-empty, zero skipped)
+Rechecked after extraction
+Unity test report: PASS (complete, non-empty, zero skipped)
