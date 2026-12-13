@@ -61,7 +61,7 @@ namespace Veilward.Tests.EditMode
                 Assert.That(view.Source, Is.EqualTo(source));
                 var captured = new Vector3(attack.TargetPosition.X, .6f, attack.TargetPosition.Y);
                 Assert.That(view.LaunchTarget, Is.EqualTo(captured));
-                if (type != "stone") Assert.That(view.Target, Is.EqualTo(captured));
+                if (type == "gale") Assert.That(view.Target, Is.EqualTo(captured));
                 else Assert.That(view.Target, Is.EqualTo(battle.GetComponentInChildren<EnemyModelView>().Body.bounds.center));
                 var hp = s.State.Enemies[0].Health; var statuses = s.State.Enemies[0].Statuses.Single().RemainingTicks;
                 Object.DestroyImmediate(binding.gameObject);
@@ -149,8 +149,9 @@ namespace Veilward.Tests.EditMode
                 }
                 pool.Play(BasicShotKind.Tide, new AttackEvent(new TowerId(1),new EnemyId(1),new PathPosition(1,1),1,10,false),1,Vector3.one);
                 Assert.That(pool.GetView(0).Kind, Is.EqualTo(BasicShotKind.Tide)); Assert.That(pool.GetView(0).ImpactVisible, Is.False);
-                var block = new MaterialPropertyBlock(); renderers[0].GetPropertyBlock(block);
-                Assert.That(Vector4.Distance(block.GetColor("_BaseColor"), new Color(.25f,.82f,1)), Is.LessThan(.0001f));
+                pool.FlushTideMesh();
+                Assert.That(renderers.All(l => !l.enabled && l.positionCount == 0 && !l.HasPropertyBlock()), Is.True);
+                Assert.That(battle.GetComponentInChildren<TideProjectileBatch>().GetComponent<MeshRenderer>().enabled, Is.True);
                 battle.ResetPresentation(); Assert.That(renderers.All(l => !l.enabled), Is.True);
                 Call(battle,"Start"); Assert.That(battle.BasicProjectiles, Is.SameAs(pool));
                 Assert.That(battle.GetComponentsInChildren<LineRenderer>(true).Count(l => l.transform.parent.name.StartsWith("Basic Projectile Pool")), Is.EqualTo(48));
@@ -174,13 +175,13 @@ namespace Veilward.Tests.EditMode
             });
         }
 
-        [TestCase(true)]
-        [TestCase(false)]
-        public void Stone_TargetLostToSecondTowerOrHeart_PreservesOutcomeAndIgnoresNeighbour(bool killed)
+        [TestCase("stone", true)] [TestCase("stone", false)]
+        [TestCase("tide", true)] [TestCase("tide", false)]
+        public void TargetLostToSecondTowerOrHeart_PreservesOutcomeAndIgnoresNeighbour(string type, bool killed)
         {
             WithBattle(battle =>
             {
-                var stone = new TowerDefinitionId("stone");
+                var first = new TowerDefinitionId(type);
                 var flame = new TowerDefinitionId("flame");
                 TowerArchetypeDefinition Tower(TowerDefinitionId id, float range)
                 {
@@ -188,14 +189,14 @@ namespace Veilward.Tests.EditMode
                     return new TowerArchetypeDefinition(id, true, Enumerable.Repeat(
                         new TowerDefinition(id, 0, range, 1, 10, status), 3).ToArray());
                 }
-                var catalog = new TowerCatalog(new[] { Tower(stone, 4), Tower(flame, 1.9f) });
+                var catalog = new TowerCatalog(new[] { Tower(first, 4), Tower(flame, 1.9f) });
                 BattleSimulation Create()
                 {
                     var sim = new BattleSimulation(new GridMapDefinition(12, 8, new GridCoordinate(-6, -4), 1),
                         new PathDefinition(new[] { new GridCoordinate(-5, -2), new GridCoordinate(-4, -2) }),
-                        new WaveDefinition(new EnemyDefinition(new EnemyDefinitionId("shade"), 15, 4, 1, 5),
+                        new WaveDefinition(new EnemyDefinition(new EnemyDefinitionId("shade"), 15, type == "tide" ? 6.25f : 4, 1, 5),
                             2, 0, 5), catalog, 20, 150);
-                    Assert.That(sim.PlaceTower(new PlaceTowerCommand(stone, new GridCoordinate(-4, -1))).Success, Is.True);
+                    Assert.That(sim.PlaceTower(new PlaceTowerCommand(first, new GridCoordinate(-4, -1))).Success, Is.True);
                     if (killed) Assert.That(sim.PlaceTower(new PlaceTowerCommand(flame, new GridCoordinate(-3, -1))).Success, Is.True);
                     sim.StartWave();
                     return sim;
@@ -216,13 +217,13 @@ namespace Veilward.Tests.EditMode
                     Call(battle, "ProcessAttackEvents");
                     if (tick > 1) pool.Advance(1f / 30);
                     if (tick == 1) Assert.That(pool.GetEvent(0).WasLethal, Is.False);
-                    if (tick == (killed ? 3 : 8))
+                    if (tick == (killed ? 3 : type == "tide" ? 6 : 8))
                     {
                         var tail = battle.GetComponentsInChildren<EnemyModelView>().Single(m => m.IsTail);
                         Assert.That(tail.Pose, Is.EqualTo(killed ? "Death" : "Leak"));
                         contact = tail.Body.bounds.center;
                     }
-                    if (tick == 9)
+                    if (tick == (type == "tide" ? 7 : 9))
                     {
                         Assert.That(s.State.Enemies.Single().Id, Is.EqualTo(new EnemyId(2)));
                         Assert.That(pool.GetEvent(0).TargetEnemyId, Is.EqualTo(new EnemyId(1)));

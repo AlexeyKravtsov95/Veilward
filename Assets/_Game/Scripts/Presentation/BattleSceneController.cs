@@ -720,6 +720,7 @@ namespace Veilward.Presentation
             ObserveBattleProgress();
             SynchronizeViews();
             _flameProjectiles?.FlushMesh();
+            _basicProjectiles?.FlushTideMesh();
             if (bossHud != null) bossHud.Refresh();
             if (openingFoxBanner != null) openingFoxBanner.Refresh();
             if (spawnPortal != null) spawnPortal.SetWaveActive(_simulation.State.Phase == BattlePhase.Combat);

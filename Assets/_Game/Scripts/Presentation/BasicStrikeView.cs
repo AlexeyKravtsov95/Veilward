@@ -4,7 +4,7 @@ using Veilward.Domain;
 
 namespace Veilward.Presentation
 {
-    // Четыре prewarmed части на slot: формы и траектории различаются, damage callbacks нет.
+    // Линии нужны только Gale. Stone и Tide используют историю слота и отдельные меши на семейство.
     public sealed class BasicStrikeView
     {
         public const int RendererCount = 4;
@@ -12,23 +12,29 @@ namespace Veilward.Presentation
         private readonly MaterialPropertyBlock _color = new MaterialPropertyBlock();
         private Vector3 _direction, _side;
         private float _age;
-        private const int TrailSegments = 32;
+        internal const int TrailSegments = 32;
         private readonly Vector3[] _trail = new Vector3[TrailSegments + 1];
         private ProjectileTracking _tracking;
         internal Vector3 Aim => _tracking.Aim;
         internal Vector3 LaunchTarget { get; private set; }
         public BasicShotKind Kind { get; private set; }
         public Vector3 Source { get; private set; }
-        public Vector3 Target => Kind == BasicShotKind.Stone ? _tracking.Center : LaunchTarget;
+        private bool TracksTarget => Kind == BasicShotKind.Stone || Kind == BasicShotKind.Tide;
+        public Vector3 Target => TracksTarget ? _tracking.Center : LaunchTarget;
         public Vector3 HeadPosition { get; private set; }
         public float Remaining { get; private set; }
         public float FlightDuration => Kind == BasicShotKind.Tide ? .20f : Kind == BasicShotKind.Gale ? .14f : .24f;
         public float Lifetime => FlightDuration + (Kind == BasicShotKind.Gale ? .14f : .16f);
         public bool IsFlying => Remaining > 0 && _age + .000001f < FlightDuration;
-        public bool ImpactVisible => Kind == BasicShotKind.Stone ? !IsFlying : _parts[2].enabled;
+        public bool ImpactVisible => Remaining > 0 && !IsFlying;
         internal float Age => _age;
 
-        private static Vector3 ArcOffset(float t) => Vector3.up * (.35f * Mathf.Sin(t * Mathf.PI));
+        private Vector3 ArcOffset(float t) => Kind == BasicShotKind.Stone
+            ? Vector3.up * (.35f * Mathf.Sin(t * Mathf.PI)) : Vector3.zero;
+
+        // Только записанные узлы. При переиспользовании слота старые точки за головой недоступны.
+        internal Vector3 TideSample(int index) => _trail[Mathf.Clamp(index, 0, LastSample)];
+        internal int LastSample => Mathf.Min(TrailSegments, Mathf.FloorToInt(_age / FlightDuration * TrailSegments));
 
         internal Vector3 TrailPosition(float t)
         {
@@ -37,11 +43,11 @@ namespace Veilward.Presentation
             return Vector3.Lerp(_trail[k], _trail[k + 1], index - k) + ArcOffset(t);
         }
 
-        private void AdvanceStone(float previousAge)
+        private void AdvanceTracked(float previousAge)
         {
             if (previousAge + .000001f >= FlightDuration) return;
             var from = previousAge / FlightDuration;
-            var to = Mathf.Min(1, _age / FlightDuration);
+            var to = IsFlying ? _age / FlightDuration : 1f;
             var start = HeadPosition - ArcOffset(from);
             var end = IsFlying ? Vector3.Lerp(Source, Aim, to) : Target;
             // Записываем пройденный отрезок без подъёма. Поздняя поправка не сдвигает крошку.
@@ -74,7 +80,7 @@ namespace Veilward.Presentation
         {
             Clear(); Kind = kind; Source = source; LaunchTarget = target;
             Remaining = Lifetime;
-            if (kind == BasicShotKind.Stone)
+            if (TracksTarget)
             {
                 _tracking.Begin(target, resolve?.Invoke(attack, FlightDuration));
                 _trail[0] = HeadPosition = source;
@@ -84,11 +90,10 @@ namespace Veilward.Presentation
             if (_direction.sqrMagnitude < .01f) _direction = Vector3.forward;
             _side = Vector3.Cross(_direction, Vector3.up).normalized;
             if (_side.sqrMagnitude < .01f) _side = Vector3.right;
-            var tint = kind == BasicShotKind.Tide ? new Color(.25f, .82f, 1) :
-                new Color(.66f, 1, .78f);
+            var tint = new Color(.66f, 1, .78f);
             _color.SetColor("_BaseColor", tint); _color.SetColor("_Color", tint);
             foreach (var line in _parts) line.SetPropertyBlock(_color);
-            Draw();
+            DrawGale();
         }
 
         public void Advance(float seconds) => Advance(seconds, default, null);
@@ -96,7 +101,7 @@ namespace Veilward.Presentation
         internal void Advance(float seconds, AttackEvent attack, ProjectileTargetResolver resolve)
         {
             if (Remaining <= 0 || seconds <= 0) return;
-            if (Kind == BasicShotKind.Stone && IsFlying)
+            if (TracksTarget && IsFlying)
             {
                 var sample = _tracking.Active ? resolve?.Invoke(attack, FlightDuration) : null;
                 _tracking.Advance(sample, seconds, FlightDuration - _age);
@@ -104,45 +109,25 @@ namespace Veilward.Presentation
             float previousAge = _age;
             _age += seconds; Remaining = Mathf.Max(0, Lifetime - _age);
             if (_age + .000001f >= Lifetime) Clear();
-            else if (Kind == BasicShotKind.Stone) AdvanceStone(previousAge);
-            else Draw();
+            else if (TracksTarget) AdvanceTracked(previousAge);
+            else DrawGale();
         }
 
-        private void Draw()
+        private void DrawGale()
         {
             var t = Mathf.Clamp01(_age / FlightDuration);
             var arc = Mathf.Sin(t * Mathf.PI);
             HeadPosition = Vector3.Lerp(Source, Target, t);
-            if (Kind == BasicShotKind.Gale) HeadPosition += _side * (arc * .17f);
+            HeadPosition += _side * (arc * .17f);
             if (!IsFlying) HeadPosition = Target;
             var fade = 1 - Mathf.Clamp01((_age - FlightDuration) / (Lifetime - FlightDuration));
             _parts[0].enabled = _parts[1].enabled = IsFlying;
             _parts[2].enabled = _parts[3].enabled = !IsFlying;
-            if (Kind == BasicShotKind.Tide)
-            {
-                // Замкнутая капля с узким носом и круглым основанием, короткий загнутый след.
-                var p = HeadPosition;
-                Setup(0, 7, .055f);
-                Point(0, 0, p + _direction * .23f); Point(0, 1, p + _side * .14f);
-                Point(0, 2, p - _direction * .13f + _side * .13f); Point(0, 3, p - _direction * .20f);
-                Point(0, 4, p - _direction * .13f - _side * .13f); Point(0, 5, p - _side * .14f);
-                Point(0, 6, p + _direction * .23f);
-                Setup(1, 3, .035f);
-                Point(1, 0, p - _direction * .15f); Point(1, 1, p - _direction * .27f + _side * .07f);
-                Point(1, 2, p - _direction * .35f + _side * .04f);
-                Arc(2, Target, Vector3.right, Vector3.forward, .10f + (1 - fade) * .30f, 0, Mathf.PI * 2, .05f * fade, 17);
-                Setup(3, 3, .045f * fade);
-                Point(3, 0, Target - _side * .15f); Point(3, 1, Target + Vector3.up * (.17f + (1 - fade) * .2f));
-                Point(3, 2, Target + _side * .15f);
-            }
-            else if (Kind == BasicShotKind.Gale)
-            {
-                var spin = _age * 12;
-                Arc(0, HeadPosition, _direction, _side, .25f, spin - 1.2f, spin + 1.2f, .065f, 9);
-                Arc(1, HeadPosition - _direction * .08f, _direction, _side, .17f, spin - 1.3f, spin + .6f, .03f, 8);
-                Arc(2, Target, _direction, _side, .16f + (1 - fade) * .24f, -.9f, .9f, .055f * fade, 9);
-                Arc(3, Target, _direction, _side, .12f + (1 - fade) * .24f, 2.1f, 3.9f, .035f * fade, 9);
-            }
+            var spin = _age * 12;
+            Arc(0, HeadPosition, _direction, _side, .25f, spin - 1.2f, spin + 1.2f, .065f, 9);
+            Arc(1, HeadPosition - _direction * .08f, _direction, _side, .17f, spin - 1.3f, spin + .6f, .03f, 8);
+            Arc(2, Target, _direction, _side, .16f + (1 - fade) * .24f, -.9f, .9f, .055f * fade, 9);
+            Arc(3, Target, _direction, _side, .12f + (1 - fade) * .24f, 2.1f, 3.9f, .035f * fade, 9);
         }
 
         private void Setup(int i, int count, float width)
