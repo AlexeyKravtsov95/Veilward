@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using Veilward.Domain;
 
 namespace Veilward.Presentation
 {
@@ -11,9 +12,14 @@ namespace Veilward.Presentation
         private readonly MaterialPropertyBlock _color = new MaterialPropertyBlock();
         private Vector3 _direction, _side;
         private float _age;
+        private const int TrailSegments = 32;
+        private readonly Vector3[] _trail = new Vector3[TrailSegments + 1];
+        private ProjectileTracking _tracking;
+        internal Vector3 Aim => _tracking.Aim;
+        internal Vector3 LaunchTarget { get; private set; }
         public BasicShotKind Kind { get; private set; }
         public Vector3 Source { get; private set; }
-        public Vector3 Target { get; private set; }
+        public Vector3 Target => Kind == BasicShotKind.Stone ? _tracking.Center : LaunchTarget;
         public Vector3 HeadPosition { get; private set; }
         public float Remaining { get; private set; }
         public float FlightDuration => Kind == BasicShotKind.Tide ? .20f : Kind == BasicShotKind.Gale ? .14f : .24f;
@@ -22,8 +28,27 @@ namespace Veilward.Presentation
         public bool ImpactVisible => Kind == BasicShotKind.Stone ? !IsFlying : _parts[2].enabled;
         internal float Age => _age;
 
-        internal Vector3 StonePosition(float t) =>
-            Vector3.Lerp(Source, Target, t) + Vector3.up * (.35f * Mathf.Sin(t * Mathf.PI));
+        private static Vector3 ArcOffset(float t) => Vector3.up * (.35f * Mathf.Sin(t * Mathf.PI));
+
+        internal Vector3 TrailPosition(float t)
+        {
+            var index = t * TrailSegments;
+            int k = Mathf.FloorToInt(index);
+            return Vector3.Lerp(_trail[k], _trail[k + 1], index - k) + ArcOffset(t);
+        }
+
+        private void AdvanceStone(float previousAge)
+        {
+            if (previousAge + .000001f >= FlightDuration) return;
+            var from = previousAge / FlightDuration;
+            var to = Mathf.Min(1, _age / FlightDuration);
+            var start = HeadPosition - ArcOffset(from);
+            var end = IsFlying ? Vector3.Lerp(Source, Aim, to) : Target;
+            // Записываем пройденный отрезок без подъёма. Поздняя поправка не сдвигает крошку.
+            for (int k = Mathf.FloorToInt(from * TrailSegments) + 1; k <= to * TrailSegments; k++)
+                _trail[k] = Vector3.Lerp(start, end, (k / (float)TrailSegments - from) / (to - from));
+            HeadPosition = IsFlying ? end + ArcOffset(to) : Target;
+        }
 
         public BasicStrikeView(Transform parent, Material material, int index)
         {
@@ -43,12 +68,16 @@ namespace Veilward.Presentation
         }
 
         public void Play(BasicShotKind kind, Vector3 source, Vector3 target)
+            => Play(kind, source, target, default, null);
+
+        internal void Play(BasicShotKind kind, Vector3 source, Vector3 target, AttackEvent attack, ProjectileTargetResolver resolve)
         {
-            Clear(); Kind = kind; Source = source; Target = target;
+            Clear(); Kind = kind; Source = source; LaunchTarget = target;
             Remaining = Lifetime;
             if (kind == BasicShotKind.Stone)
             {
-                HeadPosition = source;
+                _tracking.Begin(target, resolve?.Invoke(attack, FlightDuration));
+                _trail[0] = HeadPosition = source;
                 return;
             }
             _direction = (target - source).normalized;
@@ -62,21 +91,26 @@ namespace Veilward.Presentation
             Draw();
         }
 
-        public void Advance(float seconds)
+        public void Advance(float seconds) => Advance(seconds, default, null);
+
+        internal void Advance(float seconds, AttackEvent attack, ProjectileTargetResolver resolve)
         {
             if (Remaining <= 0 || seconds <= 0) return;
+            if (Kind == BasicShotKind.Stone && IsFlying)
+            {
+                var sample = _tracking.Active ? resolve?.Invoke(attack, FlightDuration) : null;
+                _tracking.Advance(sample, seconds, FlightDuration - _age);
+            }
+            float previousAge = _age;
             _age += seconds; Remaining = Mathf.Max(0, Lifetime - _age);
-            if (_age + .000001f >= Lifetime) Clear(); else Draw();
+            if (_age + .000001f >= Lifetime) Clear();
+            else if (Kind == BasicShotKind.Stone) AdvanceStone(previousAge);
+            else Draw();
         }
 
         private void Draw()
         {
             var t = Mathf.Clamp01(_age / FlightDuration);
-            if (Kind == BasicShotKind.Stone)
-            {
-                HeadPosition = IsFlying ? StonePosition(t) : Target;
-                return;
-            }
             var arc = Mathf.Sin(t * Mathf.PI);
             HeadPosition = Vector3.Lerp(Source, Target, t);
             if (Kind == BasicShotKind.Gale) HeadPosition += _side * (arc * .17f);
@@ -127,7 +161,8 @@ namespace Veilward.Presentation
         public void Clear()
         {
             Remaining = 0; _age = 0; Kind = BasicShotKind.None;
-            Source = Target = HeadPosition = _direction = _side = Vector3.zero;
+            _tracking = default;
+            LaunchTarget = Source = HeadPosition = _direction = _side = Vector3.zero;
             _color.Clear();
             foreach (var line in _parts)
             {

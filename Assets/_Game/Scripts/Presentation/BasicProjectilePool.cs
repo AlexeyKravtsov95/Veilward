@@ -14,13 +14,18 @@ namespace Veilward.Presentation
         private readonly int[] _levels = new int[Capacity];
         private readonly long[] _order = new long[Capacity];
         private readonly StoneProjectileBatch _stones;
+        private readonly ProjectileTargetResolver _resolve;
         private long _sequence;
         public BasicStrikeView GetView(int index) => _views[index];
         public AttackEvent GetEvent(int index) => _events[index];
         public int GetLevel(int index) => _levels[index];
 
         public BasicProjectilePool(Transform parent, Material material, Camera camera)
+            : this(parent, material, camera, null) { }
+
+        internal BasicProjectilePool(Transform parent, Material material, Camera camera, ProjectileTargetResolver resolve)
         {
+            _resolve = resolve;
             for (var i = 0; i < Capacity; i++) _views[i] = new BasicStrikeView(parent, material, i);
             _stones = StoneProjectileBatch.Create(parent, camera);
         }
@@ -43,7 +48,8 @@ namespace Veilward.Presentation
             }
             var changed = kind == BasicShotKind.Stone || _views[slot].Kind == BasicShotKind.Stone;
             _events[slot] = attack; _levels[slot] = level; _order[slot] = ++_sequence;
-            _views[slot].Play(kind, source, impact ?? new Vector3(attack.TargetPosition.X, .6f, attack.TargetPosition.Y));
+            var launchTarget = impact ?? new Vector3(attack.TargetPosition.X, .6f, attack.TargetPosition.Y);
+            _views[slot].Play(kind, source, launchTarget, attack, _resolve);
             if (changed) _stones.Render(_views, _levels);
         }
 
@@ -52,9 +58,10 @@ namespace Veilward.Presentation
             var changed = false;
             for (var i = 0; i < Capacity; i++)
             {
-                changed |= _views[i].Kind == BasicShotKind.Stone;
-                _views[i].Advance(seconds);
-                if (_views[i].Remaining <= 0) ClearMetadata(i);
+                var view = _views[i];
+                changed |= view.Kind == BasicShotKind.Stone;
+                view.Advance(seconds, _events[i], _resolve);
+                if (view.Remaining <= 0) ClearMetadata(i);
             }
             if (changed) _stones.Render(_views, _levels);
         }

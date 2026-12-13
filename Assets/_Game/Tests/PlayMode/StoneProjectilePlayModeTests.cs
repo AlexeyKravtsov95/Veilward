@@ -57,7 +57,32 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator IsolatedFlyer_CapturedPositionWithoutHoming()
+        public IEnumerator IsolatedFlyer_AttackEventRemainsCaptured()
+        {
+            yield return Start(Content.MistTerracesContentId, 4, (4, 0, 1));
+            for (int i = 0; i < 144; i++) Step(1f / 30);
+            Sim.Step();
+            var attack = Sim.AttackEvents.Single();
+            var damage = Sim.DamageEvents.Single(d => d.TargetEnemyId == attack.TargetEnemyId);
+            var flyer = Sim.State.Enemies.Single(e => e.Id == attack.TargetEnemyId);
+            Assert.That(flyer.Definition.Id.Value, Is.EqualTo("flyer"));
+            Assert.That(flyer.Crack, Is.Not.Null);
+            Assert.That(flyer.Health, Is.EqualTo(damage.HealthAfter));
+            Assert.That(damage.AppliedHpLoss, Is.Positive);
+            Assert.That(attack.TargetPosition, Is.EqualTo(Sim.Path.GetPosition(flyer.DistanceAlongPath)));
+            Assert.That(attack.TargetPosition, Is.EqualTo(damage.TargetPosition));
+            _battle.SendMessage("ProcessAttackEvents");
+            Assert.That(Sim.AttackEvents, Is.Empty);
+            var slot = Enumerable.Range(0, BasicProjectilePool.Capacity).Single(i => Pool.GetEvent(i).Tick == attack.Tick);
+            Assert.That(Pool.GetEvent(slot), Is.EqualTo(attack));
+            Step(.24f);
+            Assert.That(Sim.Path.GetPosition(flyer.DistanceAlongPath), Is.Not.EqualTo(attack.TargetPosition));
+            Assert.That(Pool.GetEvent(slot), Is.EqualTo(attack));
+            Assert.That(flyer.Health, Is.EqualTo(damage.HealthAfter));
+        }
+
+        [UnityTest]
+        public IEnumerator IsolatedFlyer_ImpactFollowsBody()
         {
             var output = Environment.GetEnvironmentVariable("VEILWARD_STONE_FLYER");
             if (string.IsNullOrEmpty(output)) yield return Isolated(null);
@@ -68,6 +93,34 @@ namespace Veilward.Tests.PlayMode
         {
             yield return Start(Content.MistTerracesContentId, 4, (4, 0, 1));
             yield return Shot(path, "solo", "flyer");
+        }
+
+        [UnityTest]
+        public IEnumerator IsolatedFlyer_SpeedSwitches_FirstImpactFrameMatchesBody()
+        {
+            yield return Start(Content.MistTerracesContentId, 4, (4, 0, 1));
+            for (int i = 0; i < 145; i++) Step(1f / 30);
+            int slot = Enumerable.Range(0, BasicProjectilePool.Capacity).Single(i => Pool.GetEvent(i).Tick == 145);
+            var view = Pool.GetView(slot);
+            var body = _battle.GetFlyingBody(Pool.GetEvent(slot).TargetEnemyId);
+            var previous = view.Source;
+            // Первые два кадра ×1, следующие четыре ×2, затем ×1 до удара.
+            for (int frame = 0; frame < 11; frame++)
+            {
+                if (frame == 2 || frame == 6) Assert.That(_battle.TryToggleBattleSpeed(), Is.True);
+                int speed = frame >= 2 && frame < 6 ? 2 : 1;
+                Assert.That(_battle.BattleSpeed, Is.EqualTo(speed));
+                Step(1f / 60);
+                var elapsed = (frame + 1 + Mathf.Clamp(frame - 1, 0, 4)) / 60f;
+                Assert.That(view.Age, Is.EqualTo(elapsed).Within(.00001f));
+                Assert.That(view.IsFlying, Is.EqualTo(elapsed < .24f));
+                Assert.That(Vector3.Distance(previous, view.HeadPosition), Is.LessThan(.35f * speed));
+                previous = view.HeadPosition;
+            }
+            Assert.That(Vector3.Distance(FlashCenter(view), body.bounds.center), Is.LessThan(.0001f));
+            Step(1f / 30);
+            Assert.That(view.HeadPosition, Is.EqualTo(previous));
+            Assert.That(Vector3.Distance(previous, body.bounds.center), Is.GreaterThan(.01f));
         }
 
         [UnityTest]
@@ -209,6 +262,8 @@ namespace Veilward.Tests.PlayMode
             yield return Shot(path, "terrace", "swarm");
             yield return Start(Content.ObservatoryCampaignSwarmContentId, 5, (-5, -1, 1), (-4, -3, 1), (-4, 0, 1));
             yield return Shot(path, "volley", "armored-shade");
+            yield return Start(Sanctuary, 4, (-1, 0, 3), (-1, -1, 3));
+            yield return Shot(path, "lethal", "shade");
             if (path != null && Environment.GetEnvironmentVariable("VEILWARD_STONE_VIDEO") == "1")
                 for (int speed = 1; speed <= 2; speed++) yield return Record(path, speed);
         }
@@ -227,7 +282,12 @@ namespace Veilward.Tests.PlayMode
                     var attack = Pool.GetEvent(slot);
                     if (attack.Tick != Sim.State.Tick || Pool.GetView(slot).Kind != BasicShotKind.Stone) continue;
                     var enemy = Sim.State.Enemies.FirstOrDefault(e => e.Id == attack.TargetEnemyId);
-                    if (enemy == null || enemy.Definition.Id.Value != target) continue;
+                    if (name == "lethal")
+                    {
+                        if (!attack.WasLethal) continue;
+                        Assert.That(enemy, Is.Null);
+                    }
+                    else if (enemy == null || enemy.Definition.Id.Value != target) continue;
                     if ((name == "armor" || name == "swarm") &&
                         (!Sim.State.Enemies.Any(e => e.Definition.Id.Value == "armored-shade") ||
                          Sim.State.Enemies.Count(e => e.Definition.Id.Value == "swarm") < 4)) continue;
@@ -236,21 +296,45 @@ namespace Veilward.Tests.PlayMode
                     if (name == "volley")
                         Assert.That(Enumerable.Range(0, BasicProjectilePool.Capacity).Count(j => Pool.GetView(j).IsFlying), Is.GreaterThanOrEqualTo(2));
                     var view = Pool.GetView(slot);
-                    Assert.That(view.Target, Is.EqualTo(new Vector3(hit.X, .6f, hit.Y)));
+                    Assert.That(view.LaunchTarget, Is.EqualTo(new Vector3(hit.X, .6f, hit.Y)));
                     Assert.That(view.FlightDuration, Is.EqualTo(.24f));
                     Assert.That(view.Source, Is.EqualTo(_battle.GetComponentsInChildren<FlameModelBinding>()
                         .Single(b => b.transform.name == "Tower " + attack.AttackerTowerId.Value).ShotSource.position));
-                    yield return Capture(path, name + "-launch", slot);
+                    var model = Body(attack, target, hit);
+                    var contact = model.bounds.center;
+                    yield return Capture(path, name + "-launch", slot, contact);
                     Step(.12f);
                     Assert.That(Vector3.Distance(view.HeadPosition,
-                        (view.Source + view.Target) / 2 + Vector3.up * .35f), Is.LessThan(.0001f));
-                    yield return Capture(path, name + "-flight", slot);
+                        (view.Source + view.Aim) / 2 + Vector3.up * .35f), Is.LessThan(.0001f));
+                    Assert.That(Pool.GetEvent(slot), Is.EqualTo(attack));
+                    yield return Capture(path, name + "-flight", slot, attack.WasLethal ? contact : model.bounds.center);
                     Step(.12f);
                     Assert.That(view.ImpactVisible, Is.True);
                     Assert.That(view.HeadPosition, Is.EqualTo(view.Target));
-                    yield return Capture(path, name + "-impact", slot);
+                    Assert.That(Pool.GetEvent(slot), Is.EqualTo(attack));
+                    var center = attack.WasLethal ? contact : model.bounds.center;
+                    var flash = FlashCenter(view);
+                    Assert.That(Vector2.Distance(Camera.main.WorldToScreenPoint(flash),
+                        Camera.main.WorldToScreenPoint(center)), Is.LessThan(1f), name);
+                    if (!attack.WasLethal)
+                    {
+                        Assert.That(Sim.State.Enemies.Any(e => e.Id == attack.TargetEnemyId), Is.True, name);
+                        Assert.That(Vector3.Distance(center, contact), Is.GreaterThan(.01f), name);
+                    }
+                    if (name == "volley")
+                    {
+                        var salvo = Enumerable.Range(0, BasicProjectilePool.Capacity)
+                            .Where(j => Pool.GetEvent(j).TargetEnemyId == attack.TargetEnemyId && Pool.GetEvent(j).Tick == attack.Tick)
+                            .Select(Pool.GetView).ToArray();
+                        Assert.That(salvo.Length, Is.GreaterThanOrEqualTo(2));
+                        Assert.That(salvo.All(v => v.ImpactVisible && Vector3.Distance(v.HeadPosition, center) < .0001f), Is.True);
+                    }
+                    var impact = view.HeadPosition;
+                    yield return Capture(path, name + "-impact", slot, center, flash);
                     Step(.08f);
-                    yield return Capture(path, name + "-dust", slot);
+                    Assert.That(view.HeadPosition, Is.EqualTo(impact));
+                    Assert.That(Pool.GetEvent(slot), Is.EqualTo(attack));
+                    yield return Capture(path, name + "-dust", slot, attack.WasLethal ? contact : model.bounds.center);
                     Step(.081f);
                     Assert.That(view.Remaining, Is.Zero);
                     yield break;
@@ -259,23 +343,52 @@ namespace Veilward.Tests.PlayMode
             Assert.Fail("No surviving target for " + name);
         }
 
-        private IEnumerator Capture(string path, string phase, int slot)
+        // Независимый контроль по положению модели на дороге и геометрии реального меша.
+        private SpriteRenderer Body(AttackEvent attack, string target, PathPosition hit)
+        {
+            if (target == "flyer") return _battle.GetFlyingBody(attack.TargetEnemyId);
+            var position = new Vector3(hit.X, EnemyRoad.SurfaceY, hit.Y);
+            var model = _battle.GetComponentsInChildren<EnemyModelView>().Single(m =>
+                m.IsTail == attack.WasLethal && Vector3.Distance(m.Model.position, position) < .0001f);
+            return model.Model.Find("Paper pose").GetComponent<SpriteRenderer>();
+        }
+
+        private Vector3 FlashCenter(BasicStrikeView view)
+        {
+            var filter = _battle.transform.Find("Stone Projectiles").GetComponent<MeshFilter>();
+            var vertices = filter.sharedMesh.vertices;
+            var uv = filter.sharedMesh.uv;
+            for (int i = 0; i < vertices.Length; i += 4)
+            {
+                if (uv[i] != new Vector2(2f / 3, 0)) continue;
+                var center = filter.transform.TransformPoint((vertices[i] + vertices[i + 3]) / 2);
+                if (Vector3.Distance(center, view.HeadPosition) < .0001f) return center;
+            }
+            throw new AssertionException("Не найден блик в точке удара Stone");
+        }
+
+        private IEnumerator Capture(string path, string phase, int slot, Vector3 body, Vector3? flash = null)
         {
             if (path == null) yield break;
             yield return CampaignMenuTestUi.Capture(path, phase);
             var view = Pool.GetView(slot);
-            var point = Camera.main.WorldToScreenPoint(view.HeadPosition);
+            var point = Camera.main.WorldToScreenPoint(flash ?? view.HeadPosition);
+            var target = Camera.main.WorldToScreenPoint(body);
+            var attack = Pool.GetEvent(slot);
+            bool live = Sim.State.Enemies.Any(e => e.Id == attack.TargetEnemyId);
+            var distance = Vector2.Distance(point, target);
             File.AppendAllText(Path.Combine(path, "frames.csv"), FormattableString.Invariant(
-                $"{phase},{Sim.State.Tick},{Pool.GetLevel(slot)},{Pool.GetEvent(slot).TargetEnemyId.Value},{point.x:F2},{Screen.height-point.y:F2},{Sim.State.Enemies.Count}\n"));
+                $"{phase},{Sim.State.Tick},{Pool.GetLevel(slot)},{Pool.GetEvent(slot).TargetEnemyId.Value},{point.x:F4},{Screen.height-point.y:F4},{Sim.State.Enemies.Count},{target.x:F4},{Screen.height-target.y:F4},{live},{distance:F4},{Sim.State.Kills},{Sim.State.Gold},{Sim.State.BaseHealth},{attack.AttackerTowerId.Value}\n"));
         }
 
         private IEnumerator Measure(string path)
         {
             var pool = Pool;
+            var liveTarget = Sim.State.Enemies.First().Id;
             void Volley()
             {
                 for (int i = 0; i < 6; i++)
-                    pool.Play(BasicShotKind.Stone, new AttackEvent(new TowerId(i+1), new EnemyId(1),
+                    pool.Play(BasicShotKind.Stone, new AttackEvent(new TowerId(i+1), liveTarget,
                         new PathPosition(i-3,-2), 1, 10, false), i%3+1, new Vector3(i-3,1,0));
             }
             void Series()
@@ -285,11 +398,14 @@ namespace Veilward.Tests.PlayMode
             }
             pool.Clear();
             for (int i = 0; i < 10; i++) Series();
+            var timer = System.Diagnostics.Stopwatch.StartNew();
             long start = GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 100; i++) Series();
             long bytes = GC.GetAllocatedBytesForCurrentThread() - start;
+            timer.Stop();
+            Assert.That(bytes, Is.Zero);
             var file = Path.Combine(path, "stats.csv");
-            File.WriteAllText(file, "phase,sample,drawCalls,triangles,enabledRenderers,atlasBytes,gc600Shots\n");
+            File.WriteAllText(file, "phase,sample,drawCalls,triangles,enabledRenderers,atlasBytes,gc600Shots,us600Shots\n");
             var atlas = Resources.FindObjectsOfTypeAll<Texture2D>().SingleOrDefault(t => t.name == "StoneProjectile");
             long memory = atlas == null ? 0 : Profiler.GetRuntimeMemorySizeLong(atlas);
             foreach (var phase in new[] { "idle", "flight", "impact", "clear" })
@@ -303,7 +419,7 @@ namespace Veilward.Tests.PlayMode
                     yield return new WaitForEndOfFrame();
                     if (i < 4) continue;
                     var renderers = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Count(r => r.enabled);
-                    File.AppendAllText(file, $"{phase},{i},{UnityStats.drawCalls},{UnityStats.triangles},{renderers},{memory},{bytes}\n");
+                    File.AppendAllText(file, $"{phase},{i},{UnityStats.drawCalls},{UnityStats.triangles},{renderers},{memory},{bytes},{timer.ElapsedTicks * 1000000L / System.Diagnostics.Stopwatch.Frequency}\n");
                 }
             }
         }
