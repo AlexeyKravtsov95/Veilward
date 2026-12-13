@@ -13,6 +13,7 @@ namespace Veilward.Presentation
         private static readonly int Tint = Shader.PropertyToID("_Tint");
         private MaterialPropertyBlock _approachProperties;
         internal bool HeartApproachVisible { get; private set; }
+        internal SpriteRenderer Body => body;
         internal SpriteRenderer FlyingBody => flying ? body : null;
         private float _facing = 1f;
         private float _side = 1f;

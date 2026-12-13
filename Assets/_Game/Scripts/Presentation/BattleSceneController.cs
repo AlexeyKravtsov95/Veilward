@@ -95,7 +95,7 @@ namespace Veilward.Presentation
         private readonly Dictionary<TowerId, Transform> _towerViews = new Dictionary<TowerId, Transform>();
         private readonly Dictionary<TowerId, FlameModelBinding> _inkFlameBindings = new Dictionary<TowerId, FlameModelBinding>();
         private readonly List<Rect> _statusRects = new List<Rect>();
-        private readonly List<(EnemyId Id, bool Grounded)> _staleEnemies = new List<(EnemyId, bool)>();
+        private readonly List<(EnemyId Id, bool Grounded, Vector3? Contact)> _staleEnemies = new List<(EnemyId, bool, Vector3?)>();
         private readonly List<TowerId> _staleTowerIds = new List<TowerId>();
         private readonly List<AttackBeamView> _attackBeams = new List<AttackBeamView>();
         private BattleSimulation _simulation;
@@ -246,7 +246,7 @@ namespace Veilward.Presentation
             else _flameProjectiles.Clear();
             if (_basicProjectiles == null)
                 _basicProjectiles = new BasicProjectilePool(transform,
-                    reactionEffectMaterial != null ? reactionEffectMaterial : attackBeamMaterial, worldCamera);
+                    reactionEffectMaterial != null ? reactionEffectMaterial : attackBeamMaterial, worldCamera, ProjectileTarget);
             else _basicProjectiles.Clear();
             if (_hybridProjectiles == null)
                 _hybridProjectiles = new HybridProjectilePool(transform,
@@ -660,14 +660,18 @@ namespace Veilward.Presentation
 
                 if (bossHud != null) bossHud.Refresh();
                 _simulation.Step();
-                ProcessAttackEvents();
+                ConsumeCombatEvents(untilTick);
                 var previousSpeed = BattleSpeed;
                 ObserveBattleProgress();
                 // После конца волны остаток реального кадра идёт уже на ×1.
                 if (BattleSpeed != previousSpeed) remaining /= previousSpeed;
             }
 
-            if (remaining > 0f) AdvancePresentation(remaining);
+            if (remaining > 0f)
+            {
+                AdvancePresentation(remaining);
+                _basicProjectiles?.Advance(remaining);
+            }
             _accumulator += remaining;
         }
 
@@ -675,7 +679,6 @@ namespace Veilward.Presentation
         {
             Presentation.Advance(activeDelta);
             _flameProjectiles?.Advance(activeDelta);
-            _basicProjectiles?.Advance(activeDelta);
             _hybridProjectiles?.Advance(activeDelta);
             for (var i = _attackBeams.Count - 1; i >= 0; i--)
                 if (_attackBeams[i] == null || _attackBeams[i].Advance(activeDelta)) _attackBeams.RemoveAt(i);
@@ -729,7 +732,9 @@ namespace Veilward.Presentation
             music.SetResultDucking(phase == BattlePhase.Victory || phase == BattlePhase.Defeat);
         }
 
-        private void ProcessAttackEvents()
+        private void ProcessAttackEvents() => ConsumeCombatEvents(0);
+
+        private void ConsumeCombatEvents(float untilTick)
         {
             try
             {
@@ -745,6 +750,8 @@ namespace Veilward.Presentation
                     if (damage.AppliedHpLoss > 0 && _enemyViews.TryGetValue(damage.TargetEnemyId, out var target) && target.Model != null)
                         target.Model.Hit();
                 }
+                // На границе тика старые снаряды видят уже новую позу, новые ещё не запущены.
+                if (untilTick > 0) _basicProjectiles?.Advance(untilTick);
                 var abilities = _simulation.AbilityEvents;
                 var ai = 0; var ri = 0;
                 while (ai < abilities.Count || ri < reactions.Count)
@@ -1064,7 +1071,11 @@ namespace Veilward.Presentation
 
                 var position = _simulation.Path.GetPosition(enemy.DistanceAlongPath);
                 if (view.Grounded) position = EnemyRoad.Project(_simulation.Path, position);
-                view.Transform.position = new Vector3(position.X, 0.6f, position.Y);
+                var root = new Vector3(position.X, .6f, position.Y);
+                // LateUpdate может повторно синхронизировать тот же тик.
+                if (!firstView && view.SeenTick != state.Tick)
+                    view.Step = root - view.Transform.position;
+                view.Transform.position = root;
                 view.SeenTick = state.Tick;
                 if (view.Model != null || view.IsBoss)
                 {
@@ -1114,7 +1125,7 @@ namespace Veilward.Presentation
             {
                 if (!HasEnemy(state.Enemies, pair.Key))
                 {
-                    _staleEnemies.Add((pair.Key, pair.Value.Grounded));
+                    _staleEnemies.Add((pair.Key, pair.Value.Grounded, null));
                 }
             }
 
@@ -1148,6 +1159,9 @@ namespace Veilward.Presentation
                         { RemoveEnemyVisual(_enemyTails[0].gameObject); _enemyTails.RemoveAt(0); }
                         stale.Model.BeginTail(dead, transform);
                         _enemyTails.Add(stale.Model);
+                        // До обработки атак сохраняем только координату начала Death/Leak.
+                        var body = stale.Model.Body;
+                        if (body != null) _staleEnemies[index] = (enemyId, stale.Grounded, body.bounds.center);
                     }
                 }
                 RemoveEnemyVisual(stale.Transform.gameObject);
@@ -1186,6 +1200,22 @@ namespace Veilward.Presentation
             foreach (var stale in _staleEnemies)
                 if (stale.Id == id && stale.Grounded) return EnemyRoad.Project(_simulation.Path, captured);
             return captured;
+        }
+
+        private (Vector3 Center, Vector3 Lead)? ProjectileTarget(AttackEvent attack, float flight)
+        {
+            var id = attack.TargetEnemyId;
+            if (_enemyViews.TryGetValue(id, out var view))
+            {
+                var body = view.Model != null ? view.Model.Body : null;
+                if (body == null) return null;
+                // Ведём по перемещению опоры, без экстраполяции взмахов и реакции на урон.
+                long ticks = Mathf.FloorToInt(flight / StepSeconds) - (view.SeenTick - attack.Tick);
+                return (body.bounds.center, ticks > 0 ? view.Step * ticks : Vector3.zero);
+            }
+            foreach (var stale in _staleEnemies)
+                if (stale.Id == id && stale.Contact.HasValue) return (stale.Contact.Value, Vector3.zero);
+            return null;
         }
 
         internal SpriteRenderer GetFlyingBody(EnemyId id) =>
@@ -1264,6 +1294,7 @@ namespace Veilward.Presentation
             public EnemyStatusView Status { get; }
             public EnemyModelView Model { get; }
             public long SeenTick { get; set; }
+            public Vector3 Step { get; set; }
         }
     }
 }

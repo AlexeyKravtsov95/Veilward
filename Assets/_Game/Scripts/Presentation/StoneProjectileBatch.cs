@@ -79,14 +79,14 @@ namespace Veilward.Presentation
         private void Flight(BasicStrikeView shot, int level)
         {
             float t = shot.Age / shot.FlightDuration;
-            float sign = Mathf.Sign(Vector3.Dot(shot.Target - shot.Source, _right));
+            float sign = Mathf.Sign(Vector3.Dot(shot.LaunchTarget - shot.Source, _right));
 
             // Крошка отстаёт по той же дуге и осыпается вниз в плоскости камеры.
             for (int i = 0; i < 3; i++)
             {
                 float lag = .105f + .08f * i;
                 if (t < lag) continue;
-                var point = shot.StonePosition(t - lag) - _up * (.034f + i * i * .033f);
+                var point = shot.TrailPosition(t - lag) - _up * (.034f + i * i * .033f);
                 if (i == 1) Stamp(Dust, point, .42f, -.5f, .57f);
                 Stamp(Chip, point + _up * (.066f * Mathf.Sin(14 * t + 3 * i)),
                     .215f - .039f * i, 5 * t + i, 1 - i * .14f);

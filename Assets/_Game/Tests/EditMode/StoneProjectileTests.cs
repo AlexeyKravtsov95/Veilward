@@ -105,6 +105,74 @@ namespace Veilward.Tests.EditMode
         }
 
         [Test]
+        public void Slowdown_PreservesVisitedArcAndConvergesWithoutReversing()
+        {
+            var point = new Vector3(2, .8f, 1);
+            var lead = .6f;
+            var camera = _root.GetComponent<Camera>();
+            var pool = new BasicProjectilePool(_root.transform, _renderer.sharedMaterial, camera,
+                (a, duration) => (point, Vector3.right * lead));
+            pool.Play(BasicShotKind.Stone, new AttackEvent(new TowerId(1), new EnemyId(2),
+                new PathPosition(2, 1), 10, 5, false), 1, Vector3.zero);
+            var shot = pool.GetView(0);
+            Vector3 previous = Vector3.zero, halfway = Vector3.zero;
+            for (var i = 1; i <= 32; i++)
+            {
+                float dx = i <= 16 ? .6f / 32 : .12f / 32;
+                point.x += dx;
+                lead = (32 - i) * dx;
+                pool.Advance(.24f / 32);
+                Assert.That(shot.HeadPosition.x - previous.x, Is.InRange(.05f, .09f), "step " + i);
+                previous = shot.HeadPosition;
+                if (i == 16) halfway = previous;
+                if (i == 22)
+                    Assert.That(Vector3.Distance(shot.TrailPosition(.5f), halfway), Is.LessThan(.0001f));
+            }
+            Assert.That(Vector3.Distance(halfway, new Vector3(1.3f, .75f, .5f)), Is.LessThan(.0001f));
+            Assert.That(shot.HeadPosition, Is.EqualTo(point));
+            var frozen = point;
+            point += Vector3.right;
+            pool.Advance(.1f);
+            Assert.That(shot.Target, Is.EqualTo(frozen));
+            Assert.That(shot.HeadPosition, Is.EqualTo(frozen));
+        }
+
+        [Test]
+        public void LostTarget_NeverReacquiredUntilSlotReused()
+        {
+            Vector3? point = Vector3.one;
+            int samples = 0;
+            (Vector3, Vector3)? Resolve(AttackEvent attack, float duration)
+            {
+                samples++;
+                Assert.That(attack.TargetEnemyId, Is.EqualTo(new EnemyId(2)));
+                return point.HasValue ? (point.Value, Vector3.right * .4f) : null;
+            }
+            var pool = new BasicProjectilePool(_root.transform, _renderer.sharedMaterial, _root.GetComponent<Camera>(), Resolve);
+            var attack = new AttackEvent(new TowerId(1), new EnemyId(2), new PathPosition(2, 1), 10, 5, false);
+            pool.Play(BasicShotKind.Stone, attack, 2, Vector3.zero);
+            var last = Vector3.one + Vector3.right * .2f;
+            point = last;
+            pool.Advance(.12f);
+            point = null;
+            pool.Advance(.02f);
+            point = Vector3.right * 5;
+            pool.Advance(.1f);
+            Assert.That(pool.GetView(0).HeadPosition, Is.EqualTo(last));
+            Assert.That(samples, Is.EqualTo(3));
+            pool.Clear();
+            Assert.That(pool.GetView(0).Target, Is.EqualTo(Vector3.zero));
+            pool.Play(BasicShotKind.Stone, attack, 1, Vector3.up);
+            pool.Advance(.24f);
+            Assert.That(pool.GetView(0).HeadPosition, Is.EqualTo(point.Value));
+            pool.Clear();
+            pool.Play(BasicShotKind.Tide, attack, 1, Vector3.zero);
+            pool.Advance(.2f);
+            Assert.That(pool.GetView(0).Target, Is.EqualTo(new Vector3(2, .6f, 1)));
+            Assert.That(samples, Is.EqualTo(5));
+        }
+
+        [Test]
         public void WarmedSeries_NoManagedAllocationsOrReplacement()
         {
             var material = _renderer.sharedMaterial;

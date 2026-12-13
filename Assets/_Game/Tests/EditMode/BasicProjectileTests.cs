@@ -59,7 +59,10 @@ namespace Veilward.Tests.EditMode
                 Assert.That(view.Kind, Is.EqualTo(BasicProjectilePool.KindFor(id)));
                 Assert.That(pool.GetLevel(0), Is.EqualTo(level)); Assert.That(pool.GetEvent(0), Is.EqualTo(attack));
                 Assert.That(view.Source, Is.EqualTo(source));
-                Assert.That(view.Target, Is.EqualTo(new Vector3(attack.TargetPosition.X, .6f, attack.TargetPosition.Y)));
+                var captured = new Vector3(attack.TargetPosition.X, .6f, attack.TargetPosition.Y);
+                Assert.That(view.LaunchTarget, Is.EqualTo(captured));
+                if (type != "stone") Assert.That(view.Target, Is.EqualTo(captured));
+                else Assert.That(view.Target, Is.EqualTo(battle.GetComponentInChildren<EnemyModelView>().Body.bounds.center));
                 var hp = s.State.Enemies[0].Health; var statuses = s.State.Enemies[0].Statuses.Single().RemainingTicks;
                 Object.DestroyImmediate(binding.gameObject);
                 view.Advance(view.FlightDuration * .5f);
@@ -168,6 +171,70 @@ namespace Veilward.Tests.EditMode
                 Assert.That(s.AttackEvents, Is.Empty);
                 Call(battle,"ProcessAttackEvents");
                 Assert.That(Enumerable.Range(0,12).All(i => battle.BasicProjectiles.GetView(i).Remaining == 0), Is.True);
+            });
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Stone_TargetLostToSecondTowerOrHeart_PreservesOutcomeAndIgnoresNeighbour(bool killed)
+        {
+            WithBattle(battle =>
+            {
+                var stone = new TowerDefinitionId("stone");
+                var flame = new TowerDefinitionId("flame");
+                TowerArchetypeDefinition Tower(TowerDefinitionId id, float range)
+                {
+                    var status = battle.Simulation.TowerCatalog.Get(id).Levels[0].StatusEffect;
+                    return new TowerArchetypeDefinition(id, true, Enumerable.Repeat(
+                        new TowerDefinition(id, 0, range, 1, 10, status), 3).ToArray());
+                }
+                var catalog = new TowerCatalog(new[] { Tower(stone, 4), Tower(flame, 1.9f) });
+                BattleSimulation Create()
+                {
+                    var sim = new BattleSimulation(new GridMapDefinition(12, 8, new GridCoordinate(-6, -4), 1),
+                        new PathDefinition(new[] { new GridCoordinate(-5, -2), new GridCoordinate(-4, -2) }),
+                        new WaveDefinition(new EnemyDefinition(new EnemyDefinitionId("shade"), 15, 4, 1, 5),
+                            2, 0, 5), catalog, 20, 150);
+                    Assert.That(sim.PlaceTower(new PlaceTowerCommand(stone, new GridCoordinate(-4, -1))).Success, Is.True);
+                    if (killed) Assert.That(sim.PlaceTower(new PlaceTowerCommand(flame, new GridCoordinate(-3, -1))).Success, Is.True);
+                    sim.StartWave();
+                    return sim;
+                }
+                var s = Create();
+                var control = Create();
+                typeof(BattleSceneController).GetField("_simulation", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(battle, s);
+                battle.ResetPresentation();
+                var pool = battle.BasicProjectiles;
+                var shot = pool.GetView(0);
+                Vector3 contact = default;
+                for (int tick = 1; tick <= 15; tick++)
+                {
+                    s.Step();
+                    control.Step();
+                    CollectionAssert.AreEqual(control.AttackEvents, s.AttackEvents);
+                    control.ClearAttackEvents();
+                    Call(battle, "ProcessAttackEvents");
+                    if (tick > 1) pool.Advance(1f / 30);
+                    if (tick == 1) Assert.That(pool.GetEvent(0).WasLethal, Is.False);
+                    if (tick == (killed ? 3 : 8))
+                    {
+                        var tail = battle.GetComponentsInChildren<EnemyModelView>().Single(m => m.IsTail);
+                        Assert.That(tail.Pose, Is.EqualTo(killed ? "Death" : "Leak"));
+                        contact = tail.Body.bounds.center;
+                    }
+                    if (tick == 9)
+                    {
+                        Assert.That(s.State.Enemies.Single().Id, Is.EqualTo(new EnemyId(2)));
+                        Assert.That(pool.GetEvent(0).TargetEnemyId, Is.EqualTo(new EnemyId(1)));
+                        Assert.That(shot.ImpactVisible, Is.True);
+                        Assert.That(shot.HeadPosition, Is.EqualTo(contact));
+                    }
+                    Assert.That((s.State.Tick, s.State.Phase, s.State.BaseHealth, s.State.Gold, s.State.Kills),
+                        Is.EqualTo((control.State.Tick, control.State.Phase, control.State.BaseHealth, control.State.Gold, control.State.Kills)));
+                }
+                Assert.That(s.State.Phase, Is.EqualTo(BattlePhase.WaveComplete));
+                Assert.That(s.State.Kills, Is.EqualTo(killed ? 1 : 0));
+                Assert.That(shot.Remaining, Is.Zero);
             });
         }
 
