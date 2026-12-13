@@ -1,0 +1,16 @@
+Baseline total=1 passed=1 failed=0 skipped=0 inconclusive=0
+raw: Unity test report: PASS (complete, non-empty, zero skipped)
+unpacked: Unity test report: PASS (complete, non-empty, zero skipped)
+Focused total=94 passed=94 failed=0 skipped=0 inconclusive=0
+raw: Unity test report: PASS (complete, non-empty, zero skipped)
+unpacked: Unity test report: PASS (complete, non-empty, zero skipped)
+After total=16 passed=16 failed=0 skipped=0 inconclusive=0
+raw: Unity test report: PASS (complete, non-empty, zero skipped)
+unpacked: Unity test report: PASS (complete, non-empty, zero skipped)
+EditMode total=1582 passed=1582 failed=0 skipped=0 inconclusive=0
+raw: Unity test report: PASS (complete, non-empty, zero skipped)
+unpacked: Unity test report: PASS (complete, non-empty, zero skipped)
+PlayMode total=283 passed=283 failed=0 skipped=0 inconclusive=0
+raw: Unity test report: PASS (complete, non-empty, zero skipped)
+unpacked: Unity test report: PASS (complete, non-empty, zero skipped)
+NUnit 2026-12-13 11:55:19+00:00 .. 2026-12-13 11:57:47+00:00, active audio in unlocked console 137/137

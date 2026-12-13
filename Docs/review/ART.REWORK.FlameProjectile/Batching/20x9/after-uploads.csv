@@ -1,0 +1,6 @@
+phase,frame,uploads,vertices
+idle,50,0,0
+launch,65,1,128
+flight,80,1,264
+impact,95,1,312
+clear,110,0,0
