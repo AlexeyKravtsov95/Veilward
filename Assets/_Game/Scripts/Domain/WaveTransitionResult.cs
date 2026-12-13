@@ -8,6 +8,7 @@ namespace Veilward.Domain
         RejectedNoNextWave,
         RejectedIdExhausted,
         RejectedPendingElementChoice,
-        RejectedScheduleOverflow
+        RejectedScheduleOverflow,
+        RejectedPendingBlessing
     }
 }

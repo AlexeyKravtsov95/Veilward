@@ -35,12 +35,17 @@ namespace Veilward.Infrastructure
                 elementProgression = elementProgression, ability = ability?.Snapshot()
             };
         }
-        [Serializable] private sealed class EnvelopeData
+        [Serializable] private class EnvelopeData
         {
             public int schemaVersion;
             public string scenarioContentId;
             public StateData state;
         }
+        [Serializable] private sealed class BlessedEnvelope : EnvelopeData
+        {
+            public BlessingCheckpoint blessing;
+        }
+
         internal static string Serialize(WaveCheckpointEnvelope envelope, bool pretty)
         {
             if (envelope.schemaVersion < 4) return JsonUtility.ToJson(envelope, pretty);
@@ -52,12 +57,17 @@ namespace Veilward.Infrastructure
                 ability = cp.ability == null || envelope.schemaVersion < 4 ? null : new AbilityData
                 { rulesId = cp.ability.RulesId, abilityId = cp.ability.AbilityId, cooldownRemainingTicks = cp.ability.CooldownRemainingTicks, nextCastSequence = cp.ability.NextCastSequence }
             };
+            if (envelope.schemaVersion == 5)
+                return JsonUtility.ToJson(new BlessedEnvelope { schemaVersion = 5, scenarioContentId = envelope.scenarioContentId,
+                    state = state, blessing = cp?.blessing }, pretty);
             return JsonUtility.ToJson(new EnvelopeData { schemaVersion = envelope.schemaVersion, scenarioContentId = envelope.scenarioContentId, state = state }, pretty);
         }
         internal static WaveCheckpointEnvelope Deserialize(string json)
         {
-            var data = JsonUtility.FromJson<EnvelopeData>(json);
-            return new WaveCheckpointEnvelope { schemaVersion = data.schemaVersion, scenarioContentId = data.scenarioContentId, state = data.state?.Snapshot() };
+            var data = JsonUtility.FromJson<BlessedEnvelope>(json);
+            var state = data.state?.Snapshot();
+            if (state != null && data.schemaVersion == 5) state.blessing = data.blessing;
+            return new WaveCheckpointEnvelope { schemaVersion = data.schemaVersion, scenarioContentId = data.scenarioContentId, state = state };
         }
     }
 }

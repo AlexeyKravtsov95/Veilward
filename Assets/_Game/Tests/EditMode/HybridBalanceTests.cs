@@ -11,9 +11,12 @@ using static Veilward.Infrastructure.WaveCheckpointCompatibility;
 
 namespace Veilward.Tests.EditMode
 {
-    public sealed class HybridBalanceTests
+    public sealed partial class HybridBalanceTests
     {
-        private const string Output = "TestResults/HYBRID.3/control";
+        private const string Output = "TestResults/HYBRID.3/replay";
+        private static readonly string[] Hybrid2 = { "eight-wave-ability-boss-v6", "bridge-between-islands-v5",
+            "observatory-v5", "wind-garden-v3", "mist-terraces-v3", "moonlit-ruins-v3",
+            "storm-pass-v3", "sunken-archive-v3", "crimson-gate-v3", "last-seal-v3" };
         private static readonly string[] Maps = { "EightWaveAbilityBossV3", "BridgeBetweenIslandsV2", "Observatory",
             "WindGarden", "MistTerraces", "MoonlitRuins", "StormPass", "SunkenArchive", "CrimsonGate", "LastSeal" };
 
@@ -47,7 +50,7 @@ namespace Veilward.Tests.EditMode
         public void CompareSameOrders()
         {
             var config = Map(0);
-            foreach (var id in new[] { config.PreviousContentId, config.NewGameContentId })
+            foreach (var id in new[] { config.PreviousContentId, Hybrid2[0] })
             {
                 using var log = Report("matched-" + id);
                 foreach (var plan in new[] { "FFFTGGGGG", "GGGTFFFFF", "FFFTFFFF", "GGGTGGGG" })
@@ -81,7 +84,7 @@ namespace Veilward.Tests.EditMode
                 foreach (var plan in new[] { "FGwGSGSGS", "FSmGSGSGS", "FGSwGSGSG", "FSGmGSGSG" })
                 for (int position = 0; position < 4; position++)
                 {
-                    var sim = config.CreateSessionSimulation(config.NewGameContentId);
+                    var sim = config.CreateSessionSimulation(Hybrid2[i]);
                     Run(sim, plan, position, 120, log);
                     Assert.That(sim.State.Phase is BattlePhase.Victory or BattlePhase.Defeat);
                 }
@@ -94,7 +97,7 @@ namespace Veilward.Tests.EditMode
             for (var m = 0; m < Maps.Length; m++)
             {
                 var config = Map(m);
-                var latest = config.NewGameContentId;
+                var latest = Hybrid2[m];
                 var previous = config.PreviousContentId;
                 Assert.That(latest, Is.Not.EqualTo(previous));
                 var v1 = new[] { "eight-wave-ability-boss-v5", "bridge-between-islands-v4", "observatory-v4",
@@ -148,7 +151,7 @@ namespace Veilward.Tests.EditMode
         public void NewHybridPrices()
         {
             var config = Map(0);
-            var source = config.CreateSessionSimulation(config.NewGameContentId);
+            var source = config.CreateSessionSimulation(Hybrid2[0]);
             foreach (var price in new[] { 95, 110, 130 })
             {
                 using var log = Report($"price-{price}");
@@ -171,7 +174,7 @@ namespace Veilward.Tests.EditMode
             for (var m = 1; m < Maps.Length; m++)
             {
                 var config = Map(m);
-                foreach (var id in new[] { config.PreviousContentId, config.NewGameContentId })
+                foreach (var id in new[] { config.PreviousContentId, Hybrid2[m] })
                 {
                     using var log = Report(id);
                     foreach (var plan in new[] { "FFFFFFFF", "GGGGGGGG", "FFFTFFFF", "GGGTGGGG" })
@@ -193,7 +196,7 @@ namespace Veilward.Tests.EditMode
                 foreach (var plan in new[] { "GSGSGSGSGS", "FTGGSSSSGS", "SFGGSSS1GS", "FTGSSSGSGS", "FTeGSSS1GS", "GGSSSGSGSS", "SSGGS1GSSS" })
                 for (int position = 0; position < 4; position++)
                 {
-                    var sim = config.CreateSessionSimulation(config.NewGameContentId);
+                    var sim = config.CreateSessionSimulation(Hybrid2[i]);
                     Assert.That(sim.State.ElementProgression.AllowsEvolution);
                     Run(sim, plan, position, 120, log);
                     won |= sim.State.Phase == BattlePhase.Victory;
@@ -206,7 +209,7 @@ namespace Veilward.Tests.EditMode
         public void Sanctuary()
         {
             var config = Map(0);
-            BattleSimulation Fresh() => config.CreateSessionSimulation(config.NewGameContentId);
+            BattleSimulation Fresh() => config.CreateSessionSimulation(Hybrid2[0]);
             using var log = Report("sanctuary");
             foreach (var plan in Plans)
             for (int position = 0; position < 16; position++)
@@ -236,8 +239,8 @@ namespace Veilward.Tests.EditMode
         public void IsolatedNeighborMoves()
         {
             var config = Map(0);
-            Assert.That(config.NewGameContentId, Is.EqualTo("eight-wave-ability-boss-v6"));
-            BattleSimulation Fresh() => config.CreateSessionSimulation(config.NewGameContentId);
+
+            BattleSimulation Fresh() => config.CreateSessionSimulation(Hybrid2[0]);
             using var waves = Report("isolated-waves");
             using var summary = File.CreateText($"{Output}/isolated.csv");
             summary.WriteLine("plan,position,towerId,type,fromX,fromY,toX,toY,hp,firstLeakWave,firstLeak,stars,phase," +

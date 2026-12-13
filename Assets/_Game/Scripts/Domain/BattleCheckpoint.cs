@@ -15,6 +15,7 @@ namespace Veilward.Domain
         public int nextTowerId;
         public TowerCheckpoint[] towers;
         public ElementProgressionCheckpoint elementProgression;
+        [NonSerialized] public BlessingCheckpoint blessing;
         [NonSerialized] public AbilityCheckpoint ability;
 
         public BattleCheckpoint DeepCopyForMigration() => DeepCopy(mapLegacyTowers: true);
@@ -25,6 +26,7 @@ namespace Veilward.Domain
             {
                 elementProgression = elementProgression?.DeepCopy(),
                 ability = ability?.DeepCopy(),
+                blessing = blessing?.DeepCopy(),
                 phase = phase,
                 waveIndex = waveIndex,
                 tick = tick,

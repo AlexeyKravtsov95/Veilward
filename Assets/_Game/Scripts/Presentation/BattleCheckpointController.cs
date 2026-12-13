@@ -99,7 +99,7 @@ namespace Veilward.Presentation
 
             var envelope = new WaveCheckpointEnvelope
             {
-                schemaVersion = WaveCheckpointStore.CurrentSchemaVersion,
+                schemaVersion = WaveCheckpointStore.SchemaFor(_scenarioContentId),
                 scenarioContentId = _scenarioContentId,
                 state = state
             };

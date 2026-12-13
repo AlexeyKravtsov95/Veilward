@@ -160,8 +160,8 @@ namespace Veilward.Tests.EditMode
         [Test]
         public void EqualBudgetMatchedTargets()
         {
-            Directory.CreateDirectory("TestResults/HYBRID.2/measure");
-            using var log = File.CreateText("TestResults/HYBRID.2/measure/targets.csv");
+            Directory.CreateDirectory("TestResults/HYBRID.3/replay");
+            using var log = File.CreateText("TestResults/HYBRID.3/replay/targets.csv");
             log.WriteLine("family,count,armor,spent,damage,ally,firstKill,firstLeak,endTick,hp,gold");
             var source = Latest();
             foreach (var count in new[] { 1, 8 })
