@@ -96,6 +96,45 @@ namespace Veilward.Tests.EditMode
             Assert.That(sim.ReactionEvents, Is.Empty);
         }
 
+        [TestCase("armored-shade")]
+        [TestCase("rift-warden")]
+        public void StoneAfterMagmaOnBridgeEnemies(string name)
+        {
+            var c = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/BridgeBetweenIslandsV2.asset");
+            var source = c.CreateSessionSimulation(c.NewGameContentId);
+            var enemy = source.Waves.SelectMany(w => w.Schedule).First(s => s.Enemy.Id.Value == name).Enemy;
+            var magma = Level("magma");
+            var stone = Level("stone");
+            var stub = Create(new[] { magma, stone });
+            var sim = new BattleSimulation(stub.Grid.Map, stub.Path, new[] { new WaveDefinition(enemy, 1, 0, 1) },
+                stub.TowerCatalog, 20, 240, 0, source.ReactionCatalog);
+            Place(sim, "magma", 4);
+            Place(sim, "stone", 5);
+            sim.StartWave();
+            var target = sim.State.Enemies.Single();
+            target.Advance(5);
+            sim.Step();
+            int reduced = enemy.Armor - magma.StatusEffect.Power;
+            Assert.That(sim.DamageEvents[0].AppliedHpLoss, Is.EqualTo(magma.Damage - enemy.Armor));
+            Assert.That(sim.DamageEvents[1].AppliedHpLoss, Is.EqualTo(stone.Damage - System.Math.Max(0, reduced - stone.ArmorPenetration)));
+            Assert.That(target.EffectiveArmor, Is.EqualTo(System.Math.Max(0, reduced - stone.StatusEffect.Power)));
+            Assert.That(sim.ReactionEvents, Is.Empty);
+        }
+
+        [Test]
+        public void LethalMagmaDoesNotApplyFracture()
+        {
+            var sim = Create(new[] { Level("magma") }, hp: 10, gold: 110);
+            Place(sim, "magma", 4);
+            sim.StartWave();
+            var enemy = sim.State.Enemies.Single();
+            enemy.Advance(5);
+            sim.Step();
+            Assert.That(enemy.Fracture, Is.Null);
+            Assert.That(sim.State.Kills, Is.EqualTo(1));
+            Assert.That(sim.AttackEvents.Single().WasLethal);
+        }
+
         [Test]
         public void ReplacingPartnerOrRestoringInvalidatesOffer()
         {

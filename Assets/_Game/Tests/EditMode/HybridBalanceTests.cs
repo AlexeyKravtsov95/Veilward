@@ -58,6 +58,37 @@ namespace Veilward.Tests.EditMode
         }
 
         [Test]
+        public void BridgeBeforeArmorStillUsesItsOwnFactory()
+        {
+            var legacy = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/BridgeBetweenIslands.asset");
+            var original = legacy.CreateSimulation();
+            var envelope = new WaveCheckpointEnvelope
+                { schemaVersion = 4, scenarioContentId = LegacyBridgeContentId, state = original.ExportCheckpoint() };
+            var restored = Map(1).CreateSimulationForCheckpoint(envelope);
+            restored.RestoreCheckpoint(envelope.state);
+            Assert.That(restored.State.ElementProgression.RulesId, Is.EqualTo("wave-unlocks-v1"));
+            Assert.That(restored.Waves.SelectMany(w => w.Groups).Select(g => g.Enemy.Id),
+                Is.EqualTo(original.Waves.SelectMany(w => w.Groups).Select(g => g.Enemy.Id)));
+        }
+
+        [Test]
+        public void ExpandedRecipesOnEveryMap()
+        {
+            for (int i = 0; i < Maps.Length; i++)
+            {
+                var config = Map(i);
+                using var log = Report("expanded-" + Maps[i]);
+                foreach (var plan in new[] { "FGwGSGSGS", "FSmGSGSGS", "FGSwGSGSG", "FSGmGSGSG" })
+                for (int position = 0; position < 4; position++)
+                {
+                    var sim = config.CreateSessionSimulation(config.NewGameContentId);
+                    Run(sim, plan, position, 120, log);
+                    Assert.That(sim.State.Phase is BattlePhase.Victory or BattlePhase.Defeat);
+                }
+            }
+        }
+
+        [Test]
         public void VersionedCampaignCheckpoints()
         {
             for (var m = 0; m < Maps.Length; m++)

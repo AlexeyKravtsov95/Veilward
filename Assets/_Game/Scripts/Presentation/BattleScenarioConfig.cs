@@ -302,7 +302,7 @@ namespace Veilward.Presentation
             if (scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId || IsStandaloneCampaignMap)
                 return CreateSessionSimulation(normalized.scenarioContentId);
             if (normalized.scenarioContentId != scenarioContentId &&
-                (CampaignCatalog.CanContinue(normalized.scenarioContentId, NewGameContentId) || normalized.scenarioContentId == PreviousContentId))
+                (CampaignCatalog.UsesEvolution(normalized.scenarioContentId) || normalized.scenarioContentId == PreviousContentId))
                 return CreateSessionSimulation(normalized.scenarioContentId);
             if (normalized.scenarioContentId != scenarioContentId &&
                 WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId))

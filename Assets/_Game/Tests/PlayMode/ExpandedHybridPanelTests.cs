@@ -165,6 +165,30 @@ namespace Veilward.Tests.PlayMode
         private const string Latest = "eight-wave-ability-boss-v6";
 
         [UnityTest]
+        public IEnumerator PreviousRecipesFromCurrentMenu()
+        {
+            yield return Load(Current);
+            Assert.That(Battle.PlaceTower(new TowerDefinitionId("flame"), Left).Success);
+            Assert.That(Battle.PlaceTower(new TowerDefinitionId("gale"), Right).Success);
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            var slot = new WaveCheckpointStore(_root);
+            menu.ConfigureStore(slot);
+            menu.ContinueButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            var sim = Battle.Simulation;
+            Assert.That(sim.State.ElementProgression.RulesId, Is.EqualTo("tower-evolution-v1"));
+            Assert.That(sim.State.Gold, Is.EqualTo(90));
+            Assert.That(Placement.TrySelectCell(Left));
+            Assert.That(Option(1).gameObject.activeInHierarchy);
+            Assert.That(GameObject.Find("Evolution/Choice 2"), Is.Null);
+            Assert.That(sim.TryPreviewEvolution(sim.State.Towers[0].Id, new TowerDefinitionId("wildfire"), out _), Is.False);
+            Assert.That(File.ReadAllText(slot.PrimaryPath), Does.Contain(Current));
+        }
+
+        [UnityTest]
         public IEnumerator FourthRowTouchAndBack()
         {
             using var touch = new SyntheticTouchscreen();
