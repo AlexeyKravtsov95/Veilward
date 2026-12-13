@@ -1,0 +1,15 @@
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 2.563s
+
+OK
+EXPORTED: Builds/iOS/0.1.0-42/Xcode profile=production sourceSHA=a88e6fe36ed4782dbbf2789558b1b725c0018156; review import-audit.json before device acceptance
+EXPORTED: Builds/iOS/0.1.0-42/Xcode profile=production sourceSHA=a88e6fe36ed4782dbbf2789558b1b725c0018156; review import-audit.json before device acceptance
+EXPORTED: Builds/iOS/art-reference/0.1.0-43/Xcode profile=art-reference sourceSHA=a88e6fe36ed4782dbbf2789558b1b725c0018156; review import-audit.json before device acceptance
+EXPORTED: Builds/iOS/0.1.0-42/Xcode profile=production sourceSHA=a88e6fe36ed4782dbbf2789558b1b725c0018156; review import-audit.json before device acceptance
+EXPORTED: Builds/iOS/0.1.0-42/Xcode profile=production sourceSHA=a88e6fe36ed4782dbbf2789558b1b725c0018156; review import-audit.json before device acceptance
+EXPORTED: Builds/iOS/0.1.0-42/Xcode profile=production sourceSHA=ec71fd83ba9965f90ead92664922d25e6051ebf0; review import-audit.json before device acceptance
+EXPORTED: Builds/iOS/0.1.0-42/Xcode profile=production sourceSHA=ec71fd83ba9965f90ead92664922d25e6051ebf0; review import-audit.json before device acceptance
+EXPORTED: Builds/iOS/0.1.0-42/Xcode profile=production sourceSHA=ec71fd83ba9965f90ead92664922d25e6051ebf0; review import-audit.json before device acceptance
+EXPORTED: Builds/iOS/0.1.0-42/Xcode profile=production sourceSHA=c45a398733bd9aace314a7fb8cd0af25e3659743; review import-audit.json before device acceptance
+EXPORTED: Builds/iOS/0.1.0-42/Xcode profile=production sourceSHA=c45a398733bd9aace314a7fb8cd0af25e3659743; review import-audit.json before device acceptance

@@ -1,0 +1,3 @@
+ENV | runtime={'pillow': '12.3.0', 'zlib': '1.2.12', 'libjpeg_turbo': '3.1.4.1'} | declared={'pillow': '12.3.0', 'zlib': '1.2.12', 'libjpeg_turbo': '3.1.4.1'} | envMatch=True
+PASS | strict byte-identical regeneration (hybrids): 12/12 exact PNG bytes & RGBA
+PASS | delivery SHA-256 (hybrids): 12/12 exact matches | env={'pillow': '12.3.0', 'zlib': '1.2.12', 'libjpeg_turbo': '3.1.4.1'}
