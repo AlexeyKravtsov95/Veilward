@@ -13,7 +13,7 @@ namespace Veilward.Tests.EditMode
 {
     public sealed class HybridBalanceTests
     {
-        private const string Output = "TestResults/HYBRID.2/measure";
+        private const string Output = "TestResults/HYBRID.3/control";
         private static readonly string[] Maps = { "EightWaveAbilityBossV3", "BridgeBetweenIslandsV2", "Observatory",
             "WindGarden", "MistTerraces", "MoonlitRuins", "StormPass", "SunkenArchive", "CrimsonGate", "LastSeal" };
 

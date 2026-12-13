@@ -759,6 +759,11 @@ namespace Veilward.Presentation
 
         private void ProcessAttackEvents() => ConsumeCombatEvents(0);
 
+#if UNITY_EDITOR
+        internal event Action<ReactionEvent, bool, double> ReactionTiming;
+        internal void TraceReaction(ReactionEvent reaction, bool sound) =>
+            ReactionTiming?.Invoke(reaction, sound, Presentation.ActiveTime);
+#endif
         private void ConsumeCombatEvents(float untilTick)
         {
             try
@@ -789,7 +794,12 @@ namespace Veilward.Presentation
                     var i = ri++;
                     if (audio != null && worldCamera != null &&
                         BattleSoundEvents.TryReactionCue(reactions[i], damages, out var cue, out var hitPosition))
+                    {
+#if UNITY_EDITOR
+                        TraceReaction(reactions[i], true);
+#endif
                         audio.PlayEffect(cue, BattleSoundEvents.Pan(worldCamera, hitPosition));
+                    }
                     if (openingFoxBanner != null) openingFoxBanner.ObserveReaction(reactions[i]);
                     Presentation.Consume(reactions[i], damages);
                     var effect = _reactionPool[_nextReactionEffect];

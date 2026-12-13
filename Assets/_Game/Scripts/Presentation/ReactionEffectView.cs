@@ -15,6 +15,9 @@ namespace Veilward.Presentation
         private const float HopReveal = .045f;
         private const float HopDuration = .21f;
         private readonly DamageResolvedEvent[] _hits = new DamageResolvedEvent[SteamHitCapacity];
+#if UNITY_EDITOR
+        private BattleSceneController _trace;
+#endif
         private EnemyCenterResolver _center;
         private ProjectileContact _primary;
         private readonly ProjectileContact[] _targets = new ProjectileContact[SteamHitCapacity];
@@ -48,6 +51,9 @@ namespace Veilward.Presentation
         {
             Clear();
             Event = reaction;
+#if UNITY_EDITOR
+            _trace = battle;
+#endif
             var steam = reaction.Kind == ReactionKind.Steam;
             var first = steam ? 0 : 1;
             var limit = Mathf.Clamp(reaction.TargetLimit, 0, steam ? SteamHitCapacity : StormHitCapacity);
@@ -108,6 +114,10 @@ namespace Veilward.Presentation
         {
             var age = Lifetime - RemainingSeconds;
             if (age < 0) return;
+#if UNITY_EDITOR
+            _trace?.TraceReaction(Event, false);
+            _trace = null;
+#endif
             var primary = _primary.Point.Value;
             var intrinsic = Event.TriggerKind == ReactionTriggerKind.Intrinsic;
             if (Event.Kind == ReactionKind.Steam) DrawSteam(primary, age / Lifetime, intrinsic);
