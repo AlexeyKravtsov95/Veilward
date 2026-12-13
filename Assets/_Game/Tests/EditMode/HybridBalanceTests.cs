@@ -171,6 +171,95 @@ namespace Veilward.Tests.EditMode
             Assert.That(Run(Fresh(), "T", 0, 0, log), Is.Zero);
         }
 
+        [Test]
+        public void IsolatedNeighborMoves()
+        {
+            var config = Map(0);
+            Assert.That(config.NewGameContentId, Is.EqualTo("eight-wave-ability-boss-v5"));
+            BattleSimulation Fresh() => config.CreateSessionSimulation(config.NewGameContentId);
+            using var waves = Report("isolated-waves");
+            using var summary = File.CreateText($"{Output}/isolated.csv");
+            summary.WriteLine("plan,position,towerId,type,fromX,fromY,toX,toY,hp,firstLeakWave,firstLeak,stars,phase," +
+                "orderByWave,controlPosition,controlHp,controlStars");
+
+            // Фактические клетки из побед на позиции 0. Варианты не обращаются к рейтингу клеток.
+            var origin = new[] { new GridCoordinate(-2, 0), new GridCoordinate(-1, 0), new GridCoordinate(1, 0),
+                new GridCoordinate(2, 0), new GridCoordinate(-2, -1), new GridCoordinate(2, 1),
+                new GridCoordinate(-1, -1), new GridCoordinate(1, 1) };
+            foreach (var plan in new[] { "GTGGSSGGS", "GSGSGSGSG", "FTG1GGSS", "FTeGSGGGG" })
+            {
+                var control = Fresh();
+                var baseline = Replay(control, 0, origin);
+                Assert.That(control.VictoryStars, Is.EqualTo(3), plan);
+                var fixedCells = control.State.Towers.Select(t => t.Coordinate).ToArray();
+                Assert.That(fixedCells.Length, Is.EqualTo(plan is "FTG1GGSS" or "GSGSGSGSG" ? 7 : 8));
+                Assert.That(fixedCells, Is.EqualTo(origin.Take(fixedCells.Length)));
+                var position = 0;
+                var tested = new HashSet<int>();
+                for (int i = 0; i < fixedCells.Length; i++)
+                foreach (var (dx, dy) in new[] { (1,0), (-1,0), (0,1), (0,-1) })
+                {
+                    var from = fixedCells[i];
+                    var to = new GridCoordinate(from.X + dx, from.Y + dy);
+                    if (!control.Grid.Map.Contains(to) || control.Grid.GetState(to) != GridCellState.Available) continue;
+                    var cells = (GridCoordinate[])fixedCells.Clone();
+                    cells[i] = to;
+                    Assert.That(cells.Where((cell, index) => cell != fixedCells[index]).Count(), Is.EqualTo(1));
+                    var variant = Fresh();
+                    var run = Replay(variant, ++position, cells);
+
+                    // Утечки меняют доход. Повторяем исходную геометрию с теми же покупками по волнам,
+                    // не добавляя золото и не переставляя другие башни.
+                    var reference = control;
+                    var controlPosition = 0;
+                    if (!run.Ends.SequenceEqual(baseline.Ends))
+                    {
+                        reference = Fresh();
+                        controlPosition = -position;
+                        var paired = Replay(reference, controlPosition, fixedCells, run.Ends);
+                        Assert.That(paired.Ends, Is.EqualTo(run.Ends));
+                    }
+                    var towers = variant.State.Towers;
+                    var before = reference.State.Towers;
+                    Assert.That(towers.Select(t => (t.Id, t.Definition.Id, t.Level, t.InvestedGold)),
+                        Is.EqualTo(before.Select(t => (t.Id, t.Definition.Id, t.Level, t.InvestedGold))));
+                    var changed = Enumerable.Range(0, towers.Count).Where(n => towers[n].Coordinate != before[n].Coordinate);
+                    Assert.That(changed, Is.EqualTo(new[] { i }));
+                    Assert.That(towers[i].Coordinate, Is.EqualTo(to));
+                    Assert.That(Math.Abs(to.X - from.X) + Math.Abs(to.Y - from.Y), Is.EqualTo(1));
+                    var byWave = run.Ends.Select((end, n) =>
+                    {
+                        var start = n == 0 ? 0 : run.Ends[n - 1];
+                        return plan.Substring(start, end - start);
+                    });
+                    summary.WriteLine($"{plan},{position},{towers[i].Id.Value},{towers[i].Definition.Id.Value}," +
+                        $"{from.X},{from.Y},{to.X},{to.Y},{variant.State.BaseHealth},{run.Wave},{run.Leak}," +
+                        $"{variant.VictoryStars},{variant.State.Phase},{string.Join("/", byWave)}," +
+                        $"{controlPosition},{reference.State.BaseHealth},{reference.VictoryStars}");
+                    tested.Add(i);
+                }
+                Assert.That(tested.Count, Is.EqualTo(6), plan);
+                Assert.That(position, Is.EqualTo(fixedCells.Length == 7 ? 10 : 8), plan);
+
+                (List<int> Ends, int Wave, string Leak) Replay(BattleSimulation sim, int id,
+                    GridCoordinate[] layout, IReadOnlyList<int> limits = null)
+                {
+                    var ends = new List<int>();
+                    var firstWave = 0;
+                    var firstLeak = "";
+                    RunAt(sim, plan, id, 0, waves, layout, (wave, next, leak) =>
+                    {
+                        ends.Add(next);
+                        if (firstWave != 0 || leak == null) return;
+                        firstWave = wave;
+                        firstLeak = leak;
+                    }, limits);
+                    Assert.That(sim.State.Towers.Select(t => t.Coordinate), Is.EqualTo(layout.Take(sim.State.Towers.Count)));
+                    return (ends, firstWave, firstLeak);
+                }
+            }
+        }
+
         private static StreamWriter Report(string name)
         {
             Directory.CreateDirectory(Output);
@@ -209,7 +298,6 @@ namespace Veilward.Tests.EditMode
         private static int Run(BattleSimulation sim, string plan, int position, int cast, TextWriter log,
             GridCoordinate? first = null)
         {
-            var state = sim.State;
             var cells = Ranked(sim).ToList();
             var opening = first ?? cells[position % 4];
             cells.Remove(opening);
@@ -217,6 +305,14 @@ namespace Veilward.Tests.EditMode
             cells.Remove(second);
             cells.Insert(0, second);
             cells.Insert(0, opening);
+            return RunAt(sim, plan, position, cast, log, cells);
+        }
+
+        private static int RunAt(BattleSimulation sim, string plan, int position, int cast, TextWriter log,
+            IReadOnlyList<GridCoordinate> cells, Action<int, int, string> observeWave = null,
+            IReadOnlyList<int> limits = null)
+        {
+            var state = sim.State;
             var next = 0;
             var seen = new List<EnemyState>();
             var historical = state.ElementProgression.PendingChoiceId == "start-resonance";
@@ -225,7 +321,8 @@ namespace Veilward.Tests.EditMode
             {
                 var gold = state.Gold;
                 var commands = new List<string>();
-                while (next < plan.Length)
+                var limit = limits == null ? plan.Length : limits[wave - 1];
+                while (next < limit)
                 {
                     var key = plan[next];
                     if (key == 'e' || key == 'r')
@@ -277,6 +374,7 @@ namespace Veilward.Tests.EditMode
                             if (e.IsAlive && !state.Enemies.Contains(e)) leaks.Add($"{e.Definition.Id.Value}@{state.Tick}={e.Health}");
                     if (state.Tick > 100000) Assert.Fail("Wave timeout");
                 }
+                observeWave?.Invoke(wave, next, leaks.FirstOrDefault());
                 log.WriteLine($"{plan},{position},{cast},{wave},{gold},{string.Join(" ", commands)},{remaining},{coverage}," +
                     $"{state.Kills},{state.BaseHealth},{state.Gold},{state.Tick},{string.Join(" ", leaks)},{string.Join(" ", casts)},{state.Phase},{sim.VictoryStars}");
                 if (state.Phase != BattlePhase.WaveComplete) break;
