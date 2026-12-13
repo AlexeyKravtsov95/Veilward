@@ -1,0 +1,25 @@
+diff --git a/Assets/_Game/Tests/PlayMode/GaleProjectilePlayModeTests.cs b/Assets/_Game/Tests/PlayMode/GaleProjectilePlayModeTests.cs
+index 3a7e246a..769c957b 100644
+--- a/Assets/_Game/Tests/PlayMode/GaleProjectilePlayModeTests.cs
++++ b/Assets/_Game/Tests/PlayMode/GaleProjectilePlayModeTests.cs
+@@ -140,3 +140,3 @@ namespace Veilward.Tests.PlayMode
+             yield return Shot(path, "swarm", "swarm");
+-            yield return Start(Content.ObservatoryCampaignSwarmContentId, 5, (-4, -3, 2));
++            yield return Start(Content.ObservatoryCampaignSwarmContentId, 4, (-4, -3, 2));
+             yield return Shot(path, "armor", "armored-shade");
+@@ -144,3 +144,3 @@ namespace Veilward.Tests.PlayMode
+             yield return Shot(path, "terrace", "swarm");
+-            yield return Start(Content.ObservatoryCampaignSwarmContentId, 5, (-5, -1, 1), (-4, -3, 1), (-4, 0, 1));
++            yield return Start(Content.ObservatoryCampaignSwarmContentId, 4, (-5, -1, 1), (-4, -3, 1), (-4, 0, 1));
+             yield return Shot(path, "volley", "armored-shade");
+@@ -150,3 +150,3 @@ namespace Veilward.Tests.PlayMode
+             yield return Shot(path, "lost", "shade");
+-            yield return Start(Sanctuary, 7, (-3, -1, 3), (-4, -3, -1), (-4, -1, 0));
++            yield return Start(Sanctuary, 7, (-2, 0, 1), (-2, -3, -1), (-2, -4, 0));
+             yield return Shot(path, "mixed", "shade");
+@@ -180,2 +180,5 @@ namespace Veilward.Tests.PlayMode
+                     var hit = target == "flyer" ? attack.TargetPosition : EnemyRoad.Project(Sim.Path, attack.TargetPosition);
++                    // Дождаться выхода Тени из ворот, пока она ещё одна на дороге.
++                    if (name.StartsWith("L", StringComparison.Ordinal) && attack.Tick < 16) continue;
++                    if ((name == "armor" || name == "volley") && attack.Tick < 26) continue;
+                     if (name == "bend" && hit.Equals(attack.TargetPosition)) continue;
