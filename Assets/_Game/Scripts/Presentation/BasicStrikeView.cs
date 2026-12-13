@@ -19,7 +19,11 @@ namespace Veilward.Presentation
         public float FlightDuration => Kind == BasicShotKind.Tide ? .20f : Kind == BasicShotKind.Gale ? .14f : .24f;
         public float Lifetime => FlightDuration + (Kind == BasicShotKind.Gale ? .14f : .16f);
         public bool IsFlying => Remaining > 0 && _age + .000001f < FlightDuration;
-        public bool ImpactVisible => _parts[2].enabled;
+        public bool ImpactVisible => Kind == BasicShotKind.Stone ? !IsFlying : _parts[2].enabled;
+        internal float Age => _age;
+
+        internal Vector3 StonePosition(float t) =>
+            Vector3.Lerp(Source, Target, t) + Vector3.up * (.35f * Mathf.Sin(t * Mathf.PI));
 
         public BasicStrikeView(Transform parent, Material material, int index)
         {
@@ -41,15 +45,21 @@ namespace Veilward.Presentation
         public void Play(BasicShotKind kind, Vector3 source, Vector3 target)
         {
             Clear(); Kind = kind; Source = source; Target = target;
+            Remaining = Lifetime;
+            if (kind == BasicShotKind.Stone)
+            {
+                HeadPosition = source;
+                return;
+            }
             _direction = (target - source).normalized;
             if (_direction.sqrMagnitude < .01f) _direction = Vector3.forward;
             _side = Vector3.Cross(_direction, Vector3.up).normalized;
             if (_side.sqrMagnitude < .01f) _side = Vector3.right;
             var tint = kind == BasicShotKind.Tide ? new Color(.25f, .82f, 1) :
-                kind == BasicShotKind.Gale ? new Color(.66f, 1, .78f) : new Color(.85f, .68f, 1);
+                new Color(.66f, 1, .78f);
             _color.SetColor("_BaseColor", tint); _color.SetColor("_Color", tint);
             foreach (var line in _parts) line.SetPropertyBlock(_color);
-            _age = 0; Remaining = Lifetime; Draw();
+            Draw();
         }
 
         public void Advance(float seconds)
@@ -62,9 +72,13 @@ namespace Veilward.Presentation
         private void Draw()
         {
             var t = Mathf.Clamp01(_age / FlightDuration);
+            if (Kind == BasicShotKind.Stone)
+            {
+                HeadPosition = IsFlying ? StonePosition(t) : Target;
+                return;
+            }
             var arc = Mathf.Sin(t * Mathf.PI);
             HeadPosition = Vector3.Lerp(Source, Target, t);
-            if (Kind == BasicShotKind.Stone) HeadPosition += Vector3.up * (arc * .35f);
             if (Kind == BasicShotKind.Gale) HeadPosition += _side * (arc * .17f);
             if (!IsFlying) HeadPosition = Target;
             var fade = 1 - Mathf.Clamp01((_age - FlightDuration) / (Lifetime - FlightDuration));
@@ -94,27 +108,6 @@ namespace Veilward.Presentation
                 Arc(1, HeadPosition - _direction * .08f, _direction, _side, .17f, spin - 1.3f, spin + .6f, .03f, 8);
                 Arc(2, Target, _direction, _side, .16f + (1 - fade) * .24f, -.9f, .9f, .055f * fade, 9);
                 Arc(3, Target, _direction, _side, .12f + (1 - fade) * .24f, 2.1f, 3.9f, .035f * fade, 9);
-            }
-            else
-            {
-                var spin = _age * 13;
-                var forward = _direction * Mathf.Cos(spin) + _side * Mathf.Sin(spin);
-                var side = _side * Mathf.Cos(spin) - _direction * Mathf.Sin(spin);
-                Setup(0, 5, .095f);
-                Point(0, 0, HeadPosition + forward * .23f); Point(0, 1, HeadPosition + side * .14f);
-                Point(0, 2, HeadPosition - forward * .16f); Point(0, 3, HeadPosition - side * .11f);
-                Point(0, 4, HeadPosition + forward * .23f);
-                Setup(1, 3, .045f);
-                Point(1, 0, HeadPosition - side * .10f); Point(1, 1, HeadPosition + forward * .06f);
-                Point(1, 2, HeadPosition - forward * .11f + side * .10f);
-                for (var part = 2; part < 4; part++)
-                {
-                    var sign = part == 2 ? -1 : 1;
-                    var p = Target + _side * sign * (.06f + (1 - fade) * .25f);
-                    Setup(part, 3, .085f * fade);
-                    Point(part, 0, p - _direction * .13f); Point(part, 1, p + _side * sign * .07f + Vector3.up * .09f);
-                    Point(part, 2, p + _direction * .14f);
-                }
             }
         }
 

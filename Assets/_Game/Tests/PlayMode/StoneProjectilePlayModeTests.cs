@@ -57,11 +57,29 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator IsolatedFlyer_CapturedPositionWithoutHoming()
+        {
+            var output = Environment.GetEnvironmentVariable("VEILWARD_STONE_FLYER");
+            if (string.IsNullOrEmpty(output)) yield return Isolated(null);
+            else yield return CampaignMenuTestUi.AtGameViewSizes(aspect => Isolated(Path.Combine(output, aspect)));
+        }
+
+        private IEnumerator Isolated(string path)
+        {
+            yield return Start(Content.MistTerracesContentId, 4, (4, 0, 1));
+            yield return Shot(path, "solo", "flyer");
+        }
+
+        [UnityTest]
         public IEnumerator LiveShot_PauseContinueEndAndRetry()
         {
             const string id = Content.BridgeTowerUpgradeContentId;
             yield return Start(id, 6, (-2, 1, 1));
             for (int i = 0; i < 250 && !Pool.GetView(0).IsFlying; i++) Step(1f / 30);
+            var renderer = _battle.transform.Find("Stone Projectiles").GetComponent<MeshRenderer>();
+            var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
+            Assert.That(renderer.enabled, Is.True);
+            var vertices = mesh.vertices;
             var shot = Pool.GetView(0);
             Assert.That(shot.IsFlying, Is.True);
             var point = shot.HeadPosition;
@@ -72,7 +90,9 @@ namespace Veilward.Tests.PlayMode
             Assert.That(pause.Resume(), Is.True);
             Step(.1f);
             Assert.That(shot.HeadPosition, Is.EqualTo(point));
+            CollectionAssert.AreEqual(vertices, mesh.vertices);
             Step(.12f);
+            CollectionAssert.AreNotEqual(vertices, mesh.vertices);
             Assert.That(shot.HeadPosition, Is.Not.EqualTo(point));
 
             var store = new WaveCheckpointStore(_profile);
@@ -82,6 +102,7 @@ namespace Veilward.Tests.PlayMode
             yield return SceneManager.LoadSceneAsync("Battle");
             yield return null;
             Assert.That(old == null, Is.True);
+            Assert.That(mesh == null, Is.True);
             _battle = Object.FindFirstObjectByType<BattleSceneController>();
             AssertEmpty();
             Assert.That(Sim.State.Towers.Single().Definition.Id.Value, Is.EqualTo("stone"));
@@ -114,6 +135,7 @@ namespace Veilward.Tests.PlayMode
                 Assert.That(Pool.GetEvent(i).Tick, Is.Zero);
                 Assert.That(Pool.GetLevel(i), Is.Zero);
             }
+            Assert.That(_battle.transform.Find("Stone Projectiles").GetComponent<Renderer>().enabled, Is.False);
             Assert.That(_battle.GetComponentsInChildren<Renderer>(true)
                 .Where(r => r.name.StartsWith("Basic ") || r.name == "Stone Projectiles").Any(r => r.enabled), Is.False);
         }
@@ -288,11 +310,49 @@ namespace Veilward.Tests.PlayMode
 
         private IEnumerator Record(string path, int speed)
         {
-            yield return Observatory();
+            // Видео — прохождение первых четырёх волн через команды, без подстановки checkpoint.
+            BattleSessionContext.SetNewGame(new WaveCheckpointStore(_profile), Content.ObservatoryCampaignSwarmContentId);
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+            _battle = Object.FindFirstObjectByType<BattleSceneController>();
+            _battle.enabled = false;
+            _battle.OpeningFoxBanner.Dismiss();
+            void Choose(string element) => Assert.That(_battle.ChooseElement(new ChooseElementCommand(
+                Sim.State.ElementProgression.PendingChoiceId, element)).Success, Is.True);
+            void Place(string type, int x, int y) => Assert.That(_battle.PlaceTower(
+                new TowerDefinitionId(type), new GridCoordinate(x, y)).Success, Is.True, $"{type} {x} {y} gold {Sim.State.Gold}");
+            Choose("flame");
+            Place("flame", -1, 0);
+            Place("flame", 2, -1);
+            for (var wave = 1; wave <= 4; wave++)
+            {
+                if (wave == 2) Place("flame", 1, 0);
+                if (wave == 3) Place("flame", 0, -1);
+                Assert.That(_battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                for (var i = 0; i < 1600 && Sim.State.Phase == BattlePhase.Combat; i++)
+                    _battle.AdvanceFrame(1f / 30);
+                Assert.That(Sim.State.Phase, Is.EqualTo(BattlePhase.WaveComplete));
+                if (wave == 3) Choose("stone");
+                Assert.That(_battle.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+            }
+            while (Sim.State.Towers.Count > 0) Assert.That(_battle.SellTower(Sim.State.Towers[0].Id).Success, Is.True);
+            Place("stone", -4, 0);
+            Place("stone", -2, -3);
+            Place("stone", 0, -1);
+            Place("stone", 1, 0);
+            Assert.That(_battle.UpgradeTower(Sim.State.Towers[2].Id).Success, Is.True);
+            Step(.1f);
+            yield return null;
+            Assert.That(_battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            _battle.FreezePresentationClock();
+            _battle.AdvanceFrame(0);
+            var tick = Sim.State.Tick;
             if (speed == 2) Assert.That(_battle.TryToggleBattleSpeed(), Is.True);
             var dir = Path.Combine(path, "x" + speed);
             Directory.CreateDirectory(dir);
             Time.captureFramerate = 60;
+            var trace = Path.Combine(dir, "combat.csv");
+            File.WriteAllText(trace, "frame,tick,speed,hp,gold,enemies,stoneFlights,stoneImpacts\n");
             _battle.enabled = true;
             for (var frame = 0; frame < 480 / speed; frame++)
             {
@@ -301,10 +361,17 @@ namespace Veilward.Tests.PlayMode
                 var screen = ScreenCapture.CaptureScreenshotAsTexture();
                 File.WriteAllBytes(Path.Combine(dir, $"{frame:D4}.jpg"), screen.EncodeToJPG(97));
                 Object.Destroy(screen);
+                int flights = 0, impacts = 0;
+                for (int slot = 0; slot < BasicProjectilePool.Capacity; slot++)
+                {
+                    if (Pool.GetView(slot).IsFlying) flights++;
+                    if (Pool.GetView(slot).ImpactVisible) impacts++;
+                }
+                File.AppendAllText(trace, $"{frame},{Sim.State.Tick},{_battle.BattleSpeed},{Sim.State.BaseHealth},{Sim.State.Gold},{Sim.State.Enemies.Count},{flights},{impacts}\n");
                 Assert.That(_battle.BattleSpeed, Is.EqualTo(speed));
                 Assert.That(Sim.State.Phase, Is.EqualTo(BattlePhase.Combat));
             }
-            Assert.That(Sim.State.Tick, Is.InRange(239L, 241L));
+            Assert.That(Sim.State.Tick - tick, Is.InRange(239L, 241L));
         }
     }
 }

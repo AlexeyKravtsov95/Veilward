@@ -1,0 +1,19 @@
+# StoneProjectile · происхождение рисунка
+
+13.12.2026, VEILWARD. [Исходный лист 1536×1024 RGBA](Masters/StoneProjectile.png) получен через встроенный OpenAI ImageGen с прозрачным фоном. Идентификатор результата `exec-755e46be-137f-47d8-9fa0-104d2ab993ed`. Инструмент не вернул точную модель, версию или seed. Входом был только текст. Для выбора палитры и силуэта изучены собственные Stone1–3 Shrine, Seal, Spirit в [InkAndLanterns](../../Assets/_Game/Art/Sprites/InkAndLanterns). Файлы в генератор не передавались. Сторонних изображений, шрифтов и лицензий в этом листе нет.
+
+[Условия OpenAI](https://openai.com/policies/terms-of-use/) и соглашение владельца учётной записи подлежат проверке перед коммерческим использованием. Владелец запросил создание эффекта для проекта. Подтверждение прав на выпуск и распространение, включая отдельную публикацию мастера, остаётся за владельцем. Авторские права и коммерческая приёмка этим PR не устанавливаются.
+
+## Запрос к ImageGen
+
+> Use case: stylized-concept. A single professional transparent RGBA sprite atlas for a hand-painted Japanese fantasy tower defense game, Ink and Lanterns. Landscape 3:2 sheet, strict grid of THREE COLUMNS by TWO ROWS of equal square cells, one completely isolated centered drawing per cell with 10% clear padding on all sides. No grid lines, no background, no cast shadows, no labels. The TOP ROW is the same compact chunky jagged flying rock shard drawn at three power levels, all the same scale, pose and irregular silhouette, heavy hand-inked almost-black outline, distinctive chipped blunt left and a slanting point upper right, heavy asymmetric form. Warm grey-brown granite with 4 or 5 large cel-shaded facets, pale warm ivory ochre lit top plane and deep charcoal underside, broad gestural brush highlights and subtle gouache grain. High contrast, readable even tiny. Top left: ordinary rock with a single short hairline amber seam. Top center: the same shape with brighter bevels and one strong branching kintsugi honey gold crack. Top right: the same shape with a bold angular glowing amber broken spiral rune cut into the central facet that splits into golden cracks to the edges, gold inlays, very restrained light inside the fissures only. BOTTOM LEFT: one small broken-off angular chip of the same rock, no gold. BOTTOM CENTER: one soft compact puff of warm beige stone dust, painted curving lobes and wispy fading translucent edges with a few ochre specks, no dark outlines. BOTTOM RIGHT: one short irregular burst of sharp hand brushed pale gold and amber ink flecks, compact solid cream core, like a small impact glint, no ring. Keep all six cells perfectly separate, each drawing fully inside its own square, no debris between cells. No purple, no neon, no glow aura, no geometric diamonds, no realistic 3D rendering, no letters, no watermark.
+
+## Подготовка к повторному импорту
+
+Ручной дорисовки нет. Исходная альфа сохранена. Масштаб проекта задают размеры и UV в [StoneProjectileBatch](../../Assets/_Game/Scripts/Presentation/StoneProjectileBatch.cs). Подготовка игрового [атласа 384×256](../../Assets/_Game/Art/Textures/StoneProjectile.png) из корня проекта на macOS выполняется командой
+
+```bash
+sips --resampleHeightWidth 256 384 ArtSource/InkAndLanterns/Masters/StoneProjectile.png --out Assets/_Game/Art/Textures/StoneProjectile.png
+```
+
+Далее в Unity 6000.3.28f1 выполнить **VEILWARD → Art → Import Stone Projectile**. [Импортёр](../../Assets/_Game/Scripts/Editor/StoneProjectileArt.cs) сохраняет GUID атласа и [материала](../../Assets/_Game/Resources/MAT_StoneProjectile.mat). Три уровня в верхнем ряду следуют слева направо. Внизу находятся осколок, облачко и вспышка. Атлас использует sRGB, mipmaps, trilinear, clamp, ASTC 4×4 для iOS и Android и отключённый CPU readback. [Замеры и проверка пересборки](../../Docs/review/ART.REWORK.StoneProjectile/README.md).
