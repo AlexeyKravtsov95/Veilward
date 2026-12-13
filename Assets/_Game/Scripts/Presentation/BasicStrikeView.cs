@@ -1,16 +1,12 @@
 using UnityEngine;
-using UnityEngine.Rendering;
 using Veilward.Domain;
 
 namespace Veilward.Presentation
 {
-    // Линии нужны только Gale. Stone и Tide используют историю слота и отдельные меши на семейство.
+    // Состояние одного слота. Геометрию каждого семейства собирает его общий меш.
     public sealed class BasicStrikeView
     {
-        public const int RendererCount = 4;
-        private readonly LineRenderer[] _parts = new LineRenderer[RendererCount];
-        private readonly MaterialPropertyBlock _color = new MaterialPropertyBlock();
-        private Vector3 _direction, _side;
+        private Vector3 _galeSide;
         private float _age;
         internal const int TrailSegments = 32;
         private readonly Vector3[] _trail = new Vector3[TrailSegments + 1];
@@ -19,8 +15,7 @@ namespace Veilward.Presentation
         internal Vector3 LaunchTarget { get; private set; }
         public BasicShotKind Kind { get; private set; }
         public Vector3 Source { get; private set; }
-        private bool TracksTarget => Kind == BasicShotKind.Stone || Kind == BasicShotKind.Tide;
-        public Vector3 Target => TracksTarget ? _tracking.Center : LaunchTarget;
+        public Vector3 Target => _tracking.Center;
         public Vector3 HeadPosition { get; private set; }
         public float Remaining { get; private set; }
         public float FlightDuration => Kind == BasicShotKind.Tide ? .20f : Kind == BasicShotKind.Gale ? .14f : .24f;
@@ -29,11 +24,20 @@ namespace Veilward.Presentation
         public bool ImpactVisible => Remaining > 0 && !IsFlying;
         internal float Age => _age;
 
-        private Vector3 ArcOffset(float t) => Kind == BasicShotKind.Stone
-            ? Vector3.up * (.35f * Mathf.Sin(t * Mathf.PI)) : Vector3.zero;
+        private Vector3 ArcOffset(float t)
+        {
+            if (Kind == BasicShotKind.Gale) return _galeSide * (.17f * Mathf.Sin(t * Mathf.PI));
+            if (Kind == BasicShotKind.Stone) return Vector3.up * (.35f * Mathf.Sin(t * Mathf.PI));
+            return Vector3.zero;
+        }
 
         // Только записанные узлы. При переиспользовании слота старые точки за головой недоступны.
-        internal Vector3 TideSample(int index) => _trail[Mathf.Clamp(index, 0, LastSample)];
+        internal Vector3 PathSample(int index)
+        {
+            int k = Mathf.Clamp(index, 0, LastSample);
+            return _trail[k] + ArcOffset(k / (float)TrailSegments);
+        }
+
         internal int LastSample => Mathf.Min(TrailSegments, Mathf.FloorToInt(_age / FlightDuration * TrailSegments));
 
         internal Vector3 TrailPosition(float t)
@@ -50,27 +54,10 @@ namespace Veilward.Presentation
             var to = IsFlying ? _age / FlightDuration : 1f;
             var start = HeadPosition - ArcOffset(from);
             var end = IsFlying ? Vector3.Lerp(Source, Aim, to) : Target;
-            // Записываем пройденный отрезок без подъёма. Поздняя поправка не сдвигает крошку.
+            // Записываем путь без дуги. Поздняя поправка цели не сдвигает уже пройденные узлы.
             for (int k = Mathf.FloorToInt(from * TrailSegments) + 1; k <= to * TrailSegments; k++)
                 _trail[k] = Vector3.Lerp(start, end, (k / (float)TrailSegments - from) / (to - from));
             HeadPosition = IsFlying ? end + ArcOffset(to) : Target;
-        }
-
-        public BasicStrikeView(Transform parent, Material material, int index)
-        {
-            var root = new GameObject("Basic Projectile Pool " + index).transform;
-            root.SetParent(parent, false);
-            for (var i = 0; i < RendererCount; i++)
-            {
-                var go = new GameObject(i < 2 ? "Basic flight " + i : "Basic impact " + i);
-                go.transform.SetParent(root, false);
-                var line = go.AddComponent<LineRenderer>();
-                line.sharedMaterial = material; line.useWorldSpace = true;
-                line.numCapVertices = 0; line.numCornerVertices = 0;
-                line.shadowCastingMode = ShadowCastingMode.Off; line.receiveShadows = false;
-                _parts[i] = line;
-            }
-            Clear();
         }
 
         public void Play(BasicShotKind kind, Vector3 source, Vector3 target)
@@ -80,20 +67,14 @@ namespace Veilward.Presentation
         {
             Clear(); Kind = kind; Source = source; LaunchTarget = target;
             Remaining = Lifetime;
-            if (TracksTarget)
+            _tracking.Begin(target, resolve?.Invoke(attack, FlightDuration));
+            _trail[0] = HeadPosition = source;
+            if (kind == BasicShotKind.Gale)
             {
-                _tracking.Begin(target, resolve?.Invoke(attack, FlightDuration));
-                _trail[0] = HeadPosition = source;
-                return;
+                // Сторона взмаха фиксируется на вылете, даже если цель затем проходит поворот.
+                _galeSide = Vector3.Cross(Target - source, Vector3.up).normalized;
+                if (_galeSide.sqrMagnitude < .01f) _galeSide = Vector3.right;
             }
-            _direction = (target - source).normalized;
-            if (_direction.sqrMagnitude < .01f) _direction = Vector3.forward;
-            _side = Vector3.Cross(_direction, Vector3.up).normalized;
-            if (_side.sqrMagnitude < .01f) _side = Vector3.right;
-            var tint = new Color(.66f, 1, .78f);
-            _color.SetColor("_BaseColor", tint); _color.SetColor("_Color", tint);
-            foreach (var line in _parts) line.SetPropertyBlock(_color);
-            DrawGale();
         }
 
         public void Advance(float seconds) => Advance(seconds, default, null);
@@ -101,7 +82,7 @@ namespace Veilward.Presentation
         internal void Advance(float seconds, AttackEvent attack, ProjectileTargetResolver resolve)
         {
             if (Remaining <= 0 || seconds <= 0) return;
-            if (TracksTarget && IsFlying)
+            if (IsFlying)
             {
                 var sample = _tracking.Active ? resolve?.Invoke(attack, FlightDuration) : null;
                 _tracking.Advance(sample, seconds, FlightDuration - _age);
@@ -109,51 +90,14 @@ namespace Veilward.Presentation
             float previousAge = _age;
             _age += seconds; Remaining = Mathf.Max(0, Lifetime - _age);
             if (_age + .000001f >= Lifetime) Clear();
-            else if (TracksTarget) AdvanceTracked(previousAge);
-            else DrawGale();
-        }
-
-        private void DrawGale()
-        {
-            var t = Mathf.Clamp01(_age / FlightDuration);
-            var arc = Mathf.Sin(t * Mathf.PI);
-            HeadPosition = Vector3.Lerp(Source, Target, t);
-            HeadPosition += _side * (arc * .17f);
-            if (!IsFlying) HeadPosition = Target;
-            var fade = 1 - Mathf.Clamp01((_age - FlightDuration) / (Lifetime - FlightDuration));
-            _parts[0].enabled = _parts[1].enabled = IsFlying;
-            _parts[2].enabled = _parts[3].enabled = !IsFlying;
-            var spin = _age * 12;
-            Arc(0, HeadPosition, _direction, _side, .25f, spin - 1.2f, spin + 1.2f, .065f, 9);
-            Arc(1, HeadPosition - _direction * .08f, _direction, _side, .17f, spin - 1.3f, spin + .6f, .03f, 8);
-            Arc(2, Target, _direction, _side, .16f + (1 - fade) * .24f, -.9f, .9f, .055f * fade, 9);
-            Arc(3, Target, _direction, _side, .12f + (1 - fade) * .24f, 2.1f, 3.9f, .035f * fade, 9);
-        }
-
-        private void Setup(int i, int count, float width)
-        { _parts[i].positionCount = count; _parts[i].startWidth = width; _parts[i].endWidth = width; }
-        private void Point(int i, int j, Vector3 p) => _parts[i].SetPosition(j, p);
-        private void Arc(int i, Vector3 center, Vector3 a, Vector3 b, float radius, float from, float to, float width, int count)
-        {
-            Setup(i, count, width);
-            for (var j = 0; j < count; j++)
-            {
-                var angle = Mathf.Lerp(from, to, j / (float)(count - 1));
-                Point(i, j, center + (a * Mathf.Cos(angle) + b * Mathf.Sin(angle)) * radius);
-            }
+            else AdvanceTracked(previousAge);
         }
 
         public void Clear()
         {
             Remaining = 0; _age = 0; Kind = BasicShotKind.None;
             _tracking = default;
-            LaunchTarget = Source = HeadPosition = _direction = _side = Vector3.zero;
-            _color.Clear();
-            foreach (var line in _parts)
-            {
-                line.enabled = false; line.positionCount = 0;
-                line.startWidth = line.endWidth = 0; line.SetPropertyBlock(null);
-            }
+            LaunchTarget = Source = HeadPosition = _galeSide = Vector3.zero;
         }
     }
 }

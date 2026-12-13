@@ -56,6 +56,124 @@ namespace Veilward.Tests.PlayMode
             else yield return CampaignMenuTestUi.AtGameViewSizes(aspect => Sequence(Path.Combine(output, aspect)));
         }
 
+        [UnityTest]
+        public IEnumerator Flyer_GustAndDamageOnLaunch_ContactBetweenTicksAfterSpeedChanges()
+        {
+            yield return Solo();
+            for (int i = 0; i < 13; i++) Step(1f / 30);
+            Sim.Step();
+            var attack = Sim.AttackEvents.Single();
+            var damage = Sim.DamageEvents.Single(d => d.TargetEnemyId == attack.TargetEnemyId);
+            var flyer = Sim.State.Enemies.Single(e => e.Id == attack.TargetEnemyId);
+            Assert.That(flyer.Definition.Id.Value, Is.EqualTo("flyer"));
+            Assert.That(flyer.Gust.SourceTowerId, Is.EqualTo(attack.AttackerTowerId));
+            Assert.That(damage.Tick, Is.EqualTo(attack.Tick));
+            Assert.That(damage.AppliedHpLoss, Is.Positive);
+            _battle.SendMessage("ProcessAttackEvents");
+            _battle.SendMessage("ProcessAttackEvents");
+            var shot = Pool.GetView(0);
+            var body = _battle.GetFlyingBody(attack.TargetEnemyId);
+            Step(.03f);
+            Assert.That(_battle.TryToggleBattleSpeed(), Is.True);
+            Step(.04f);
+            Assert.That(_battle.TryToggleBattleSpeed(), Is.True);
+            Step(.029f);
+            Assert.That(shot.Age, Is.EqualTo(.139f).Within(.00001f));
+            Assert.That(shot.IsFlying, Is.True);
+            Step(.001f);
+            Assert.That(shot.ImpactVisible, Is.True);
+            Assert.That(Pool.GetEvent(0), Is.EqualTo(attack));
+            Assert.That(Sim.State.Tick, Is.EqualTo(attack.Tick + 4));
+            Assert.That(flyer.Health, Is.EqualTo(damage.HealthAfter));
+            Assert.That(Pool.GetView(1).Remaining, Is.Zero);
+            Assert.That(Vector3.Distance(FlashCenter(shot), body.bounds.center), Is.LessThan(.0001f));
+            var frozen = shot.HeadPosition;
+            Step(1f / 30);
+            Assert.That(shot.HeadPosition, Is.EqualTo(frozen));
+            Assert.That(Vector3.Distance(frozen, body.bounds.center), Is.GreaterThan(.01f));
+        }
+
+        [UnityTest]
+        public IEnumerator LiveShot_PauseContinueEndAndRetry()
+        {
+            const string id = Content.BridgeTowerUpgradeContentId;
+            yield return Start(id, 6, (-2, 1, 1));
+            for (int i = 0; i < 250 && !Pool.GetView(0).IsFlying; i++) Step(1f / 30);
+            var renderer = _battle.transform.Find("Gale Projectiles").GetComponent<MeshRenderer>();
+            var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
+            Assert.That(renderer.enabled, Is.True);
+            var batch = renderer.GetComponent<GaleProjectileBatch>();
+            int uploads = batch.UploadCount;
+            var vertices = mesh.vertices;
+            var shot = Pool.GetView(0);
+            Assert.That(shot.IsFlying, Is.True);
+            var point = shot.HeadPosition;
+            var pause = _battle.GetComponent<BattlePauseController>();
+            pause.Pause();
+            Step(.2f);
+            Assert.That(shot.HeadPosition, Is.EqualTo(point));
+            Assert.That(pause.Resume(), Is.True);
+            Step(.1f);
+            Assert.That(shot.HeadPosition, Is.EqualTo(point));
+            CollectionAssert.AreEqual(vertices, mesh.vertices);
+            Assert.That(batch.UploadCount, Is.EqualTo(uploads));
+            Step(.12f);
+            Assert.That(batch.UploadCount, Is.EqualTo(uploads + 1));
+            CollectionAssert.AreNotEqual(vertices, mesh.vertices);
+            Assert.That(shot.HeadPosition, Is.Not.EqualTo(point));
+
+            var store = new WaveCheckpointStore(_profile);
+            Assert.That(store.TryLoad(id, Sim.TryValidateCheckpoint, out var saved), Is.True, saved.Error);
+            var old = _battle;
+            BattleSessionContext.SetContinue(store, saved.Envelope);
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+            Assert.That(old == null, Is.True);
+            Assert.That(mesh == null, Is.True);
+            _battle = Object.FindFirstObjectByType<BattleSceneController>();
+            AssertEmpty();
+            Assert.That(Sim.State.Towers.Single().Definition.Id.Value, Is.EqualTo("gale"));
+            Assert.That(_battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            _battle.enabled = false;
+            for (var i = 0; i < 1300 && Sim.State.Phase == BattlePhase.Combat; i++)
+            {
+                Step(1f / 30);
+                if (i % 80 == 0) yield return null;
+            }
+            Assert.That(Sim.State.Phase, Is.EqualTo(BattlePhase.Defeat));
+            Step(.22f);
+            Step(.22f);
+            AssertEmpty();
+            // Retry должен очистить даже незавершённый эффект в последнем кадре поражения.
+            Pool.Play(BasicShotKind.Gale, new AttackEvent(new TowerId(1), new EnemyId(99),
+                new PathPosition(1, 0), 2, 1, true), 1, Vector3.up);
+            Pool.FlushGaleMesh();
+            Assert.That(_battle.GetComponentInChildren<GaleProjectileBatch>().GetComponent<MeshRenderer>().enabled, Is.True);
+            old = _battle;
+            _battle.RetryBattle();
+            yield return null;
+            yield return null;
+            Assert.That(old == null, Is.True);
+            _battle = Object.FindFirstObjectByType<BattleSceneController>();
+            AssertEmpty();
+            Assert.That(Sim.State.Towers, Is.Empty);
+        }
+
+        private void AssertEmpty()
+        {
+            for (int i = 0; i < BasicProjectilePool.Capacity; i++)
+            {
+                Assert.That(Pool.GetView(i).Kind, Is.EqualTo(BasicShotKind.None));
+                Assert.That(Pool.GetEvent(i).Tick, Is.Zero);
+                Assert.That(Pool.GetLevel(i), Is.Zero);
+            }
+            var batch = _battle.GetComponentsInChildren<GaleProjectileBatch>().Single();
+            Assert.That(batch.GetComponent<MeshRenderer>().enabled, Is.False);
+            Assert.That(batch.GetComponent<MeshFilter>().sharedMesh.vertexCount, Is.Zero);
+            Assert.That(_battle.GetComponentsInChildren<Renderer>(true)
+                .Where(r => r.name.StartsWith("Basic ") || r.name == "Gale Projectiles").Any(r => r.enabled), Is.False);
+        }
+
         private IEnumerator Start(string id, int wave, params (int x, int y, int level)[] towers)
         {
             Time.captureFramerate = 30;
@@ -111,14 +229,8 @@ namespace Veilward.Tests.PlayMode
             _battle.SendMessage("LateUpdate");
         }
 
-        private IEnumerator Sequence(string path)
+        private IEnumerator Solo()
         {
-            for (var level = 1; level <= 3; level++)
-            {
-                yield return Start(Sanctuary, 4, (-2, -1, level));
-                yield return Shot(path, "L" + level, "shade");
-                if (level == 3 && path != null) yield return Measure(path);
-            }
             yield return Start(Content.MistTerracesContentId, 3, (-2, 0, 1));
             // Первая пара Теней уходит от Печати до вылета Летуна. Следующая Тень появится позже.
             for (int i = 0; i < 40; i++) Step(1f / 30);
@@ -127,6 +239,17 @@ namespace Veilward.Tests.PlayMode
             Assert.That(Sim.CastAbility(seal).Succeeded, Is.True);
             _battle.SendMessage("ProcessAttackEvents");
             Assert.That(Sim.State.Enemies, Is.Empty);
+        }
+
+        private IEnumerator Sequence(string path)
+        {
+            for (var level = 1; level <= 3; level++)
+            {
+                yield return Start(Sanctuary, 4, (-2, -1, level));
+                yield return Shot(path, "L" + level, "shade");
+                if (level == 3 && path != null) yield return Measure(path);
+            }
+            yield return Solo();
             yield return Shot(path, "solo", "flyer");
             yield return Start(Sanctuary, 4, (2, 1, 1));
             yield return Shot(path, "bend", "shade");
@@ -178,6 +301,8 @@ namespace Veilward.Tests.PlayMode
                         (!Sim.State.Enemies.Any(e => e.Definition.Id.Value == "armored-shade") ||
                          Sim.State.Enemies.Count(e => e.Definition.Id.Value == "swarm") < 4)) continue;
                     var hit = target == "flyer" ? attack.TargetPosition : EnemyRoad.Project(Sim.Path, attack.TargetPosition);
+                    // Дождаться выхода Тени из ворот, пока она ещё одна на дороге.
+                    if (name.StartsWith("L", StringComparison.Ordinal) && attack.Tick < 16) continue;
                     if (name == "bend" && hit.Equals(attack.TargetPosition)) continue;
                     if (name == "grass" && attack.Tick < 155) continue;
                     if (name == "swarm" && attack.Tick < 128) continue;
@@ -213,7 +338,9 @@ namespace Veilward.Tests.PlayMode
                     Assert.That(view.HeadPosition, Is.EqualTo(view.Target));
                     Assert.That(Pool.GetEvent(slot), Is.EqualTo(attack));
                     var center = attack.WasLethal || name == "lost" ? contact : model.bounds.center;
-                    var flash = FlashCenter(slot);
+                    var flash = FlashCenter(view);
+                    Assert.That(Vector2.Distance(Camera.main.WorldToScreenPoint(flash),
+                        Camera.main.WorldToScreenPoint(center)), Is.LessThan(1f), name);
                     Assert.That(Sim.State.Tick, Is.EqualTo(attack.Tick + 4));
                     if (!attack.WasLethal && name != "lost")
                         Assert.That(Sim.State.Enemies.Any(e => e.Id == attack.TargetEnemyId), Is.True, name);
@@ -242,13 +369,18 @@ namespace Veilward.Tests.PlayMode
             return model.Model.Find("Paper pose").GetComponent<SpriteRenderer>();
         }
 
-        private Vector3 FlashCenter(int slot)
+        private Vector3 FlashCenter(BasicStrikeView view)
         {
-            var line = _battle.transform.Find("Basic Projectile Pool " + slot).Find("Basic impact 2").GetComponent<LineRenderer>();
-            Assert.That(line.enabled, Is.True);
-            // Центр старой дуги по её трём точкам, половина угла равна 0,9 радиана.
-            float c = Mathf.Cos(.9f);
-            return ((line.GetPosition(0) + line.GetPosition(8)) * .5f - c * line.GetPosition(4)) / (1 - c);
+            var filter = _battle.GetComponentInChildren<GaleProjectileBatch>().GetComponent<MeshFilter>();
+            var vertices = filter.sharedMesh.vertices;
+            var uv = filter.sharedMesh.uv;
+            for (int i = 0; i < vertices.Length; i += 4)
+            {
+                if (uv[i] != new Vector2(.75f, 0)) continue;
+                var center = filter.transform.TransformPoint((vertices[i] + vertices[i + 3]) / 2);
+                if (Vector3.Distance(center, view.HeadPosition) < .0001f) return center;
+            }
+            throw new AssertionException("Не найден порыв Gale в точке удара");
         }
 
         private IEnumerator Capture(string path, string phase, int slot, Vector3 body, Vector3? flash = null)
@@ -284,7 +416,7 @@ namespace Veilward.Tests.PlayMode
                     }
                 }
                 void Advance(float dt) { pool.Advance(dt); fire.Advance(dt); }
-                void Flush() { fire.FlushMesh(); pool.FlushTideMesh(); }
+                void Flush() { fire.FlushMesh(); pool.FlushTideMesh(); pool.FlushGaleMesh(); }
                 void Series()
                 {
                     Volley();
@@ -297,8 +429,9 @@ namespace Veilward.Tests.PlayMode
                 File.WriteAllText(series, "sample,shots,galeUploads,gcBytes,cpuUs\n");
                 for (int i = 0; i < 10; i++) Series();
                 var timer = new System.Diagnostics.Stopwatch();
-                int Uploads() => 0;
-                long memory = 0;
+                var batch = _battle.GetComponentInChildren<GaleProjectileBatch>();
+                int Uploads() => batch.UploadCount;
+                long memory = Profiler.GetRuntimeMemorySizeLong(batch.GetComponent<MeshRenderer>().sharedMaterial.mainTexture);
                 for (int sample = 1; sample <= 7; sample++)
                 {
                     int startUploads = Uploads();
@@ -309,6 +442,7 @@ namespace Veilward.Tests.PlayMode
                     timer.Stop();
                     int uploads = Uploads() - startUploads;
                     Assert.That(bytes, Is.Zero);
+                    Assert.That(uploads, Is.EqualTo(50 * 9));
                     File.AppendAllText(series, $"{sample},{(mixed ? 1000 : 600)},{uploads},{bytes},{timer.ElapsedTicks * 1000000L / System.Diagnostics.Stopwatch.Frequency}\n");
                 }
                 var file = Path.Combine(path, prefix + "stats.csv");
@@ -329,6 +463,7 @@ namespace Veilward.Tests.PlayMode
                     _battle.enabled = false;
                     Assert.That(Time.frameCount, Is.EqualTo(frame));
                     int writes = Uploads() - before;
+                    Assert.That(writes, Is.EqualTo(phase == "idle" || phase == "clear" ? 0 : 1));
                     for (int i = 0; i < 14; i++)
                     {
                         yield return null;
@@ -344,7 +479,8 @@ namespace Veilward.Tests.PlayMode
         private IEnumerator Record(string path, int speed)
         {
             yield return Start(Content.ObservatoryCampaignSwarmContentId, 5,
-                (-4, 0, 1), (-2, -3, 2), (0, -1, 3), (1, 0, 0));
+                (-4, 0, 1), (-2, -3, 2), (-1, 0, 3), (-4, -3, 0));
+            for (int i = 0; i < 35; i++) Step(1f / 30);
             var tick = Sim.State.Tick;
             if (speed == 2) Assert.That(_battle.TryToggleBattleSpeed(), Is.True);
             var dir = Path.Combine(path, "x" + speed);

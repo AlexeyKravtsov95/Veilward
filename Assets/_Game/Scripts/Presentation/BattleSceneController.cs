@@ -243,8 +243,7 @@ namespace Veilward.Presentation
                 _flameProjectiles = new FlameProjectilePool(transform, worldCamera, ProjectileTarget);
             else _flameProjectiles.Clear();
             if (_basicProjectiles == null)
-                _basicProjectiles = new BasicProjectilePool(transform,
-                    reactionEffectMaterial != null ? reactionEffectMaterial : attackBeamMaterial, worldCamera, ProjectileTarget);
+                _basicProjectiles = new BasicProjectilePool(transform, worldCamera, ProjectileTarget);
             else _basicProjectiles.Clear();
             if (_hybridProjectiles == null)
                 _hybridProjectiles = new HybridProjectilePool(transform,
@@ -721,6 +720,7 @@ namespace Veilward.Presentation
             SynchronizeViews();
             _flameProjectiles?.FlushMesh();
             _basicProjectiles?.FlushTideMesh();
+            _basicProjectiles?.FlushGaleMesh();
             if (bossHud != null) bossHud.Refresh();
             if (openingFoxBanner != null) openingFoxBanner.Refresh();
             if (spawnPortal != null) spawnPortal.SetWaveActive(_simulation.State.Phase == BattlePhase.Combat);

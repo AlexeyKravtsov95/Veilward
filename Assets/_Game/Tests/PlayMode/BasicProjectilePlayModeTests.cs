@@ -38,10 +38,13 @@ namespace Veilward.Tests.PlayMode
         private static object[] Geometry(BattleSceneController battle)
         {
             var values = new List<object>();
-            foreach (var line in battle.GetComponentsInChildren<LineRenderer>(true).Where(l => l.transform.parent.name.StartsWith("Basic Projectile Pool")))
+            foreach (var filter in battle.GetComponentsInChildren<MeshFilter>(true)
+                .Where(f => f.name == "Tide Projectiles" || f.name == "Gale Projectiles" || f.name == "Stone Projectiles"))
             {
-                values.Add(line.enabled); values.Add(line.startWidth); values.Add(line.endWidth);
-                for(var i=0;i<line.positionCount;i++) values.Add(line.GetPosition(i));
+                values.Add(filter.GetComponent<MeshRenderer>().enabled);
+                foreach (var v in filter.sharedMesh.vertices) values.Add(v);
+                foreach (var c in filter.sharedMesh.colors32) values.Add(c);
+                foreach (var uv in filter.sharedMesh.uv) values.Add(uv);
             }
             foreach (var view in battle.GetComponentsInChildren<EnemyStatusView>())
             {
@@ -115,7 +118,7 @@ namespace Veilward.Tests.PlayMode
             pool.Play(BasicShotKind.Stone,new AttackEvent(new TowerId(1),new EnemyId(999),new PathPosition(1,1),1,10,true),1,Vector3.zero);
             Battle.enabled=true;yield return new WaitForSecondsRealtime(.7f);
             Assert.That(Enumerable.Range(0,12).All(i=>pool.GetView(i).Remaining==0&&pool.GetEvent(i).TargetEnemyId.Value==0),Is.True);
-            var old=Battle.GetComponentsInChildren<LineRenderer>(true).First(l=>l.transform.parent.name.StartsWith("Basic Projectile Pool"));
+            var old = Battle.GetComponentInChildren<GaleProjectileBatch>().GetComponent<MeshFilter>().sharedMesh;
             Battle.ReturnToMenu();yield return null;yield return null;
             Assert.That(old==null,Is.True);
             yield return SceneManager.LoadSceneAsync("Battle");yield return null;

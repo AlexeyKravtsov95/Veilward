@@ -93,7 +93,7 @@ namespace Veilward.Presentation
         {
             // На повороте всплеск продолжает последнее движение головы, а не исходный луч к цели.
             var direction = shot.LastSample < 2 ? shot.Aim - shot.Source
-                : shot.HeadPosition - shot.TideSample(shot.LastSample - 2);
+                : shot.HeadPosition - shot.PathSample(shot.LastSample - 2);
             return Mathf.Atan2(Vector3.Dot(direction, _up), Vector3.Dot(direction, _right));
         }
 
@@ -115,7 +115,7 @@ namespace Veilward.Presentation
                 int sample = birth * interval;
                 if (sample < 0) continue;
                 float age = (clock - sample) / (count * interval);
-                var origin = shot.TideSample(sample);
+                var origin = shot.PathSample(sample);
                 float fade = (1 - age * age) * Mathf.Clamp01((.86f - (head - origin).magnitude) * 5);
                 float spread = (birth % 2 == 0 ? 1 : -1) * (.085f + .15f * age);
                 var point = origin + side * spread - _up * (.08f * age * age);
