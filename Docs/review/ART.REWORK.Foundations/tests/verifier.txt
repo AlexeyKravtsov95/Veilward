@@ -11,13 +11,16 @@ EditMode.xml
 Unity test report: PASS (complete, non-empty, zero skipped)
 
 PlayMode.xml
-ERROR: PlayMode.xml: Passed must equal Total
-ERROR: PlayMode.xml: Failed must be zero
-Unity test report: FAIL
+Unity test report: PASS (complete, non-empty, zero skipped)
 
 PlayMode-initial.xml
 ERROR: PlayMode-initial.xml: Passed must equal Total
 ERROR: PlayMode-initial.xml: Failed must be zero
+Unity test report: FAIL
+
+PlayMode-locked-repeat.xml
+ERROR: PlayMode-locked-repeat.xml: Passed must equal Total
+ERROR: PlayMode-locked-repeat.xml: Failed must be zero
 Unity test report: FAIL
 
 AudioBase.xml

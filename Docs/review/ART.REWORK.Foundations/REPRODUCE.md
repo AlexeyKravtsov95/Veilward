@@ -75,7 +75,29 @@ ffmpeg -v error -framerate 15 -i "$d/clip/frame-%03d.png" -c:v libx264 -threads 
 
 После правки SVG для обновления текстуры указать в `-o` путь PNG проекта. Меню редактора — **VEILWARD → Ink and Lanterns → Rebuild tower foundations**. При повторении сверять изменения после каждого запуска. Unity автоматически пересериализует Mobile_RPAsset и некоторые материалы. Полный EditMode выполняет в том числе пересборку сцен, Shade и TestTower. В рабочем прогоне после выхода редактора возвращены только побочные изменения файлов, чистых до запуска. Вызовы шли последовательно. Папки прошлых проверок и файлы владельца не использовались.
 
-## Контроль аудиотестов
+## Полный повтор для PR #187
+
+В исходном checkout на `da10a93` использован скрипт запуска из первого блока. Выполните строки первого блока до закрывающего маркера `RUN` включительно, затем команды ниже. Сеанс macOS должен быть разблокирован, графический Editor проекта закрыт. Фильтр тестов, пакетный режим, отключение звука и переменные захвата кадров не применялись.
+
+```bash
+chmod +x "$d/run"
+"$d/run" PlayMode play
+python3 Scripts/verify_unity_test_results.py "$d/PlayMode.xml"
+```
+
+Во время прогона каждые три секунды проверяли состояние сеанса через `ioreg -n Root -d1`. Для активной консоли использовали `kCGSSessionOnConsoleKey` и `kCGSessionLoginDoneKey`, для блокировки — `CGSSessionScreenIsLocked`. В отдельном процессе раз в секунду читали свойства CoreAudio через `AudioObjectGetPropertyData`. [Отсчёты за время тестов](tests/audio-output.csv) содержат время в UTC и следующие значения.
+
+| Поле | Источник |
+| --- | --- |
+| processFound | Для PID Unity Editor получен объект CoreAudio через `kAudioHardwarePropertyTranslatePIDToProcessObject` |
+| runningOutput | `kAudioProcessPropertyIsRunningOutput` этого процесса |
+| defaultDeviceAlive | `kAudioDevicePropertyDeviceIsAlive` для `kAudioHardwarePropertyDefaultOutputDevice` |
+| defaultDeviceRunning | `kAudioDevicePropertyDeviceIsRunningSomewhere` того же устройства |
+| sampleRate | `kAudioDevicePropertyNominalSampleRate`, Гц |
+
+CoreAudio показывает активность потока. Наличие музыкального сигнала подтверждают [штатные проверки Unity](../../../Assets/_Game/Tests/PlayMode/MusicIntegrationPlayModeTests.cs). `Ar1b02` проверяет буферы `AudioRenderer` обеих тем до и после паузы на стыках цикла. `Ar1b03` и `Ar1b04` проверяют движение воспроизведения в реальном времени. [And2_03](../../../Assets/_Game/Tests/PlayMode/AndroidCompatibilityPlayModeTests.cs) проверяет продвижение позиции после смены конфигурации звука и возобновления игры.
+
+## Предыдущие контрольные запуски аудиотестов
 
 Для проверки на `52b9322` в том же checkout временно вернули байты 18 префабов, меша, сборщика и двух тестовых файлов. Новые материал, PNG, шейдер и их meta на это время убрали из Assets. Перед запуском проверили `git diff --exit-code 52b9322 -- Assets ProjectSettings Packages`. По завершении восстановили файлы разработки через trap. Вторая и третья команды ниже запускались уже с новыми основаниями. Каждый тестовый прогон независим, при отказе Unity возвращает 2.
 
