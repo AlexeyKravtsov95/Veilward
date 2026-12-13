@@ -37,12 +37,18 @@ namespace Veilward.Tests.PlayMode
             }
         }
 
+        public void Press(Vector2 position, int touchId) => Send(position, touchId, TouchPhase.Began);
+        public void Release(Vector2 position, int touchId) => Send(position, touchId, TouchPhase.Ended);
+
+        private void Send(Vector2 position, int touchId, TouchPhase phase) =>
+            InputSystem.QueueStateEvent(_device, new TouchState { touchId = touchId, position = position, phase = phase });
+
         public IEnumerator Tap(BattleSceneController battle, Vector2 position, int touchId)
         {
             RestoreForegroundAfterEditorFocusLoss(battle);
-            InputSystem.QueueStateEvent(_device, new TouchState { touchId = touchId, position = position, phase = TouchPhase.Began });
+            Press(position, touchId);
             yield return null;
-            InputSystem.QueueStateEvent(_device, new TouchState { touchId = touchId, position = position, phase = TouchPhase.Ended });
+            Release(position, touchId);
             yield return null;
             yield return null;
         }

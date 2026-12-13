@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class MistTerracesMissionPlayModeTests
+    public sealed class MistTerracesMissionPlayModeTests : HistoricalCampaignFixture
     {
         private const string ContentId = WaveCheckpointCompatibility.MistTerracesContentId;
         private const string RestartRoot = "VEILWARD_MIST_TERRACES_RESTART_ROOT";

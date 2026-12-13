@@ -18,7 +18,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class BattleElementUnlockPlayModeTests
+    public sealed class BattleElementUnlockPlayModeTests : HistoricalCampaignFixture
     {
         private string _root;
         private WaveCheckpointStore _store;

@@ -16,7 +16,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class BridgeHeartAltarPlayModeTests
+    public sealed class BridgeHeartAltarPlayModeTests : HistoricalCampaignFixture
     {
         private const float StepSeconds = 1f / SimulationTiming.TicksPerSecond;
         private static readonly Vector3 RoadJoinCropCenter = new Vector3(4.5f, 0.72f, 2f);

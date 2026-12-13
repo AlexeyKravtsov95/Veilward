@@ -64,13 +64,14 @@ namespace Veilward.Domain
             state = null;
             if (unlockedElementIds == null || spentChoices == null || pendingChoiceId == null ||
                 choicesEarned < 0 || choicesSpent < 0 || choicesSpent != spentChoices.Length) return false;
-            if (rules == null)
+            if (rules == null || rules == ElementUnlockRules.Evolution)
             {
-                if (rulesId != "legacy-all-open-v1" || startResonanceId != "legacy" ||
+                var initial = ElementProgressionState.CreateInitial(rules);
+                if (rulesId != initial.RulesId || startResonanceId != initial.StartResonanceId ||
                     choicesEarned != 0 || choicesSpent != 0 || pendingChoiceId != "none" ||
                     unlockedElementIds.Length != 4) return false;
                 for (var i = 0; i < 4; i++) if (unlockedElementIds[i] != ElementIds[i]) return false;
-                state = ElementProgressionState.CreateInitial(false);
+                state = initial;
                 return true;
             }
             if (rulesId != "wave-unlocks-v1") return false;

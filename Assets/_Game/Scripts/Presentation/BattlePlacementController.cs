@@ -57,6 +57,9 @@ namespace Veilward.Presentation
         public IReadOnlyList<UnityEngine.UI.Button> CatalogButtons => _catalogButtons;
         public UnityEngine.UI.Text BuildStatsText => buildStatsText;
 
+        private TowerEvolutionPanel _evolution;
+        internal void ShowResultRange(float radius) => ShowSelectionVisual(SelectedCell, radius, false);
+
         private bool _hasSelection;
         private bool _hasTowerSelection;
         private bool _isSellConfirmationVisible;
@@ -109,6 +112,15 @@ namespace Veilward.Presentation
             ValidateReference(sellConfirmationText, nameof(sellConfirmationText));
             var grid = catalogRoot.GetComponent<UnityEngine.UI.GridLayoutGroup>();
             _usesBuildStrip = grid != null && grid.constraintCount == 6;
+            if (battle.Simulation.State.ElementProgression.AllowsEvolution && _usesBuildStrip)
+            {
+                grid.constraintCount = 4;
+                grid.cellSize = new Vector2(91, grid.cellSize.y);
+                var label = catalogButtonTemplate.GetComponentInChildren<UnityEngine.UI.Text>(true);
+                label.fontSize = 14;
+                label.rectTransform.sizeDelta = new Vector2(88, 21);
+                label.rectTransform.anchoredPosition = new Vector2(0, -17);
+            }
             _upgradeLabel = upgradeButton.GetComponentInChildren<UnityEngine.UI.Text>(true);
             _sellLabel = sellButton.GetComponentInChildren<UnityEngine.UI.Text>(true);
             foreach (var archetype in battle.Simulation.TowerCatalog.Archetypes)
@@ -174,6 +186,7 @@ namespace Veilward.Presentation
 
         private void OnDisable()
         {
+            _evolution?.Hide();
             HideSelectionVisuals();
             EnhancedTouchSupport.Disable();
             _heldPointers.Clear();
@@ -503,6 +516,7 @@ namespace Veilward.Presentation
             _sellConfirmationTowerId = null;
             SelectedCell = default;
             SelectedTowerId = null;
+            _evolution?.Hide();
             HideSelectionVisuals();
 
             if (confirmationPanel != null)
@@ -642,7 +656,7 @@ namespace Veilward.Presentation
             }
             _catalogSimulation = battle.Simulation; _catalogGrid = grid; _catalogGold = state.Gold; _catalogPhase = state.Phase;
             _catalogCell = SelectedCell; _catalogProgression = state.ElementProgression;
-            var hasBuildType = showBuildMarks && _selectedDefinition != null;
+            var hasBuildType = showBuildMarks && _selectedDefinition != null && _selectedAvailability != null;
             var showPreview = hasBuildType && _selectedAvailability.FailureReason != PlaceTowerFailureReason.ElementLocked;
             towerPreview.gameObject.SetActive(showPreview);
             if (showPreview && _shownPreviewDefinition != _selectedDefinition)
@@ -660,7 +674,16 @@ namespace Veilward.Presentation
             nextWaveButton.interactable = !isPaused && state.Phase == BattlePhase.WaveComplete &&
                                           state.WaveIndex + 1 < state.WaveCount && !isSellConfirmationActive &&
                 battle.Simulation.CheckContinueToNextWave() == WaveTransitionResult.Continued;
-            towerPanel.SetActive(tower != null);
+            var evolution = tower != null && isPreparing && state.ElementProgression.AllowsEvolution;
+            towerPanel.SetActive(tower != null && !evolution);
+            if (evolution && !isSellConfirmationActive)
+            {
+                _evolution ??= new TowerEvolutionPanel(battle, this, worldCamera,
+                    (RectTransform)towerPanel.transform.parent, towerStatsText.font,
+                    catalogButtonTemplate.GetComponentInChildren<VeilwardUiGlyph>(true));
+                _evolution.Show(tower, state.Gold, state.Towers.Count);
+            }
+            else _evolution?.Hide();
             sellButton.interactable = !isPaused && isPreparing && tower != null && !isSellConfirmationActive;
             sellConfirmationPanel.SetActive(isSellConfirmationActive);
             confirmSellButton.interactable = isSellConfirmationActive;

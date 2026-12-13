@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class SunkenArchiveMissionPlayModeTests
+    public sealed class SunkenArchiveMissionPlayModeTests : HistoricalCampaignFixture
     {
         private const string ContentId = WaveCheckpointCompatibility.SunkenArchiveContentId;
         private const string RestartRoot = "VEILWARD_ARCHIVE_RESTART_ROOT";

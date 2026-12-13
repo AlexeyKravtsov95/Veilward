@@ -20,7 +20,7 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class ProductionUiPlayModeTests
+    public sealed class ProductionUiPlayModeTests : HistoricalCampaignFixture
     {
         private static readonly GridCoordinate FirstCell = new GridCoordinate(-4, 0);
         private static readonly GridCoordinate SecondCell = new GridCoordinate(-3, 0);

@@ -20,7 +20,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class MusicIntegrationPlayModeTests
+    public sealed class MusicIntegrationPlayModeTests : HistoricalCampaignFixture
     {
         private static readonly GridCoordinate FirstCell = new GridCoordinate(-4, 0);
 

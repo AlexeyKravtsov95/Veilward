@@ -50,7 +50,7 @@ namespace Veilward.Tests.PlayMode
         {
             yield return SceneManager.LoadSceneAsync("Battle");yield return null;
             Assert.That(Battle.Simulation.AbilityState.RulesId,Is.EqualTo("rift-seal-v1"));Assert.That(Hud,Is.Not.Null);
-            Assert.That(Battle.ActiveModalOwner,Is.EqualTo(BattleInputOwner.ElementChoice));
+            Assert.That(Battle.ActiveModalOwner,Is.EqualTo(BattleInputOwner.None));
         }
         internal static BattleSimulation StartHistoricalV2(MainMenuController menu, WaveCheckpointStore store)
         {
@@ -78,7 +78,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(Battle.Simulation.Waves[3].Enemy.Speed, Is.EqualTo(1.2f));
             Assert.That(Battle.Simulation.Waves[4].Enemy.Speed, Is.EqualTo(1.5f));
             var save = new WaveCheckpointStore(root);
-            Assert.That(File.ReadAllText(save.PrimaryPath), Does.Contain(WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId));
+            Assert.That(File.ReadAllText(save.PrimaryPath), Does.Contain("eight-wave-ability-boss-v5"));
         }
 
         [UnityTest] public IEnumerator RegBattle213_VisualWideNaturalFlame(){yield return Natural("flame",false,1600,900);}

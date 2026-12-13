@@ -109,8 +109,8 @@ namespace Veilward.Tests.PlayMode
         {
             var progress = new CampaignProgressStore(_root);
             Assert.That(progress.TryUnlockBridge(), Is.True);
-            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId, 3), Is.True);
-            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId, 2), Is.True);
+            Assert.That(progress.TryRecordVictory(CampaignCatalog.Latest(WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId), 3), Is.True);
+            Assert.That(progress.TryRecordVictory(CampaignCatalog.Latest(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId), 2), Is.True);
             Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId, 3), Is.True);
 
             var legacy = Menu.FirstMission.Scenario.CreateHistoricalAllOpenSimulation();
@@ -167,7 +167,8 @@ namespace Veilward.Tests.PlayMode
             File.WriteAllText(Path.Combine(_root, "campaign-stars-v1-eight-wave-ability-boss-v4"), "3");
             Menu.RefreshCheckpointStatus();
             Assert.That(View.Node(3).IsLocked, Is.False);
-            Assert.That(View.Node(2).BestStars, Is.EqualTo(2));
+            Assert.That(View.Node(2).BestStars, Is.Zero, "A new version starts with its own record.");
+            Assert.That(progress.GetBestStars("observatory-v3"), Is.EqualTo(2));
             Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 6 / 30"));
             Assert.That(View.MapStars.text, Is.EqualTo("6 / 30"));
             Assert.That(View.IllustrationButton.interactable, Is.True);
@@ -187,10 +188,10 @@ namespace Veilward.Tests.PlayMode
             Assert.That(progress.TryUnlockObservatory(), Is.True);
             var ids = new[]
             {
-                WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId,
-                WaveCheckpointCompatibility.BridgeTowerUpgradeContentId,
-                WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId,
-                WaveCheckpointCompatibility.WindGardenContentId
+                CampaignCatalog.Latest(WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId),
+                CampaignCatalog.Latest(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId),
+                CampaignCatalog.Latest(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId),
+                CampaignCatalog.Latest(WaveCheckpointCompatibility.WindGardenContentId)
             };
             for (var index = 0; index < ids.Length; index++)
                 File.WriteAllText(Path.Combine(_root, "campaign-stars-v1-" + ids[index]), "3");
@@ -202,7 +203,7 @@ namespace Veilward.Tests.PlayMode
                 Assert.That(View.Node(index).BestStars, Is.EqualTo(3));
 
             File.WriteAllText(Path.Combine(_root, "campaign-stars-v1-" +
-                WaveCheckpointCompatibility.MistTerracesContentId), "3");
+                CampaignCatalog.Latest(WaveCheckpointCompatibility.MistTerracesContentId)), "3");
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
             Assert.That(View.Node(4).BestStars, Is.EqualTo(3));
@@ -210,7 +211,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 15 / 30"));
             Assert.That(View.MapStars.text, Is.EqualTo("15 / 30"));
 
-            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.MoonlitRuinsContentId, 3), Is.True);
+            Assert.That(progress.TryRecordVictory(CampaignCatalog.Latest(WaveCheckpointCompatibility.MoonlitRuinsContentId), 3), Is.True);
             Menu.RefreshCheckpointStatus();
             Assert.That(View.Node(5).BestStars, Is.EqualTo(3));
             Assert.That(View.MenuStars.text, Is.EqualTo("Best across versions · 18 / 30"));
@@ -233,8 +234,8 @@ namespace Veilward.Tests.PlayMode
             Assert.That(View.Node(9).IsLocked, Is.True);
 
             var progress = new CampaignProgressStore(_root);
-            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.MistTerracesContentId, 3), Is.True);
-            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.MoonlitRuinsContentId, 3), Is.True);
+            Assert.That(progress.TryRecordVictory(CampaignCatalog.Latest(WaveCheckpointCompatibility.MistTerracesContentId), 3), Is.True);
+            Assert.That(progress.TryRecordVictory(CampaignCatalog.Latest(WaveCheckpointCompatibility.MoonlitRuinsContentId), 3), Is.True);
             Menu.RefreshCheckpointStatus();
             Assert.That(View.IllustrationButton.interactable, Is.True);
             Click(View.Node(5).Button);
@@ -248,21 +249,21 @@ namespace Veilward.Tests.PlayMode
             Click(View.Node(7).Button);
             Assert.That(View.Node(6).IsSelected, Is.True);
 
-            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.StormPassContentId, 3), Is.True);
+            Assert.That(progress.TryRecordVictory(CampaignCatalog.Latest(WaveCheckpointCompatibility.StormPassContentId), 3), Is.True);
             Menu.RefreshCheckpointStatus();
             Assert.That(View.Node(7).IsLocked, Is.False);
             Click(View.Node(7).Button);
             Assert.That(View.Node(7).IsSelected, Is.True);
             Assert.That(View.Node(8).IsLocked, Is.True);
 
-            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.SunkenArchiveContentId, 3), Is.True);
+            Assert.That(progress.TryRecordVictory(CampaignCatalog.Latest(WaveCheckpointCompatibility.SunkenArchiveContentId), 3), Is.True);
             Menu.RefreshCheckpointStatus();
             Assert.That(View.Node(8).IsLocked, Is.False);
             Click(View.Node(8).Button);
             Assert.That(View.Node(8).IsSelected, Is.True);
             Assert.That(View.Node(9).IsLocked, Is.True);
 
-            File.WriteAllText(Path.Combine(_root, "campaign-stars-v1-" + WaveCheckpointCompatibility.CrimsonGateContentId), "3");
+            File.WriteAllText(Path.Combine(_root, "campaign-stars-v1-" + CampaignCatalog.Latest(WaveCheckpointCompatibility.CrimsonGateContentId)), "3");
             Menu.RefreshCheckpointStatus();
             Assert.That(View.Node(9).IsLocked, Is.False);
             Click(View.Node(9).Button);
@@ -332,15 +333,15 @@ namespace Veilward.Tests.PlayMode
         {
             var progress = new CampaignProgressStore(_root);
             Assert.That(progress.TryUnlockObservatory(), Is.True);
-            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId, 1), Is.True);
-            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId, 1), Is.True);
+            Assert.That(progress.TryRecordVictory(CampaignCatalog.Latest(WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId), 1), Is.True);
+            Assert.That(progress.TryRecordVictory(CampaignCatalog.Latest(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId), 1), Is.True);
             Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.ObservatoryTowerUpgradeContentId, 3), Is.True);
-            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId, 2), Is.True);
+            Assert.That(progress.TryRecordVictory(CampaignCatalog.Latest(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId), 2), Is.True);
             Menu.RefreshCheckpointStatus();
             Assert.That(View.IllustrationButtonLabel.text, Is.EqualTo("Illustration · 5 / 6 ★"));
             Assert.That(View.IllustrationButton.interactable, Is.False);
 
-            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId, 2), Is.True);
+            Assert.That(progress.TryRecordVictory(CampaignCatalog.Latest(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId), 2), Is.True);
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
             Assert.That(View.IllustrationButton.interactable, Is.True);
@@ -366,7 +367,7 @@ namespace Veilward.Tests.PlayMode
         {
             var progress = new CampaignProgressStore(_root);
             Assert.That(progress.TryUnlockObservatory(), Is.True);
-            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId, 2), Is.True);
+            Assert.That(progress.TryRecordVictory(CampaignCatalog.Latest(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId), 2), Is.True);
             Menu.RefreshCheckpointStatus();
             Click(View.CampaignButton);
             yield return null;
@@ -383,12 +384,12 @@ namespace Veilward.Tests.PlayMode
             yield return null;
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("Battle"));
             Assert.That(WaveCheckpointJson.Deserialize(File.ReadAllText(_store.PrimaryPath)).scenarioContentId,
-                Is.EqualTo(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId));
-            Assert.That(progress.GetBestStars(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId), Is.EqualTo(2));
+                Is.EqualTo(CampaignCatalog.Latest(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId)));
+            Assert.That(progress.GetBestStars(CampaignCatalog.Latest(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId)), Is.EqualTo(2));
 
             // После победы в финальной миссии возврат открывает карту сразу на десятом узле.
-            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.CrimsonGateContentId, 3), Is.True);
-            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.LastSealContentId, 3), Is.True);
+            Assert.That(progress.TryRecordVictory(CampaignCatalog.Latest(WaveCheckpointCompatibility.CrimsonGateContentId), 3), Is.True);
+            Assert.That(progress.TryRecordVictory(CampaignCatalog.Latest(WaveCheckpointCompatibility.LastSealContentId), 3), Is.True);
             MainMenuController.OpenFinalMissionOnLoad(_store);
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
@@ -433,10 +434,10 @@ namespace Veilward.Tests.PlayMode
             var progress = new CampaignProgressStore(_root);
             Assert.That(progress.TryUnlockBridge(), Is.True);
             Assert.That(progress.TryUnlockObservatory(), Is.True);
-            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId, 3), Is.True);
-            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId, 2), Is.True);
-            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId, 3), Is.True);
-            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.WindGardenContentId, 3), Is.True);
+            Assert.That(progress.TryRecordVictory(CampaignCatalog.Latest(WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId), 3), Is.True);
+            Assert.That(progress.TryRecordVictory(CampaignCatalog.Latest(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId), 2), Is.True);
+            Assert.That(progress.TryRecordVictory(CampaignCatalog.Latest(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId), 3), Is.True);
+            Assert.That(progress.TryRecordVictory(CampaignCatalog.Latest(WaveCheckpointCompatibility.WindGardenContentId), 3), Is.True);
             Menu.RefreshCheckpointStatus();
             Assert.That(View.MapStars.text, Is.EqualTo("11 / 30"));
 
@@ -448,15 +449,15 @@ namespace Veilward.Tests.PlayMode
             }
 
             // 3. Полное прохождение (30 / 30): проверяем нижний ряд звёзд (6–10) против нижней панели.
-            Assert.That(progress.TryRecordVictory(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId, 3), Is.True);
+            Assert.That(progress.TryRecordVictory(CampaignCatalog.Latest(WaveCheckpointCompatibility.BridgeTowerUpgradeContentId), 3), Is.True);
             foreach (var id in new[]
                      {
-                         WaveCheckpointCompatibility.MistTerracesContentId,
-                         WaveCheckpointCompatibility.MoonlitRuinsContentId,
-                         WaveCheckpointCompatibility.StormPassContentId,
-                         WaveCheckpointCompatibility.SunkenArchiveContentId,
-                         WaveCheckpointCompatibility.CrimsonGateContentId,
-                         WaveCheckpointCompatibility.LastSealContentId
+                         CampaignCatalog.Latest(WaveCheckpointCompatibility.MistTerracesContentId),
+                         CampaignCatalog.Latest(WaveCheckpointCompatibility.MoonlitRuinsContentId),
+                         CampaignCatalog.Latest(WaveCheckpointCompatibility.StormPassContentId),
+                         CampaignCatalog.Latest(WaveCheckpointCompatibility.SunkenArchiveContentId),
+                         CampaignCatalog.Latest(WaveCheckpointCompatibility.CrimsonGateContentId),
+                         CampaignCatalog.Latest(WaveCheckpointCompatibility.LastSealContentId)
                      })
                 Assert.That(progress.TryRecordVictory(id, 3), Is.True);
             Menu.RefreshCheckpointStatus();

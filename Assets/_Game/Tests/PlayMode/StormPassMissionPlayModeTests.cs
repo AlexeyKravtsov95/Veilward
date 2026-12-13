@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class StormPassMissionPlayModeTests
+    public sealed class StormPassMissionPlayModeTests : HistoricalCampaignFixture
     {
         private const string ContentId = WaveCheckpointCompatibility.StormPassContentId;
         private const string RestartRoot = "VEILWARD_STORM_RESTART_ROOT";

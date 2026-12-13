@@ -17,7 +17,7 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class BattlefieldHybridPlayModeTests
+    public sealed class BattlefieldHybridPlayModeTests : HistoricalCampaignFixture
     {
         private static readonly MethodInfo DispatchPointerMethod = typeof(BattlePlacementController).GetMethod(
             "DispatchPointer", BindingFlags.Instance | BindingFlags.NonPublic);

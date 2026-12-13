@@ -274,7 +274,7 @@ namespace Veilward.Domain
             AbilityState = new AbilityState(abilityDefinition);
             AbilityEvents = _abilityEvents.AsReadOnly();
             State = BattleState.CreateInitial(baseHealth, startingGold, _waves.Length);
-            State.SetElementProgression(ElementProgressionState.CreateInitial(elementUnlockRules != null));
+            State.SetElementProgression(ElementProgressionState.CreateInitial(elementUnlockRules));
             AttackEvents = _attackEvents.AsReadOnly();
             ReactionEvents = _reactionEvents.AsReadOnly();
             DamageEvents = _damageEvents.AsReadOnly();
@@ -675,6 +675,8 @@ namespace Veilward.Domain
             {
                 if (archetype.Id.Value == "test-tower")
                     return new TowerAvailability(PlaceTowerFailureReason.LegacyTowerUnavailable);
+                if (State.ElementProgression.AllowsEvolution && archetype.RequiredElements.Count != 1)
+                    return new TowerAvailability(PlaceTowerFailureReason.EvolutionRequired);
                 var missing = MissingElements(archetype);
                 if (missing.Count > 0) return new TowerAvailability(PlaceTowerFailureReason.ElementLocked, missing);
             }
@@ -736,6 +738,46 @@ namespace Veilward.Domain
             State.Debit(definition.Price);
             State.AddTower(tower);
             return PlaceTowerResult.Succeeded(tower);
+        }
+
+        public bool TryPreviewEvolution(TowerId id, TowerDefinitionId target, out TowerEvolution preview)
+        {
+            preview = default;
+            if (!State.ElementProgression.AllowsEvolution || !TowerCatalog.TryGet(target, out var result)) return false;
+            var index = FindTowerIndex(id);
+            if (index < 0) return false;
+            var source = State.Towers[index];
+            foreach (var recipe in TowerRecipe.Active)
+            {
+                if (recipe.Result != target || !recipe.TryPartner(source.Definition.Id, out var partner)) continue;
+                long total = 0;
+                for (var level = 0; level < source.Level; level++) total += result.Levels[level].Price;
+                if (total > int.MaxValue || total <= source.InvestedGold) return false;
+                var price = (int)total - source.InvestedGold;
+                var present = false;
+                foreach (var other in State.Towers)
+                    if (other.Definition.Id == partner) { present = true; break; }
+                var failure = State.Phase != BattlePhase.Preparation ? TowerOperationFailureReason.InvalidPhase :
+                    !present ? TowerOperationFailureReason.MissingPartner :
+                    State.Gold < price ? TowerOperationFailureReason.InsufficientGold : TowerOperationFailureReason.None;
+                preview = new TowerEvolution(source, result.Levels[source.Level - 1], partner, price, failure);
+                return true;
+            }
+            return false;
+        }
+
+        public TowerOperationResult EvolveTower(TowerEvolution proposal)
+        {
+            if (State.Phase != BattlePhase.Preparation)
+                return TowerOperationResult.Failed(TowerOperationFailureReason.InvalidPhase);
+            if (!proposal.Available || !TryPreviewEvolution(proposal.TowerId, proposal.Result.Id, out var current) ||
+                current.Source != proposal.Source || current.Level != proposal.Level || current.Price != proposal.Price)
+                return TowerOperationResult.Failed(TowerOperationFailureReason.InvalidEvolution);
+            if (!current.Available) return TowerOperationResult.Failed(current.Failure);
+            var tower = State.Towers[FindTowerIndex(current.TowerId)];
+            State.Debit(current.Price);
+            tower.Evolve(current.Result, current.Price);
+            return TowerOperationResult.Succeeded(tower);
         }
 
         public TowerOperationResult UpgradeTower(TowerId towerId)

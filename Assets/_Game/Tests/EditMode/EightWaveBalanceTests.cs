@@ -62,7 +62,7 @@ namespace Veilward.Tests.EditMode
         public void UpgradeBalance_ReplaysBeforeAndAfter(string start, string strategy)
         {
             var config = ProductionConfig();
-            foreach (var id in new[] { config.ScenarioContentId, config.NewGameContentId })
+            foreach (var id in new[] { config.ScenarioContentId, config.PreviousContentId })
             {
                 var run = Repeat(config, start, strategy, $"upgrades/{id}", id);
                 if (strategy == "novice")
@@ -92,7 +92,7 @@ namespace Veilward.Tests.EditMode
         public void UpgradeBalance_CompareSameWaveSixBudget(string strategy)
         {
             var config = ProductionConfig();
-            foreach (var id in new[] { config.ScenarioContentId, config.NewGameContentId })
+            foreach (var id in new[] { config.ScenarioContentId, config.PreviousContentId })
             {
                 var run = Repeat(config, "flame", strategy, $"upgrades/{id}", id);
                 Assert.That(run.report.waves.Count, Is.EqualTo(8));

@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class MoonlitRuinsMissionPlayModeTests
+    public sealed class MoonlitRuinsMissionPlayModeTests : HistoricalCampaignFixture
     {
         private const string ContentId = WaveCheckpointCompatibility.MoonlitRuinsContentId;
         private const string RestartRoot = "VEILWARD_MOONLIT_RESTART_ROOT";

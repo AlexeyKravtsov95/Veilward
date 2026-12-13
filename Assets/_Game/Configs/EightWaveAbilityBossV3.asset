@@ -32,6 +32,7 @@ MonoBehaviour:
   gridOrigin: {x: -6, y: -4}
   cellSize: 1
   startingGold: 150
+  sanctuaryV5StartingGold: 240
   towerId: test-tower
   towerPrice: 60
   towerRange: 2.5

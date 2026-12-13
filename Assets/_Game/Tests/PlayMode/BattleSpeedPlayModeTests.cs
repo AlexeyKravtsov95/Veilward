@@ -19,7 +19,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class BattleSpeedPlayModeTests
+    public sealed class BattleSpeedPlayModeTests : HistoricalCampaignFixture
     {
         private const float StepSeconds = 1f / SimulationTiming.TicksPerSecond;
         private const float HalfStep = StepSeconds / 2f;

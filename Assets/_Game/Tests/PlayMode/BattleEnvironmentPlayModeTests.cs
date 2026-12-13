@@ -13,7 +13,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class BattleEnvironmentPlayModeTests
+    public sealed class BattleEnvironmentPlayModeTests : HistoricalCampaignFixture
     {
         [UnityTest]
         public IEnumerator Art404_AllCellsScreenRoutingBoundaryBlockedOccupiedAndProductionUpdate()

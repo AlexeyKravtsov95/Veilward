@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class LastSealMissionPlayModeTests
+    public sealed class LastSealMissionPlayModeTests : HistoricalCampaignFixture
     {
         private const string ContentId = WaveCheckpointCompatibility.LastSealContentId;
         private const string RestartRoot = "VEILWARD_LAST_SEAL_RESTART_ROOT";

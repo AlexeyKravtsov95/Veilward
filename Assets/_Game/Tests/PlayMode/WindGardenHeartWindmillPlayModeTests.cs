@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class WindGardenHeartWindmillPlayModeTests
+    public sealed class WindGardenHeartWindmillPlayModeTests : HistoricalCampaignFixture
     {
         private const float StepSeconds = 1f / SimulationTiming.TicksPerSecond;
         private static readonly Vector3 RoadJoinCropCenter = new Vector3(1.40f, 0.78f, 2f);

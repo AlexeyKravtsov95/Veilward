@@ -41,7 +41,7 @@ namespace Veilward.Tests.EditMode
         public void FlyerComparison_ReplacesThreeShadeSlotsAndUsesCampaignRoute()
         {
             var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath + "V2.asset");
-            var campaign = config.CreateSessionSimulation(config.NewGameContentId);
+            var campaign = config.CreateSessionSimulation(config.PreviousContentId);
             var original = config.CreateBridgeFlyerComparison(hasFlyers: false);
             var trial = config.CreateBridgeFlyerComparison(hasFlyers: true);
             Assert.That(trial.Path.Points, Is.EqualTo(campaign.Path.Points));
@@ -71,7 +71,7 @@ namespace Veilward.Tests.EditMode
         public void MistTerraces_IntroducesTheSharedFlyerOnWaveThreeAndMixesLateWaves()
         {
             var bridgeConfig = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath + "V2.asset");
-            var bridge = bridgeConfig.CreateSessionSimulation(bridgeConfig.NewGameContentId);
+            var bridge = bridgeConfig.CreateSessionSimulation(bridgeConfig.PreviousContentId);
             Assert.That(bridge.Waves.SelectMany(wave => wave.Schedule).Any(IsFlyer), Is.False);
             var comparison = bridgeConfig.CreateBridgeFlyerComparison(hasFlyers: true);
             var reference = comparison.Waves[3].Schedule.First(IsFlyer).Enemy;

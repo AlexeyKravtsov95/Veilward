@@ -14,7 +14,7 @@ using Veilward.Tests.Shared;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class BasicProjectilePlayModeTests
+    public sealed class BasicProjectilePlayModeTests : HistoricalCampaignFixture
     {
         private BattleSceneController Battle => Object.FindFirstObjectByType<BattleSceneController>();
         private WaveCheckpointEnvelope _earned;

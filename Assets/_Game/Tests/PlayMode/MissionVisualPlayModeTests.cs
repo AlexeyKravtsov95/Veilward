@@ -15,7 +15,7 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class MissionVisualPlayModeTests
+    public sealed class MissionVisualPlayModeTests : HistoricalCampaignFixture
     {
         private const float StepSeconds = 1f / SimulationTiming.TicksPerSecond;
 

@@ -34,7 +34,9 @@ namespace Veilward.Tests.EditMode
             EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
             _battle = Object.FindFirstObjectByType<BattleSceneController>();
             _placement = Object.FindFirstObjectByType<BattlePlacementController>();
-            Call(_battle, "Start"); Call(_placement, "Start");
+            BattleScenarioConfig.ReplayPreviousRelease = true;
+            try { Call(_battle, "Start"); Call(_placement, "Start"); }
+            finally { BattleScenarioConfig.ReplayPreviousRelease = false; }
             _choice = _battle.GetComponent("ElementChoiceController");
             Assert.That(_choice, Is.Not.Null, "Builder must wire the element choice controller");
             Call(_choice, "Start"); Call(_choice, "Refresh");

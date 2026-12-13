@@ -33,8 +33,8 @@ namespace Veilward.Presentation
 
         internal bool TryGetFirstBuildCell(BattleGrid grid, out GridCoordinate cell)
         {
-            cell = FirstBuildCell;
             var state = battle.Simulation.State;
+            cell = state.ElementProgression.AllowsEvolution ? new GridCoordinate(-2, 0) : FirstBuildCell;
             return _guiding && _dismissedHint != "tutorial.build" && state.WaveIndex == 0 &&
                 state.Phase == BattlePhase.Preparation && state.Towers.Count == 0 &&
                 state.ElementProgression.PendingChoiceId == "none" && grid.Map.Contains(cell) &&
@@ -173,16 +173,34 @@ namespace Veilward.Presentation
             var wave = state.WaveIndex + 1;
             if (wave == 1 && state.Phase == BattlePhase.Preparation &&
                 state.ElementProgression.PendingChoiceId == "none")
-                return state.Towers.Count == 0 ? "tutorial.build" : "tutorial.start_wave";
+            {
+                if (state.Towers.Count == 0) return "tutorial.build";
+                if (state.ElementProgression.AllowsEvolution && state.Towers.Count < 3)
+                {
+                    var towers = battle.Simulation.TowerCatalog.Archetypes;
+                    for (int i = 0; i < towers.Count; i++)
+                        if (towers[i].ShowInCatalog && towers[i].Levels[0].Price <= state.Gold)
+                            return "evolution.opening";
+                }
+                return "tutorial.start_wave";
+            }
             if (wave == 1 && state.Phase == BattlePhase.Combat) return "tutorial.seal";
-            if (wave == 2 && state.Phase == BattlePhase.Preparation) return "tutorial.manage_tower";
+            if (wave == 2 && state.Phase == BattlePhase.Preparation && !state.ElementProgression.AllowsEvolution)
+                return "tutorial.manage_tower";
             if (wave == state.WaveCount && state.Phase == BattlePhase.Preparation) return "tutorial.warden";
 
             if (state.Phase == BattlePhase.Combat && state.WaveIndex == _reactionWave)
                 return "tutorial.reaction_done";
-            if (_sawReaction || wave < 3 || state.Phase != BattlePhase.Preparation) return null;
+            if (state.Phase != BattlePhase.Preparation) return null;
 
             var progression = state.ElementProgression;
+            if (progression.AllowsEvolution)
+            {
+                // Встроенная реакция гибрида не засчитывается в урок о паре основ.
+                if (!_sawReaction) return "evolution.pair";
+                return wave == 2 || state.WaveIndex == _reactionWave + 1 ? "evolution.hint" : null;
+            }
+            if (_sawReaction || wave < 3) return null;
             var hasTide = false;
             for (var i = 0; i < progression.UnlockedElements.Count; i++)
                 hasTide |= progression.UnlockedElements[i] == ElementKind.Tide;

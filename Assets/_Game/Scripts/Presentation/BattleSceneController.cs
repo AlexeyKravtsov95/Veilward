@@ -91,7 +91,7 @@ namespace Veilward.Presentation
         private const int MaxEnemyTails = 16;
         private readonly List<EnemyModelView> _enemyTails = new List<EnemyModelView>(MaxEnemyTails);
         private readonly Dictionary<EnemyId, EnemyView> _enemyViews = new Dictionary<EnemyId, EnemyView>();
-        private readonly Dictionary<TowerId, int> _towerViewLevels = new Dictionary<TowerId, int>();
+        private readonly Dictionary<TowerId, TowerDefinition> _towerViewDefinitions = new Dictionary<TowerId, TowerDefinition>();
         private readonly Dictionary<TowerId, Transform> _towerViews = new Dictionary<TowerId, Transform>();
         private readonly Dictionary<TowerId, FlameModelBinding> _inkFlameBindings = new Dictionary<TowerId, FlameModelBinding>();
         private readonly List<Rect> _statusRects = new List<Rect>();
@@ -118,7 +118,7 @@ namespace Veilward.Presentation
         };
 
         private bool HasCampaignVictory => _sessionStore != null && _simulation?.State.Phase == BattlePhase.Victory;
-        internal bool WonCampaignFinal => HasCampaignVictory && _battleContentId == WaveCheckpointCompatibility.LastSealContentId;
+        internal bool WonCampaignFinal => HasCampaignVictory && CampaignCatalog.MissionIndex(_battleContentId) == CampaignCatalog.MissionCount - 1;
         internal bool FinalVictorySaveFailed => WonCampaignFinal && CampaignSaveErrorKey != null;
         internal int? CompletedCampaignStars { get; private set; }
         internal bool OffersNextMission => HasCampaignVictory && NextScenario != null;
@@ -131,7 +131,7 @@ namespace Veilward.Presentation
         private BridgeFlyerPlaytest _bridgeTrial;
         internal bool IsBridgeTrial => _bridgeTrial != null;
         internal bool ShowsFlyerIntroduction(int waveIndex) => _bridgeTrial?.HasFlyers == true ||
-            (_battleContentId == WaveCheckpointCompatibility.MistTerracesContentId && waveIndex == 2);
+            (CampaignCatalog.MissionIndex(_battleContentId) == 4 && waveIndex == 2);
         internal bool BridgeTrialComplete => _bridgeTrial != null && _simulation?.State.Phase == BattlePhase.WaveComplete;
         public BattleSimulation Simulation => _simulation;
         public bool IsPaused => pauseController != null && pauseController.IsPaused;
@@ -214,19 +214,19 @@ namespace Veilward.Presentation
                 SelectMission(bridgeScenario, bridgeEnvironment);
             else if (WaveCheckpointCompatibility.IsObservatoryContent(session?.ScenarioContentId))
                 SelectMission(observatoryScenario, observatoryEnvironment);
-            else if (session?.ScenarioContentId == WaveCheckpointCompatibility.WindGardenContentId)
+            else if (CampaignCatalog.MissionIndex(session?.ScenarioContentId) == 3)
                 SelectMission(windGardenScenario, windGardenEnvironment);
-            else if (session?.ScenarioContentId == WaveCheckpointCompatibility.MistTerracesContentId)
+            else if (CampaignCatalog.MissionIndex(session?.ScenarioContentId) == 4)
                 SelectMission(mistTerracesScenario, mistTerracesEnvironment);
-            else if (session?.ScenarioContentId == WaveCheckpointCompatibility.MoonlitRuinsContentId)
+            else if (CampaignCatalog.MissionIndex(session?.ScenarioContentId) == 5)
                 SelectMission(moonlitRuinsScenario, moonlitRuinsEnvironment);
-            else if (session?.ScenarioContentId == WaveCheckpointCompatibility.StormPassContentId)
+            else if (CampaignCatalog.MissionIndex(session?.ScenarioContentId) == 6)
                 SelectMission(stormPassScenario, stormPassEnvironment);
-            else if (session?.ScenarioContentId == WaveCheckpointCompatibility.SunkenArchiveContentId)
+            else if (CampaignCatalog.MissionIndex(session?.ScenarioContentId) == 7)
                 SelectMission(sunkenArchiveScenario, sunkenArchiveEnvironment);
-            else if (session?.ScenarioContentId == WaveCheckpointCompatibility.CrimsonGateContentId)
+            else if (CampaignCatalog.MissionIndex(session?.ScenarioContentId) == 8)
                 SelectMission(crimsonGateScenario, crimsonGateEnvironment);
-            else if (session?.ScenarioContentId == WaveCheckpointCompatibility.LastSealContentId)
+            else if (CampaignCatalog.MissionIndex(session?.ScenarioContentId) == 9)
                 SelectMission(lastSealScenario, lastSealEnvironment);
             WaveCheckpointEnvelope checkpoint = null;
             if (session?.Checkpoint != null &&
@@ -330,15 +330,17 @@ namespace Veilward.Presentation
             UpdateHud();
         }
 
+        private GameObject _missionEnvironment;
+
         private void SelectMission(BattleScenarioConfig selectedScenario, GameObject environmentPrefab)
         {
             if (selectedScenario == null || environmentPrefab == null || sanctuaryEnvironment == null)
                 throw new InvalidOperationException("The selected mission requires its scenario and environment references.");
             scenario = selectedScenario;
             sanctuaryEnvironment.SetActive(false);
-            var environment = Instantiate(environmentPrefab);
-            sealHeart = environment.GetComponentInChildren<SealHeartView>();
-            spawnPortal = environment.GetComponentInChildren<SpawnPortalView>();
+            _missionEnvironment = Instantiate(environmentPrefab);
+            sealHeart = _missionEnvironment.GetComponentInChildren<SealHeartView>();
+            spawnPortal = _missionEnvironment.GetComponentInChildren<SpawnPortalView>();
         }
 
         private BattlePhase _observedPhase;
@@ -481,6 +483,19 @@ namespace Veilward.Presentation
                 checkpointController.SaveCurrentState();
             }
 
+            return result;
+        }
+
+        internal TowerOperationResult ConfirmEvolution(TowerEvolution proposal)
+        {
+            if (!CanAcceptInput(BattleInputOwner.Placement) || placementController.SelectedTowerId != proposal.TowerId)
+                return TowerOperationResult.Failed(TowerOperationFailureReason.InvalidPhase);
+            var result = _simulation.EvolveTower(proposal);
+            if (result.Success)
+            {
+                checkpointController?.SaveCurrentState();
+                SynchronizeTowerViews();
+            }
             return result;
         }
 
@@ -934,7 +949,7 @@ namespace Veilward.Presentation
                 view.gameObject.SetActive(false);
                 if (UnityEngine.Application.isPlaying) Destroy(view.gameObject); else DestroyImmediate(view.gameObject);
             }
-            _towerViews.Clear(); _towerViewLevels.Clear();
+            _towerViews.Clear(); _towerViewDefinitions.Clear();
             _inkFlameBindings.Clear();
             if (enemyInspector != null) enemyInspector.ClearSelection();
             if (placementController != null) placementController.ClearSelection();
@@ -974,10 +989,10 @@ namespace Veilward.Presentation
                 var tower = towers[index];
                 if (_towerViews.TryGetValue(tower.Id, out var existing))
                 {
-                    if (_towerViewLevels[tower.Id] != tower.Level)
+                    if (_towerViewDefinitions[tower.Id] != tower.Definition)
                     {
                         TowerDisplay.ApplyVisual(existing, tower.Definition, tower.Level);
-                        _towerViewLevels[tower.Id] = tower.Level;
+                        _towerViewDefinitions[tower.Id] = tower.Definition;
                     }
                     continue;
                 }
@@ -997,7 +1012,7 @@ namespace Veilward.Presentation
                     _inkFlameBindings.Add(tower.Id, binding);
                 TowerDisplay.ApplyVisual(view, tower.Definition, tower.Level);
                 _towerViews.Add(tower.Id, view);
-                _towerViewLevels.Add(tower.Id, tower.Level);
+                _towerViewDefinitions.Add(tower.Id, tower.Definition);
             }
 
             _staleTowerIds.Clear();
@@ -1024,9 +1039,29 @@ namespace Veilward.Presentation
                 }
 
                 _towerViews.Remove(towerId);
-                _towerViewLevels.Remove(towerId);
+                _towerViewDefinitions.Remove(towerId);
                 _inkFlameBindings.Remove(towerId);
             }
+        }
+
+        internal GameObject ActiveEnvironment => _missionEnvironment != null ? _missionEnvironment : sanctuaryEnvironment;
+
+        internal SpriteRenderer[] TowerIllustration(TowerDefinitionId id, int level)
+        {
+            var index = level - 1;
+            Component view = id.Value switch
+            {
+                "flame" => inkFlameLevels[index],
+                "tide" => inkTideLevels[index],
+                "gale" => inkGaleLevels[index],
+                "stone" => inkStoneLevels[index],
+                "steam" => inkSteamLevels[index],
+                "storm" => inkStormLevels[index],
+                _ => throw new ArgumentException("Missing tower artwork.")
+            };
+            var layers = view.GetComponentsInChildren<SpriteRenderer>(true);
+            Array.Sort(layers, (a, b) => b.transform.position.z.CompareTo(a.transform.position.z));
+            return layers;
         }
 
         internal FlameModelBinding ConfigureTowerVisual(Transform root)

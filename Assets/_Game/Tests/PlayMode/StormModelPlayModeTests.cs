@@ -18,7 +18,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class StormModelPlayModeTests
+    public sealed class StormModelPlayModeTests : HistoricalCampaignFixture
     {
         private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;
         private string _root;

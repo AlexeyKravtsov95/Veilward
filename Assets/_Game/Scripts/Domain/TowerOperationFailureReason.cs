@@ -11,6 +11,8 @@ namespace Veilward.Domain
         InvalidGridState = 6,
         ConfirmationRequired = 7,
         PendingElementChoice = 8,
-        ElementLocked = 9
+        ElementLocked = 9,
+        InvalidEvolution = 10,
+        MissingPartner = 11
     }
 }
