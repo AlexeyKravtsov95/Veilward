@@ -95,7 +95,7 @@ namespace Veilward.Presentation
         private readonly Dictionary<TowerId, Transform> _towerViews = new Dictionary<TowerId, Transform>();
         private readonly Dictionary<TowerId, FlameModelBinding> _inkFlameBindings = new Dictionary<TowerId, FlameModelBinding>();
         private readonly List<Rect> _statusRects = new List<Rect>();
-        private readonly List<EnemyId> _staleEnemyIds = new List<EnemyId>();
+        private readonly List<(EnemyId Id, bool Grounded)> _staleEnemies = new List<(EnemyId, bool)>();
         private readonly List<TowerId> _staleTowerIds = new List<TowerId>();
         private readonly List<AttackBeamView> _attackBeams = new List<AttackBeamView>();
         private BattleSimulation _simulation;
@@ -761,7 +761,7 @@ namespace Veilward.Presentation
                     if (openingFoxBanner != null) openingFoxBanner.ObserveReaction(reactions[i]);
                     Presentation.Consume(reactions[i], damages);
                     var effect = _reactionPool[_nextReactionEffect];
-                    if (effect != null) effect.Play(reactions[i], damages);
+                    if (effect != null) effect.PlayProjected(reactions[i], damages, this);
                     _nextReactionEffect = (_nextReactionEffect + 1) % _reactionPool.Length;
                 }
                 if (reactionSummaryText != null) reactionSummaryText.text = Presentation.LastSummary;
@@ -769,6 +769,8 @@ namespace Veilward.Presentation
                 for (var index = 0; index < attacks.Count; index++)
                 {
                     var attack = attacks[index];
+                    var impact = ProjectEnemyPosition(attack.TargetEnemyId, attack.TargetPosition);
+                    var end = new Vector3(impact.X, .6f, impact.Y);
                     var towers = _simulation.State.Towers;
                     TowerState attacker = null;
                     for (var t = 0; t < towers.Count; t++)
@@ -785,16 +787,16 @@ namespace Veilward.Presentation
                         if (_towerViews.TryGetValue(attacker.Id, out var towerView) && towerView != null &&
                             towerView.TryGetComponent<FlameModelBinding>(out var binding) && binding.Level == attacker.Level)
                         {
-                            binding.ReactToShot(new Vector3(attack.TargetPosition.X, .6f, attack.TargetPosition.Y));
+                            binding.ReactToShot(end);
                             var anchor = binding.ShotSource;
                             // Не принимаем повреждённый/чужой anchor далеко от authoritative cell.
                             var limit = 2 * _simulation.Grid.Map.CellSize;
                             if (anchor != null && (anchor.position - GetCellCenter(attacker.Coordinate)).sqrMagnitude <= limit * limit)
                                 source = anchor.position;
                         }
-                        if (hybridKind != HybridShotKind.None) _hybridProjectiles?.Play(hybridKind, attack, attacker.Level, source);
-                        else if (basicKind != BasicShotKind.None) _basicProjectiles?.Play(basicKind, attack, attacker.Level, source);
-                        else _flameProjectiles?.Play(attack, attacker.Level, source);
+                        if (hybridKind != HybridShotKind.None) _hybridProjectiles?.Play(hybridKind, attack, attacker.Level, source, end);
+                        else if (basicKind != BasicShotKind.None) _basicProjectiles?.Play(basicKind, attack, attacker.Level, source, end);
+                        else _flameProjectiles?.Play(attack, attacker.Level, source, end);
                         continue;
                     }
                     if (!TryGetTowerPosition(attack.AttackerTowerId, out var start))
@@ -802,7 +804,6 @@ namespace Veilward.Presentation
                         continue;
                     }
 
-                    var end = new Vector3(attack.TargetPosition.X, 0.6f, attack.TargetPosition.Y);
                     var beam = new GameObject(
                         $"Attack Beam Tower {attack.AttackerTowerId.Value} Enemy {attack.TargetEnemyId.Value}");
                     beam.transform.SetParent(transform, false);
@@ -850,7 +851,8 @@ namespace Veilward.Presentation
                     continue;
 
                 firstHit ??= hit.TargetPosition;
-                _abilityPool[AbilityEffectView.CastCapacity + _nextAbilityHit]?.Play(cast, hit);
+                _abilityPool[AbilityEffectView.CastCapacity + _nextAbilityHit]?.Play(cast, hit,
+                    impact: ProjectEnemyPosition(hit.TargetEnemyId, hit.TargetPosition));
                 _nextAbilityHit = (_nextAbilityHit + 1) % AbilityEffectView.HitCapacity;
             }
             _abilityPool[_nextAbilityCast]?.Play(cast, hitSound: firstHit);
@@ -1061,11 +1063,13 @@ namespace Veilward.Presentation
                 }
 
                 var position = _simulation.Path.GetPosition(enemy.DistanceAlongPath);
+                if (view.Grounded) position = EnemyRoad.Project(_simulation.Path, position);
                 view.Transform.position = new Vector3(position.X, 0.6f, position.Y);
                 view.SeenTick = state.Tick;
                 if (view.Model != null || view.IsBoss)
                 {
                     var ahead = _simulation.Path.GetPosition(Mathf.Min(_simulation.Path.TotalLength, enemy.DistanceAlongPath + .01f));
+                    if (view.Grounded) ahead = EnemyRoad.Project(_simulation.Path, ahead);
                     var forward = new Vector3(ahead.X - position.X, 0, ahead.Y - position.Y);
                     if (view.Model != null)
                     {
@@ -1105,18 +1109,18 @@ namespace Veilward.Presentation
                 view.Status.Layout(worldCamera, view.HealthBar.BarPosition, _healthRects, _statusRects);
             }
 
-            _staleEnemyIds.Clear();
+            _staleEnemies.Clear();
             foreach (var pair in _enemyViews)
             {
                 if (!HasEnemy(state.Enemies, pair.Key))
                 {
-                    _staleEnemyIds.Add(pair.Key);
+                    _staleEnemies.Add((pair.Key, pair.Value.Grounded));
                 }
             }
 
-            for (var index = 0; index < _staleEnemyIds.Count; index++)
+            for (var index = 0; index < _staleEnemies.Count; index++)
             {
-                var enemyId = _staleEnemyIds[index];
+                var enemyId = _staleEnemies[index].Id;
                 var stale = _enemyViews[enemyId];
                 if (stale.Model != null || stale.IsBoss)
                 {
@@ -1126,6 +1130,7 @@ namespace Veilward.Presentation
                     for (var i = 0; i < damageEvents.Count; i++)
                         if (damageEvents[i].TargetEnemyId == enemyId && damageEvents[i].WasLethal)
                         { dead = true; tailPosition = damageEvents[i].TargetPosition; }
+                    if (stale.Grounded) tailPosition = EnemyRoad.Project(_simulation.Path, tailPosition);
                     if (stale.IsBoss && playBossCues)
                     {
                         foreach (var cue in _bossCues)
@@ -1170,6 +1175,17 @@ namespace Veilward.Presentation
                 case BossCueKind.Death: audio.PlayEffect(SoundCue.BossDeath, pan); break;
                 case BossCueKind.Leak: audio.PlayEffect(SoundCue.BossLeak, pan); break;
             }
+        }
+
+        // В момент отрисовки событий погибшие уже отделены от UI. Для них сохраняем
+        // признак наземной модели до следующей синхронизации, в том числе при нескольких Step за кадр.
+        internal PathPosition ProjectEnemyPosition(EnemyId id, PathPosition captured)
+        {
+            if (_enemyViews.TryGetValue(id, out var view))
+                return view.Grounded ? EnemyRoad.Project(_simulation.Path, captured) : captured;
+            foreach (var stale in _staleEnemies)
+                if (stale.Id == id && stale.Grounded) return EnemyRoad.Project(_simulation.Path, captured);
+            return captured;
         }
 
         internal SpriteRenderer GetFlyingBody(EnemyId id) =>
@@ -1241,6 +1257,7 @@ namespace Veilward.Presentation
             }
 
             public Transform Transform { get; }
+            public bool Grounded => Model != null && Model.IsGrounded;
             public bool IsBoss { get; }
             public bool BossThreatShown { get; set; }
             public EnemyHealthBarView HealthBar { get; }

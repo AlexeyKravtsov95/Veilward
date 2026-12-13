@@ -21,7 +21,7 @@ namespace Veilward.Presentation
             for (var i = 0; i < Capacity; i++) _views[i] = new FlameStrikeView(parent, flame, hot, i);
         }
 
-        public void Play(AttackEvent attack, int level, Vector3 source)
+        public void Play(AttackEvent attack, int level, Vector3 source, Vector3? impact = null)
         {
             var slot = 0;
             for (var i = 0; i < Capacity; i++)
@@ -31,7 +31,7 @@ namespace Veilward.Presentation
                 if (_order[i] < _order[slot]) slot = i;
             }
             _events[slot] = attack; _levels[slot] = level; _order[slot] = ++_sequence;
-            _views[slot].Play(source, new Vector3(attack.TargetPosition.X, .6f, attack.TargetPosition.Y),
+            _views[slot].Play(source, impact ?? new Vector3(attack.TargetPosition.X, .6f, attack.TargetPosition.Y),
                 attack.TargetEnemyId, attack.WasLethal);
         }
 

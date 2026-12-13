@@ -54,6 +54,31 @@ namespace Veilward.Tests.PlayMode
             yield return Run(null);
         }
 
+        [UnityTest]
+        public IEnumerator LethalSealOnBend_KeepsCapturedHitAndProjectsSparkAndDeathTogether()
+        {
+            yield return Wave(Content.SanctuaryTowerUpgradeContentId, 1, null, (167, "bend"));
+            var battle = Object.FindFirstObjectByType<BattleSceneController>();
+            var sim = battle.Simulation;
+            var target = sim.State.Enemies[0];
+            var captured = sim.Path.GetPosition(target.DistanceAlongPath);
+            var expected = EnemyRoad.Project(sim.Path, captured);
+            Assert.That(expected, Is.Not.EqualTo(captured));
+            var cast = new CastAbilityCommand(AbilityDefinitionId.RiftSeal, captured, 0,
+                sim.State.Tick, sim.AbilityState.NextCastSequence);
+            Assert.That(battle.DispatchAbility(battle.GetComponent<AbilityController>(), cast).Succeeded, Is.True);
+            var effect = battle.GetComponentsInChildren<AbilityEffectView>().Single(e => e.Hit?.TargetEnemyId == target.Id);
+            Assert.That(effect.CapturedPosition, Is.EqualTo(captured));
+            Assert.That(effect.Hit.Value.WasLethal, Is.True);
+            var contact = new Vector3(expected.X, EnemyRoad.SurfaceY, expected.Y);
+            Assert.That(battle.GetComponentsInChildren<EnemyModelView>().Any(m =>
+                m.Pose == "Death" && Vector3.Distance(m.Model.position, contact) < .0001f), Is.True);
+            effect.Advance(AbilityEffectView.HitDelay);
+            var spark = effect.GetComponentInChildren<LineRenderer>().GetPosition(2);
+            Assert.That(spark.x, Is.EqualTo(expected.X).Within(.0001f));
+            Assert.That(spark.z, Is.EqualTo(expected.Y).Within(.0001f));
+        }
+
         private IEnumerator Run(string output)
         {
             yield return Wave(Content.SanctuaryTowerUpgradeContentId, 1, output,
@@ -129,6 +154,7 @@ namespace Veilward.Tests.PlayMode
                     }
                     if (name == "boss" || name == "flyer")
                         Assert.That(sim.State.Enemies.Any(e => e.Definition.Id.Value == (name == "boss" ? "rift-warden" : "flyer")), Is.True);
+                    AssertAnchors(battle);
                     if (output != null)
                     {
                         yield return CampaignMenuTestUi.Capture(output, name);
@@ -136,8 +162,40 @@ namespace Veilward.Tests.PlayMode
                     }
                 }
                 if (output != null && id == Content.SanctuaryTowerUpgradeContentId && tick % 2 == 0 &&
-                    Path.GetFileName(output) == "16x10" && Environment.GetEnvironmentVariable("VEILWARD_GROUND_CLIP") == "1")
+                    Environment.GetEnvironmentVariable("VEILWARD_GROUND_CLIP") == "1")
                     yield return CampaignMenuTestUi.Capture(Path.Combine(output, "clip"), $"frame-{tick / 2:000}");
+            }
+        }
+
+        private static void AssertAnchors(BattleSceneController battle)
+        {
+            var sim = battle.Simulation;
+            var models = battle.GetComponentsInChildren<EnemyModelView>().Where(m => !m.IsTail).ToList();
+            Assert.That(models.Count, Is.EqualTo(sim.State.Enemies.Count));
+            foreach (var enemy in sim.State.Enemies)
+            {
+                var point = sim.Path.GetPosition(enemy.DistanceAlongPath);
+                if (enemy.Definition.Id.Value == BattleScenarioConfig.FlyerId)
+                {
+                    var body = battle.GetFlyingBody(enemy.Id);
+                    var flyer = body.GetComponentInParent<EnemyModelView>();
+                    Assert.That(models.Remove(flyer), Is.True);
+                    var expected = new Vector3(point.X, .35f, point.Y);
+                    Assert.That(Vector3.Distance(body.transform.parent.position, expected), Is.LessThan(.0001f));
+                    var swing = Mathf.Sin(2 * Mathf.PI * Mathf.Repeat(flyer.Clock * 4.5f, 1));
+                    Assert.That(body.transform.localPosition.y, Is.EqualTo(.09f * swing).Within(.0001f));
+                    continue;
+                }
+
+                var axis = EnemyRoad.Project(sim.Path, point);
+                var contact = new Vector3(axis.X, EnemyRoad.SurfaceY, axis.Y);
+                var model = models.FirstOrDefault(m => Vector3.Distance(m.Model.position, contact) < .0001f);
+                Assert.That(model, Is.Not.Null, $"{enemy.Definition.Id.Value} at {contact}");
+                models.Remove(model);
+                var root = model.transform.parent;
+                Assert.That(Vector3.Distance(root.position, new Vector3(axis.X, .6f, axis.Y)), Is.LessThan(.0001f));
+                Assert.That(root.GetComponent<EnemyHealthBarView>().NormalizedHealth,
+                    Is.EqualTo((float)enemy.Health / enemy.Definition.MaxHealth).Within(.0001f));
             }
         }
 

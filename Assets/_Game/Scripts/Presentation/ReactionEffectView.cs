@@ -15,6 +15,9 @@ namespace Veilward.Presentation
         private const float HopReveal = .045f;
         private const float HopDuration = .21f;
         private readonly DamageResolvedEvent[] _hits = new DamageResolvedEvent[SteamHitCapacity];
+        private PathPosition _primary;
+        private readonly PathPosition[] _targets = new PathPosition[SteamHitCapacity];
+        private readonly PathPosition[] _sources = new PathPosition[StormHitCapacity];
         private readonly LineRenderer[] _lines = new LineRenderer[RendererCount];
         private MaterialPropertyBlock _color;
         public ReactionEvent Event { get; private set; }
@@ -36,7 +39,11 @@ namespace Veilward.Presentation
             Clear();
         }
 
-        public void Play(ReactionEvent reaction, IReadOnlyList<DamageResolvedEvent> damages)
+        public void Play(ReactionEvent reaction, IReadOnlyList<DamageResolvedEvent> damages) =>
+            PlayProjected(reaction, damages, null);
+
+        internal void PlayProjected(ReactionEvent reaction, IReadOnlyList<DamageResolvedEvent> damages,
+            BattleSceneController battle)
         {
             Clear();
             Event = reaction;
@@ -59,6 +66,15 @@ namespace Veilward.Presentation
                 HitCount++;
             }
 
+            _primary = battle?.ProjectEnemyPosition(reaction.PrimaryEnemyId, reaction.PrimaryPosition) ?? reaction.PrimaryPosition;
+            for (int i = 0; i < HitCount; i++)
+            {
+                var hit = _hits[i];
+                _targets[i] = battle?.ProjectEnemyPosition(hit.TargetEnemyId, hit.TargetPosition) ?? hit.TargetPosition;
+                if (steam) continue;
+                var from = i == 0 ? reaction.PrimaryEnemyId : _hits[i - 1].TargetEnemyId;
+                _sources[i] = battle?.ProjectEnemyPosition(from, hit.FromPosition) ?? hit.FromPosition;
+            }
             RemainingSeconds = Lifetime;
             gameObject.SetActive(true);
             Draw();
@@ -75,7 +91,7 @@ namespace Veilward.Presentation
         private void Draw()
         {
             var age = Lifetime - RemainingSeconds;
-            var primary = Position(Event.PrimaryPosition, .34f);
+            var primary = Position(_primary, .34f);
             var intrinsic = Event.TriggerKind == ReactionTriggerKind.Intrinsic;
             if (Event.Kind == ReactionKind.Steam) DrawSteam(primary, age / Lifetime, intrinsic);
             else DrawStorm(primary, age, intrinsic);
@@ -101,7 +117,7 @@ namespace Veilward.Presentation
                 var hit = _hits[i];
                 if (hit.AppliedHpLoss <= 0) continue;
                 // Пар огибает ноги у captured точки и остаётся виден по краям модели.
-                var center = Position(hit.TargetPosition, .43f + .12f * progress);
+                var center = Position(_targets[i], .43f + .12f * progress);
                 var size = .35f + .14f * progress;
                 HybridEffectGeometry.Style(_lines[i + 1], 13, .073f * fade, tint, _color);
                 HybridEffectGeometry.Curl(_lines[i + 1], center, Vector3.right, Vector3.forward,
@@ -135,8 +151,8 @@ namespace Veilward.Presentation
                     continue;
                 }
 
-                var from = Position(hit.FromPosition, .57f);
-                var target = Position(hit.TargetPosition, .57f);
+                var from = Position(_sources[i], .57f);
+                var target = Position(_targets[i], .57f);
                 var t = Mathf.Clamp01(.28f + .72f * elapsed / HopReveal);
                 var fade = 1 - elapsed / HopDuration;
                 var amplitude = Mathf.Min(.19f, Event.RadiusOrHopRange * .17f) * fade;

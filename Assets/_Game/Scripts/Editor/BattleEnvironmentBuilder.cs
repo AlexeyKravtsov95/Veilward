@@ -46,7 +46,7 @@ namespace Veilward.Editor
         public static readonly Vector3 CameraLookTarget = new Vector3(-0.5f, 0.18f, -0.15f);
         public const float CameraBaseOrthoSize = BattleCameraFraming.DefaultOrthoSize;
         public const float CameraReferenceMinAspect = BattleCameraFraming.DefaultReferenceMinAspect;
-        public const float RoadSurfaceY = BuildCellOverlay.IslandSurfaceY + 0.012f;
+        public const float RoadSurfaceY = EnemyRoad.SurfaceY;
         private const string BridgeRouteMeshName = "BridgeRoute";
         private const float RoadHalfWidth = .48f;
         private const float RoadTextureRepeatsPerUnit = .48f;
@@ -2063,7 +2063,7 @@ namespace Veilward.Editor
             // Радиус 0.74u, 16 дуговых сегментов и 5-колоночное поперечное разбиение обеспечивают плавную кладку
             // на обоих поворотах без растянутых полос и заломов UV.
             var centerPts = new List<Vector2>();
-            const float radius = 0.74f;
+            const float radius = EnemyRoad.Radius;
             const int arcSegs = 16;
 
             centerPts.Add(new Vector2(-5.00f, -2f));
@@ -2090,7 +2090,7 @@ namespace Veilward.Editor
 
         private static Mesh CreateRoundedRouteMesh(string name, IReadOnlyList<GridCoordinate> waypoints)
         {
-            const float radius = .74f;
+            const float radius = EnemyRoad.Radius;
             const int arcSegments = 16;
             var first = waypoints[0];
             var centers = new List<Vector2> { new Vector2(first.X, first.Y) };

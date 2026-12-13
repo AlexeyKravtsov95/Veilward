@@ -84,6 +84,7 @@ namespace Veilward.Presentation
         {
             if (flyingBody != null) return flyingBody.bounds.center;
             var position = battle.Simulation.Path.GetPosition(enemy.DistanceAlongPath);
+            position = battle.ProjectEnemyPosition(enemy.Id, position);
             return new Vector3(position.X, .6f, position.Y);
         }
 

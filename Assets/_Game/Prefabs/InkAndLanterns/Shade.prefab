@@ -396,7 +396,7 @@ Transform:
   m_GameObject: {fileID: 2797752933759654223}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.08, z: 0}
+  m_LocalPosition: {x: -0, y: -0.052999996, z: -0}
   m_LocalScale: {x: 0.79333335, y: 0.79333335, z: 0.79333335}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -422,7 +422,13 @@ MonoBehaviour:
   - {fileID: 21300000, guid: bfccc8ca140a34282be6b9deba97466e, type: 3}
   - {fileID: 21300000, guid: ac04ab77b60e34e94b538b668520a958, type: 3}
   - {fileID: 21300000, guid: 7f97c46059b8d4706bd9b04c0d866f4f, type: 3}
+  groundOffsets:
+  - 0.005781252
+  - 0.0018750019
+  - 0.005781252
+  - 0.013593752
   warden: 0
+  flying: 0
 --- !u!1 &2901756472831271736
 GameObject:
   m_ObjectHideFlags: 0

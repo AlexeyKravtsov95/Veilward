@@ -21,6 +21,7 @@ namespace Veilward.Presentation
         private bool _tail;
         private bool _dead;
         public Transform Model => model;
+        internal bool IsGrounded => ink != null && ink.FlyingBody == null;
         internal SpriteRenderer FlyingBody => ink != null ? ink.FlyingBody : null;
         public bool IsTail => _tail;
         public float Clock => _clock;

@@ -28,7 +28,7 @@ namespace Veilward.Presentation
                 case "stone": return BasicShotKind.Stone; default: return BasicShotKind.None; }
         }
 
-        public void Play(BasicShotKind kind, AttackEvent attack, int level, Vector3 source)
+        public void Play(BasicShotKind kind, AttackEvent attack, int level, Vector3 source, Vector3? impact = null)
         {
             if (kind == BasicShotKind.None) return;
             var slot = 0;
@@ -38,7 +38,7 @@ namespace Veilward.Presentation
                 if (_order[i] < _order[slot]) slot = i;
             }
             _events[slot] = attack; _levels[slot] = level; _order[slot] = ++_sequence;
-            _views[slot].Play(kind, source, new Vector3(attack.TargetPosition.X, .6f, attack.TargetPosition.Y));
+            _views[slot].Play(kind, source, impact ?? new Vector3(attack.TargetPosition.X, .6f, attack.TargetPosition.Y));
         }
 
         public void Advance(float seconds)
