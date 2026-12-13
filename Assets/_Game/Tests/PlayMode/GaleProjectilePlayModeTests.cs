@@ -261,17 +261,17 @@ namespace Veilward.Tests.PlayMode
             yield return Shot(path, "flyer", "flyer");
             yield return Observatory();
             yield return Shot(path, "swarm", "swarm");
-            yield return Start(Content.ObservatoryCampaignSwarmContentId, 5, (-4, -3, 2));
+            yield return Start(Content.ObservatoryCampaignSwarmContentId, 4, (-4, -3, 2));
             yield return Shot(path, "armor", "armored-shade");
             yield return Start(Content.ObservatoryCampaignSwarmContentId, 5, (2, -1, 1));
             yield return Shot(path, "terrace", "swarm");
-            yield return Start(Content.ObservatoryCampaignSwarmContentId, 5, (-5, -1, 1), (-4, -3, 1), (-4, 0, 1));
+            yield return Start(Content.ObservatoryCampaignSwarmContentId, 4, (-5, -1, 1), (-4, -3, 1), (-4, 0, 1));
             yield return Shot(path, "volley", "armored-shade");
             yield return Start(Sanctuary, 4, (-1, 0, 3), (-1, -1, 3));
             yield return Shot(path, "lethal", "shade");
             yield return Start(Sanctuary, 4, (-1, 0, 1));
             yield return Shot(path, "lost", "shade");
-            yield return Start(Sanctuary, 7, (-3, -1, 3), (-4, -3, -1), (-4, -1, 0));
+            yield return Start(Sanctuary, 7, (-2, 0, 1), (-2, -3, -1), (-2, -4, 0));
             yield return Shot(path, "mixed", "shade");
             if (path != null && Environment.GetEnvironmentVariable("VEILWARD_GALE_VIDEO") == "1")
                 for (int speed = 1; speed <= 2; speed++) yield return Record(path, speed);
@@ -303,6 +303,7 @@ namespace Veilward.Tests.PlayMode
                     var hit = target == "flyer" ? attack.TargetPosition : EnemyRoad.Project(Sim.Path, attack.TargetPosition);
                     // Дождаться выхода Тени из ворот, пока она ещё одна на дороге.
                     if (name.StartsWith("L", StringComparison.Ordinal) && attack.Tick < 16) continue;
+                    if ((name == "armor" || name == "volley") && attack.Tick < 26) continue;
                     if (name == "bend" && hit.Equals(attack.TargetPosition)) continue;
                     if (name == "grass" && attack.Tick < 155) continue;
                     if (name == "swarm" && attack.Tick < 128) continue;
