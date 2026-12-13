@@ -14,6 +14,8 @@ namespace Veilward.Presentation
         private readonly int[] _levels = new int[Capacity];
         private readonly long[] _order = new long[Capacity];
         private readonly StoneProjectileBatch _stones;
+        private readonly TideProjectileBatch _tides;
+        private bool _tideDirty;
         private readonly ProjectileTargetResolver _resolve;
         private long _sequence;
         public BasicStrikeView GetView(int index) => _views[index];
@@ -28,6 +30,7 @@ namespace Veilward.Presentation
             _resolve = resolve;
             for (var i = 0; i < Capacity; i++) _views[i] = new BasicStrikeView(parent, material, i);
             _stones = StoneProjectileBatch.Create(parent, camera);
+            _tides = TideProjectileBatch.Create(parent, camera);
         }
 
         public static BasicShotKind KindFor(TowerDefinitionId id)
@@ -46,30 +49,49 @@ namespace Veilward.Presentation
                 if (_views[i].Remaining <= 0) { slot = i; break; }
                 if (_order[i] < _order[slot]) slot = i;
             }
-            var changed = kind == BasicShotKind.Stone || _views[slot].Kind == BasicShotKind.Stone;
+            var previous = _views[slot].Kind;
+            _tideDirty |= kind == BasicShotKind.Tide || previous == BasicShotKind.Tide;
             _events[slot] = attack; _levels[slot] = level; _order[slot] = ++_sequence;
             var launchTarget = impact ?? new Vector3(attack.TargetPosition.X, .6f, attack.TargetPosition.Y);
             _views[slot].Play(kind, source, launchTarget, attack, _resolve);
-            if (changed) _stones.Render(_views, _levels);
+            if (kind == BasicShotKind.Stone || previous == BasicShotKind.Stone) _stones.Render(_views, _levels);
         }
 
         public void Advance(float seconds)
         {
-            var changed = false;
+            if (seconds <= 0) return;
+            bool changed = false, tideAlive = false;
             for (var i = 0; i < Capacity; i++)
             {
                 var view = _views[i];
                 changed |= view.Kind == BasicShotKind.Stone;
+                _tideDirty |= view.Kind == BasicShotKind.Tide;
                 view.Advance(seconds, _events[i], _resolve);
+                tideAlive |= view.Kind == BasicShotKind.Tide;
                 if (view.Remaining <= 0) ClearMetadata(i);
             }
             if (changed) _stones.Render(_views, _levels);
+            if (_tideDirty && !tideAlive)
+            {
+                _tides.Hide();
+                _tideDirty = false;
+            }
+        }
+
+        // Залп, вытеснения и все подшаги кадра сводятся к одной записи перед отрисовкой.
+        internal void FlushTideMesh()
+        {
+            if (!_tideDirty) return;
+            _tides.Render(_views, _levels);
+            _tideDirty = false;
         }
         private void ClearMetadata(int i) { _events[i] = default; _levels[i] = 0; _order[i] = 0; }
         public void Clear()
         {
             _sequence = 0;
             _stones.Hide();
+            _tideDirty = false;
+            _tides.Hide();
             for (var i = 0; i < Capacity; i++) { _views[i].Clear(); ClearMetadata(i); }
         }
     }

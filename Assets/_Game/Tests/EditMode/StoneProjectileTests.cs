@@ -21,7 +21,7 @@ namespace Veilward.Tests.EditMode
             var camera = _root.AddComponent<Camera>();
             camera.transform.rotation = Quaternion.Euler(30, 15, 0);
             _pool = new BasicProjectilePool(_root.transform, Resources.Load<Material>("MAT_StoneProjectile"), camera);
-            _renderer = _root.GetComponentInChildren<MeshRenderer>();
+            _renderer = _root.GetComponentInChildren<StoneProjectileBatch>().GetComponent<MeshRenderer>();
             _mesh = _renderer.GetComponent<MeshFilter>().sharedMesh;
         }
 
@@ -168,8 +168,13 @@ namespace Veilward.Tests.EditMode
             pool.Clear();
             pool.Play(BasicShotKind.Tide, attack, 1, Vector3.zero);
             pool.Advance(.2f);
+            Assert.That(pool.GetView(0).Target, Is.EqualTo(point.Value));
+            Assert.That(samples, Is.EqualTo(7));
+            pool.Clear();
+            pool.Play(BasicShotKind.Gale, attack, 1, Vector3.zero);
+            pool.Advance(.14f);
             Assert.That(pool.GetView(0).Target, Is.EqualTo(new Vector3(2, .6f, 1)));
-            Assert.That(samples, Is.EqualTo(5));
+            Assert.That(samples, Is.EqualTo(7));
         }
 
         [Test]
@@ -186,7 +191,7 @@ namespace Veilward.Tests.EditMode
             for (int i = 0; i < 200; i++) Cycle();
             long bytes = System.GC.GetAllocatedBytesForCurrentThread() - before;
             Assert.That(bytes, Is.Zero);
-            Assert.That(_root.GetComponentsInChildren<MeshRenderer>().Single(), Is.SameAs(_renderer));
+            Assert.That(_root.GetComponentsInChildren<StoneProjectileBatch>().Single().GetComponent<MeshRenderer>(), Is.SameAs(_renderer));
             Assert.That(_renderer.sharedMaterial, Is.SameAs(material));
             Assert.That(_renderer.GetComponent<MeshFilter>().sharedMesh, Is.SameAs(_mesh));
         }
