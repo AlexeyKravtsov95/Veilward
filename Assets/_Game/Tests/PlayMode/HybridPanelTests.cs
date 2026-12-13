@@ -17,7 +17,7 @@ using Content = Veilward.Infrastructure.WaveCheckpointCompatibility;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class HybridPanelTests
+    public sealed partial class HybridPanelTests
     {
         private string _root;
         private UiLanguage _language;
