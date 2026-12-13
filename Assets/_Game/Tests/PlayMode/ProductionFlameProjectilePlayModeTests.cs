@@ -47,13 +47,47 @@ namespace Veilward.Tests.PlayMode
         [UnityTearDown] public IEnumerator Cleanup() { yield return SceneManager.LoadSceneAsync("MainMenu"); yield return null; }
 
         [UnityTest]
+        public IEnumerator LateUpdate_UploadsOneCompleteVolleyPerChangedFrame()
+        {
+            yield return StartProduction();
+            var battle = Battle;
+            var batch = battle.GetComponentInChildren<FlameProjectileBatch>();
+            var mesh = batch.GetComponent<MeshFilter>().sharedMesh;
+            var pool = battle.FlameProjectiles;
+            // Останавливаем часы игры, но оставляем штатные Update и LateUpdate.
+            battle.GetComponent<BattlePauseController>().Pause();
+            int start = batch.UploadCount;
+            for (int i = 0; i < 8; i++)
+                pool.Play(new AttackEvent(new TowerId(i + 1), new EnemyId(1), new PathPosition(2, 0), 1, 10, false),
+                    3, new Vector3(i - 3, 1, 0));
+            Assert.That(batch.UploadCount, Is.EqualTo(start));
+            yield return null;
+            Assert.That(batch.UploadCount, Is.EqualTo(start + 1));
+            Assert.That(mesh.vertexCount, Is.EqualTo(8 * 4 * 4));
+            pool.Advance(.1f);
+            pool.Advance(.1f);
+            Assert.That(batch.UploadCount, Is.EqualTo(start + 1));
+            yield return null;
+            Assert.That(batch.UploadCount, Is.EqualTo(start + 2));
+            Assert.That(mesh.vertexCount, Is.EqualTo(8 * 12 * 4));
+            yield return null;
+            Assert.That(batch.UploadCount, Is.EqualTo(start + 2), "Пауза");
+            pool.Advance(FlameShot.Lifetime);
+            Assert.That(mesh.vertexCount, Is.Zero);
+            yield return null;
+            Assert.That(batch.UploadCount, Is.EqualTo(start + 2), "Пустой пул");
+        }
+
+        [UnityTest]
         public IEnumerator Vfx1A05_ProductionUpdateMovesHeadFreezesEveryLayerOnPauseAndBackgroundThenExpires()
         {
             yield return StartProduction(); Assert.That(Battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
             yield return WaitForShot();
             var view = Battle.FlameProjectiles.GetView(0); var initial = view.HeadPosition;
             var pause = Battle.GetComponent<BattlePauseController>(); pause.Pause();
-            var geometry = Geometry(Battle); var tick = Battle.Simulation.State.Tick; var remaining = view.Remaining;
+            var tick = Battle.Simulation.State.Tick; var remaining = view.Remaining;
+            yield return null; // LateUpdate публикует геометрию кадра, в котором поставили паузу.
+            var geometry = Geometry(Battle);
             yield return new WaitForSecondsRealtime(.25f);
             Assert.That(Battle.Simulation.State.Tick, Is.EqualTo(tick)); Assert.That(view.Remaining, Is.EqualTo(remaining));
             CollectionAssert.AreEqual(geometry, Geometry(Battle));
@@ -84,6 +118,8 @@ namespace Veilward.Tests.PlayMode
             var safe = new WaveCheckpointEnvelope { schemaVersion = WaveCheckpointStore.CurrentSchemaVersion, scenarioContentId = WaveCheckpointCompatibility.SanctuaryTowerUpgradeContentId, state = s.ExportCheckpoint() };
             var pool = Battle.FlameProjectiles; var renderer = Batch(Battle);
             Battle.StartWave(); yield return WaitForShot();
+            yield return null;
+            Assert.That(renderer.enabled, Is.True);
             var checkpoint = Battle.GetComponent<BattleCheckpointController>();
             checkpoint.RestoreCheckpoint(safe);
             Assert.That(Battle.FlameProjectiles, Is.SameAs(pool));

@@ -70,6 +70,7 @@ namespace Veilward.Tests.EditMode
         public void DistinctRows_FourPhases_SparksAndLocalFlash(int level)
         {
             _pool.Play(_attack, level, Vector3.zero);
+            _pool.FlushMesh();
             var shot = _pool.GetView(0);
             Assert.That(_renderer.enabled, Is.True);
             Assert.That(shot.TrailVisible, Is.False);
@@ -79,6 +80,7 @@ namespace Veilward.Tests.EditMode
             for (int i = 0; i < 4; i++)
             {
                 if (i > 0) _pool.Advance(.2f / (3 + level));
+                _pool.FlushMesh();
                 var uv = _mesh.uv.Where((_, j) => j % 4 == 0).ToArray();
                 Assert.That(uv, Does.Contain(new Vector2(.25f * i, row)));
                 Assert.That(uv, Does.Contain(Vector2.zero), "Слой ядра");
@@ -88,6 +90,7 @@ namespace Veilward.Tests.EditMode
                 Assert.That(uv.Count(v => v == new Vector2(.5f, .125f)), Is.EqualTo(level + 2));
             }
             _pool.Advance(.2f - shot.Age);
+            _pool.FlushMesh();
             Assert.That(shot.ImpactVisible, Is.True);
             Assert.That(shot.TrailVisible, Is.False);
             Assert.That(_mesh.vertexCount, Is.EqualTo(4 * (6 + 2 * level)));
@@ -96,6 +99,7 @@ namespace Veilward.Tests.EditMode
                 Is.EqualTo(.43f + .1f * level).Within(.0001f));
             var firstAlpha = _mesh.colors32[0].a;
             _pool.Advance(.1f);
+            _pool.FlushMesh();
             Assert.That(_mesh.colors32[0].a, Is.LessThan(firstAlpha));
             Assert.That(_mesh.vertexCount, Is.EqualTo(4 * (5 + 2 * level)));
             _pool.Advance(2f / 30);
@@ -133,6 +137,36 @@ namespace Veilward.Tests.EditMode
         }
 
         [Test]
+        public void FlushMesh_UsesFinalStateAndDiscardsClearedOrExpiredShots()
+        {
+            var batch = _renderer.GetComponent<FlameProjectileBatch>();
+            for (int i = 0; i < 8; i++) _pool.Play(_attack, 3, Vector3.zero);
+            _pool.Advance(.1f);
+            _pool.Advance(.1f);
+            Assert.That(batch.UploadCount, Is.Zero);
+            Assert.That(_mesh.vertexCount, Is.Zero);
+            _pool.FlushMesh();
+            Assert.That(batch.UploadCount, Is.EqualTo(1));
+            Assert.That(_mesh.vertexCount, Is.EqualTo(8 * 12 * 4));
+            _pool.Advance(0);
+            _pool.FlushMesh();
+            Assert.That(batch.UploadCount, Is.EqualTo(1));
+
+            _pool.Play(_attack, 1, Vector3.one);
+            _pool.Clear();
+            Assert.That(_renderer.enabled, Is.False);
+            Assert.That(_mesh.vertexCount, Is.Zero);
+            _pool.FlushMesh();
+            Assert.That(batch.UploadCount, Is.EqualTo(1));
+            _pool.Play(_attack, 2, Vector3.one);
+            _pool.Advance(FlameShot.Lifetime);
+            _pool.FlushMesh();
+            Assert.That(batch.UploadCount, Is.EqualTo(1));
+            Assert.That(_mesh.vertexCount, Is.Zero);
+            Assert.That(_renderer.enabled, Is.False);
+        }
+
+        [Test]
         public void EightL3ShotsFit_600ShotsReuseMeshAndAllocateNothing()
         {
             void Volley()
@@ -142,18 +176,27 @@ namespace Veilward.Tests.EditMode
             void Series()
             {
                 Volley();
-                for (int i = 0; i < 13; i++) _pool.Advance(1f / 30);
+                _pool.FlushMesh();
+                for (int i = 0; i < 13; i++)
+                {
+                    _pool.Advance(1f / 30);
+                    _pool.FlushMesh();
+                }
             }
             var material = _renderer.sharedMaterial;
             Volley();
             _pool.Advance(.2f);
+            _pool.FlushMesh();
             Assert.That(_mesh.triangles.Length / 3, Is.EqualTo(192));
             _pool.Clear();
+            var batch = _renderer.GetComponent<FlameProjectileBatch>();
             for (int i = 0; i < 10; i++) Series();
+            int uploads = batch.UploadCount;
             long before = System.GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 75; i++) Series();
             long bytes = System.GC.GetAllocatedBytesForCurrentThread() - before;
             Assert.That(bytes, Is.Zero);
+            Assert.That(batch.UploadCount - uploads, Is.EqualTo(75 * 11), "Вылет и десять видимых шагов на залп");
             Assert.That(_root.GetComponentsInChildren<Renderer>(true).Single(), Is.SameAs(_renderer));
             Assert.That(_renderer.sharedMaterial, Is.SameAs(material));
             Assert.That(_renderer.GetComponent<MeshFilter>().sharedMesh, Is.SameAs(_mesh));

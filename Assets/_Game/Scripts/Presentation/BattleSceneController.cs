@@ -719,6 +719,7 @@ namespace Veilward.Presentation
             if (abilityController != null) { abilityController.Refresh(); abilityController.DispatchIntent(); }
             ObserveBattleProgress();
             SynchronizeViews();
+            _flameProjectiles?.FlushMesh();
             if (bossHud != null) bossHud.Refresh();
             if (openingFoxBanner != null) openingFoxBanner.Refresh();
             if (spawnPortal != null) spawnPortal.SetWaveActive(_simulation.State.Phase == BattlePhase.Combat);

@@ -363,7 +363,12 @@ namespace Veilward.Tests.PlayMode
             void Series()
             {
                 Volley();
-                for (int n = 0; n < 13; n++) pool.Advance(1f / 30);
+                pool.FlushMesh();
+                for (int n = 0; n < 13; n++)
+                {
+                    pool.Advance(1f / 30);
+                    pool.FlushMesh();
+                }
             }
             var batch = _battle.GetComponentInChildren<FlameProjectileBatch>();
             var series = Path.Combine(path, "series.csv");
@@ -382,6 +387,7 @@ namespace Veilward.Tests.PlayMode
                 timer.Stop();
                 int uploads = batch.UploadCount - startUploads;
                 Assert.That(bytes, Is.Zero);
+                Assert.That(uploads, Is.EqualTo(75 * 11));
                 File.AppendAllText(series, $"{sample},600,{uploads},{bytes},{timer.ElapsedTicks * 1000000L / System.Diagnostics.Stopwatch.Frequency}\n");
             }
             var frames = Path.Combine(path, "uploads.csv");
@@ -409,6 +415,7 @@ namespace Veilward.Tests.PlayMode
                 _battle.enabled = false;
                 Assert.That(Time.frameCount, Is.EqualTo(frame));
                 int vertices = batch.GetComponent<MeshFilter>().sharedMesh.vertexCount;
+                Assert.That(batch.UploadCount - before, Is.EqualTo(phase == "idle" || phase == "clear" ? 0 : 1), phase);
                 File.AppendAllText(frames, $"{phase},{frame},{batch.UploadCount - before},{vertices}\n");
                 if (phase == "launch")
                 {

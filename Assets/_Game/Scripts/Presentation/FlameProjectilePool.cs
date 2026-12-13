@@ -14,6 +14,7 @@ namespace Veilward.Presentation
         private readonly FlameProjectileBatch _batch;
         private readonly ProjectileTargetResolver _resolve;
         private long _sequence;
+        private bool _meshDirty;
         public FlameShot GetView(int index) => _views[index];
         public AttackEvent GetEvent(int index) => _events[index];
         public int GetLevel(int index) => _levels[index];
@@ -37,21 +38,32 @@ namespace Veilward.Presentation
             _events[slot] = attack; _levels[slot] = level; _order[slot] = ++_sequence;
             _views[slot].Begin(source, impact ?? new Vector3(attack.TargetPosition.X, .6f, attack.TargetPosition.Y),
                 attack, _resolve);
-            _batch.Render(_views, _levels);
+            _meshDirty = true;
         }
 
         public void Advance(float seconds)
         {
             if (seconds <= 0) return;
-            bool changed = false;
+            bool changed = false, alive = false;
             for (var i = 0; i < Capacity; i++)
             {
                 if (_views[i].Remaining <= 0) continue;
                 changed = true;
                 _views[i].Advance(seconds, _events[i], _resolve);
                 if (_views[i].Remaining <= 0) ClearMetadata(i);
+                else alive = true;
             }
-            if (changed) _batch.Render(_views, _levels);
+            if (!changed) return;
+            _meshDirty = alive;
+            if (!alive) _batch.Hide();
+        }
+
+        // Один вызов из LateUpdate после всех тиков, остатка времени и команд этого кадра.
+        internal void FlushMesh()
+        {
+            if (!_meshDirty) return;
+            _batch.Render(_views, _levels);
+            _meshDirty = false;
         }
 
         private void ClearMetadata(int index)
@@ -60,6 +72,7 @@ namespace Veilward.Presentation
         public void Clear()
         {
             _sequence = 0;
+            _meshDirty = false;
             _batch.Hide();
             for (var i = 0; i < Capacity; i++) { _views[i].Clear(); ClearMetadata(i); }
         }

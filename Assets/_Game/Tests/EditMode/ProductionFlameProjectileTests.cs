@@ -37,6 +37,7 @@ namespace Veilward.Tests.EditMode
             _battle.Simulation.Step();
             Assert.That(_battle.Simulation.AttackEvents.Count, Is.EqualTo(1));
             Invoke(_battle, "ProcessAttackEvents");
+            Invoke(_battle, "LateUpdate");
             Assert.That(_battle.GetComponentsInChildren<AttackBeamView>(), Is.Empty, "Production FLAME must route to a prewarmed fireball.");
             var batch = _battle.GetComponentsInChildren<FlameProjectileBatch>().Single();
             Assert.That(batch.GetComponent<MeshRenderer>().enabled, Is.True);
@@ -150,6 +151,7 @@ namespace Veilward.Tests.EditMode
             var objects = _battle.GetComponentsInChildren<Transform>(true).Select(t => t.GetInstanceID()).ToArray();
             var materials = _battle.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials).ToArray();
             for (var i = 1; i <= 18; i++) pool.Play(new AttackEvent(new TowerId(i), new EnemyId(i), new PathPosition(i, 0), i, 10, i % 2 == 0), i % 3 + 1, Vector3.zero);
+            pool.FlushMesh();
             CollectionAssert.AreEquivalent(Enumerable.Range(11, 8), Enumerable.Range(0, 8).Select(i => pool.GetEvent(i).TargetEnemyId.Value));
             CollectionAssert.AreEqual(objects, _battle.GetComponentsInChildren<Transform>(true).Select(t => t.GetInstanceID()));
             CollectionAssert.AreEqual(materials, _battle.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials));
@@ -175,6 +177,7 @@ namespace Veilward.Tests.EditMode
             var batch = _battle.GetComponentsInChildren<FlameProjectileBatch>(true).Single();
             Assert.That(_battle.GetComponentsInChildren<LineRenderer>(true).Any(l => l.name == "Fire head layer"), Is.False);
             pool.Play(new AttackEvent(new TowerId(1), new EnemyId(1), new PathPosition(1, 0), 1, 10, false), 1, Vector3.zero);
+            Invoke(_battle, "LateUpdate");
             Assert.That(batch.GetComponent<MeshRenderer>().enabled, Is.True);
             _battle.ResetPresentation();
             Assert.That(batch.GetComponent<MeshRenderer>().enabled, Is.False);
