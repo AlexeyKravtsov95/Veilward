@@ -39,6 +39,8 @@ VEILWARD_H3_COLD=read "$D/run" ColdRead play -testFilter 'HybridPanelTests.Bless
 cmp "$D/write.sha256" "$D/read.sha256"
 "$D/run" Focus play -testFilter 'HybridPanelTests.BlessingFoxAndAffordableFinalPurchase;HybridPanelTests.BlessingRangeMatches;HybridPanelTests.ReactionOverflow'
 "$D/run" Regress play -testFilter 'AbilityPlayModeTests;BossPlayModeTests.Balance1_NewGame;HybridPanelTests.ArchivedHybrid2;PreviewAndBuiltGaleL1;PreviewAndBuiltStoneL1;PreviewAndBuiltTideL1'
+# После замечания P3
+"$D/run" Idle play -testFilter 'HybridPanelTests.BlessingFoxAndAffordableFinalPurchase'
 "$D/run" EditMode edit
 "$D/run" PlayMode play
 for file in "$R/data/"*.csv; do cmp "$file" "$D/replay/${file##*/}" || exit 1; done
