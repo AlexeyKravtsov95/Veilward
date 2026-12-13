@@ -135,5 +135,86 @@ namespace Veilward.Tests.EditMode
             Assert.That(s.AbilityDefinition.Damage, Is.EqualTo(AbilityDefinition.RiftSeal.Damage));
             Assert.That(s.AbilityState.CooldownRemainingTicks, Is.EqualTo(200));
         }
+
+        private static BattleSimulation Probe(string id, int armor = 8)
+        {
+            var source = Pending(0);
+            var map = new GridMapDefinition(20, 6, new GridCoordinate(0, 0), 1);
+            var path = new PathDefinition(new[] { new GridCoordinate(0, 0), new GridCoordinate(19, 0) });
+            var target = new EnemyDefinition(new EnemyDefinitionId("rift-warden"), 1000, .00001f, 20, 0, armor);
+            var wave = new WaveDefinition(target, 1, 0, 30);
+            var sim = new BattleSimulation(map, path, new[] { wave, wave }, source.TowerCatalog, 20, 1000, 0,
+                source.ReactionCatalog, ElementUnlockRules.ExpandedEvolution, AbilityDefinition.RiftSeal,
+                new BlessingRules("test-offer", 1, id, Blessing.Gift, id == Blessing.Sight ? Blessing.Seal : Blessing.Sight));
+            var cp = sim.ExportCheckpoint();
+            cp.phase = BattlePhase.WaveComplete;
+            cp.blessing.phase = BlessingPhase.Pending;
+            sim.RestoreCheckpoint(cp);
+            Assert.That(sim.AcceptBlessing(sim.PendingBlessing, id));
+            Assert.That(sim.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+            return sim;
+        }
+
+        [Test]
+        public void BlessingBreachStacksOnceAndPreservesPublicArmor()
+        {
+            var sim = Probe(Blessing.Breach, 12);
+            BattleReactionTests.Place(sim, "stone", 4);
+            var stone = sim.State.Towers[0].Definition;
+            sim.StartWave();
+            var e = sim.State.Enemies.Single();
+            e.Advance(4);
+            BattleReactionTests.Status(e, StatusKind.Crack, 2);
+            BattleReactionTests.Status(e, StatusKind.Fracture, 3);
+            sim.Step();
+            Assert.That(e.EffectiveArmor, Is.EqualTo(7));
+            var direct = sim.DamageEvents.Single();
+            Assert.That(direct.ResolvedDamage, Is.EqualTo(stone.Damage - Math.Max(0, 7 - stone.ArmorPenetration - 1)));
+            var ability = sim.AbilityState;
+            Assert.That(sim.CastAbility(new CastAbilityCommand(ability.AbilityId, new PathPosition(4, 0),
+                sim.State.WaveIndex, sim.State.Tick, ability.NextCastSequence)).Succeeded);
+            Assert.That(sim.DamageEvents.Last().ResolvedDamage, Is.EqualTo(sim.AbilityDefinition.Damage - 7));
+        }
+
+        [TestCase(Blessing.Pact)]
+        [TestCase(Blessing.Resolve)]
+        public void BlessingDirectHitKeepsIntrinsicAtBaseDamage(string id)
+        {
+            var sim = Probe(id, 1);
+            BattleReactionTests.Place(sim, "flame", 4);
+            BattleReactionTests.Place(sim, "tide", 6);
+            Assert.That(sim.TryPreviewEvolution(sim.State.Towers[0].Id, Type('E'), out var offer));
+            Assert.That(sim.EvolveTower(offer).Success);
+            Assert.That(sim.SellTower(sim.State.Towers[1].Id).Success);
+            var steam = sim.State.Towers.Single().Definition;
+            sim.StartWave();
+            sim.State.Enemies.Single().Advance(4);
+            sim.Step();
+            var primary = sim.DamageEvents.Single(d => d.Origin == DamageOrigin.Direct);
+            var secondary = sim.DamageEvents.Single(d => d.Origin == DamageOrigin.Reaction);
+            Assert.That(primary.RawDamage, Is.GreaterThan(steam.Damage));
+            Assert.That(primary.ResolvedDamage, Is.EqualTo(primary.RawDamage - 1));
+            Assert.That(secondary.RawDamage, Is.EqualTo(steam.Damage * steam.IntrinsicReaction.DamagePercent / 100));
+        }
+
+        [TestCase(Blessing.Sight, true, false)]
+        [TestCase(Blessing.Seal, false, true)]
+        public void BlessingTargetingUsesActualBoundary(string id, bool towerHit, bool sealHit)
+        {
+            var sim = Probe(id);
+            BattleReactionTests.Place(sim, "flame", 4);
+            var range = sim.State.Towers[0].Definition.Range;
+            var x = 4 + (float)Math.Sqrt((range + .1) * (range + .1) - 4);
+            sim.StartWave();
+            sim.State.Enemies[0].Advance(x);
+            sim.Step();
+            Assert.That(sim.AttackEvents.Count, Is.EqualTo(towerHit ? 1 : 0));
+            var ability = sim.AbilityState;
+            var cast = new CastAbilityCommand(ability.AbilityId, new PathPosition(x, 1.65f),
+                sim.State.WaveIndex, sim.State.Tick, ability.NextCastSequence);
+            Assert.That(sim.CheckCastAbility(cast).Succeeded, Is.EqualTo(sealHit));
+            Assert.That(sim.CastAbility(cast).Succeeded, Is.EqualTo(sealHit));
+            if (sealHit) Assert.That(sim.AbilityEvents.Single().Radius, Is.EqualTo(1.8f).Within(.00001));
+        }
     }
 }
