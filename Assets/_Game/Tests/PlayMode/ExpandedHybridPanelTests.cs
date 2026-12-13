@@ -127,7 +127,7 @@ namespace Veilward.Tests.PlayMode
                     Assert.That(b.BattleSpeed, Is.EqualTo(speed));
                     var shots = new System.Collections.Generic.HashSet<HybridShotKind>();
                     var boss = false;
-                    bool spread = false;
+                    bool spread = false, contact = false;
                     while (sim.State.Phase == BattlePhase.Combat && sim.State.Tick < 900)
                     {
                         b.AdvanceFrame(1f / 15f);
@@ -137,6 +137,16 @@ namespace Veilward.Tests.PlayMode
                             if (v.Remaining <= 0) continue;
                             if (v.IsFlying && shots.Add(v.Kind))
                                 yield return CampaignMenuTestUi.Capture(path, $"{speed}x-{v.Kind}");
+                            if (!contact && v.Event.FirstSpread.Present && v.Remaining < .10f &&
+                                b.EnemyCenter(v.Event.FirstSpread.Id) is Vector3 center)
+                            {
+                                var pool = b.transform.Find("Hybrid Projectile Pool " + i);
+                                var branch = pool.Find("Hybrid stroke 1").GetComponent<LineRenderer>();
+                                Assert.That(branch.enabled);
+                                Assert.That(Vector3.Distance(branch.GetPosition(10), center), Is.LessThan(.001f));
+                                contact = true;
+                                yield return CampaignMenuTestUi.Capture(path, $"{speed}x-contact");
+                            }
                             if (!spread && !v.IsFlying && v.Event.FirstSpread.Present)
                             {
                                 spread = true;
@@ -155,7 +165,7 @@ namespace Veilward.Tests.PlayMode
                         Object.Destroy(capture);
                     }
                     Assert.That(shots.Count, Is.EqualTo(4));
-                    Assert.That(spread && boss);
+                    Assert.That(spread && boss && contact);
                     Assert.That(sim.State.Phase, Is.Not.EqualTo(BattlePhase.Combat));
                 }
                 finally { Time.timeScale = scale; }

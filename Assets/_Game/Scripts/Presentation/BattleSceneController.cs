@@ -66,6 +66,7 @@ namespace Veilward.Presentation
         private BasicProjectilePool _basicProjectiles;
         public BasicProjectilePool BasicProjectiles => _basicProjectiles;
         private HybridProjectilePool _hybridProjectiles;
+        private EnemyCenterResolver _enemyCenter;
         public HybridProjectilePool HybridProjectiles => _hybridProjectiles;
         [SerializeField] private BattlePauseController pauseController;
         [SerializeField] private BattlePlacementController placementController;
@@ -247,9 +248,10 @@ namespace Veilward.Presentation
             if (_basicProjectiles == null)
                 _basicProjectiles = new BasicProjectilePool(transform, worldCamera, ProjectileTarget);
             else _basicProjectiles.Clear();
+            _enemyCenter ??= EnemyCenter;
             if (_hybridProjectiles == null)
                 _hybridProjectiles = new HybridProjectilePool(transform,
-                    reactionEffectMaterial != null ? reactionEffectMaterial : attackBeamMaterial, ProjectileTarget);
+                    reactionEffectMaterial != null ? reactionEffectMaterial : attackBeamMaterial, ProjectileTarget, _enemyCenter);
             else _hybridProjectiles.Clear();
 
             for (var i = 0; i < _reactionPool.Length; i++)
@@ -692,6 +694,9 @@ namespace Veilward.Presentation
         private void AdvanceProjectiles(float seconds)
         {
             _hybridProjectiles?.Advance(seconds);
+            // Снаряд и дуги должны читать одну позу противника после синхронизации тика.
+            for (var i = 0; i < _reactionPool.Length; i++)
+                if (_reactionPool[i] != null) _reactionPool[i].Advance(seconds);
             _basicProjectiles?.Advance(seconds);
             _flameProjectiles?.Advance(seconds);
         }
@@ -706,8 +711,6 @@ namespace Veilward.Presentation
             for (var i = _enemyTails.Count - 1; i >= 0; i--)
                 if (_enemyTails[i] == null || _enemyTails[i].Advance(activeDelta))
                 { if (_enemyTails[i] != null) RemoveEnemyVisual(_enemyTails[i].gameObject); _enemyTails.RemoveAt(i); }
-            for (var i = 0; i < _reactionPool.Length; i++)
-                if (_reactionPool[i] != null) _reactionPool[i].Advance(activeDelta);
             foreach (var cue in _bossCues) if (cue != null) cue.Advance(activeDelta);
             if (sealHeart != null) sealHeart.Advance(activeDelta);
             if (spawnPortal != null) spawnPortal.Advance(activeDelta);
@@ -790,7 +793,7 @@ namespace Veilward.Presentation
                     if (openingFoxBanner != null) openingFoxBanner.ObserveReaction(reactions[i]);
                     Presentation.Consume(reactions[i], damages);
                     var effect = _reactionPool[_nextReactionEffect];
-                    if (effect != null) effect.PlayProjected(reactions[i], damages, this);
+                    if (effect != null) effect.PlayProjected(reactions[i], damages, this, _enemyCenter);
                     _nextReactionEffect = (_nextReactionEffect + 1) % _reactionPool.Length;
                 }
                 if (reactionSummaryText != null) reactionSummaryText.text = Presentation.LastSummary;
@@ -1256,6 +1259,18 @@ namespace Veilward.Presentation
             foreach (var stale in _staleEnemies)
                 if (stale.Id == id && stale.Grounded) return EnemyRoad.Project(_simulation.Path, captured);
             return captured;
+        }
+
+        internal Vector3? EnemyCenter(EnemyId id)
+        {
+            if (_enemyViews.TryGetValue(id, out var view))
+            {
+                var body = view.Model != null ? view.Model.Body : null;
+                return body != null ? body.bounds.center : (Vector3?)null;
+            }
+            foreach (var stale in _staleEnemies)
+                if (stale.Id == id) return stale.Contact;
+            return null;
         }
 
         private (Vector3 Center, Vector3 Lead)? ProjectileTarget(AttackEvent attack, float flight)

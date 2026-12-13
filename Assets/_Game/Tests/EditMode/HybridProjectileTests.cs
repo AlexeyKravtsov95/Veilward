@@ -264,6 +264,56 @@ namespace Veilward.Tests.EditMode
             finally { UnityEngine.Object.DestroyImmediate(root); UnityEngine.Object.DestroyImmediate(material); }
         }
 
+        [Test]
+        public void SpreadAndChainFollowEventIdsAndFreezeLostContacts()
+        {
+            var root = new GameObject();
+            var material = new Material(Shader.Find("Sprites/Default"));
+            try
+            {
+                var centers = new Dictionary<int, Vector3>
+                {
+                    [10] = Vector3.one, [41] = new Vector3(3, 1, 4), [42] = new Vector3(6, 1, 2)
+                };
+                Vector3? Resolve(EnemyId id) => centers.TryGetValue(id.Value, out var c) ? c : (Vector3?)null;
+                var pool = new HybridProjectilePool(root.transform, material, null, Resolve);
+                var attack = new AttackEvent(new TowerId(1), new EnemyId(10), new PathPosition(1, 2), 1, 10, false,
+                    new SpreadHit(new EnemyId(41), new PathPosition(3, 4)),
+                    new SpreadHit(new EnemyId(42), new PathPosition(6, 2)));
+                pool.Play(HybridShotKind.Wildfire, attack, 1, Vector3.zero, Vector3.one, centers[41], centers[42]);
+                var lines = root.transform.GetChild(0).GetComponentsInChildren<LineRenderer>();
+                var effect = root.AddComponent<ReactionEffectView>();
+                effect.Initialize(material);
+                var storm = Reaction(ReactionKind.Storm, ReactionTriggerKind.Intrinsic, 1, 4, 1);
+                effect.PlayProjected(storm, new[] { Hit(storm, 1, 41, 5), Hit(storm, 2, 42, 5) }, null, Resolve);
+                var bolts = root.GetComponentsInChildren<LineRenderer>().Where(l => l.name.StartsWith("Reaction")).ToArray();
+                centers[10] += Vector3.forward;
+                centers[41] += Vector3.up;
+                centers[42] += Vector3.right;
+                pool.Advance(.11f);
+                effect.Advance(.11f);
+                var lost = centers[42];
+                centers.Remove(42);
+                pool.Advance(.04f);
+                effect.Advance(.04f);
+                centers[42] = new Vector3(99, 99, 99);
+                centers[41] += Vector3.forward;
+                pool.Advance(.13f);
+                effect.Advance(.13f);
+                Assert.That(Vector3.Distance(lines[1].GetPosition(10), centers[41]), Is.LessThan(.0001f));
+                Assert.That(Vector3.Distance(lines[2].GetPosition(10), lost), Is.LessThan(.0001f));
+                Assert.That(bolts[1].GetPosition(0), Is.EqualTo(centers[10]));
+                Assert.That(bolts[1].GetPosition(8), Is.EqualTo(centers[41]));
+                Assert.That(bolts[2].GetPosition(0), Is.EqualTo(centers[41]));
+                Assert.That(bolts[2].GetPosition(8), Is.EqualTo(lost));
+                pool.Clear();
+                Play(pool, HybridShotKind.Wildfire, 10);
+                pool.Advance(.28f);
+                Assert.That(lines[1].enabled || lines[2].enabled, Is.False);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); UnityEngine.Object.DestroyImmediate(material); }
+        }
+
         private static void Play(HybridProjectilePool pool, HybridShotKind kind, int tick) =>
             pool.Play(kind, new AttackEvent(new TowerId(1), new EnemyId(tick), new PathPosition(3, 1), tick, 10, false), 2, Vector3.one);
 

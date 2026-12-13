@@ -14,10 +14,11 @@ namespace Veilward.Presentation
 
         public HybridProjectilePool(Transform parent, Material material) : this(parent, material, null) { }
 
-        internal HybridProjectilePool(Transform parent, Material material, ProjectileTargetResolver resolve)
+        internal HybridProjectilePool(Transform parent, Material material, ProjectileTargetResolver resolve,
+            EnemyCenterResolver center = null)
         {
             for (var i = 0; i < Capacity; i++)
-                _views[i] = new HybridStrikeView(parent, material, i, resolve);
+                _views[i] = new HybridStrikeView(parent, material, i, resolve, center);
         }
 
         public HybridStrikeView GetView(int index) => _views[index];
@@ -70,7 +71,8 @@ namespace Veilward.Presentation
         private float _age;
         private ProjectileTracking _tracking;
         private readonly ProjectileTargetResolver _resolve;
-        private Vector3? _first, _second;
+        private readonly EnemyCenterResolver _center;
+        private ProjectileContact _first, _second;
         internal const float SteamFlight = .22f, StormFlight = .14f;
 
         public HybridShotKind Kind { get; private set; }
@@ -91,8 +93,10 @@ namespace Veilward.Presentation
         public bool IsFlying => Remaining > 0 && _age < FlightDuration;
         internal long Order { get; private set; }
 
-        internal HybridStrikeView(Transform parent, Material material, int index, ProjectileTargetResolver resolve)
+        internal HybridStrikeView(Transform parent, Material material, int index, ProjectileTargetResolver resolve,
+            EnemyCenterResolver center)
         {
+            _center = center;
             _resolve = resolve;
             var root = new GameObject("Hybrid Projectile Pool " + index).transform;
             root.SetParent(parent, false);
@@ -109,8 +113,10 @@ namespace Veilward.Presentation
             Level = level;
             Source = source;
             Target = impact ?? new Vector3(attack.TargetPosition.X, .60f, attack.TargetPosition.Y);
-            _first = first;
-            _second = second;
+            if (attack.FirstSpread.Present)
+                _first = new ProjectileContact(attack.FirstSpread.Id, first, _center);
+            if (attack.SecondSpread.Present)
+                _second = new ProjectileContact(attack.SecondSpread.Id, second, _center);
             _tracking.Begin(Target, _resolve?.Invoke(attack, FlightDuration));
             _forward = (Target - Source).normalized;
             _side = HybridEffectGeometry.Side(_forward);
@@ -126,6 +132,11 @@ namespace Veilward.Presentation
             {
                 _tracking.Advance(_tracking.Active ? _resolve(Event, FlightDuration) : null, delta, FlightDuration - _age);
                 Target = _tracking.Aim;
+            }
+            if (Kind == HybridShotKind.Wildfire)
+            {
+                _first.Follow(_center);
+                _second.Follow(_center);
             }
             _age += delta;
             Remaining = FlightDuration + ImpactDuration - _age;
@@ -231,8 +242,8 @@ namespace Veilward.Presentation
             }
             HybridEffectGeometry.Style(_lines[0], 14, .09f * fade, Honey, _color);
             HybridEffectGeometry.Curl(_lines[0], Target, _side, Vector3.up, .13f + .26f * impact, impact * 4, 5);
-            Branch(_lines[1], _first, impact);
-            Branch(_lines[2], _second, impact);
+            Branch(_lines[1], _first.Point, impact);
+            Branch(_lines[2], _second.Point, impact);
         }
 
         private void Branch(LineRenderer line, Vector3? point, float impact)
@@ -275,7 +286,7 @@ namespace Veilward.Presentation
         internal void Clear()
         {
             _tracking = default;
-            _first = _second = null;
+            _first = _second = default;
             Kind = HybridShotKind.None;
             Event = default;
             Level = 0;
