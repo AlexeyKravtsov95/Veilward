@@ -16,6 +16,7 @@ namespace Veilward.Presentation
         private float _age;
         private float _lifetime;
         private PathPosition? _pendingHitSound;
+        private PathPosition _visualPosition;
 
         public float RemainingSeconds => Mathf.Max(0, _lifetime - _age);
         public AbilityCastEvent Cast { get; private set; }
@@ -32,11 +33,13 @@ namespace Veilward.Presentation
             Clear();
         }
 
-        internal void Play(AbilityCastEvent cast, DamageResolvedEvent? hit = null, PathPosition? hitSound = null)
+        internal void Play(AbilityCastEvent cast, DamageResolvedEvent? hit = null, PathPosition? hitSound = null,
+            PathPosition? impact = null)
         {
             Clear();
             Cast = cast;
             Hit = hit;
+            _visualPosition = impact ?? CapturedPosition;
             _lifetime = hit.HasValue ? HitDelay + HitLifetime : CastLifetime;
             _pendingHitSound = hitSound;
             if (!hit.HasValue) Draw();
@@ -63,7 +66,7 @@ namespace Veilward.Presentation
 
         private void Draw()
         {
-            var point = CapturedPosition;
+            var point = _visualPosition;
             if (Hit.HasValue)
             {
                 var age = (_age - HitDelay) / HitLifetime;

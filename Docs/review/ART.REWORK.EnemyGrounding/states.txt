@@ -1,0 +1,38 @@
+20x9/portal.csv tick 10 HP 20 gold 150 1/shade/0.3000/100
+20x9/exit.csv tick 21 HP 20 gold 150 1/shade/0.6300/100
+20x9/bend.csv tick 167 HP 20 gold 150 1/shade/5.0100/100 2/shade/4.1400/100 3/shade/3.2400/100 4/shade/2.3400/100 5/shade/1.4400/100
+20x9/turn.csv tick 196 HP 20 gold 150 1/shade/5.8800/100 2/shade/5.0100/100 3/shade/4.1100/100 4/shade/3.2100/100 5/shade/2.3100/100
+20x9/return.csv tick 270 HP 20 gold 150 1/shade/8.1000/100 2/shade/7.2300/100 3/shade/6.3300/100 4/shade/5.4300/100 5/shade/4.5300/100
+20x9/straight.csv tick 312 HP 20 gold 150 1/shade/9.3600/100 2/shade/8.4900/100 3/shade/7.5900/100 4/shade/6.6900/100 5/shade/5.7900/100
+20x9/bridge.csv tick 283 HP 12 gold 170 1/shade/8.0183/100 2/shade/6.2050/100 3/shade/4.3633/100 4/shade/2.5217/100
+20x9/swarm.csv tick 126 HP 14 gold 136 1/armored-shade/3.4440/140 3/swarm/6.5520/32 4/swarm/6.1273/44 5/swarm/5.7027/44 6/swarm/5.2780/44 7/swarm/4.8533/44 8/swarm/4.4287/44 9/swarm/4.0040/44 10/swarm/3.5793/44 11/armored-shade/1.4487/140 12/swarm/3.1547/44 13/swarm/2.7300/44 14/swarm/2.3053/44 15/swarm/1.8807/44 16/swarm/1.4560/44 17/swarm/1.0313/44 18/swarm/0.6067/44 19/swarm/0.1820/44
+20x9/armor.csv tick 170 HP 14 gold 136 1/armored-shade/4.6467/140 3/swarm/9.2213/23 4/swarm/8.7967/4 5/swarm/8.3720/29 6/swarm/7.9473/44 7/swarm/7.5227/44 8/swarm/7.0980/44 9/swarm/6.6733/44 10/swarm/6.2487/44 11/armored-shade/2.6513/140 12/swarm/5.8240/44 13/swarm/5.3993/44 14/swarm/4.9747/44 15/swarm/4.5500/44 16/swarm/4.1253/44 17/swarm/3.7007/44 18/swarm/3.2760/44 19/swarm/2.8513/44 20/swarm/2.4267/44 21/armored-shade/0.6287/140
+20x9/observatory.csv tick 238 HP 14 gold 148 1/armored-shade/6.5053/140 5/swarm/12.4974/14 6/swarm/12.0727/44 7/swarm/11.6480/44 8/swarm/11.2233/44 9/swarm/10.7987/20 10/swarm/10.3740/44 11/armored-shade/4.5100/140 12/swarm/9.9493/44 13/swarm/9.5247/44 14/swarm/9.1000/26 15/swarm/8.6753/44 16/swarm/8.2507/44 17/swarm/7.8260/44 18/swarm/7.4013/44 19/swarm/6.9767/32 20/swarm/6.5520/44 21/armored-shade/2.4873/140 22/armored-shade/0.4647/140
+20x9/windmill.csv tick 538 HP 14 gold 245 1/shade/16.8573/100 2/shade/15.3533/100 3/shade/13.8180/100 4/shade/12.2826/100
+20x9/heart.csv tick 570 HP 14 gold 245 1/shade/17.8600/100 2/shade/16.3559/100 3/shade/14.8206/100 4/shade/13.2853/100
+20x9/boss.csv tick 540 HP 2 gold 450 11/rift-warden/7.0333/440
+20x9/flyer.csv tick 102 HP 14 gold 280 1/shade/4.9300/100 2/shade/3.0933/100 3/flyer/6.9600/50 4/shade/1.2083/100
+20x9/ruins.csv tick 98 HP 16 gold 280 1/shade/3.7567/100 2/shade/2.0317/100 3/shade/0.2683/100
+20x9/pass.csv tick 98 HP 16 gold 225 1/shade/3.4300/100 2/shade/1.3650/100
+20x9/archive.csv tick 98 HP 16 gold 205 1/shade/3.6587/100 2/shade/1.6053/100
+20x9/gate.csv tick 98 HP 16 gold 205 1/shade/3.6587/100 2/shade/1.6053/100
+20x9/seal.csv tick 98 HP 16 gold 240 1/shade/3.6587/100 2/shade/1.6053/100
+16x10/portal.csv tick 10 HP 20 gold 150 1/shade/0.3000/100
+16x10/exit.csv tick 21 HP 20 gold 150 1/shade/0.6300/100
+16x10/bend.csv tick 167 HP 20 gold 150 1/shade/5.0100/100 2/shade/4.1400/100 3/shade/3.2400/100 4/shade/2.3400/100 5/shade/1.4400/100
+16x10/turn.csv tick 196 HP 20 gold 150 1/shade/5.8800/100 2/shade/5.0100/100 3/shade/4.1100/100 4/shade/3.2100/100 5/shade/2.3100/100
+16x10/return.csv tick 270 HP 20 gold 150 1/shade/8.1000/100 2/shade/7.2300/100 3/shade/6.3300/100 4/shade/5.4300/100 5/shade/4.5300/100
+16x10/straight.csv tick 312 HP 20 gold 150 1/shade/9.3600/100 2/shade/8.4900/100 3/shade/7.5900/100 4/shade/6.6900/100 5/shade/5.7900/100
+16x10/bridge.csv tick 283 HP 12 gold 170 1/shade/8.0183/100 2/shade/6.2050/100 3/shade/4.3633/100 4/shade/2.5217/100
+16x10/swarm.csv tick 126 HP 14 gold 136 1/armored-shade/3.4440/140 3/swarm/6.5520/32 4/swarm/6.1273/44 5/swarm/5.7027/44 6/swarm/5.2780/44 7/swarm/4.8533/44 8/swarm/4.4287/44 9/swarm/4.0040/44 10/swarm/3.5793/44 11/armored-shade/1.4487/140 12/swarm/3.1547/44 13/swarm/2.7300/44 14/swarm/2.3053/44 15/swarm/1.8807/44 16/swarm/1.4560/44 17/swarm/1.0313/44 18/swarm/0.6067/44 19/swarm/0.1820/44
+16x10/armor.csv tick 170 HP 14 gold 136 1/armored-shade/4.6467/140 3/swarm/9.2213/23 4/swarm/8.7967/4 5/swarm/8.3720/29 6/swarm/7.9473/44 7/swarm/7.5227/44 8/swarm/7.0980/44 9/swarm/6.6733/44 10/swarm/6.2487/44 11/armored-shade/2.6513/140 12/swarm/5.8240/44 13/swarm/5.3993/44 14/swarm/4.9747/44 15/swarm/4.5500/44 16/swarm/4.1253/44 17/swarm/3.7007/44 18/swarm/3.2760/44 19/swarm/2.8513/44 20/swarm/2.4267/44 21/armored-shade/0.6287/140
+16x10/observatory.csv tick 238 HP 14 gold 148 1/armored-shade/6.5053/140 5/swarm/12.4974/14 6/swarm/12.0727/44 7/swarm/11.6480/44 8/swarm/11.2233/44 9/swarm/10.7987/20 10/swarm/10.3740/44 11/armored-shade/4.5100/140 12/swarm/9.9493/44 13/swarm/9.5247/44 14/swarm/9.1000/26 15/swarm/8.6753/44 16/swarm/8.2507/44 17/swarm/7.8260/44 18/swarm/7.4013/44 19/swarm/6.9767/32 20/swarm/6.5520/44 21/armored-shade/2.4873/140 22/armored-shade/0.4647/140
+16x10/windmill.csv tick 538 HP 14 gold 245 1/shade/16.8573/100 2/shade/15.3533/100 3/shade/13.8180/100 4/shade/12.2826/100
+16x10/heart.csv tick 570 HP 14 gold 245 1/shade/17.8600/100 2/shade/16.3559/100 3/shade/14.8206/100 4/shade/13.2853/100
+16x10/boss.csv tick 540 HP 2 gold 450 11/rift-warden/7.0333/440
+16x10/flyer.csv tick 102 HP 14 gold 280 1/shade/4.9300/100 2/shade/3.0933/100 3/flyer/6.9600/50 4/shade/1.2083/100
+16x10/ruins.csv tick 98 HP 16 gold 280 1/shade/3.7567/100 2/shade/2.0317/100 3/shade/0.2683/100
+16x10/pass.csv tick 98 HP 16 gold 225 1/shade/3.4300/100 2/shade/1.3650/100
+16x10/archive.csv tick 98 HP 16 gold 205 1/shade/3.6587/100 2/shade/1.6053/100
+16x10/gate.csv tick 98 HP 16 gold 205 1/shade/3.6587/100 2/shade/1.6053/100
+16x10/seal.csv tick 98 HP 16 gold 240 1/shade/3.6587/100 2/shade/1.6053/100

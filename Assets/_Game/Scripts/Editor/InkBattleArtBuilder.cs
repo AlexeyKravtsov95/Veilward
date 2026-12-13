@@ -52,11 +52,8 @@ namespace Veilward.Editor
             EditorUtility.SetDirty(ghost);
 
             RebuildFoundations();
-            BuildEnemy("Shade", EnemyModelBuilder.ShadePath, body, ghost, 1.19f, .08f, false);
-            BuildEnemy("ArmoredShade", EnemyModelBuilder.ShadePath, body, ghost, 1.24f, .08f, false);
-            BuildEnemy("Swarm", EnemyModelBuilder.ShadePath, body, ghost, .63f, .025f, false);
-            BuildEnemy("Flyer", EnemyModelBuilder.ShadePath, body, ghost, .78f, .35f, false, flying: true);
-            BuildEnemy("Warden", EnemyModelBuilder.BossPath, body, ghost, 1.83f, .07f, true);
+            BuildGroundEnemies(body, ghost);
+            BuildEnemy("Flyer", EnemyModelBuilder.ShadePath, body, ghost, .78f, false, flying: true);
             AssetDatabase.SaveAssets();
             foreach (var material in new[] { tower, body, ghost })
                 EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(material));
@@ -194,7 +191,7 @@ namespace Veilward.Editor
                 ConfigureTexture(Sprites + "SwarmStride" + frame + ".png");
             BuildEnemy("Swarm", EnemyModelBuilder.ShadePath,
                 AssetDatabase.LoadAssetAtPath<Material>(Materials + "Spirit.mat"),
-                AssetDatabase.LoadAssetAtPath<Material>(Materials + "SpiritOccluded.mat"), .63f, .025f, false);
+                AssetDatabase.LoadAssetAtPath<Material>(Materials + "SpiritOccluded.mat"), .63f, false);
 
             var scene = EditorSceneManager.OpenScene(BattlePath);
             var controller = new SerializedObject(Object.FindFirstObjectByType<BattleSceneController>());
@@ -213,7 +210,7 @@ namespace Veilward.Editor
                 ConfigureTexture(Sprites + "FlyerStride" + frame + ".png");
             BuildEnemy("Flyer", EnemyModelBuilder.ShadePath,
                 AssetDatabase.LoadAssetAtPath<Material>(Materials + "Spirit.mat"),
-                AssetDatabase.LoadAssetAtPath<Material>(Materials + "SpiritOccluded.mat"), .78f, .35f, false, flying: true);
+                AssetDatabase.LoadAssetAtPath<Material>(Materials + "SpiritOccluded.mat"), .78f, false, flying: true);
 
             var scene = EditorSceneManager.OpenScene(BattlePath);
             var controller = new SerializedObject(Object.FindFirstObjectByType<BattleSceneController>());
@@ -800,8 +797,43 @@ namespace Veilward.Editor
             finally { Object.DestroyImmediate(root); }
         }
 
+        [MenuItem("VEILWARD/Ink and Lanterns/Rebuild ground enemies")]
+        public static void RebuildGroundEnemies()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Остановите Play Mode перед пересборкой.");
+            BuildGroundEnemies(AssetDatabase.LoadAssetAtPath<Material>(Materials + "Spirit.mat"),
+                AssetDatabase.LoadAssetAtPath<Material>(Materials + "SpiritOccluded.mat"));
+        }
+
+        private static void BuildGroundEnemies(Material body, Material ghost)
+        {
+            BuildEnemy("Shade", EnemyModelBuilder.ShadePath, body, ghost, 1.19f, false);
+            BuildEnemy("ArmoredShade", EnemyModelBuilder.ShadePath, body, ghost, 1.24f, false);
+            BuildEnemy("Swarm", EnemyModelBuilder.ShadePath, body, ghost, .63f, false);
+            BuildEnemy("Warden", EnemyModelBuilder.BossPath, body, ghost, 1.83f, true);
+        }
+
+        // Измеряем нижнюю границу рисунка до сжатия. В игре текстура остаётся non-readable.
+        private static float GroundOffset(Sprite sprite)
+        {
+            var png = new Texture2D(2, 2);
+            try
+            {
+                if (png.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(sprite))))
+                {
+                    var pixels = png.GetPixels32();
+                    for (int i = 0; i < pixels.Length; i++)
+                        if (pixels[i].a >= 128)
+                            return (i / png.width - sprite.pivot.y) / sprite.pixelsPerUnit;
+                }
+                throw new InvalidDataException(sprite.name);
+            }
+            finally { Object.DestroyImmediate(png); }
+        }
+
         private static void BuildEnemy(string name, string legacyPath, Material material, Material ghost,
-            float height, float hover, bool warden, bool flying = false)
+            float height, bool warden, bool flying = false)
         {
             // Существующий root сохраняет HP и статусы вместе со всеми ссылками.
             var root = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(legacyPath));
@@ -817,7 +849,7 @@ namespace Veilward.Editor
                 }
                 var model = root.GetComponentInChildren<EnemyModelView>();
                 Object.DestroyImmediate(model.Model.gameObject);
-                var billboard = Child(model.transform, "Billboard", Vector3.up * hover);
+                var billboard = Child(model.transform, "Billboard", Vector3.up * (flying ? .35f : EnemyRoad.SurfaceY));
                 var ink = billboard.gameObject.AddComponent<InkEnemyView>();
                 var first = LoadSprite(name + "Stride0");
                 var body = Draw(billboard, "Paper pose", first, material);
@@ -836,6 +868,13 @@ namespace Veilward.Editor
                 stride.GetArrayElementAtIndex(1).objectReferenceValue = LoadSprite(name + "Stride1");
                 stride.GetArrayElementAtIndex(2).objectReferenceValue = first;
                 stride.GetArrayElementAtIndex(3).objectReferenceValue = LoadSprite(name + "Stride2");
+                if (!flying)
+                {
+                    var offsets = inkData.FindProperty("groundOffsets");
+                    offsets.arraySize = stride.arraySize;
+                    for (int i = 0; i < stride.arraySize; i++)
+                        offsets.GetArrayElementAtIndex(i).floatValue = GroundOffset((Sprite)stride.GetArrayElementAtIndex(i).objectReferenceValue);
+                }
                 inkData.ApplyModifiedPropertiesWithoutUndo();
 
                 var view = new SerializedObject(model);

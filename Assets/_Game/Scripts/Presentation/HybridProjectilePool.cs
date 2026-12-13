@@ -30,7 +30,7 @@ namespace Veilward.Presentation
             }
         }
 
-        public void Play(HybridShotKind kind, AttackEvent attack, int level, Vector3 source)
+        public void Play(HybridShotKind kind, AttackEvent attack, int level, Vector3 source, Vector3? impact = null)
         {
             if (kind == HybridShotKind.None) return;
             // Сначала свободный slot, затем самый ранний запуск среди активных.
@@ -40,7 +40,7 @@ namespace Veilward.Presentation
                 if (_views[i].Remaining <= 0) { slot = i; break; }
                 if (_views[i].Order < _views[slot].Order) slot = i;
             }
-            _views[slot].Play(kind, attack, level, source, ++_sequence);
+            _views[slot].Play(kind, attack, level, source, ++_sequence, impact);
         }
 
         public void Advance(float delta)
@@ -84,14 +84,14 @@ namespace Veilward.Presentation
                 _lines[i] = HybridEffectGeometry.CreateLine(root, material, "Hybrid stroke " + i);
         }
 
-        internal void Play(HybridShotKind kind, AttackEvent attack, int level, Vector3 source, long order)
+        internal void Play(HybridShotKind kind, AttackEvent attack, int level, Vector3 source, long order, Vector3? impact = null)
         {
             Clear();
             Kind = kind;
             Event = attack;
             Level = level;
             Source = source;
-            Target = new Vector3(attack.TargetPosition.X, .60f, attack.TargetPosition.Y);
+            Target = impact ?? new Vector3(attack.TargetPosition.X, .60f, attack.TargetPosition.Y);
             _forward = (Target - Source).normalized;
             _side = HybridEffectGeometry.Side(_forward);
             Order = order;

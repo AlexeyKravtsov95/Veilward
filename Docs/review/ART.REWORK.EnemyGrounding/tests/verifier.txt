@@ -1,0 +1,20 @@
+After.xml
+Unity test report: PASS (complete, non-empty, zero skipped)
+Baseline.xml
+Unity test report: PASS (complete, non-empty, zero skipped)
+EditMode.xml
+Unity test report: PASS (complete, non-empty, zero skipped)
+Focused.xml
+Unity test report: PASS (complete, non-empty, zero skipped)
+PlayMode.xml
+Unity test report: PASS (complete, non-empty, zero skipped)
+diagnostics/EditMode-first.xml
+ERROR: EditMode-first.xml: Passed must equal Total
+ERROR: EditMode-first.xml: Failed must be zero
+Unity test report: FAIL
+diagnostics/PlayMode-locked.xml
+ERROR: PlayMode-locked.xml: Passed must equal Total
+ERROR: PlayMode-locked.xml: Failed must be zero
+Unity test report: FAIL
+Published XML (excluding diagnostics)
+Unity test report: PASS (complete, non-empty, zero skipped)
