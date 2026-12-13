@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="slate" x2=".28" y2="1">
+      <stop stop-color="#bdbed2"/><stop offset=".46" stop-color="#878fae"/><stop offset="1" stop-color="#a3a9c1"/>
+    </linearGradient>
+    <radialGradient id="shade">
+      <stop stop-color="#192338" stop-opacity=".93"/>
+      <stop offset=".64" stop-color="#26334b" stop-opacity=".84"/>
+      <stop offset="1" stop-color="#34445f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wall" x2="0" y2="1">
+      <stop stop-color="#505772"/><stop offset=".32" stop-color="#8991b2"/>
+      <stop offset=".68" stop-color="#616b8e"/><stop offset="1" stop-color="#333c58"/>
+    </linearGradient>
+    <linearGradient id="gold">
+      <stop stop-color="#bb773b"/><stop offset=".2" stop-color="#ffd88b"/>
+      <stop offset=".45" stop-color="#dda34e"/><stop offset=".68" stop-color="#ffde8e"/>
+      <stop offset=".85" stop-color="#d2964a"/><stop offset="1" stop-color="#b47337"/>
+    </linearGradient>
+    <g id="joint">
+      <path d="M92 10l5 8 2 12 7 11 2 9-9-13-3-7-3-13" fill="#56617e"/>
+      <path d="M97 17l3 12 7 10-5-13" fill="#e1dcda"/>
+      <path d="M88 12l7 6 5-6" fill="#6a708d"/>
+    </g>
+    <g id="face">
+      <!-- Координаты в полосе от кромки до земли. По краям оставлен запас для mipmaps. -->
+      <path fill="#343a55" d="M-43-6h86v67h-86z"/>
+      <path fill="url(#wall)" d="M-39 16h78v35h-78z"/>
+      <path fill="#acb6ca" d="M-40-4h80v20h-80z"/>
+      <path fill="#e5dece" d="M-39-5h78v8l-24-1-12 2-14-2-28 2z"/>
+      <path fill="#828ea9" d="M-39 14l10-6 10-2 2-3 14 2-12 5 23 3 19-9 12-1v13h-78z"/>
+      <path fill="#737897" d="M-34 46l14-4-7-4 18-9 18 2-16 9 10 3-17 1-3 3z"/>
+      <path fill="#a2a3b8" d="M-32 31l11-3 5 1-8 3-2 3-6 1zm36 7 15-6 11 1-9 1-5 3z"/>
+      <path fill="#424e70" d="M-33 40l13-3-6 4zm34 8 14-7-1 2 11-2 8-7 4 14z"/>
+      <path fill="#343c5a" d="M-39 0h4l3 8-2 6 3 16-2 10 2 12h-8zm78 0h-4l-3 13 3 16-4 4 1 11-4 8h11z"/>
+      <path fill="#c6c6d3" d="M-33 5l6 1-6 8zm2 22 3 4-3 7zm60 1 3-1-2 6-7 1z"/>
+      <path fill="#252e49" d="M-40 48l19 2 18-2 10 1 21-2 12-4v12h-80z"/>
+      <path fill="#4a3c4d" d="M-43 13h86v12h-86z"/>
+      <path fill="url(#gold)" d="M-43 15h86v7h-86z"/>
+      <path fill="#fff0b5" d="M-36 15h42l-12 2-30 1zm54 0h13l-9 2z"/>
+      <path fill="#795142" d="M-38 15h4l2 7h-6zm68 6 5-5v6z"/>
+    </g>
+  </defs>
+  <path fill="url(#slate)" d="M0 0h256v192H0z"/>
+  <!-- Плашки сланца и короткие ломаные мазки по направлению раскола. -->
+  <path fill="#777f9e" d="M18 57l39-9 14-14 40-6-35 17 10 4-34 21-17 2zm19 76 63-17 66 8-56 12-14 12-38-4zm79 36 32-19 21 3 38-27-4 13-38 22-18-1zM143 21l50 6 28 37-30-13-7-13z"/>
+  <path fill="#c8c8d3" d="M32 100l21-19 27-6-26 13zm25 41 22-8 3 4-16 3 25 7-14 4zm97-116 16 7-10 4-6-6-35-9zm-32 146 16-8 12 1-14 4 18 2zm44-26 24-19 13-5-11 10z"/>
+  <path fill="#616e90" d="M41 117l38-9-20 8-5 7zm104-52 35-5 26-11-18 17-28 5zm-66 86 31-9 10 3-20 4-7 6z"/>
+  <path fill="#d9d4cd" d="M49 66l15-11-9 9zm37-40 5-3 17 1-14 2zm15 142 6-4 13 1zm95-62 7-10 2 4z"/>
+  <g fill="none" stroke-linejoin="round">
+    <path d="M96 19h64l45 45v64l-45 45H96l-45-45V64z" stroke="#424c6a" stroke-width="4"/>
+    <path d="M96 19h64l45 45v64l-45 45H96l-45-45V64z" stroke="#dcbd85" stroke-width="1.5"/>
+  </g>
+  <use href="#joint"/><use href="#joint" transform="rotate(45 128 96)"/>
+  <use href="#joint" transform="rotate(90 128 96)"/><use href="#joint" transform="rotate(135 128 96)"/>
+  <use href="#joint" transform="rotate(180 128 96)"/><use href="#joint" transform="rotate(225 128 96)"/>
+  <use href="#joint" transform="rotate(270 128 96)"/><use href="#joint" transform="rotate(315 128 96)"/>
+  <ellipse cx="128" cy="96" rx="88" ry="81" fill="url(#shade)"/>
+  <use href="#face" x="44" y="196"/><use href="#face" x="128" y="196"/><use href="#face" x="212" y="196"/>
+  <!-- Ромб на лицевой грани. На соседних — разные сколы. -->
+  <path fill="#38405d" d="M128 202l15 12-15 17-15-17z"/>
+  <path fill="#efb95e" d="M128 205l11 9-11 13-11-13z"/>
+  <path fill="#fff3be" d="M128 205v18l-11-9z"/>
+  <path fill="#644949" d="M128 210l5 5-5 7-5-7z"/>
+  <path fill="#69c3bc" d="M128 211l3 4-3 4-3-4z"/>
+  <path fill="#535f7e" d="M39 195l9 1-9 9-8 1zm18 26 6 10-5 1-6 9 3-10 5-1zm174-25 7 3-7 3-11 1z"/>
+  <path fill="#dfdccd" d="M30 206l10-2-5 3zm26 26 4-3-4 7zm163-28 11-3-3 3z"/>
+  <path fill="#414c6b" d="M199 246l8-10 6-2 8-13-5 14-7 3-4 12z"/>
+</svg>

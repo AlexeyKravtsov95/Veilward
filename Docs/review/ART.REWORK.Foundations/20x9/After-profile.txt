@@ -1,0 +1,3 @@
+1600x720 Metal Apple M4 Pro
+Mobile Mobile_RPAsset
+Tower_Foundation_BaseColor_256 256x256 ASTC_4x4

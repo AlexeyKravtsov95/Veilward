@@ -1,0 +1,12 @@
+report,total,passed,failed,inconclusive,skipped,verifier
+Baseline,3,3,0,0,0,PASS
+After,3,3,0,0,0,PASS
+Focused,47,47,0,0,0,PASS
+EditMode,1552,1552,0,0,0,PASS
+PlayMode,273,273,0,0,0,PASS
+PlayMode-initial,273,269,4,0,0,FAIL
+PlayMode-locked-repeat,273,269,4,0,0,FAIL
+AudioBase,4,0,4,0,0,FAIL
+AudioBatch,4,0,4,0,0,FAIL
+AudioHeadless,4,0,4,0,0,FAIL
+EditMode-initial,1552,1551,1,0,0,FAIL
