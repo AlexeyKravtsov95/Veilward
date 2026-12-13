@@ -17,6 +17,9 @@ namespace Veilward.Presentation
         private Mesh _mesh;
         private Transform _camera;
         private int _count;
+#if UNITY_EDITOR
+        internal int UploadCount { get; private set; }
+#endif
         private Vector3 _right, _up, _localRight, _localUp;
         private Matrix4x4 _toLocal;
 
@@ -79,6 +82,10 @@ namespace Veilward.Presentation
             _mesh.SetUVs(0, _uv, 0, _count * 4);
             _mesh.SetColors(_colors, 0, _count * 4);
             _mesh.SetTriangles(_indices, 0, _count * 6, 0);
+#if UNITY_EDITOR
+            // Одна полная запись геометрии в Mesh. Пустая очистка не отправляет вершин.
+            UploadCount++;
+#endif
             _renderer.enabled = true;
         }
 

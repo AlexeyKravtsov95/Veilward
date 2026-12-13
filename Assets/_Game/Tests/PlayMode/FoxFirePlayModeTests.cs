@@ -365,24 +365,57 @@ namespace Veilward.Tests.PlayMode
                 Volley();
                 for (int n = 0; n < 13; n++) pool.Advance(1f / 30);
             }
+            var batch = _battle.GetComponentInChildren<FlameProjectileBatch>();
+            var series = Path.Combine(path, "series.csv");
+            File.WriteAllText(series, "sample,shots,uploads,gcBytes,cpuUs\n");
             pool.Clear();
             for (int i = 0; i < 10; i++) Series();
-            var timer = System.Diagnostics.Stopwatch.StartNew();
-            long start = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 75; i++) Series();
-            long bytes = GC.GetAllocatedBytesForCurrentThread() - start;
-            timer.Stop();
-            Assert.That(bytes, Is.Zero);
+            var timer = new System.Diagnostics.Stopwatch();
+            long bytes = 0;
+            for (int sample = 1; sample <= 7; sample++)
+            {
+                int startUploads = batch.UploadCount;
+                timer.Restart();
+                long start = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 75; i++) Series();
+                bytes = GC.GetAllocatedBytesForCurrentThread() - start;
+                timer.Stop();
+                int uploads = batch.UploadCount - startUploads;
+                Assert.That(bytes, Is.Zero);
+                File.AppendAllText(series, $"{sample},600,{uploads},{bytes},{timer.ElapsedTicks * 1000000L / System.Diagnostics.Stopwatch.Frequency}\n");
+            }
+            var frames = Path.Combine(path, "uploads.csv");
+            File.WriteAllText(frames, "phase,frame,uploads,vertices\n");
             var file = Path.Combine(path, "stats.csv");
             File.WriteAllText(file, "phase,sample,drawCalls,triangles,enabledRenderers,atlasBytes,gc600Shots,us600Shots\n");
             var atlas = Resources.FindObjectsOfTypeAll<Texture2D>().SingleOrDefault(t => t.name == "FlameProjectile");
             Assert.That(atlas, Is.Not.Null);
             long memory = Profiler.GetRuntimeMemorySizeLong(atlas);
-            foreach (var phase in new[] { "idle", "flight", "impact", "clear" })
+            foreach (var phase in new[] { "idle", "launch", "flight", "impact", "clear" })
             {
-                if (phase == "flight") Volley();
-                if (phase == "clear") pool.Clear();
-                else pool.Advance(.10f);
+                // Возвращаем штатный LateUpdate на один кадр после Update, сохраняя сцену неподвижной.
+                yield return null;
+                int frame = Time.frameCount;
+                int before = batch.UploadCount;
+                switch (phase)
+                {
+                    case "launch": Volley(); break;
+                    case "flight": pool.Advance(.05f); pool.Advance(.05f); break;
+                    case "impact": pool.Advance(.1f); break;
+                    case "clear": pool.Clear(); break;
+                }
+                _battle.enabled = true;
+                yield return new WaitForEndOfFrame();
+                _battle.enabled = false;
+                Assert.That(Time.frameCount, Is.EqualTo(frame));
+                int vertices = batch.GetComponent<MeshFilter>().sharedMesh.vertexCount;
+                File.AppendAllText(frames, $"{phase},{frame},{batch.UploadCount - before},{vertices}\n");
+                if (phase == "launch")
+                {
+                    var screen = ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(Path.Combine(path, "salvo.png"), screen.EncodeToPNG());
+                    Object.Destroy(screen);
+                }
                 if (phase == "flight" || phase == "impact")
                     for (int slot = 0; slot < 8; slot++)
                         Assert.That(phase == "flight" ? pool.GetView(slot).IsFlying : pool.GetView(slot).ImpactVisible, Is.True);
