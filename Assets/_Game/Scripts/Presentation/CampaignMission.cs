@@ -31,9 +31,13 @@ namespace Veilward.Presentation
             return previous == null || progress.HasReleasedVictory(previous.Scenario.ScenarioContentId);
         }
 
-        public bool Matches(string contentId) =>
-            contentId == scenario.ScenarioContentId || contentId == LaunchContentId ||
-            (IsBridge && WaveCheckpointCompatibility.IsBridgeContent(contentId)) ||
-            (IsObservatory && WaveCheckpointCompatibility.IsObservatoryContent(contentId));
+        public bool Matches(string contentId)
+        {
+            // До нормализации выбираем карту по всем выпускам, включая промежуточные.
+            var index = CampaignCatalog.MissionIndex(contentId);
+            if (index >= 0) return index == CampaignCatalog.MissionIndex(scenario.ScenarioContentId);
+            return contentId == scenario.ScenarioContentId || contentId == LaunchContentId ||
+                (IsObservatory && WaveCheckpointCompatibility.IsObservatorySwarmContent(contentId));
+        }
     }
 }

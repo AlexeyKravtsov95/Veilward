@@ -1,8 +1,14 @@
 # VEILWARD — Development Roadmap v0.1
 
-## P0 перед Closed Testing · HYBRID.1
+## P0 перед Closed Testing · HYBRID.2
 
-[Эволюция Steam и Storm](HYBRID_1.md), четыре основы со старта, панель EN/RU и баланс Святилища v5 переданы на проверку. [Замеры и кадры](review/HYBRID.1/README.md). Следующий этап баланса охватывает остальные девять миссий с учётом доступности Stone с первой волны. ART.REWORK.SteamProjectile отложен. Новые семейства, благословения, устройства и выпуск в этот этап не входят.
+[Четыре пути развития Пламени](HYBRID_2.md), шесть новых стадий Ink, полёт и попадание четырёх гибридов, версия правил для десяти миссий. Этап передан на ревью. [Play Mode, видео и тесты](review/HYBRID.2/README.md) · [Сравнение с #194](review/HYBRID.2/BALANCE.md).
+
+**HYBRID.3** объединяет благословения, обучение и баланс десяти миссий. Проверить доминирование смешанных планов с Gale и Stone, чувствительность к Печати, финальную волну Last Seal и читаемость на плотном повороте. Затем подготовить Closed Testing RC. Проверка на устройствах и выпуск остаются отдельными этапами.
+
+## HYBRID.1 · PR #194
+
+[Эволюция Steam и Storm](HYBRID_1.md), четыре основы со старта, панель EN/RU и баланс Святилища v5 вошли в #194. [Замеры и кадры](review/HYBRID.1/README.md).
 
 02.12.2026 — **ART.REWORK.2b (Review PR до приёмки игрового поля и physical проверки TECNO Spark 40; `BALANCE.1` стартует после приёмки).** В `Battle.unity` и `BattleSceneBuilder` реализован утверждённый гибрид A + спокойный фон B из PR #130: широкая рисованная 2.5D-диорама острова, камера A (`orthoSize = 5.45`, адаптация `BattleCameraFraming` при `aspect < 1.65`), низкоконтрастный 3-слойный фон B и компактное Сердце Печати (`SealHeartView` на `(5,2)`) со спокойным свечением и коротким импульсом при реальной потере `BaseHealth` (с проверкой `Pause`/`Continue`/`New Game`). Сохранены 12×8, 81 строительная / 15 заблокированных клеток, баланс, schema 4, Mobile URP и 6 принятых Ink-семейств. Зазор `Start Wave ↔ Сердце` по всем 10 профилям составляет в idle/leak от `+38.3/+38.8 px` bbox (`+58…+61 px` по PNG на нативном 20:9 `1600×720`) до `+87.3/+88.3 px` bbox (`+132 px` PNG на `2560×1600` с `48 px` top bar) и `+236.2/+237.1 px` (`2048×1536`) при требовании `≥ 15 px`. Gates: Static 38/38 + project checks, `test_android_export.py` 12/12, EditMode 1390/1390, PlayMode 137/137, `git diff --check` PASS, 9 реальных GameView-кадров (Preparation и плотный бой с `Shade` + `Rift Warden`), локальная Android APK `0.1.0` (`versionCode 3`). **NOT VERIFIED / BLOCKED:** ручная проверка APK на физическом TECNO Spark 40 и iPhone QA (`#53/#54/#55`). [Спецификация](ART_REWORK_2B_BATTLEFIELD.md) · [Evidence и замеры](review/ART.REWORK.2b/validation.md).
 

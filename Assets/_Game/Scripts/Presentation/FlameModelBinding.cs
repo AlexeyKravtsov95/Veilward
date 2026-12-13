@@ -29,11 +29,13 @@ namespace Veilward.Presentation
         private InkStoneView _inkStone;
         private InkSteamView _inkSteam;
         private InkStormView _inkStorm;
+        private InkHybridView[] _wildfire, _magma;
+        private InkHybridView _hybrid;
         private float? _groundY;
 
         public Transform Model => _model;
         public int Level => _level;
-        public Transform ShotSource => _ink != null ? _ink.Muzzle : _inkTide != null ? _inkTide.Muzzle : _inkGale != null ? _inkGale.Muzzle : _inkStone != null ? _inkStone.Muzzle : _inkSteam != null ? _inkSteam.Muzzle : _inkStorm != null ? _inkStorm.Muzzle : _model != null ? _model.Find("ShotSource") : null;
+        public Transform ShotSource => _hybrid != null ? _hybrid.Muzzle : _ink != null ? _ink.Muzzle : _inkTide != null ? _inkTide.Muzzle : _inkGale != null ? _inkGale.Muzzle : _inkStone != null ? _inkStone.Muzzle : _inkSteam != null ? _inkSteam.Muzzle : _inkStorm != null ? _inkStorm.Muzzle : _model != null ? _model.Find("ShotSource") : null;
 
         internal void ConfigureInk(InkFlameView[] inkLevels, Camera camera) => ConfigureInk(inkLevels, null, null, null, null, null, camera);
 
@@ -49,7 +51,8 @@ namespace Veilward.Presentation
         internal void ConfigureInk(InkFlameView[] inkLevels, InkTideView[] inkTideLevels, InkGaleView[] inkGaleLevels, InkStoneView[] inkStoneLevels, InkSteamView[] inkSteamLevels, Camera camera) =>
             ConfigureInk(inkLevels, inkTideLevels, inkGaleLevels, inkStoneLevels, inkSteamLevels, null, camera);
 
-        internal void ConfigureInk(InkFlameView[] inkLevels, InkTideView[] inkTideLevels, InkGaleView[] inkGaleLevels, InkStoneView[] inkStoneLevels, InkSteamView[] inkSteamLevels, InkStormView[] inkStormLevels, Camera camera)
+        internal void ConfigureInk(InkFlameView[] inkLevels, InkTideView[] inkTideLevels, InkGaleView[] inkGaleLevels, InkStoneView[] inkStoneLevels, InkSteamView[] inkSteamLevels, InkStormView[] inkStormLevels, Camera camera,
+            InkHybridView[] wildfire = null, InkHybridView[] magma = null)
         {
             _inkLevels = inkLevels;
             _inkTideLevels = inkTideLevels;
@@ -58,6 +61,8 @@ namespace Veilward.Presentation
             _inkSteamLevels = inkSteamLevels;
             _inkStormLevels = inkStormLevels;
             _inkCamera = camera;
+            _wildfire = wildfire;
+            _magma = magma;
         }
 
         internal void GroundArtworkAt(float worldY) => _groundY = worldY;
@@ -70,6 +75,7 @@ namespace Veilward.Presentation
             if (_inkStone != null) _inkStone.Advance(activeDelta);
             if (_inkSteam != null) _inkSteam.Advance(activeDelta);
             if (_inkStorm != null) _inkStorm.Advance(activeDelta);
+            if (_hybrid != null) _hybrid.Advance(activeDelta);
         }
 
         internal void ReactToShot(Vector3 target)
@@ -104,6 +110,7 @@ namespace Veilward.Presentation
                 _inkStorm.Aim(target);
                 _inkStorm.Recoil();
             }
+            if (_hybrid != null) _hybrid.Shoot(target);
         }
 
         public bool Apply(TowerDefinitionId definitionId, int level)
@@ -121,7 +128,9 @@ namespace Veilward.Presentation
                 _inkSteamLevels != null && level >= 1 && level <= _inkSteamLevels.Length ? _inkSteamLevels[level - 1] : null;
             var inkStormLevel = definitionId.Value == "storm" && _inkCamera != null &&
                 _inkStormLevels != null && level >= 1 && level <= _inkStormLevels.Length ? _inkStormLevels[level - 1] : null;
-            var supported = inkLevel != null || inkTideLevel != null || inkGaleLevel != null || inkStoneLevel != null || inkSteamLevel != null || inkStormLevel != null || (family != null && level >= 1 && level <= family.Length && family[level - 1] != null);
+            var stages = definitionId.Value == "wildfire" ? _wildfire : definitionId.Value == "magma" ? _magma : null;
+            var hybrid = stages != null && _inkCamera != null && level > 0 && level <= stages.Length ? stages[level - 1] : null;
+            var supported = hybrid != null || inkLevel != null || inkTideLevel != null || inkGaleLevel != null || inkStoneLevel != null || inkSteamLevel != null || inkStormLevel != null || (family != null && level >= 1 && level <= family.Length && family[level - 1] != null);
             if (!supported)
             {
                 ClearModel();
@@ -166,6 +175,12 @@ namespace Veilward.Presentation
                 _inkStorm.Face(_inkCamera);
                 _model = _inkStorm.transform;
             }
+            else if (hybrid != null)
+            {
+                _hybrid = Instantiate(hybrid, transform, false);
+                _hybrid.Face(_inkCamera);
+                _model = _hybrid.transform;
+            }
             else _model = Instantiate(family[level - 1], transform, false);
             if (_groundY.HasValue)
             {
@@ -203,6 +218,7 @@ namespace Veilward.Presentation
             _inkStone = null;
             _inkSteam = null;
             _inkStorm = null;
+            _hybrid = null;
             _level = 0;
             _definitionId = default;
         }

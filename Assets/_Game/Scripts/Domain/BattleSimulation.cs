@@ -357,7 +357,7 @@ namespace Veilward.Domain
             {
                 var captured = _abilityTargets[index];
                 var enemy = captured.Enemy;
-                var resolved = ApplyArmor(_abilityDefinition.Damage, EffectiveArmor(enemy), penetration: 0);
+                var resolved = ApplyArmor(_abilityDefinition.Damage, enemy.EffectiveArmor, penetration: 0);
                 var healthBefore = enemy.Health;
                 var lethal = enemy.ApplyDamage(resolved);
                 var applied = healthBefore - enemy.Health;
@@ -754,13 +754,13 @@ namespace Veilward.Domain
                 for (var level = 0; level < source.Level; level++) total += result.Levels[level].Price;
                 if (total > int.MaxValue || total <= source.InvestedGold) return false;
                 var price = (int)total - source.InvestedGold;
-                var present = false;
+                TowerState partnerTower = null;
                 foreach (var other in State.Towers)
-                    if (other.Definition.Id == partner) { present = true; break; }
+                    if (other.Definition.Id == partner) { partnerTower = other; break; }
                 var failure = State.Phase != BattlePhase.Preparation ? TowerOperationFailureReason.InvalidPhase :
-                    !present ? TowerOperationFailureReason.MissingPartner :
+                    partnerTower == null ? TowerOperationFailureReason.MissingPartner :
                     State.Gold < price ? TowerOperationFailureReason.InsufficientGold : TowerOperationFailureReason.None;
-                preview = new TowerEvolution(source, result.Levels[source.Level - 1], partner, price, failure);
+                preview = new TowerEvolution(source, result.Levels[source.Level - 1], partner, price, failure, partnerTower, State.Tick);
                 return true;
             }
             return false;
@@ -774,7 +774,9 @@ namespace Veilward.Domain
                 current.Source != proposal.Source || current.Level != proposal.Level || current.Price != proposal.Price)
                 return TowerOperationResult.Failed(TowerOperationFailureReason.InvalidEvolution);
             if (!current.Available) return TowerOperationResult.Failed(current.Failure);
-            var tower = State.Towers[FindTowerIndex(current.TowerId)];
+            if (proposal.Original != current.Original || proposal.PartnerTower != current.PartnerTower || proposal.Tick != State.Tick)
+                return TowerOperationResult.Failed(TowerOperationFailureReason.InvalidEvolution);
+            var tower = current.Original;
             State.Debit(current.Price);
             tower.Evolve(current.Result, current.Price);
             return TowerOperationResult.Succeeded(tower);
@@ -1028,7 +1030,7 @@ namespace Veilward.Domain
                 if (enemy.IsAlive && burn != null && burn.NextDamageTick == State.Tick)
                 {
                     var position = _path.GetPosition(enemy.DistanceAlongPath);
-                    var resolved = ApplyArmor(burn.Power, EffectiveArmor(enemy), penetration: 0);
+                    var resolved = ApplyArmor(burn.Power, enemy.EffectiveArmor, penetration: 0);
                     var healthBefore = enemy.Health;
                     var wasLethal = enemy.ApplyDamage(resolved);
                     _damageEvents.Add(new DamageResolvedEvent(
@@ -1097,7 +1099,7 @@ namespace Veilward.Domain
                 var targetPosition = _path.GetPosition(target.DistanceAlongPath);
                 var afterArmor = ApplyArmor(
                     tower.Definition.Damage,
-                    EffectiveArmor(target),
+                    target.EffectiveArmor,
                     tower.Definition.ArmorPenetration);
                 var directDamage = ApplyGust(afterArmor, target.Gust);
                 var healthBefore = target.Health;
@@ -1106,7 +1108,14 @@ namespace Veilward.Domain
                     State.Tick, _sequenceInTick++, DamageOrigin.Direct, tower.Id, target.Id,
                     center, targetPosition, tower.Definition.Damage, tower.Definition.Damage, directDamage,
                     healthBefore - target.Health, target.Health, wasLethal, null, null, 0));
-                if (!wasLethal)
+                SpreadHit first = default, second = default;
+                if (tower.Definition.SpreadRadius > 0)
+                {
+                    if (!wasLethal)
+                        target.ApplyEffect(tower.Definition.StatusEffect, tower.Id, State.Tick);
+                    _reactionResolver.Spread(State, _path, tower, target, targetPosition, out first, out second);
+                }
+                else if (!wasLethal)
                 {
                     if (tower.Definition.StatusEffect != null)
                     {
@@ -1124,14 +1133,8 @@ namespace Veilward.Domain
                     targetPosition,
                     State.Tick,
                     tower.Definition.Damage,
-                    wasLethal));
+                    wasLethal, first, second));
             }
-        }
-
-        private static int EffectiveArmor(EnemyState enemy)
-        {
-            var crackPower = enemy.Crack == null ? 0 : enemy.Crack.Power;
-            return Math.Max(0, enemy.Definition.Armor - crackPower);
         }
 
         private static int ApplyArmor(int damage, int armor, int penetration)

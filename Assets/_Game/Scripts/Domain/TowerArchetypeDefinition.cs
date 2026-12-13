@@ -124,6 +124,8 @@ namespace Veilward.Domain
                 case "gale": return Array.AsReadOnly(new[] { ElementKind.Gale });
                 case "stone": return Array.AsReadOnly(new[] { ElementKind.Stone });
                 case "steam": return Array.AsReadOnly(new[] { ElementKind.Flame, ElementKind.Tide });
+                case "wildfire": return Array.AsReadOnly(new[] { ElementKind.Flame, ElementKind.Gale });
+                case "magma": return Array.AsReadOnly(new[] { ElementKind.Flame, ElementKind.Stone });
                 case "storm": return Array.AsReadOnly(new[] { ElementKind.Tide, ElementKind.Gale });
                 default: throw new ArgumentException("Unknown native tower archetype.", nameof(id));
             }

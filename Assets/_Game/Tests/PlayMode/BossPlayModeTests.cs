@@ -78,7 +78,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(Battle.Simulation.Waves[3].Enemy.Speed, Is.EqualTo(1.2f));
             Assert.That(Battle.Simulation.Waves[4].Enemy.Speed, Is.EqualTo(1.5f));
             var save = new WaveCheckpointStore(root);
-            Assert.That(File.ReadAllText(save.PrimaryPath), Does.Contain("eight-wave-ability-boss-v5"));
+            Assert.That(File.ReadAllText(save.PrimaryPath), Does.Contain("eight-wave-ability-boss-v6"));
         }
 
         [UnityTest] public IEnumerator RegBattle213_VisualWideNaturalFlame(){yield return Natural("flame",false,1600,900);}

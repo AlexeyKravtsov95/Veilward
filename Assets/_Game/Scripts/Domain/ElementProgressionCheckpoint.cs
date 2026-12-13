@@ -64,7 +64,7 @@ namespace Veilward.Domain
             state = null;
             if (unlockedElementIds == null || spentChoices == null || pendingChoiceId == null ||
                 choicesEarned < 0 || choicesSpent < 0 || choicesSpent != spentChoices.Length) return false;
-            if (rules == null || rules == ElementUnlockRules.Evolution)
+            if (rules == null || rules.EvolutionId != null)
             {
                 var initial = ElementProgressionState.CreateInitial(rules);
                 if (rulesId != initial.RulesId || startResonanceId != initial.StartResonanceId ||

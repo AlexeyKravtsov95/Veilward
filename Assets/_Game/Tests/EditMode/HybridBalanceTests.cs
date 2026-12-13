@@ -6,13 +6,14 @@ using NUnit.Framework;
 using UnityEditor;
 using Veilward.Domain;
 using Veilward.Presentation;
+using Veilward.Infrastructure;
 using static Veilward.Infrastructure.WaveCheckpointCompatibility;
 
 namespace Veilward.Tests.EditMode
 {
     public sealed class HybridBalanceTests
     {
-        private const string Output = "TestResults/HYBRID.1";
+        private const string Output = "TestResults/HYBRID.2/measure";
         private static readonly string[] Maps = { "EightWaveAbilityBossV3", "BridgeBetweenIslandsV2", "Observatory",
             "WindGarden", "MistTerraces", "MoonlitRuins", "StormPass", "SunkenArchive", "CrimsonGate", "LastSeal" };
 
@@ -22,7 +23,7 @@ namespace Veilward.Tests.EditMode
         private static TowerDefinitionId Type(char key) => new TowerDefinitionId(key switch
         {
             'F' => "flame", 'T' => "tide", 'G' => "gale", 'S' => "stone",
-            'E' => "steam", 'R' => "storm", _ => throw new ArgumentOutOfRangeException()
+            'W' => "wildfire", 'M' => "magma", 'E' => "steam", 'R' => "storm", _ => throw new ArgumentOutOfRangeException()
         });
 
         [Test]
@@ -57,6 +58,37 @@ namespace Veilward.Tests.EditMode
         }
 
         [Test]
+        public void BridgeBeforeArmorStillUsesItsOwnFactory()
+        {
+            var legacy = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/BridgeBetweenIslands.asset");
+            var original = legacy.CreateSimulation();
+            var envelope = new WaveCheckpointEnvelope
+                { schemaVersion = 4, scenarioContentId = LegacyBridgeContentId, state = original.ExportCheckpoint() };
+            var restored = Map(1).CreateSimulationForCheckpoint(envelope);
+            restored.RestoreCheckpoint(envelope.state);
+            Assert.That(restored.State.ElementProgression.RulesId, Is.EqualTo("wave-unlocks-v1"));
+            Assert.That(restored.Waves.SelectMany(w => w.Groups).Select(g => g.Enemy.Id),
+                Is.EqualTo(original.Waves.SelectMany(w => w.Groups).Select(g => g.Enemy.Id)));
+        }
+
+        [Test]
+        public void ExpandedRecipesOnEveryMap()
+        {
+            for (int i = 0; i < Maps.Length; i++)
+            {
+                var config = Map(i);
+                using var log = Report("expanded-" + Maps[i]);
+                foreach (var plan in new[] { "FGwGSGSGS", "FSmGSGSGS", "FGSwGSGSG", "FSGmGSGSG" })
+                for (int position = 0; position < 4; position++)
+                {
+                    var sim = config.CreateSessionSimulation(config.NewGameContentId);
+                    Run(sim, plan, position, 120, log);
+                    Assert.That(sim.State.Phase is BattlePhase.Victory or BattlePhase.Defeat);
+                }
+            }
+        }
+
+        [Test]
         public void VersionedCampaignCheckpoints()
         {
             for (var m = 0; m < Maps.Length; m++)
@@ -65,7 +97,11 @@ namespace Veilward.Tests.EditMode
                 var latest = config.NewGameContentId;
                 var previous = config.PreviousContentId;
                 Assert.That(latest, Is.Not.EqualTo(previous));
-                foreach (var id in new[] { previous, latest })
+                var v1 = new[] { "eight-wave-ability-boss-v5", "bridge-between-islands-v4", "observatory-v4",
+                    "wind-garden-v2", "mist-terraces-v2", "moonlit-ruins-v2", "storm-pass-v2",
+                    "sunken-archive-v2", "crimson-gate-v2", "last-seal-v2" }[m];
+                Assert.That(latest, Is.Not.EqualTo(v1));
+                foreach (var id in new[] { previous, v1, latest })
                 {
                     var sim = config.CreateSessionSimulation(id);
                     var saved = new Veilward.Infrastructure.WaveCheckpointEnvelope
@@ -74,9 +110,13 @@ namespace Veilward.Tests.EditMode
                     var replay = config.CreateSimulationForCheckpoint(normalized);
                     replay.RestoreCheckpoint(normalized.state);
                     var progression = replay.State.ElementProgression;
-                    Assert.That(progression.AllowsEvolution, Is.EqualTo(id == latest));
-                    Assert.That(progression.PendingChoiceId, Is.EqualTo(id == latest ? "none" : "start-resonance"));
-                    Assert.That(replay.TowerCatalog.Archetypes.Count(a => a.ShowInCatalog), Is.EqualTo(id == latest ? 4 : 6));
+                    Assert.That(progression.AllowsEvolution, Is.EqualTo(id != previous));
+                    Assert.That(progression.RulesId, Is.EqualTo(id == latest ? "tower-evolution-v2" :
+                        id == v1 ? "tower-evolution-v1" : "wave-unlocks-v1"));
+                    Assert.That(replay.TowerCatalog.Archetypes.Count, Is.EqualTo(id == latest ? 9 : 7));
+                    Assert.That(TryNormalize(saved, v1, out _, out _), Is.EqualTo(id != latest));
+                    Assert.That(progression.PendingChoiceId, Is.EqualTo(id != previous ? "none" : "start-resonance"));
+                    Assert.That(replay.TowerCatalog.Archetypes.Count(a => a.ShowInCatalog), Is.EqualTo(id != previous ? 4 : 6));
                     Assert.That(TryNormalize(saved, Map((m + 1) % Maps.Length).NewGameContentId, out _, out _), Is.False);
                     saved.scenarioContentId = id == latest ? previous : latest;
                     Assert.That(TryNormalize(saved, latest, out _, out _), Is.False);
@@ -88,7 +128,7 @@ namespace Veilward.Tests.EditMode
         public void Candidates()
         {
             var config = Map(0);
-            var source = config.CreateSessionSimulation(config.NewGameContentId);
+            var source = config.CreateSessionSimulation("eight-wave-ability-boss-v5");
             foreach (var (gold, reward, price) in new[] { (150,20,110), (200,20,110), (220,20,110),
                 (240,20,110), (250,25,110), (240,20,95), (240,20,130), (270,20,110), (300,20,110) })
             {
@@ -101,6 +141,27 @@ namespace Veilward.Tests.EditMode
                 for (var position = 0; position < 8; position++)
                     Run(new BattleSimulation(source.Grid.Map, source.Path, source.Waves, catalog, 20, gold, reward,
                         source.ReactionCatalog, ElementUnlockRules.Evolution, source.AbilityDefinition), plan, position, 0, log);
+            }
+        }
+
+        [Test]
+        public void NewHybridPrices()
+        {
+            var config = Map(0);
+            var source = config.CreateSessionSimulation(config.NewGameContentId);
+            foreach (var price in new[] { 95, 110, 130 })
+            {
+                using var log = Report($"price-{price}");
+                var catalog = new TowerCatalog(source.TowerCatalog.Archetypes.Select(a =>
+                    a.Id.Value is not ("wildfire" or "magma") ? a : new TowerArchetypeDefinition(a.Id, false,
+                        a.Levels.Select((d, i) => i != 0 ? d : new TowerDefinition(d.Id, price, d.Range, d.FireRate,
+                            d.Damage, d.StatusEffect, spreadRadius: d.SpreadRadius)).ToArray(), a.RequiredElements)).ToArray());
+                foreach (var plan in new[] { "FGwGSGSGS", "GFwGSGSGS", "FSmGSGSGS", "SFmGSGSGS",
+                    "FGw11", "FSm11", "FGwTTT", "FSmTTT" })
+                for (int position = 0; position < 8; position++)
+                foreach (var cast in new[] { 0, 150 })
+                    Run(new BattleSimulation(source.Grid.Map, source.Path, source.Waves, catalog, 20, 240, 20,
+                        source.ReactionCatalog, ElementUnlockRules.ExpandedEvolution, source.AbilityDefinition), plan, position, cast, log);
             }
         }
 
@@ -124,7 +185,7 @@ namespace Veilward.Tests.EditMode
         [Test]
         public void NewCampaignSmoke()
         {
-            for (int i = 1; i < Maps.Length; i++)
+            for (int i = 0; i < Maps.Length; i++)
             {
                 var config = Map(i);
                 using var log = Report("smoke-" + Maps[i]);
@@ -175,7 +236,7 @@ namespace Veilward.Tests.EditMode
         public void IsolatedNeighborMoves()
         {
             var config = Map(0);
-            Assert.That(config.NewGameContentId, Is.EqualTo("eight-wave-ability-boss-v5"));
+            Assert.That(config.NewGameContentId, Is.EqualTo("eight-wave-ability-boss-v6"));
             BattleSimulation Fresh() => config.CreateSessionSimulation(config.NewGameContentId);
             using var waves = Report("isolated-waves");
             using var summary = File.CreateText($"{Output}/isolated.csv");
@@ -325,7 +386,7 @@ namespace Veilward.Tests.EditMode
                 while (next < limit)
                 {
                     var key = plan[next];
-                    if (key == 'e' || key == 'r')
+                    if (key is 'e' or 'r' or 'w' or 'm')
                     {
                         var tower = state.Towers[0];
                         Assert.That(sim.TryPreviewEvolution(tower.Id, Type(char.ToUpperInvariant(key)), out var offer));

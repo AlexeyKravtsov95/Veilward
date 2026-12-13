@@ -15,9 +15,10 @@ namespace Veilward.Presentation
         private const float HopReveal = .045f;
         private const float HopDuration = .21f;
         private readonly DamageResolvedEvent[] _hits = new DamageResolvedEvent[SteamHitCapacity];
-        private PathPosition _primary;
-        private readonly PathPosition[] _targets = new PathPosition[SteamHitCapacity];
-        private readonly PathPosition[] _sources = new PathPosition[StormHitCapacity];
+        private EnemyCenterResolver _center;
+        private ProjectileContact _primary;
+        private readonly ProjectileContact[] _targets = new ProjectileContact[SteamHitCapacity];
+        private readonly ProjectileContact[] _sources = new ProjectileContact[StormHitCapacity];
         private readonly LineRenderer[] _lines = new LineRenderer[RendererCount];
         private MaterialPropertyBlock _color;
         public ReactionEvent Event { get; private set; }
@@ -43,7 +44,7 @@ namespace Veilward.Presentation
             PlayProjected(reaction, damages, null);
 
         internal void PlayProjected(ReactionEvent reaction, IReadOnlyList<DamageResolvedEvent> damages,
-            BattleSceneController battle)
+            BattleSceneController battle, EnemyCenterResolver center = null)
         {
             Clear();
             Event = reaction;
@@ -66,16 +67,22 @@ namespace Veilward.Presentation
                 HitCount++;
             }
 
-            _primary = battle?.ProjectEnemyPosition(reaction.PrimaryEnemyId, reaction.PrimaryPosition) ?? reaction.PrimaryPosition;
+            _center = reaction.TriggerKind == ReactionTriggerKind.Intrinsic ? center : null;
+            var origin = battle?.ProjectEnemyPosition(reaction.PrimaryEnemyId, reaction.PrimaryPosition) ?? reaction.PrimaryPosition;
+            _primary = new ProjectileContact(reaction.PrimaryEnemyId, Position(origin, .34f), _center);
             for (int i = 0; i < HitCount; i++)
             {
                 var hit = _hits[i];
-                _targets[i] = battle?.ProjectEnemyPosition(hit.TargetEnemyId, hit.TargetPosition) ?? hit.TargetPosition;
+                var target = battle?.ProjectEnemyPosition(hit.TargetEnemyId, hit.TargetPosition) ?? hit.TargetPosition;
+                _targets[i] = new ProjectileContact(hit.TargetEnemyId, Position(target, steam ? .43f : .57f), _center);
                 if (steam) continue;
                 var from = i == 0 ? reaction.PrimaryEnemyId : _hits[i - 1].TargetEnemyId;
-                _sources[i] = battle?.ProjectEnemyPosition(from, hit.FromPosition) ?? hit.FromPosition;
+                var start = battle?.ProjectEnemyPosition(from, hit.FromPosition) ?? hit.FromPosition;
+                _sources[i] = new ProjectileContact(from, Position(start, .57f), _center);
             }
-            RemainingSeconds = Lifetime;
+            // События уже применены. Встроенный эффект показываем только по прилёте.
+            var flight = steam ? HybridStrikeView.SteamFlight : HybridStrikeView.StormFlight;
+            RemainingSeconds = Lifetime + (reaction.TriggerKind == ReactionTriggerKind.Intrinsic ? flight : 0);
             gameObject.SetActive(true);
             Draw();
         }
@@ -83,6 +90,15 @@ namespace Veilward.Presentation
         public void Advance(float seconds)
         {
             if (RemainingSeconds <= 0 || seconds <= 0) return;
+            if (_center != null)
+            {
+                _primary.Follow(_center);
+                for (int i = 0; i < HitCount; i++)
+                {
+                    _targets[i].Follow(_center);
+                    if (Event.Kind == ReactionKind.Storm) _sources[i].Follow(_center);
+                }
+            }
             RemainingSeconds -= seconds;
             if (RemainingSeconds <= 0) Clear();
             else Draw();
@@ -91,7 +107,8 @@ namespace Veilward.Presentation
         private void Draw()
         {
             var age = Lifetime - RemainingSeconds;
-            var primary = Position(_primary, .34f);
+            if (age < 0) return;
+            var primary = _primary.Point.Value;
             var intrinsic = Event.TriggerKind == ReactionTriggerKind.Intrinsic;
             if (Event.Kind == ReactionKind.Steam) DrawSteam(primary, age / Lifetime, intrinsic);
             else DrawStorm(primary, age, intrinsic);
@@ -116,8 +133,7 @@ namespace Veilward.Presentation
             {
                 var hit = _hits[i];
                 if (hit.AppliedHpLoss <= 0) continue;
-                // Пар огибает ноги у captured точки и остаётся виден по краям модели.
-                var center = Position(_targets[i], .43f + .12f * progress);
+                var center = _targets[i].Point.Value + Vector3.up * (.12f * progress);
                 var size = .35f + .14f * progress;
                 HybridEffectGeometry.Style(_lines[i + 1], 13, .073f * fade, tint, _color);
                 HybridEffectGeometry.Curl(_lines[i + 1], center, Vector3.right, Vector3.forward,
@@ -151,12 +167,13 @@ namespace Veilward.Presentation
                     continue;
                 }
 
-                var from = Position(_sources[i], .57f);
-                var target = Position(_targets[i], .57f);
+                var from = _sources[i].Point.Value;
+                var target = _targets[i].Point.Value;
                 var t = Mathf.Clamp01(.28f + .72f * elapsed / HopReveal);
                 var fade = 1 - elapsed / HopDuration;
-                var amplitude = Mathf.Min(.19f, Event.RadiusOrHopRange * .17f) * fade;
-                HybridEffectGeometry.Style(line, 9, .074f * fade, tint, _color);
+                var amplitude = Mathf.Min(intrinsic ? .24f : .19f, Event.RadiusOrHopRange * .17f) * fade;
+                if (intrinsic) tint = Color.Lerp(Color.white, EnemyStatusView.StormColor, Mathf.Clamp01(elapsed * 12));
+                HybridEffectGeometry.Style(line, 9, (intrinsic ? .108f : .074f) * fade, tint, _color);
                 HybridEffectGeometry.Bolt(line, from, Vector3.Lerp(from, target, t), age * 90 + hit.HitIndex * 5, amplitude);
                 if (t < 1 || hit.AppliedHpLoss <= 0) continue;
                 HybridEffectGeometry.Style(flash, 5, .073f * fade, new Color(.87f, .96f, 1f), _color);
@@ -174,6 +191,8 @@ namespace Veilward.Presentation
             RemainingSeconds = 0;
             HitCount = 0;
             Event = default;
+            _center = null;
+            _primary = default;
             Array.Clear(_hits, 0, _hits.Length);
             _color.Clear();
             foreach (var line in _lines) HybridEffectGeometry.Clear(line);

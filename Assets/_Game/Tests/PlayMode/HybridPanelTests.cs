@@ -17,7 +17,7 @@ using Content = Veilward.Infrastructure.WaveCheckpointCompatibility;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class HybridPanelTests
+    public sealed partial class HybridPanelTests
     {
         private string _root;
         private UiLanguage _language;
@@ -496,6 +496,7 @@ namespace Veilward.Tests.PlayMode
                 yield return null;
                 yield return null;
                 Assert.That(Battle.Simulation.State.ElementProgression.AllowsEvolution);
+                Assert.That(Battle.Simulation.State.ElementProgression.RulesId, Is.EqualTo("tower-evolution-v2"));
                 Assert.That(Battle.Simulation.State.Towers, Is.Empty);
                 Assert.That(Battle.Simulation.State.Gold, Is.EqualTo(plan == "FTeGSGGGG" ? 170 : 240));
             }

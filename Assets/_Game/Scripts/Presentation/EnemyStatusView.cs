@@ -42,7 +42,7 @@ namespace Veilward.Presentation
             StatusKind.Burn => burn,
             StatusKind.Wet => wet,
             StatusKind.Gust => gust,
-            StatusKind.Crack => crack,
+            StatusKind.Crack or StatusKind.Fracture => crack,
             _ => slot.Reaction switch
             {
                 ReactionKind.Steam => steam,
@@ -110,7 +110,7 @@ namespace Veilward.Presentation
             {
                 var reaction = memory.Cue.Value.Reaction;
                 var excludesPair = reaction.TriggerKind == ReactionTriggerKind.StatusPair;
-                for (var i = (int)StatusKind.Burn; i <= (int)StatusKind.Crack; i++)
+                for (var i = (int)StatusKind.Burn; i <= (int)StatusKind.Fracture; i++)
                 {
                     var kind = (StatusKind)i;
                     if (Get(enemy, kind) != null &&
@@ -120,13 +120,13 @@ namespace Veilward.Presentation
                 return new EnemyStatusSlots(new EnemyStatusSlot(reaction), default);
             }
 
-            if (enemy.Burn != null && enemy.Wet != null && ReactionPresentationState.Cooldown(enemy, ReactionKind.Steam, tick, catalog) == 0)
+            if (enemy.FlameTicks > 0 && enemy.Wet != null && ReactionPresentationState.Cooldown(enemy, ReactionKind.Steam, tick, catalog) == 0)
                 return StatusPair(StatusKind.Burn, StatusKind.Wet);
             if (enemy.Wet != null && enemy.Gust != null && ReactionPresentationState.Cooldown(enemy, ReactionKind.Storm, tick, catalog) == 0)
                 return StatusPair(StatusKind.Wet, StatusKind.Gust);
 
             StatusKind? first = null;
-            for (var i = (int)StatusKind.Burn; i <= (int)StatusKind.Crack; i++)
+            for (var i = (int)StatusKind.Burn; i <= (int)StatusKind.Fracture; i++)
             {
                 var kind = (StatusKind)i;
                 if (Get(enemy, kind) == null) continue;
@@ -141,6 +141,7 @@ namespace Veilward.Presentation
             StatusKind.Burn => enemy.Burn,
             StatusKind.Wet => enemy.Wet,
             StatusKind.Gust => enemy.Gust,
+            StatusKind.Fracture => enemy.Fracture,
             _ => enemy.Crack
         };
 

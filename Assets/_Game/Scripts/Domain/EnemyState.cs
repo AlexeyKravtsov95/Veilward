@@ -5,7 +5,7 @@ namespace Veilward.Domain
 {
     public sealed class EnemyState
     {
-        private readonly List<StatusInstance> _statuses = new List<StatusInstance>(4);
+        private readonly List<StatusInstance> _statuses = new List<StatusInstance>(5);
 
         public EnemyState(EnemyId id, EnemyDefinition definition, int health, float distanceAlongPath)
         {
@@ -42,6 +42,12 @@ namespace Veilward.Domain
         public StatusInstance Wet => GetStatus(StatusKind.Wet);
         public StatusInstance Gust => GetStatus(StatusKind.Gust);
         public StatusInstance Crack => GetStatus(StatusKind.Crack);
+
+        public StatusInstance Fracture => GetStatus(StatusKind.Fracture);
+        public int EffectiveArmor => Math.Max(0, Math.Max(0, Definition.Armor - (Crack?.Power ?? 0)) - (Fracture?.Power ?? 0));
+
+        // Общий DoT не продлевает окно парной реакции от обычного Пламени.
+        public int FlameTicks { get; private set; }
 
         public long? LastSteamTick { get; private set; }
         public long? LastStormTick { get; private set; }
@@ -86,7 +92,14 @@ namespace Veilward.Domain
             return Health == 0;
         }
 
-        internal void ApplyStatus(
+        internal void ApplyStatus(StatusEffectDefinition definition, TowerId sourceTowerId, long currentTick)
+        {
+            if (IsAlive && definition?.Kind == StatusKind.Burn)
+                FlameTicks = Math.Max(FlameTicks, definition.DurationTicks);
+            ApplyEffect(definition, sourceTowerId, currentTick);
+        }
+
+        internal void ApplyEffect(
             StatusEffectDefinition definition,
             TowerId sourceTowerId,
             long currentTick)
@@ -114,6 +127,7 @@ namespace Veilward.Domain
 
         internal void AdvanceStatusTimers()
         {
+            if (FlameTicks > 0) FlameTicks--;
             for (var index = _statuses.Count - 1; index >= 0; index--)
             {
                 if (_statuses[index].AdvanceTimer())

@@ -35,13 +35,13 @@ namespace Veilward.Domain
         public int ChoicesSpent { get; }
         public IReadOnlyList<SpentElementChoice> SpentChoices { get; }
         public string PendingChoiceId { get; }
-        public bool AllowsEvolution => RulesId == ElementUnlockRules.EvolutionRulesId;
+        public bool AllowsEvolution => RulesId is ElementUnlockRules.EvolutionRulesId or ElementUnlockRules.ExpandedRulesId;
         internal bool IsNative => RulesId == "wave-unlocks-v1" || AllowsEvolution;
         internal bool HasPendingChoice => PendingChoiceId != "none";
 
         internal static ElementProgressionState CreateInitial(ElementUnlockRules rules) =>
-            rules == ElementUnlockRules.Evolution
-                ? new ElementProgressionState(ElementUnlockRules.EvolutionRulesId, "none", rules.StartingOptions, 0,
+            rules?.EvolutionId != null
+                ? new ElementProgressionState(rules.EvolutionId, "none", rules.StartingOptions, 0,
                     Array.Empty<SpentElementChoice>(), "none")
                 : CreateInitial(rules != null);
 

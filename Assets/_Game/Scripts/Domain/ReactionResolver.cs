@@ -39,7 +39,7 @@ namespace Veilward.Domain
             }
 
             if ((incoming.Kind == StatusKind.Burn || incoming.Kind == StatusKind.Wet) &&
-                primary.Burn != null && primary.Wet != null &&
+                primary.FlameTicks > 0 && primary.Wet != null &&
                 TryCandidate(ReactionKind.Steam, null, state, path, source, primary,
                     primaryPosition, catalog, reactions, damages, ref sequenceInTick))
             {
@@ -116,9 +116,7 @@ namespace Veilward.Domain
             for (var index = kind == ReactionKind.Steam ? 0 : 1; index < count; index++)
             {
                 var target = _targets[index];
-                var crack = target.Crack == null ? 0 : target.Crack.Power;
-                var armor = Math.Max(0, target.Definition.Armor - crack);
-                var resolved = Math.Max(1, raw - armor);
+                var resolved = Math.Max(1, raw - target.EffectiveArmor);
                 var healthBefore = target.Health;
                 var wasLethal = target.ApplyDamage(resolved);
                 damages.Add(new DamageResolvedEvent(
@@ -133,8 +131,27 @@ namespace Veilward.Domain
             return true;
         }
 
+        internal void Spread(BattleState state, PathDefinition path, TowerState source, EnemyState primary,
+            PathPosition origin, out SpreadHit first, out SpreadHit second)
+        {
+            first = second = default;
+            _targets[0] = primary;
+            var count = 1;
+            while (count <= 2)
+            {
+                var target = FindNearest(state, path, null, 0, origin, source.Definition.SpreadRadius, count);
+                if (target == null) break;
+                target.ApplyEffect(source.Definition.StatusEffect, source.Id, state.Tick);
+                var hit = new SpreadHit(target.Id, path.GetPosition(target.DistanceAlongPath));
+                if (count == 1) first = hit;
+                else second = hit;
+                _targets[count++] = target;
+            }
+            Array.Clear(_targets, 0, count);
+        }
+
         private EnemyState FindNearest(
-            BattleState state, PathDefinition path, ReactionKind kind, int cooldown,
+            BattleState state, PathDefinition path, ReactionKind? kind, int cooldown,
             PathPosition origin, float range, int selectedCount)
         {
             EnemyState nearest = null;
@@ -142,7 +159,7 @@ namespace Veilward.Domain
             for (var index = 0; index < state.Enemies.Count; index++)
             {
                 var enemy = state.Enemies[index];
-                if (!enemy.IsAlive || !IsReady(enemy, kind, state.Tick, cooldown) || IsSelected(enemy, selectedCount))
+                if (!enemy.IsAlive || (kind.HasValue && !IsReady(enemy, kind.Value, state.Tick, cooldown)) || IsSelected(enemy, selectedCount))
                 {
                     continue;
                 }

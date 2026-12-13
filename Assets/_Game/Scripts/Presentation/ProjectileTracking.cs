@@ -5,6 +5,30 @@ namespace Veilward.Presentation
 {
     internal delegate (Vector3 Center, Vector3 Lead)? ProjectileTargetResolver(AttackEvent attack, float flight);
 
+    internal delegate Vector3? EnemyCenterResolver(EnemyId id);
+
+    // Для уже выбранной цели сохраняем последний центр даже после исчезновения модели.
+    internal struct ProjectileContact
+    {
+        private EnemyId _id;
+        public Vector3? Point { get; private set; }
+
+        internal ProjectileContact(EnemyId id, Vector3? fallback, EnemyCenterResolver resolve)
+        {
+            _id = id;
+            Point = fallback;
+            Follow(resolve);
+        }
+
+        internal void Follow(EnemyCenterResolver resolve)
+        {
+            if (_id.Value <= 0 || resolve == null) return;
+            var center = resolve(_id);
+            if (center.HasValue) Point = center;
+            else _id = default;
+        }
+    }
+
     // Состояние одного слота. Семейство задаёт свою дугу и графику поверх Aim.
     internal struct ProjectileTracking
     {

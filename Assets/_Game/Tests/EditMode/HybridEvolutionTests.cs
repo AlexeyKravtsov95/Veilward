@@ -41,7 +41,7 @@ namespace Veilward.Tests.EditMode
             Assert.That(sim.TowerCatalog.Archetypes.Where(a => a.ShowInCatalog).Select(a => a.Id.Value),
                 Is.EqualTo(new[] { "flame", "tide", "gale", "stone" }));
             var before = Snapshot(sim);
-            foreach (var id in new[] { "test-tower", "steam", "storm", "sand" })
+            foreach (var id in new[] { "test-tower", "steam", "storm", "wildfire", "magma", "sand" })
                 Assert.That(sim.PlaceTower(new PlaceTowerCommand(new TowerDefinitionId(id), new GridCoordinate(1, 0))).Success, Is.False);
             Assert.That(sim.ChooseElement(new ChooseElementCommand("start-resonance", "gale")).Success, Is.False);
             Assert.That(Snapshot(sim), Is.EqualTo(before));
@@ -51,6 +51,10 @@ namespace Veilward.Tests.EditMode
         [TestCase("tide", "flame", "steam")]
         [TestCase("tide", "gale", "storm")]
         [TestCase("gale", "tide", "storm")]
+        [TestCase("flame", "gale", "wildfire")]
+        [TestCase("gale", "flame", "wildfire")]
+        [TestCase("flame", "stone", "magma")]
+        [TestCase("stone", "flame", "magma")]
         public void EquivalentPathsAndResale(string basis, string partner, string target)
         {
             for (int level = 1; level <= 3; level++)
@@ -121,8 +125,10 @@ namespace Veilward.Tests.EditMode
             Assert.That(Snapshot(sim), Is.EqualTo(before));
         }
 
-        [Test]
-        public void BothSlotsAndHighestStarsSurviveColdRead()
+        [TestCase("tide", "steam", 112)]
+        [TestCase("gale", "wildfire", 106)]
+        [TestCase("stone", "magma", 103)]
+        public void BothSlotsAndHighestStarsSurviveColdRead(string partner, string result, int expected)
         {
             var root = Path.Combine(Path.GetTempPath(), "hybrid-" + Guid.NewGuid());
             try
@@ -139,8 +145,8 @@ namespace Veilward.Tests.EditMode
                 Save(old, config.PreviousContentId);
                 var current = Fresh();
                 var a = Build(current, "flame", -2);
-                var b = Build(current, "tide", 2);
-                Assert.That(current.TryPreviewEvolution(a.Id, new TowerDefinitionId("steam"), out var proposal));
+                var b = Build(current, partner, 2);
+                Assert.That(current.TryPreviewEvolution(a.Id, new TowerDefinitionId(result), out var proposal));
                 Assert.That(current.EvolveTower(proposal).Success);
                 Assert.That(current.SellTower(b.Id).Success);
                 Save(current, config.NewGameContentId);
@@ -151,11 +157,19 @@ namespace Veilward.Tests.EditMode
                     var restored = config.CreateSimulationForCheckpoint(load.Envelope);
                     restored.RestoreCheckpoint(load.Envelope.state);
                     Assert.That(Snapshot(restored), Is.EqualTo(Snapshot(current)));
-                    Assert.That(restored.State.Gold, Is.EqualTo(112));
+                    Assert.That(restored.State.Gold, Is.EqualTo(expected));
                     Assert.That(restored.EvolveTower(proposal).Success, Is.False);
                     load.Envelope.state.towers[0].investedGold++;
                     Assert.That(restored.TryValidateCheckpoint(load.Envelope.state, out _), Is.False);
                 }
+                var historicalId = "eight-wave-ability-boss-v5";
+                var prior = config.CreateSessionSimulation(historicalId);
+                var forged = current.ExportCheckpoint();
+                forged.elementProgression.rulesId = ElementUnlockRules.EvolutionRulesId;
+                Assert.That(prior.TryValidateCheckpoint(forged, out _), Is.EqualTo(result == "steam"));
+                Assert.That(WaveCheckpointCompatibility.TryNormalize(new WaveCheckpointEnvelope
+                    { schemaVersion = 4, scenarioContentId = historicalId, state = forged },
+                    config.NewGameContentId, out _, out _), Is.EqualTo(result == "steam"));
                 File.WriteAllText(store.PrimaryPath, "{");
                 Assert.That(store.TryLoad(config.NewGameContentId, config.CreateSimulationForCheckpoint, out var backup));
                 Assert.That(backup.Status, Is.EqualTo(WaveCheckpointLoadStatus.LoadedBackup));
@@ -163,9 +177,22 @@ namespace Veilward.Tests.EditMode
                 var historical = config.CreateSimulationForCheckpoint(backup.Envelope);
                 historical.RestoreCheckpoint(backup.Envelope.state);
                 Assert.That(historical.State.ElementProgression.PendingChoiceId, Is.EqualTo("start-resonance"));
+                Save(current, config.NewGameContentId);
+                Save(current, config.NewGameContentId);
+                File.WriteAllText(store.PrimaryPath, "{");
+                var restarted = new WaveCheckpointStore(root);
+                Assert.That(restarted.TryLoad(config.NewGameContentId, config.CreateSimulationForCheckpoint, out var fallback));
+                Assert.That(fallback.Status, Is.EqualTo(WaveCheckpointLoadStatus.LoadedBackup));
+                var paid = config.CreateSimulationForCheckpoint(fallback.Envelope);
+                paid.RestoreCheckpoint(fallback.Envelope.state);
+                Assert.That(Snapshot(paid), Is.EqualTo(Snapshot(current)));
+                Assert.That(paid.State.Gold, Is.EqualTo(expected));
+                Assert.That(paid.EvolveTower(proposal).Success, Is.False);
                 var progress = new CampaignProgressStore(root);
                 Assert.That(progress.TryRecordVictory(config.PreviousContentId, 3));
+                Assert.That(progress.TryRecordVictory(historicalId, 1));
                 Assert.That(progress.TryRecordVictory(config.NewGameContentId, 2));
+                Assert.That(progress.GetBestStars(historicalId), Is.EqualTo(1));
                 Assert.That(progress.GetRewardProgress().Stars, Is.EqualTo(3));
                 Assert.That(progress.TryRecordVictory("bridge-between-islands-v4", 3));
                 var reopened = new CampaignProgressStore(root);

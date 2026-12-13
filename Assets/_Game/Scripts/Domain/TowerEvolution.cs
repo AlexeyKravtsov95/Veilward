@@ -8,7 +8,9 @@ namespace Veilward.Domain
         public static IReadOnlyList<TowerRecipe> Active { get; } = Array.AsReadOnly(new[]
         {
             new TowerRecipe("flame", "tide", "steam"),
-            new TowerRecipe("tide", "gale", "storm")
+            new TowerRecipe("tide", "gale", "storm"),
+            new TowerRecipe("flame", "gale", "wildfire"),
+            new TowerRecipe("flame", "stone", "magma")
         });
 
         private TowerRecipe(string left, string right, string result)
@@ -32,8 +34,11 @@ namespace Veilward.Domain
     public readonly struct TowerEvolution
     {
         internal TowerEvolution(TowerState tower, TowerDefinition result, TowerDefinitionId partner,
-            int price, TowerOperationFailureReason failure)
+            int price, TowerOperationFailureReason failure, TowerState partnerTower, long tick)
         {
+            Original = tower;
+            PartnerTower = partnerTower;
+            Tick = tick;
             TowerId = tower.Id;
             Source = tower.Definition;
             Level = tower.Level;
@@ -43,6 +48,9 @@ namespace Veilward.Domain
             Failure = failure;
         }
 
+        internal TowerState Original { get; }
+        internal TowerState PartnerTower { get; }
+        internal long Tick { get; }
         public TowerId TowerId { get; }
         public TowerDefinition Source { get; }
         public int Level { get; }

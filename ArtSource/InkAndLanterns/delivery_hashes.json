@@ -28,6 +28,12 @@
     "Gale3Shrine.png": "0f959bca7df7c3c7396c07ef81aea72fd129b218a249e9bc4f40b7b41f2c3795",
     "Gale3Spirit.png": "64c309d6edf0d428455e79590176363636ed272e39304e18ced61471336a950f",
     "Gale3Talisman.png": "ac83a96340b60b18355daa0d8fce128418b1d4a81b8d003e64fa7212852f8a80",
+    "Magma1Base.png": "6511a0db149c99d50437686c41f216f5cff31b85001ff584cf09bde646eb9c0e",
+    "Magma1Spirit.png": "8e1e6098acb0f72e36f9cd3a28f67a42570582cc1cbc637d1bbf8f997a8fad02",
+    "Magma2Base.png": "32ffdb9972d910847e6bd9ccb3973b279b762e6c2c67027151f0074d31892482",
+    "Magma2Spirit.png": "64c1a395c611774a742765613b894e45abbeda47956abe047815f7561e7dcd09",
+    "Magma3Base.png": "e1c671abd24e29099b7990ca1762810970a28b48a7dbf50e507e8feddfd2efd4",
+    "Magma3Spirit.png": "ec52eec1ef1246010d5c3aea08fc52ca415aa5be6e77883c19c112934f970f68",
     "ShadeStride0.png": "1044859dc7b72e36870d81e8d3e6e4946eb7051ba4ceee4a53c735e4422d35a6",
     "ShadeStride1.png": "2873ef321d785e220dc0957b7fdb60401eb44a56761a6c93f8e35ede6a1895ac",
     "ShadeStride2.png": "80b2a9f855ba3797327b167c2e428013833d10085962ed5b45d85fe64abc6d29",
@@ -69,6 +75,12 @@
     "Tide3Spirit.png": "a44db5ade7a7e4dd4b4f1d236ef1742cea15dfec41806cd0f461ffa97f57861f",
     "WardenStride0.png": "774c2a0aa23af734c391f0c6445775c7e155a3b4df5dca5ac0b21b792a34c450",
     "WardenStride1.png": "5fe8938062221f8225cd970ca4ef74c994bc4fe441704e5ffffd54e7702a688d",
-    "WardenStride2.png": "913ec5aeace2c07337e78c944f4c62cd4cd12565fd033bb45b3a7d112ba74d24"
+    "WardenStride2.png": "913ec5aeace2c07337e78c944f4c62cd4cd12565fd033bb45b3a7d112ba74d24",
+    "Wildfire1Base.png": "4332fd5b82802e2126e379713b28c62ba324711063af66a5643691d6ce97d958",
+    "Wildfire1Spirit.png": "fd8982a09c141c799f1fdfba81be126b7e7e880eba01d858be158609f0f1ac7b",
+    "Wildfire2Base.png": "68cbeb7aff154e65c6790eec0138f6ad7f0ef52f0d972ba9ed8f03196e209269",
+    "Wildfire2Spirit.png": "25b392e6a4838df41dba96ff8d78883d5ec9dbbd4be1d3a790ecb3a496b23c2b",
+    "Wildfire3Base.png": "2710a18ac6621274ee364073f7ebb90a402cb4b4b6ad086fcd803214e58bf982",
+    "Wildfire3Spirit.png": "ac2293410e403747c16343bed44f86d28f30cd2edd63c58f6d17245a7aed632a"
   }
 }

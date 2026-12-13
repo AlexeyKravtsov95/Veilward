@@ -322,6 +322,17 @@ def build(family="all"):
             yield name + "Plume", register(plume, ACCENT_HEIGHT)
             yield name + "Spirit", register(spirit, HEIGHT)
 
+    if family in ("all", "hybrids"):
+        # Границы пустых промежутков у двух мастер-листов различаются.
+        for prefix, edges in (("Wildfire", (0, 510, 1000, 1536)), ("Magma", (0, 435, 918, 1536))):
+            with Image.open(SOURCE / "Masters" / (prefix + ".png")) as sheet:
+                if sheet.size != (1536, 1024) or sheet.mode != "RGBA":
+                    raise ValueError(f"Unexpected {prefix} atlas")
+                for level, (left, right) in enumerate(zip(edges, edges[1:]), 1):
+                    for layer, top in (("Spirit", 0), ("Base", 512)):
+                        part = sheet.crop((left, top, right, top + 512))
+                        yield f"{prefix}{level}{layer}", register(part)
+
     if family in ("all", "storm"):
         for level in range(1, 4):
             name = f"Storm{level}"
@@ -394,6 +405,7 @@ def check_delivery_hashes(family):
         "stone": ("Stone",),
         "steam": ("Steam",),
         "storm": ("Storm",),
+        "hybrids": ("Wildfire", "Magma"),
     }[family]
     checked = 0
     mismatches = []
@@ -437,7 +449,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--family",
-        choices=("all", "flame", "enemies", "tide", "gale", "stone", "steam", "storm"),
+        choices=("all", "flame", "enemies", "tide", "gale", "stone", "steam", "storm", "hybrids"),
         default="all",
         help="Restrict generation/checking to one family so existing sprites are never re-encoded",
     )

@@ -12,7 +12,8 @@ namespace Veilward.Domain
             int damage,
             StatusEffectDefinition statusEffect = null,
             int armorPenetration = 0,
-            ReactionPayload intrinsicReaction = null)
+            ReactionPayload intrinsicReaction = null,
+            float spreadRadius = 0f)
         {
             if (string.IsNullOrWhiteSpace(id.Value))
             {
@@ -43,6 +44,15 @@ namespace Veilward.Domain
 
             ValidatePositiveFinite(range, nameof(range), "Range");
             ValidatePositiveFinite(fireRate, nameof(fireRate), "Fire rate");
+            if (id.Value == "wildfire")
+            {
+                ValidatePositiveFinite(spreadRadius, nameof(spreadRadius), "Spread radius");
+                if (statusEffect?.Kind != StatusKind.Burn) throw new ArgumentException("Wildfire requires Burn.");
+            }
+            else if (spreadRadius != 0f) throw new ArgumentException("Only Wildfire spreads fire.");
+            if ((id.Value == "magma") != (statusEffect?.Kind == StatusKind.Fracture))
+                throw new ArgumentException("Fracture belongs to Magma.");
+            SpreadRadius = spreadRadius;
             Id = id;
             Price = price;
             Range = range;
@@ -71,6 +81,7 @@ namespace Veilward.Domain
         }
 
         public TowerDefinitionId Id { get; }
+        public float SpreadRadius { get; }
         public int Price { get; }
         public float Range { get; }
         public float FireRate { get; }

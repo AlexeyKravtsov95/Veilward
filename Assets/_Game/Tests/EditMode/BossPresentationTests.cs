@@ -36,6 +36,12 @@ namespace Veilward.Tests.EditMode
             Assert.That(fill.rectTransform.anchorMax.x,Is.EqualTo(.89f).Within(.0001f));
             Assert.That(bossHud.BadgeOwner, Is.EqualTo(boss.Id));
             Assert.That(bossHud.VisibleBadgeCount, Is.Zero);
+            boss.ApplyStatus(new StatusEffectDefinition(StatusKind.Fracture, 3, 1, 0), new TowerId(8), s.State.Tick);
+            bossHud.Refresh();
+            Assert.That(bossHud.Health, Does.Contain("Armor 2"));
+            boss.AdvanceStatusTimers();
+            bossHud.Refresh();
+            Assert.That(bossHud.Health, Does.Contain("Armor 5"));
             boss.ApplyStatus(new StatusEffectDefinition(StatusKind.Wet, 7, 30, 0), new TowerId(9), s.State.Tick);
             bossHud.Refresh();
             Assert.That(bossHud.VisibleBadgeCount, Is.EqualTo(1));

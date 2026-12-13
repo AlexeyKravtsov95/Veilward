@@ -6,8 +6,14 @@ namespace Veilward.Domain
     public sealed class ElementUnlockRules
     {
         public const string EvolutionRulesId = "tower-evolution-v1";
+        public const string ExpandedRulesId = "tower-evolution-v2";
         public static ElementUnlockRules Evolution { get; } = new ElementUnlockRules(
             new[] { ElementKind.Flame, ElementKind.Tide, ElementKind.Gale, ElementKind.Stone }, Array.Empty<int>());
+
+        public static ElementUnlockRules ExpandedEvolution { get; } =
+            new ElementUnlockRules(Evolution.StartingOptions, Array.Empty<int>());
+        public string EvolutionId => this == Evolution ? EvolutionRulesId :
+            this == ExpandedEvolution ? ExpandedRulesId : null;
 
         public ElementUnlockRules(IReadOnlyList<ElementKind> startingOptions, IReadOnlyList<int> choiceWaves)
         {

@@ -47,6 +47,7 @@ namespace Veilward.Presentation
                     Arc(vh, Vector2.zero, 11, 2, phase, phase + 2.3f, 10);
                     Arc(vh, Vector2.zero, 7, 1.6f, phase + 2.7f, phase + 5, 10);
                     break;
+                case StatusKind.Fracture:
                 case StatusKind.Crack:
                     var w = 1.9f + Mathf.Sin(phase) * .25f;
                     Stroke(vh, new Vector2(4, 12), new Vector2(-3, 3), w);
