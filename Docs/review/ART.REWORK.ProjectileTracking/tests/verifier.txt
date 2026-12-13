@@ -18,3 +18,7 @@ Unity test report: FAIL
 unpacked: ERROR: PlayMode-Locked.xml: Passed must equal Total
 ERROR: PlayMode-Locked.xml: Failed must be zero
 Unity test report: FAIL
+PlayMode total=280 passed=280 failed=0 skipped=0 inconclusive=0
+2026-12-13T11:29:17Z 2026-12-13T11:31:41Z samples 133 unlocked+audio 133
+raw: Unity test report: PASS (complete, non-empty, zero skipped)
+unpacked: Unity test report: PASS (complete, non-empty, zero skipped)

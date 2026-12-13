@@ -54,14 +54,18 @@ git diff --check
 git diff --check 420facc2 HEAD
 ```
 
-Файлы XML приложены в gzip. Для публикации домашний каталог заменён на `~`. Оригиналы остаются локально в TestResults/ProjectileTracking. Для проверки каждого опубликованного отчёта, включая отклонённую попытку при блокировке экрана, выполнить следующие команды. Верификатор обязан вернуть ненулевой код для отчёта с падениями.
+Файлы XML приложены в gzip. Для публикации домашний каталог заменён на `~`. Оригиналы остаются локально в TestResults/ProjectileTracking. В свежем каталоге воспроизведения выше лежат только текущие отчёты. В приложенных материалах первый неудачный запуск сохранён как `PlayMode-Locked.xml.gz`. Проверяем его отдельно от текущего набора.
 
 ```bash
 reports=$(mktemp -d)
-for xml in "$e"/tests/*.xml.gz; do
-  report="$reports/$(basename "$xml" .gz)"
-  gzip -dc "$xml" > "$report"
-  echo "$report"
-  python3 Scripts/verify_unity_test_results.py "$report" || echo "Отклонён $report"
+mkdir "$reports/current"
+for name in Baseline After Focused EditMode PlayMode; do
+  gzip -dc "$e/tests/$name.xml.gz" > "$reports/current/$name.xml"
 done
+python3 Scripts/verify_unity_test_results.py "$reports/current"
+gzip -dc "$e/tests/PlayMode-Locked.xml.gz" > "$reports/PlayMode-Locked.xml"
+if python3 Scripts/verify_unity_test_results.py "$reports/PlayMode-Locked.xml"; then
+  echo "Верификатор ошибочно принял отчёт с четырьмя падениями" >&2
+  exit 1
+fi
 ```

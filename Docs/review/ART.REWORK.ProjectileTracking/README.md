@@ -65,9 +65,20 @@
 - [Static](tests/static.txt) 38/38 и проверки версии, пакетов, .meta, GUID и сборок. `git diff --check` пройден.
 - Полный [EditMode](tests/EditMode.xml.gz) 1576/1576, [выборочный EditMode](tests/Focused.xml.gz) 78/78. Отдельно проверены потеря цели, убийство второй башней, выход у Сердца, отсутствие переноса на соседа, замедление и история следа. Исход волны сверен с параллельно рассчитываемым эталоном без графики.
 - Целевой PlayMode [до](tests/Baseline.xml.gz) 2/2 и [после](tests/After.xml.gz) 5/5. Включает событие и Crack, попадание, ×1 → ×2 → ×1, паузу, Continue, Retry и очистку. [Строгая проверка](tests/verifier.txt) исходных и распакованных XML. Выборочные результаты не суммируются с полными.
+- Полный [PlayMode](tests/PlayMode.xml.gz) на `a523a5d0` прошёл **280/280** без ошибок, пропусков и неопределённых результатов. 13.12.2026 с 11:29:17 до 11:31:41 UTC все [133 пробы в интервале NUnit](tests/session.csv) подтвердили разблокированную консоль, работающее устройство и активный вывод процесса Unity. Системный выход — MacBook Pro Speakers. Набор запущен без фильтров через `"$d/play.sh"`. [Верификатор](tests/verifier.txt) принял исходный отчёт и распакованную копию.
+- Независимое ревью кода отображения, XML и кадров на `a523a5d0` не выявило блокирующих дефектов реализации. Статус GitHub Actions доступен в [PR #190](https://github.com/AlexeyKravtsov95/Veilward/pull/190).
+
+### Сравнение двух полных запусков
+
+В [первом запуске](tests/PlayMode-Locked.xml.gz) прошли 276/280 тестов. Все [184 пробы](tests/session-locked.csv) показали заблокированный экран и активный аудиовыход. Четыре проверки музыки зафиксировали остановку воспроизведения. Верификатор отклонил этот отчёт. При повторе в разблокированном сеансе совпали все 280 полных имён тестов. Четыре ранее упавшие проверки прошли без изменений кода или тестов. Сравнение не устанавливает причину прежнего сбоя.
+
+| Проверка | Первый запуск | Повтор |
+|---|---|---|
+| `And2_03_AudioConfigurationChangeRecoversActivePlaybackAndPreservesPauseAndPrefs` | FAIL | PASS |
+| `Ar1b03_InterruptedCrossfadeRapidReversalsAndPauseResumePreserveGainContinuity` | FAIL | PASS |
+| `Ar1b03_SceneRoutingSingleOwnerCrossfadeAndWaveContinuity` | FAIL | PASS |
+| `Ar1b04_PauseBackgroundFocusLossTwoXAndResultDucking` | FAIL | PASS |
 
 ## NOT VERIFIED / BLOCKED
 
-Полный [PlayMode при заблокированном экране](tests/PlayMode-Locked.xml.gz) дал 276/280, четыре ошибки, без skipped и inconclusive. В [184 пробах во время NUnit](tests/session-locked.csv) зафиксированы блокировка и активный вывод процесса Unity. В четырёх тестах музыки позиция воспроизведения не продвинулась. Не прошли And2_03_AudioConfigurationChangeRecoversActivePlaybackAndPreservesPauseAndPrefs, Ar1b03_InterruptedCrossfadeRapidReversalsAndPauseResumePreserveGainContinuity, Ar1b03_SceneRoutingSingleOwnerCrossfadeAndWaveContinuity и Ar1b04_PauseBackgroundFocusLossTwoXAndResultDucking. Верификатор отклонил XML. Требуется полный повтор в разблокированном сеансе с аудиовыходом. Аудиопроверки сохранены.
-
-Статусы GitHub Actions и независимого ревью ведутся в PR. APK, физические устройства и замеры производительности на телефоне отложены до финального дизайн-ревью.
+APK, физические устройства и замеры производительности на телефоне отложены до финального дизайн-ревью.
