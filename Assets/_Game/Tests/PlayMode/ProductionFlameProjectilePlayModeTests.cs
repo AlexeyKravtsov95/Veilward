@@ -12,7 +12,7 @@ using Veilward.Presentation;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class ProductionFlameProjectilePlayModeTests
+    public sealed class ProductionFlameProjectilePlayModeTests : HistoricalCampaignFixture
     {
         private BattleSceneController Battle => Object.FindFirstObjectByType<BattleSceneController>();
         private static void Call(object target, string name) => target.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(target, null);

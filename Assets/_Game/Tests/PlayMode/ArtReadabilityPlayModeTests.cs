@@ -13,7 +13,7 @@ using Veilward.Domain;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class ArtReadabilityPlayModeTests
+    public sealed class ArtReadabilityPlayModeTests : HistoricalCampaignFixture
     {
         private GameObject _probes;
         [TearDown] public void Cleanup() { if (_probes != null) Object.DestroyImmediate(_probes); }

@@ -18,7 +18,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class BridgeMissionPlayModeTests
+    public sealed class BridgeMissionPlayModeTests : HistoricalCampaignFixture
     {
         private const float StepSeconds = 1f / SimulationTiming.TicksPerSecond;
         private const string Evidence = "Docs/review/BRIDGE";

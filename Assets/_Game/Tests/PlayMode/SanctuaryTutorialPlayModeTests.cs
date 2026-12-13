@@ -18,7 +18,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class SanctuaryTutorialPlayModeTests
+    public sealed class SanctuaryTutorialPlayModeTests : HistoricalCampaignFixture
     {
         private const float StepSeconds = 1f / SimulationTiming.TicksPerSecond;
         private const string Output = "TestResults/TUTORIAL51";

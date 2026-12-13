@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class ObservatoryHeartArmillaryPlayModeTests
+    public sealed class ObservatoryHeartArmillaryPlayModeTests : HistoricalCampaignFixture
     {
         private const float StepSeconds = 1f / SimulationTiming.TicksPerSecond;
         private static readonly Vector3 RoadJoinCropCenter = new Vector3(4.5f, 0.72f, 3f);

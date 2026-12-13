@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class BattleEnemyInspectorWorldTapTests
+    public sealed class BattleEnemyInspectorWorldTapTests : HistoricalCampaignFixture
     {
         private static readonly GridCoordinate Cell = new GridCoordinate(-4, 0);
         private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;

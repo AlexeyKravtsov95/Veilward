@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class CrimsonGateMissionPlayModeTests
+    public sealed class CrimsonGateMissionPlayModeTests : HistoricalCampaignFixture
     {
         private const string ContentId = WaveCheckpointCompatibility.CrimsonGateContentId;
         private const string RestartRoot = "VEILWARD_CRIMSON_GATE_RESTART_ROOT";

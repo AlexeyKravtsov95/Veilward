@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class SanctuaryTemplePlayModeTests
+    public sealed class SanctuaryTemplePlayModeTests : HistoricalCampaignFixture
     {
         private string _profile;
         private UiLanguage _language;

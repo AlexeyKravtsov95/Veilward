@@ -1,0 +1,329 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using UnityEngine.UI;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using Veilward.Application;
+using Veilward.Domain;
+using Veilward.Infrastructure;
+using Veilward.Presentation;
+using Object = UnityEngine.Object;
+using Content = Veilward.Infrastructure.WaveCheckpointCompatibility;
+
+namespace Veilward.Tests.PlayMode
+{
+    public sealed class HybridPanelTests
+    {
+        private string _root;
+        private UiLanguage _language;
+        private BattleSceneController Battle => Object.FindFirstObjectByType<BattleSceneController>();
+        private BattlePlacementController Placement => Object.FindFirstObjectByType<BattlePlacementController>();
+        private static readonly GridCoordinate Left = new GridCoordinate(-2, 0);
+        private static readonly GridCoordinate Right = new GridCoordinate(2, 0);
+        private static string Output => Environment.GetEnvironmentVariable("VEILWARD_HYBRID");
+
+        [SetUp]
+        public void Setup()
+        {
+            _language = UiStrings.Language;
+            _root = Path.Combine(Path.GetTempPath(), "hybrid-" + Guid.NewGuid());
+            Assert.That(new TutorialProgressStore(_root).TryWrite(TutorialProgress.Skipped));
+        }
+
+        [UnityTearDown]
+        public IEnumerator Cleanup()
+        {
+            BattleSessionContext.Clear();
+            UiStrings.SetLanguage(_language);
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            if (Directory.Exists(_root)) Directory.Delete(_root, true);
+        }
+
+        private IEnumerator Load(string id)
+        {
+            BattleSessionContext.SetNewGame(new WaveCheckpointStore(_root), id);
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Historical()
+        {
+            if (string.IsNullOrEmpty(Output)) yield return Before(null);
+            else yield return CampaignMenuTestUi.AtGameViewSizes(aspect => Before(Path.Combine(Output, aspect)));
+        }
+
+        private IEnumerator Before(string path)
+        {
+            UiStrings.SetLanguage(UiLanguage.Russian);
+            yield return Load(Content.SanctuaryTowerUpgradeContentId);
+            Assert.That(Battle.ChooseElement(new ChooseElementCommand("start-resonance", "flame")).Success);
+            yield return null;
+            Assert.That(Battle.PlaceTower(new TowerDefinitionId("flame"), Left).Success);
+            Assert.That(Placement.TrySelectCell(Left));
+            Assert.That(Placement.CatalogButtons.Count, Is.EqualTo(6));
+            yield return CampaignMenuTestUi.Capture(path, "before");
+            Assert.That(Battle.IsPaused, Is.False);
+            Assert.That(Placement.SelectedTowerId.HasValue);
+        }
+
+        private static Button Button(string path) => GameObject.Find(path).GetComponent<Button>();
+        private static Button Option(int i) => Button("Evolution/Choice " + i);
+        private static Button Confirm => Button("Evolution/Confirm");
+        private const string Current = "eight-wave-ability-boss-v5";
+        [UnityTest]
+        public IEnumerator ResumeEvolutionFromDisk()
+        {
+            // Отдельные запуски Editor передают слот через TestResults. Обычный suite сам создаёт оба состояния.
+            var stage = Environment.GetEnvironmentVariable("VEILWARD_HYBRID_COLD");
+            var directory = stage is "write" or "read" ? Path.GetFullPath("TestResults/HYBRID.1/cold") : _root;
+            var slot = new WaveCheckpointStore(directory);
+            if (stage != "read")
+            {
+                BattleSessionContext.SetNewGame(slot, Current);
+                yield return SceneManager.LoadSceneAsync("Battle");
+                yield return null;
+                Assert.That(Battle.PlaceTower(new TowerDefinitionId("tide"), Left).Success);
+                Assert.That(Battle.PlaceTower(new TowerDefinitionId("gale"), Right).Success);
+                Assert.That(Placement.TrySelectCell(Left));
+                Option(2).onClick.Invoke();
+                Confirm.onClick.Invoke();
+                Assert.That(Battle.SellTower(new TowerId(2)).Success);
+                Assert.That(Battle.Simulation.State.Gold, Is.EqualTo(106));
+                Assert.That(File.Exists(slot.PrimaryPath));
+                if (stage == "write") yield break;
+            }
+            var bytes = File.ReadAllBytes(slot.PrimaryPath);
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            menu.ConfigureStore(new WaveCheckpointStore(directory));
+            Assert.That(menu.ContinueButton.interactable);
+            menu.ContinueButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            var state = Battle.Simulation.State;
+            var tower = state.Towers.Single();
+            Assert.That(tower.Id.Value, Is.EqualTo(1));
+            Assert.That(tower.Definition.Id.Value, Is.EqualTo("storm"));
+            Assert.That(tower.Coordinate, Is.EqualTo(Left));
+            Assert.That(state.Gold, Is.EqualTo(106));
+            Assert.That(File.ReadAllBytes(slot.PrimaryPath), Is.EqualTo(bytes));
+        }
+
+        private int _frame;
+
+        [UnityTest]
+        public IEnumerator PanelAndContinue()
+        {
+            if (string.IsNullOrEmpty(Output)) yield return Session(null, false);
+            else yield return CampaignMenuTestUi.AtGameViewSizes(BothLanguages);
+        }
+
+        private IEnumerator BothLanguages(string aspect)
+        {
+            foreach (var language in new[] { UiLanguage.Russian, UiLanguage.English })
+            {
+                UiStrings.SetLanguage(language);
+                var path = Path.Combine(Output, aspect, language.ToString());
+                yield return Session(path, aspect == "16x10" && language == UiLanguage.Russian);
+            }
+        }
+
+        private IEnumerator Hold(string path, string name, bool record, int frames = 15)
+        {
+            yield return CampaignMenuTestUi.Capture(path, name);
+            Assert.That(Battle.IsPaused, Is.False);
+            if (!record) yield break;
+            var folder = Path.Combine(Output, "frames");
+            Directory.CreateDirectory(folder);
+            for (int i = 0; i < frames; i++)
+            {
+                yield return new WaitForEndOfFrame();
+                var screen = ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes(Path.Combine(folder, $"{_frame++:D4}.jpg"), screen.EncodeToJPG(94));
+                Object.Destroy(screen);
+            }
+        }
+
+        private IEnumerator Session(string path, bool video)
+        {
+            yield return Load(Current);
+            var battle = Battle;
+            var sim = battle.Simulation;
+            var placement = Placement;
+            var camera = Camera.main;
+            var normal = camera.rect;
+            Assert.That(sim.State.ElementProgression.PendingChoiceId, Is.EqualTo("none"));
+            Assert.That(placement.CatalogButtons.Count, Is.EqualTo(4));
+            Assert.That(placement.TrySelectCell(Left));
+            placement.CatalogButtons[0].onClick.Invoke();
+            yield return Hold(path, "01-catalog", video);
+            Button("Confirm Button").onClick.Invoke();
+            yield return null;
+            Assert.That(placement.TrySelectCell(Left));
+            Assert.That(Confirm.interactable);
+            yield return Hold(path, "02-upgrade", video);
+            Assert.That(camera.rect.width, Is.LessThan(normal.width));
+            foreach (var point in sim.Path.Points)
+            {
+                var viewport = camera.WorldToViewportPoint(new Vector3(point.X, 0, point.Y));
+                Assert.That(viewport.x, Is.InRange(.01f, .99f));
+                Assert.That(viewport.y, Is.InRange(.01f, .99f));
+            }
+            Option(1).onClick.Invoke();
+            Assert.That(Confirm.interactable, Is.False);
+            yield return Hold(path, "03-locked", video);
+            Button("Evolution/Close").onClick.Invoke();
+            Assert.That(camera.rect, Is.EqualTo(normal));
+            Assert.That(placement.TrySelectCell(Right));
+            placement.CatalogButtons[1].onClick.Invoke();
+            yield return Hold(path, "04-partner", video);
+            Button("Confirm Button").onClick.Invoke();
+            yield return null;
+            Assert.That(placement.TrySelectCell(Right));
+            Assert.That(Option(2).gameObject.activeInHierarchy);
+            Option(1).onClick.Invoke();
+            Assert.That(Confirm.interactable);
+            yield return Hold(path, "05-available", video);
+            Button("Evolution/Close").onClick.Invoke();
+            Assert.That(placement.TrySelectCell(Left));
+            Option(1).onClick.Invoke();
+            yield return Hold(path, "06-preview", video, 24);
+            var confirm = Confirm;
+            confirm.onClick.Invoke();
+            confirm.onClick.Invoke();
+            Assert.That(sim.State.Gold, Is.EqualTo(70));
+            Assert.That(sim.State.Towers[0].Definition.Id.Value, Is.EqualTo("steam"));
+            Assert.That(sim.State.Towers.Count, Is.EqualTo(2));
+            Assert.That(Object.FindFirstObjectByType<InkSteamView>(), Is.Not.Null);
+            yield return Hold(path, "07-steam", video);
+            Assert.That(placement.TrySelectCell(Left));
+            Assert.That(Confirm.interactable, Is.False);
+            yield return Hold(path, "08-gold", video);
+            Button("Evolution/Close").onClick.Invoke();
+            Assert.That(placement.TrySelectCell(Right));
+            Button("Evolution/Sell").onClick.Invoke();
+            Button("Confirm Sell Button").onClick.Invoke();
+            Assert.That(sim.State.Gold, Is.EqualTo(112));
+            Assert.That(sim.State.Towers.Count, Is.EqualTo(1));
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuController>();
+            menu.ConfigureStore(new WaveCheckpointStore(_root));
+            Assert.That(menu.ContinueButton.interactable);
+            menu.ContinueButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.That(Battle.Simulation.State.Gold, Is.EqualTo(112));
+            Assert.That(Battle.Simulation.State.Towers.Single().Definition.Id.Value, Is.EqualTo("steam"));
+            Assert.That(Placement.TrySelectCell(Left));
+            yield return Hold(path, "09-continue", false);
+            yield return Load(Current);
+            Assert.That(Battle.PlaceTower(new TowerDefinitionId("gale"), Right).Success);
+            Assert.That(Battle.PlaceTower(new TowerDefinitionId("tide"), Left).Success);
+            yield return null;
+            Assert.That(Placement.TrySelectCell(Right));
+            Option(1).onClick.Invoke();
+            yield return Hold(path, "10-storm-preview", false);
+            var pause = Object.FindFirstObjectByType<BattlePauseController>();
+            var action = Confirm;
+            pause.Pause();
+            action.onClick.Invoke();
+            Assert.That(Battle.Simulation.State.Gold, Is.EqualTo(100));
+            Assert.That(pause.Resume());
+            yield return null;
+            Assert.That(Placement.TrySelectCell(Right));
+            Option(1).onClick.Invoke();
+            Confirm.onClick.Invoke();
+            Assert.That(Battle.Simulation.State.Towers[0].Definition.Id.Value, Is.EqualTo("storm"));
+            Assert.That(Battle.Simulation.State.Gold, Is.EqualTo(70));
+            yield return null;
+            Assert.That(Object.FindFirstObjectByType<InkStormView>(), Is.Not.Null);
+            Assert.That(Placement.TrySelectCell(Right));
+            yield return Hold(path, "11-storm", false);
+            yield return Load(Current);
+            Assert.That(Battle.PlaceTower(new TowerDefinitionId("flame"), Left).Success);
+            Assert.That(Placement.TrySelectCell(Left));
+            var upgrade = Confirm;
+            upgrade.onClick.Invoke();
+            upgrade.onClick.Invoke();
+            Assert.That(Battle.Simulation.State.Towers.Single().Level, Is.EqualTo(2));
+            Assert.That(Battle.Simulation.State.Gold, Is.EqualTo(65));
+        }
+
+        [UnityTest]
+        public IEnumerator RealCampaignVictoriesRetryAndNext()
+        {
+            if (string.IsNullOrEmpty(Output)) yield return Victories(null);
+            else yield return CampaignMenuTestUi.AtGameViewSizes(aspect => Victories(Path.Combine(Output, aspect)));
+        }
+
+        private IEnumerator Victories(string directory)
+        {
+            var cells = new[] { Left, new GridCoordinate(-1, 0), new GridCoordinate(1, 0), Right,
+                new GridCoordinate(-2, -1), new GridCoordinate(2, 1), new GridCoordinate(-1, -1), new GridCoordinate(1, 1), new GridCoordinate(-3, -1) };
+            foreach (var plan in new[] { "GTGGSSGGS", "GSGSGSGSG", "FTG1GGSS", "FTeGSGGGG" })
+            {
+                yield return SceneManager.LoadSceneAsync("MainMenu");
+                yield return null;
+                Object.FindFirstObjectByType<MainMenuController>().ConfigureStore(new WaveCheckpointStore(_root));
+                CampaignMenuTestUi.Start();
+                yield return null;
+                yield return null;
+                var battle = Battle;
+                var sim = battle.Simulation;
+                Assert.That(sim.State.ElementProgression.AllowsEvolution);
+                var action = 0;
+                for (int wave = 0; wave < 8; wave++)
+                {
+                    while (action < plan.Length)
+                    {
+                        var key = plan[action];
+                        if (key == 'e')
+                        {
+                            Assert.That(Placement.TrySelectCell(Left));
+                            Option(1).onClick.Invoke();
+                            Confirm.onClick.Invoke();
+                            Assert.That(sim.State.Towers[0].Definition.Id.Value, Is.EqualTo("steam"));
+                        }
+                        else if (key == '1')
+                        {
+                            if (!battle.UpgradeTower(sim.State.Towers[0].Id).Success) break;
+                        }
+                        else
+                        {
+                            var id = key switch { 'F' => "flame", 'T' => "tide", 'G' => "gale", _ => "stone" };
+                            if (!battle.PlaceTower(new TowerDefinitionId(id), cells[sim.State.Towers.Count]).Success) break;
+                        }
+                        action++;
+                    }
+                    Assert.That(battle.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                    for (int i = 0; i < 2000 && sim.State.Phase == BattlePhase.Combat; i++)
+                        battle.AdvanceFrame(1f / 30f);
+                    Assert.That(sim.State.BaseHealth, Is.EqualTo(20), plan + " W" + (wave + 1));
+                    if (wave < 7) Assert.That(battle.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+                }
+                Assert.That(sim.VictoryStars, Is.EqualTo(3));
+                yield return null;
+                yield return CampaignMenuTestUi.Capture(directory, "victory-" + plan);
+                if (plan == "FTeGSGGGG") battle.StartNextMission();
+                else battle.RetryBattle();
+                yield return null;
+                yield return null;
+                Assert.That(Battle.Simulation.State.ElementProgression.AllowsEvolution);
+                Assert.That(Battle.Simulation.State.Towers, Is.Empty);
+                Assert.That(Battle.Simulation.State.Gold, Is.EqualTo(plan == "FTeGSGGGG" ? 170 : 240));
+            }
+            Assert.That(Battle.PlaceTower(new TowerDefinitionId("tide"), new GridCoordinate(-2, -1)).Success);
+            Assert.That(Placement.TrySelectCell(new GridCoordinate(-2, -1)));
+            yield return CampaignMenuTestUi.Capture(directory, "bridge");
+        }
+    }
+}
+#endif

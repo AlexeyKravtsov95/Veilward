@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class WindGardenMissionPlayModeTests
+    public sealed class WindGardenMissionPlayModeTests : HistoricalCampaignFixture
     {
         private const string ContentId = WaveCheckpointCompatibility.WindGardenContentId;
         private const float StepSeconds = 1f / SimulationTiming.TicksPerSecond;

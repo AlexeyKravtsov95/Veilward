@@ -9,7 +9,7 @@ using Veilward.Presentation;
 namespace Veilward.Tests.PlayMode
 {
     // Только исторические combat/economy controls. Новые production suites этот fixture не используют.
-    public abstract class HistoricalAllOpenPlayModeFixture
+    public abstract class HistoricalAllOpenPlayModeFixture : HistoricalCampaignFixture
     {
         [SetUp] public void InstallHistoricalRules() => SceneManager.sceneLoaded += Install;
         [TearDown] public void RemoveHistoricalRules() => SceneManager.sceneLoaded -= Install;

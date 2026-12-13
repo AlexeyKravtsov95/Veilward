@@ -14,7 +14,7 @@ using Veilward.Tests.Shared;
 using Object = UnityEngine.Object;
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class EnemyModelPlayModeTests
+    public sealed class EnemyModelPlayModeTests : HistoricalCampaignFixture
     {
         const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;
         BattleSceneController Battle => Object.FindFirstObjectByType<BattleSceneController>();

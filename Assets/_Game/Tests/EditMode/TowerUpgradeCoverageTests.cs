@@ -23,7 +23,7 @@ namespace Veilward.Tests.EditMode
         public void OnlyFlameUpgradeRangesChange(string name, string expectedId, int buildCells)
         {
             var config = Config(name);
-            Assert.That(config.NewGameContentId, Is.EqualTo(expectedId));
+            Assert.That(config.PreviousContentId, Is.EqualTo(expectedId));
             var old = config.CreateSimulation();
             var current = config.CreateSessionSimulation(expectedId);
             Assert.That(Cells(current).Count(), Is.EqualTo(buildCells));
@@ -49,7 +49,7 @@ namespace Veilward.Tests.EditMode
         public void Observatory_UpgradeExtendsBothTerracePassesAndOpensFarRoad()
         {
             var config = Config("Observatory");
-            var sim = config.CreateSessionSimulation(config.NewGameContentId);
+            var sim = config.CreateSessionSimulation(config.PreviousContentId);
             var levels = sim.TowerCatalog.Get(Flame).Levels;
             var cell = new GridCoordinate(-1, 0);
             Assert.That(sim.Grid.GetState(cell), Is.EqualTo(GridCellState.Available));
@@ -93,7 +93,7 @@ namespace Veilward.Tests.EditMode
             {
                 var config = Config(mission);
                 var before = config.CreateSimulation();
-                var after = config.CreateSessionSimulation(config.NewGameContentId);
+                var after = config.CreateSessionSimulation(config.PreviousContentId);
                 var radii = new SortedSet<float> { 3.2f, 3.3f, 3.4f, 3.5f };
                 foreach (var sim in new[] { before, after })
                 foreach (var archetype in sim.TowerCatalog.Archetypes.Where(tower => tower.ShowInCatalog))

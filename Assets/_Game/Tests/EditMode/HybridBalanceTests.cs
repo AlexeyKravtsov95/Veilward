@@ -1,0 +1,293 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using Veilward.Domain;
+using Veilward.Presentation;
+using static Veilward.Infrastructure.WaveCheckpointCompatibility;
+
+namespace Veilward.Tests.EditMode
+{
+    public sealed class HybridBalanceTests
+    {
+        private const string Output = "TestResults/HYBRID.1";
+        private static readonly string[] Maps = { "EightWaveAbilityBossV3", "BridgeBetweenIslandsV2", "Observatory",
+            "WindGarden", "MistTerraces", "MoonlitRuins", "StormPass", "SunkenArchive", "CrimsonGate", "LastSeal" };
+
+        private static BattleScenarioConfig Map(int index) =>
+            AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>($"Assets/_Game/Configs/{Maps[index]}.asset");
+
+        private static TowerDefinitionId Type(char key) => new TowerDefinitionId(key switch
+        {
+            'F' => "flame", 'T' => "tide", 'G' => "gale", 'S' => "stone",
+            'E' => "steam", 'R' => "storm", _ => throw new ArgumentOutOfRangeException()
+        });
+
+        [Test]
+        public void Baseline()
+        {
+            using var log = Report("baseline");
+            var config = Map(0);
+            foreach (var plan in new[] { "FFFTGGGGG", "GGGTFFFFF", "FFFTETGG", "GGGTRTFF" })
+            for (var position = 0; position < 16; position++)
+            foreach (var cast in new[] { 0, 150 })
+                Run(config.CreateSessionSimulation(SanctuaryTowerUpgradeContentId), plan, position, cast, log);
+        }
+
+        private static readonly string[] Plans =
+        {
+            "FTGGGGSSG", "GTGGSSGGS", "FGGGGGGGG", "SSGGSFGGG", "GSGSGSGSG", "GGTFFGGGS",
+            "FTeGSGGGG", "GTrGGSSGG", "TFeGGSGGG", "TGrGSGGGG", "FTG1GGSS", "GTS1GFGG", "FFF1GGGS"
+        };
+
+        [Test]
+        public void CompareSameOrders()
+        {
+            var config = Map(0);
+            foreach (var id in new[] { config.PreviousContentId, config.NewGameContentId })
+            {
+                using var log = Report("matched-" + id);
+                foreach (var plan in new[] { "FFFTGGGGG", "GGGTFFFFF", "FFFTFFFF", "GGGTGGGG" })
+                for (int position = 0; position < 16; position++)
+                foreach (var cast in new[] { 0, 150 })
+                    Run(config.CreateSessionSimulation(id), plan, position, cast, log);
+            }
+        }
+
+        [Test]
+        public void VersionedCampaignCheckpoints()
+        {
+            for (var m = 0; m < Maps.Length; m++)
+            {
+                var config = Map(m);
+                var latest = config.NewGameContentId;
+                var previous = config.PreviousContentId;
+                Assert.That(latest, Is.Not.EqualTo(previous));
+                foreach (var id in new[] { previous, latest })
+                {
+                    var sim = config.CreateSessionSimulation(id);
+                    var saved = new Veilward.Infrastructure.WaveCheckpointEnvelope
+                        { schemaVersion = 4, scenarioContentId = id, state = sim.ExportCheckpoint() };
+                    Assert.That(TryNormalize(saved, latest, out var normalized, out _));
+                    var replay = config.CreateSimulationForCheckpoint(normalized);
+                    replay.RestoreCheckpoint(normalized.state);
+                    var progression = replay.State.ElementProgression;
+                    Assert.That(progression.AllowsEvolution, Is.EqualTo(id == latest));
+                    Assert.That(progression.PendingChoiceId, Is.EqualTo(id == latest ? "none" : "start-resonance"));
+                    Assert.That(replay.TowerCatalog.Archetypes.Count(a => a.ShowInCatalog), Is.EqualTo(id == latest ? 4 : 6));
+                    Assert.That(TryNormalize(saved, Map((m + 1) % Maps.Length).NewGameContentId, out _, out _), Is.False);
+                    saved.scenarioContentId = id == latest ? previous : latest;
+                    Assert.That(TryNormalize(saved, latest, out _, out _), Is.False);
+                }
+            }
+        }
+
+        [Test]
+        public void Candidates()
+        {
+            var config = Map(0);
+            var source = config.CreateSessionSimulation(config.NewGameContentId);
+            foreach (var (gold, reward, price) in new[] { (150,20,110), (200,20,110), (220,20,110),
+                (240,20,110), (250,25,110), (240,20,95), (240,20,130), (270,20,110), (300,20,110) })
+            {
+                using var log = Report($"trial-{gold}-{reward}-{price}");
+                var catalog = new TowerCatalog(source.TowerCatalog.Archetypes.Select(a =>
+                    a.RequiredElements.Count != 2 ? a : new TowerArchetypeDefinition(a.Id, false,
+                        a.Levels.Select((d, i) => i != 0 ? d : new TowerDefinition(d.Id, price, d.Range, d.FireRate,
+                            d.Damage, null, d.ArmorPenetration, d.IntrinsicReaction)).ToArray(), a.RequiredElements)).ToArray());
+                foreach (var plan in Plans)
+                for (var position = 0; position < 8; position++)
+                    Run(new BattleSimulation(source.Grid.Map, source.Path, source.Waves, catalog, 20, gold, reward,
+                        source.ReactionCatalog, ElementUnlockRules.Evolution, source.AbilityDefinition), plan, position, 0, log);
+            }
+        }
+
+        [Test]
+        public void CampaignComparison()
+        {
+            for (var m = 1; m < Maps.Length; m++)
+            {
+                var config = Map(m);
+                foreach (var id in new[] { config.PreviousContentId, config.NewGameContentId })
+                {
+                    using var log = Report(id);
+                    foreach (var plan in new[] { "FFFFFFFF", "GGGGGGGG", "FFFTFFFF", "GGGTGGGG" })
+                    for (int position = 0; position < 4; position++)
+                    foreach (var cast in new[] { 0, 120 })
+                        Run(config.CreateSessionSimulation(id), plan, position, cast, log);
+                }
+            }
+        }
+
+        [Test]
+        public void NewCampaignSmoke()
+        {
+            for (int i = 1; i < Maps.Length; i++)
+            {
+                var config = Map(i);
+                using var log = Report("smoke-" + Maps[i]);
+                var won = false;
+                foreach (var plan in new[] { "GSGSGSGSGS", "FTGGSSSSGS", "SFGGSSS1GS", "FTGSSSGSGS", "FTeGSSS1GS", "GGSSSGSGSS", "SSGGS1GSSS" })
+                for (int position = 0; position < 4; position++)
+                {
+                    var sim = config.CreateSessionSimulation(config.NewGameContentId);
+                    Assert.That(sim.State.ElementProgression.AllowsEvolution);
+                    Run(sim, plan, position, 120, log);
+                    won |= sim.State.Phase == BattlePhase.Victory;
+                }
+                Assert.That(won, Is.True, Maps[i]);
+            }
+        }
+
+        [Test]
+        public void Sanctuary()
+        {
+            var config = Map(0);
+            BattleSimulation Fresh() => config.CreateSessionSimulation(config.NewGameContentId);
+            using var log = Report("sanctuary");
+            foreach (var plan in Plans)
+            for (int position = 0; position < 16; position++)
+            {
+                var hp = Run(Fresh(), plan, position, 0, log);
+                if (position == 0 && plan is "GTGGSSGGS" or "GSGSGSGSG" or "FTG1GGSS" or "FTeGSGGGG")
+                    Assert.That(hp, Is.EqualTo(20), plan);
+            }
+            foreach (var plan in new[] { "GTGGSSGGS", "GSGSGSGSG", "FTG1GGSS", "FTeGSGGGG" })
+            {
+                foreach (var cast in new[] { 90, 150, 210 })
+                    Assert.That(Run(Fresh(), plan, 0, cast, log), Is.EqualTo(20), plan);
+                var sim = Fresh();
+                var start = Ranked(sim).First();
+                var variant = 16;
+                foreach (var (dx, dy) in new[] { (1,0), (-1,0), (0,1), (0,-1) })
+                {
+                    var neighbor = new GridCoordinate(start.X + dx, start.Y + dy);
+                    if (sim.Grid.GetState(neighbor) == GridCellState.Available)
+                        Run(Fresh(), plan, variant++, 0, log, neighbor);
+                }
+            }
+            Assert.That(Run(Fresh(), "T", 0, 0, log), Is.Zero);
+        }
+
+        private static StreamWriter Report(string name)
+        {
+            Directory.CreateDirectory(Output);
+            var log = File.CreateText($"{Output}/{name}.csv");
+            log.WriteLine("plan,position,cast,wave,startGold,commands,remaining,coverage,kills,hp,endGold,tick,leaks,casts,phase,stars");
+            return log;
+        }
+
+        private static IEnumerable<GridCoordinate> Ranked(BattleSimulation sim)
+        {
+            var map = sim.Grid.Map;
+            var cells = new List<GridCoordinate>();
+            for (var x = map.Origin.X; x < map.Origin.X + map.Width; x++)
+            for (var y = map.Origin.Y; y < map.Origin.Y + map.Height; y++)
+            {
+                var cell = new GridCoordinate(x, y);
+                if (sim.Grid.GetState(cell) == GridCellState.Available) cells.Add(cell);
+            }
+            return cells.OrderByDescending(c => Coverage(sim, c, 3)).ThenBy(c => Math.Abs(c.Y));
+        }
+
+        private static int Coverage(BattleSimulation sim, GridCoordinate cell, float radius)
+        {
+            var count = 0;
+            var center = sim.Grid.Map.GetCellCenter(cell);
+            for (int i = 0; i < sim.Path.TotalLength * 20; i++)
+            {
+                var point = sim.Path.GetPosition((i + .5f) / 20);
+                var x = center.X - point.X;
+                var y = center.Y - point.Y;
+                if (x * x + y * y <= radius * radius) count++;
+            }
+            return count;
+        }
+
+        private static int Run(BattleSimulation sim, string plan, int position, int cast, TextWriter log,
+            GridCoordinate? first = null)
+        {
+            var state = sim.State;
+            var cells = Ranked(sim).ToList();
+            var opening = first ?? cells[position % 4];
+            cells.Remove(opening);
+            var second = cells[first.HasValue ? 0 : position / 4];
+            cells.Remove(second);
+            cells.Insert(0, second);
+            cells.Insert(0, opening);
+            var next = 0;
+            var seen = new List<EnemyState>();
+            var historical = state.ElementProgression.PendingChoiceId == "start-resonance";
+            if (historical) Assert.That(sim.ChooseElement(new ChooseElementCommand("start-resonance", Type(plan[0]).Value)).Success);
+            for (int wave = 1; wave <= sim.Waves.Count; wave++)
+            {
+                var gold = state.Gold;
+                var commands = new List<string>();
+                while (next < plan.Length)
+                {
+                    var key = plan[next];
+                    if (key == 'e' || key == 'r')
+                    {
+                        var tower = state.Towers[0];
+                        Assert.That(sim.TryPreviewEvolution(tower.Id, Type(char.ToUpperInvariant(key)), out var offer));
+                        if (!offer.Available) break;
+                        Assert.That(sim.EvolveTower(offer).Success);
+                        commands.Add($"{key}1");
+                    }
+                    else if (char.IsDigit(key))
+                    {
+                        var tower = state.Towers[key - '1'];
+                        if (!sim.UpgradeTower(tower.Id).Success) break;
+                        commands.Add($"+{tower.Id.Value}");
+                    }
+                    else
+                    {
+                        if (state.Towers.Count == cells.Count) break;
+                        var cell = cells[state.Towers.Count];
+                        if (!sim.PlaceTower(new PlaceTowerCommand(Type(key), cell)).Success) break;
+                        commands.Add($"{key}({cell.X}:{cell.Y})");
+                    }
+                    next++;
+                }
+                var remaining = state.Gold;
+                var coverage = string.Join(" ", state.Towers.Select(t => Coverage(sim, t.Coordinate, t.Definition.Range)));
+                var leaks = new List<string>();
+                var casts = new List<string>();
+                Assert.That(sim.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                while (state.Phase == BattlePhase.Combat)
+                {
+                    if (cast > 0 && sim.WaveElapsedTicks >= cast && sim.AbilityState.CooldownRemainingTicks == 0 &&
+                        state.Enemies.Count > 0)
+                    {
+                        var enemy = state.Enemies.OrderByDescending(e => e.DistanceAlongPath).First();
+                        var ability = sim.AbilityState;
+                        var now = state.Tick;
+                        if (sim.CastAbility(new CastAbilityCommand(ability.AbilityId, sim.Path.GetPosition(enemy.DistanceAlongPath),
+                            state.WaveIndex, now, ability.NextCastSequence)).Succeeded) casts.Add(now.ToString());
+                        if (state.Phase != BattlePhase.Combat) break;
+                    }
+                    var hp = state.BaseHealth;
+                    seen.Clear();
+                    seen.AddRange(state.Enemies);
+                    sim.Step();
+                    if (hp != state.BaseHealth)
+                        foreach (var e in seen)
+                            if (e.IsAlive && !state.Enemies.Contains(e)) leaks.Add($"{e.Definition.Id.Value}@{state.Tick}={e.Health}");
+                    if (state.Tick > 100000) Assert.Fail("Wave timeout");
+                }
+                log.WriteLine($"{plan},{position},{cast},{wave},{gold},{string.Join(" ", commands)},{remaining},{coverage}," +
+                    $"{state.Kills},{state.BaseHealth},{state.Gold},{state.Tick},{string.Join(" ", leaks)},{string.Join(" ", casts)},{state.Phase},{sim.VictoryStars}");
+                if (state.Phase != BattlePhase.WaveComplete) break;
+                if (historical && state.ElementProgression.PendingChoiceId != "none")
+                {
+                    var option = wave == 3 ? "tide" : plan[0] == 'F' ? "gale" : "flame";
+                    Assert.That(sim.ChooseElement(new ChooseElementCommand(state.ElementProgression.PendingChoiceId, option)).Success);
+                }
+                Assert.That(sim.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+            }
+            return state.BaseHealth;
+        }
+    }
+}

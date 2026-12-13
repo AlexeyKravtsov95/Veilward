@@ -16,7 +16,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class ObservatoryMissionPlayModeTests
+    public sealed class ObservatoryMissionPlayModeTests : HistoricalCampaignFixture
     {
         private const float StepSeconds = 1f / SimulationTiming.TicksPerSecond;
         private static readonly (int Wave, string Tower, int X, int Y)[] TerracePlacements =

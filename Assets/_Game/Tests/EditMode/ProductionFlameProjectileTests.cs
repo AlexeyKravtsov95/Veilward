@@ -22,7 +22,8 @@ namespace Veilward.Tests.EditMode
             _battle = _scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<BattleSceneController>()).Single();
             Invoke(_battle, "Start");
             var choice = _battle.Simulation.State.ElementProgression.PendingChoiceId;
-            Assert.That(_battle.ChooseElement(new ChooseElementCommand(choice, "flame")).Success, Is.True);
+            Assert.That(choice, Is.EqualTo("none"));
+            Assert.That(_battle.Simulation.State.ElementProgression.AllowsEvolution);
         }
 
         [TearDown]

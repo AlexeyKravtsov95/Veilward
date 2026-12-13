@@ -248,7 +248,7 @@ namespace Veilward.Tests.EditMode
         public void CampaignSwarm_MatchesSwarmV2WithoutChangingLegacyRules()
         {
             var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath);
-            var currentId = config.NewGameContentId;
+            var currentId = config.PreviousContentId;
             Assert.That(currentId, Is.EqualTo(WaveCheckpointCompatibility.ObservatoryCampaignSwarmContentId));
             Assert.That(WaveCheckpointCompatibility.IsProductionContent(currentId), Is.True);
             Assert.That(ObservatorySwarmComparison.Parse("original-single").ContentId,
@@ -292,7 +292,7 @@ namespace Veilward.Tests.EditMode
                 }
             }
 
-            var campaign = config.NewGameContentId;
+            var campaign = config.PreviousContentId;
             Assert.That(WaveCheckpointCompatibility.TryNormalize(v1, v2.scenarioContentId, out _, out _), Is.False);
             Assert.That(WaveCheckpointCompatibility.TryNormalize(v2, v1.scenarioContentId, out _, out _), Is.False);
             Assert.That(WaveCheckpointCompatibility.TryNormalize(v2, campaign, out _, out _), Is.False);

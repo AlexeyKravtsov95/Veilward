@@ -17,7 +17,7 @@ using Object = UnityEngine.Object;
 
 namespace Veilward.Tests.PlayMode
 {
-    public sealed class TecnoBattleUiPlayModeTests
+    public sealed class TecnoBattleUiPlayModeTests : HistoricalCampaignFixture
     {
         private const BindingFlags InstanceMethods = BindingFlags.Instance | BindingFlags.NonPublic;
         private BattleSceneController Battle => Object.FindFirstObjectByType<BattleSceneController>();
