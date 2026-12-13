@@ -12,9 +12,11 @@ namespace Veilward.Presentation
             alternate = false;
             switch (definition.Value)
             {
+                case "wildfire":
                 case "flame": cue = SoundCue.FlameShot; break;
                 case "tide": cue = SoundCue.TideShot; break;
                 case "gale": cue = SoundCue.GaleShot; break;
+                case "magma":
                 case "stone": cue = SoundCue.StoneShot; break;
                 case "steam": cue = SoundCue.SteamShot; break;
                 case "storm": cue = SoundCue.StormShot; break;

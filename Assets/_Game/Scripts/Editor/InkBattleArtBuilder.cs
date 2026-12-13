@@ -242,6 +242,7 @@ namespace Veilward.Editor
             BindStoneLevels(binding);
             BindSteamLevels(binding);
             BindStormLevels(binding);
+            BindExpandedHybrids(binding);
         }
 
         private static void BindTideLevels(SerializedObject binding)
@@ -305,7 +306,9 @@ namespace Veilward.Editor
                 name.StartsWith("Gale", StringComparison.Ordinal) ||
                 name.StartsWith("Stone", StringComparison.Ordinal) ||
                 name.StartsWith("Steam", StringComparison.Ordinal) ||
-                name.StartsWith("Storm", StringComparison.Ordinal);
+                name.StartsWith("Storm", StringComparison.Ordinal) ||
+                name.StartsWith("Wildfire", StringComparison.Ordinal) ||
+                name.StartsWith("Magma", StringComparison.Ordinal);
             importer.alphaTestReferenceValue = .40f;
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.wrapMode = TextureWrapMode.Clamp;
@@ -437,6 +440,7 @@ namespace Veilward.Editor
             RebuildStonePrefabs();
             RebuildSteamPrefabs();
             RebuildStormPrefabs();
+            RebuildExpandedHybrids();
             EnemyModelBuilder.NormalizeSerializedWhitespace(FoundationMaterialPath);
         }
 
@@ -752,6 +756,77 @@ namespace Veilward.Editor
                 Save(root, name);
             }
             finally { Object.DestroyImmediate(root); }
+        }
+
+        [MenuItem("VEILWARD/Ink and Lanterns/Import and bind Wildfire and Magma")]
+        public static void ImportAndBindExpandedHybrids()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Остановите Play Mode перед импортом.");
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            foreach (var family in new[] { "Wildfire", "Magma" })
+                foreach (var png in Directory.GetFiles(Sprites, family + "*.png"))
+                    ConfigureTexture(png.Replace('\\', '/'));
+            RebuildExpandedHybrids();
+            AssetDatabase.SaveAssets();
+            var scene = EditorSceneManager.OpenScene(BattlePath);
+            var binding = new SerializedObject(Object.FindFirstObjectByType<BattleSceneController>());
+            BindExpandedHybrids(binding);
+            binding.ApplyModifiedPropertiesWithoutUndo();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
+        private static void BindExpandedHybrids(SerializedObject binding)
+        {
+            foreach (var family in new[] { "Wildfire", "Magma" })
+            {
+                var levels = binding.FindProperty("ink" + family + "Levels");
+                levels.arraySize = 3;
+                for (int i = 0; i < 3; i++)
+                    levels.GetArrayElementAtIndex(i).objectReferenceValue = Prefab(family + (i + 1)).GetComponent<InkHybridView>();
+            }
+        }
+
+        private static void RebuildExpandedHybrids()
+        {
+            var shrine = AssetDatabase.LoadAssetAtPath<Material>(Materials + "Shrine.mat")
+                ?? throw new InvalidOperationException("Не найден общий материал Shrine.");
+            var stone = FoundationMaterial();
+            var foundation = AssetDatabase.LoadAssetAtPath<Mesh>(FoundationPath) ?? BuildFoundation();
+            Build("Wildfire1", false, .65f, .80f, .46f, .32f, .68f);
+            Build("Wildfire2", false, .79f, 1.02f, .53f, .36f, .67f);
+            Build("Wildfire3", false, .96f, 1.22f, .63f, .38f, .65f);
+            Build("Magma1", true, .54f, .80f, .35f, .11f, .61f);
+            Build("Magma2", true, .68f, .96f, .47f, .08f, .65f);
+            Build("Magma3", true, .81f, 1.13f, .55f, .05f, .63f);
+
+            void Build(string name, bool heavy, float height, float size, float y, float mouthX, float mouthY)
+            {
+                var root = new GameObject(name);
+                try
+                {
+                    var slab = Child(root.transform, "Foundation", Vector3.zero);
+                    slab.gameObject.AddComponent<MeshFilter>().sharedMesh = foundation;
+                    slab.gameObject.AddComponent<MeshRenderer>().sharedMaterial = stone;
+                    var board = Child(root.transform, "Billboard", Vector3.up * BillboardHeight);
+                    var pedestal = Draw(board, "Base", LoadSprite(name + "Base"), shrine);
+                    pedestal.transform.localScale = Vector3.one * (height / pedestal.sprite.bounds.size.y);
+                    var pose = Child(board, "Spirit pose", new Vector3(0, y, .025f));
+                    var spirit = Draw(pose, "Spirit", LoadSprite(name + "Spirit"), shrine);
+                    var bounds = spirit.sprite.bounds;
+                    spirit.transform.localScale = Vector3.one * (size / bounds.size.y);
+                    var muzzle = Child(pose, "Muzzle", new Vector3(mouthX * bounds.size.x / bounds.size.y, mouthY, -.06f) * size);
+                    var view = new SerializedObject(root.AddComponent<InkHybridView>());
+                    view.FindProperty("billboard").objectReferenceValue = board;
+                    view.FindProperty("spirit").objectReferenceValue = pose;
+                    view.FindProperty("muzzle").objectReferenceValue = muzzle;
+                    view.FindProperty("heavy").boolValue = heavy;
+                    view.ApplyModifiedPropertiesWithoutUndo();
+                    Save(root, name);
+                }
+                finally { Object.DestroyImmediate(root); }
+            }
         }
 
         private static void BuildStorm(int level, Material material, Material stone, Mesh foundation,

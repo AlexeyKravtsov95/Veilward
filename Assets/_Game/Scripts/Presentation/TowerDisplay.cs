@@ -16,6 +16,8 @@ namespace Veilward.Presentation
             "stone" => ElementName(ElementKind.Stone),
             "steam" => UiStrings.Get("tower.steam.school"),
             "storm" => UiStrings.Get("tower.storm.school"),
+            "wildfire" => UiStrings.Get("tower.wildfire.school"),
+            "magma" => UiStrings.Get("tower.magma.school"),
             "test-tower" => UiStrings.Get("tower.test.name"),
             _ => id.Value.ToUpperInvariant()
         };
@@ -35,6 +37,7 @@ namespace Veilward.Presentation
             StatusKind.Wet => "status.wet",
             StatusKind.Gust => "status.gust",
             StatusKind.Crack => "status.crack",
+            StatusKind.Fracture => "status.fracture",
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         });
 
@@ -46,6 +49,8 @@ namespace Veilward.Presentation
             "stone" => UiStrings.Get("tower.stone.name"),
             "steam" => UiStrings.Get("tower.steam.name"),
             "storm" => UiStrings.Get("tower.storm.name"),
+            "wildfire" => UiStrings.Get("tower.wildfire.name"),
+            "magma" => UiStrings.Get("tower.magma.name"),
             _ => Name(id)
         };
 
@@ -59,6 +64,9 @@ namespace Veilward.Presentation
             if (intrinsic != null)
                 return UiStrings.Get(intrinsic.Kind == ReactionKind.Steam ? "tower.steam.effect" : "tower.storm.effect");
             var status = definition.StatusEffect;
+            if (definition.SpreadRadius > 0) return UiStrings.Get("tower.wildfire.effect");
+            if (status?.Kind == StatusKind.Fracture)
+                return UiStrings.Format("tower.magma.effect", status.Power, Seconds(status.DurationTicks));
             return status == null
                 ? UiStrings.Get("tower.status.none")
                 : UiStrings.Format("tower.effect", StatusName(status.Kind), StatusPower(status));
@@ -80,6 +88,8 @@ namespace Veilward.Presentation
             "stone" => VeilwardGlyph.Stone,
             "steam" => VeilwardGlyph.Steam,
             "storm" => VeilwardGlyph.Storm,
+            "wildfire" => VeilwardGlyph.Flame,
+            "magma" => VeilwardGlyph.Stone,
             _ => VeilwardGlyph.Seal
         };
 
@@ -89,6 +99,8 @@ namespace Veilward.Presentation
             "tide" => new Color32(132, 195, 234, 255),
             "gale" => new Color32(139, 214, 186, 255),
             "steam" => new Color32(193, 218, 213, 255),
+            "wildfire" => new Color32(255, 166, 68, 255),
+            "magma" => new Color32(240, 98, 56, 255),
             "storm" => new Color32(189, 177, 240, 255),
             _ => new Color32(231, 194, 121, 255)
         };
@@ -99,6 +111,8 @@ namespace Veilward.Presentation
             ReactionKind.Storm => "tower.storm.effect",
             _ => definition.StatusEffect?.Kind switch
             {
+                StatusKind.Burn when definition.SpreadRadius > 0 => "tower.wildfire.effect",
+                StatusKind.Fracture => "tower.magma.role",
                 StatusKind.Burn => "tower.flame.role",
                 StatusKind.Wet => "tower.tide.role",
                 StatusKind.Gust => "tower.gale.role",
@@ -126,12 +140,14 @@ namespace Veilward.Presentation
                 ? UiStrings.Format("tower.stats.armor_pierce", definition.ArmorPenetration)
                 : string.Empty;
             return UiStrings.Format("tower.stats.status", stats, StatusName(status.Kind), StatusPower(status),
-                Seconds(status.DurationTicks), armor, PairConditions(status.Kind, catalog));
+                Seconds(status.DurationTicks), armor, definition.SpreadRadius > 0
+                    ? "\n" + UiStrings.Format("tower.wildfire.spread", definition.SpreadRadius)
+                    : PairConditions(status.Kind, catalog));
         }
 
         private static string PairConditions(StatusKind status, ReactionCatalog catalog)
         {
-            if (catalog == null || status == StatusKind.Crack) return string.Empty;
+            if (catalog == null || status is StatusKind.Crack or StatusKind.Fracture) return string.Empty;
             var steam = catalog.TryGet(ReactionKind.Steam, out var steamDefinition) && status != StatusKind.Gust;
             var storm = catalog.TryGet(ReactionKind.Storm, out var stormDefinition) && status != StatusKind.Burn;
             if (!steam && !storm) return string.Empty;
@@ -167,6 +183,7 @@ namespace Veilward.Presentation
                 case StatusKind.Burn: color = new Color(1f, 0.36f, 0.16f); break;
                 case StatusKind.Wet: color = new Color(0.2f, 0.72f, 1f); break;
                 case StatusKind.Gust: color = new Color(0.45f, 0.95f, 0.7f); break;
+                case StatusKind.Fracture: color = ElementTint(definition.Id); break;
                 case StatusKind.Crack: color = new Color(0.7f, 0.58f, 0.86f); break;
             }
             if (definition.IntrinsicReaction != null)

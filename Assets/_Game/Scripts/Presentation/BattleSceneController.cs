@@ -51,6 +51,8 @@ namespace Veilward.Presentation
         [SerializeField] private InkStoneView[] inkStoneLevels;
         [SerializeField] private InkSteamView[] inkSteamLevels;
         [SerializeField] private InkStormView[] inkStormLevels;
+        [SerializeField] private InkHybridView[] inkWildfireLevels;
+        [SerializeField] private InkHybridView[] inkMagmaLevels;
         [SerializeField] private Transform towerPrefab;
         [SerializeField] private bool groundTowerArtwork;
         [SerializeField] private UnityEngine.UI.Text hudText;
@@ -1007,6 +1009,8 @@ namespace Veilward.Presentation
                     (tower.Definition.Id.Value == "gale" && inkGaleLevels != null && inkGaleLevels.Length > 0) ||
                     (tower.Definition.Id.Value == "stone" && inkStoneLevels != null && inkStoneLevels.Length > 0) ||
                     (tower.Definition.Id.Value == "steam" && inkSteamLevels != null && inkSteamLevels.Length > 0) ||
+                    (tower.Definition.Id.Value == "wildfire" && inkWildfireLevels?.Length == 3) ||
+                    (tower.Definition.Id.Value == "magma" && inkMagmaLevels?.Length == 3) ||
                     (tower.Definition.Id.Value == "storm" && inkStormLevels != null && inkStormLevels.Length > 0);
                 if (hasInk && binding != null)
                     _inkFlameBindings.Add(tower.Id, binding);
@@ -1057,6 +1061,8 @@ namespace Veilward.Presentation
                 "stone" => inkStoneLevels[index],
                 "steam" => inkSteamLevels[index],
                 "storm" => inkStormLevels[index],
+                "wildfire" => inkWildfireLevels[index],
+                "magma" => inkMagmaLevels[index],
                 _ => throw new ArgumentException("Missing tower artwork.")
             };
             var layers = view.GetComponentsInChildren<SpriteRenderer>(true);
@@ -1067,7 +1073,8 @@ namespace Veilward.Presentation
         internal FlameModelBinding ConfigureTowerVisual(Transform root)
         {
             if (!root.TryGetComponent<FlameModelBinding>(out var binding)) return null;
-            binding.ConfigureInk(inkFlameLevels, inkTideLevels, inkGaleLevels, inkStoneLevels, inkSteamLevels, inkStormLevels, worldCamera);
+            binding.ConfigureInk(inkFlameLevels, inkTideLevels, inkGaleLevels, inkStoneLevels, inkSteamLevels, inkStormLevels, worldCamera,
+                inkWildfireLevels, inkMagmaLevels);
             if (groundTowerArtwork)
                 binding.GroundArtworkAt(BuildCellOverlay.IslandSurfaceY);
             return binding;

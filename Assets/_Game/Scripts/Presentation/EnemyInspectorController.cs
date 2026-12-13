@@ -135,14 +135,14 @@ namespace Veilward.Presentation
             // Числа обновляются на каждом тике. Типизированные Append обходятся без упаковки и массива аргументов.
             _text.Append(enemyName).Append(UiStrings.Get("enemy.inspect.health")).Append(enemy.Health)
                 .Append('/').Append(enemy.Definition.MaxHealth)
-                .Append(UiStrings.Get("enemy.inspect.armor")).Append(enemy.Definition.Armor).Append('\n');
+                .Append(UiStrings.Get("enemy.inspect.armor")).Append(enemy.EffectiveArmor).Append('\n');
 
             _text.Append(UiStrings.Get("enemy.inspect.effects"));
             if (enemy.Statuses.Count == 0) _text.Append(UiStrings.Get("enemy.inspect.none"));
             for (var i = 0; i < enemy.Statuses.Count; i++)
             {
                 var status = enemy.Statuses[i];
-                if (i == 2) _text.Append('\n');
+                if (i == 2 || i == 4) _text.Append('\n');
                 else if (i != 0) _text.Append(UiStrings.Get("common.detail_separator"));
                 _text.Append(TowerDisplay.StatusName(status.Kind)).Append(' ').Append(status.Power)
                     .Append(" (").Append(FormatSeconds(status.RemainingTicks))

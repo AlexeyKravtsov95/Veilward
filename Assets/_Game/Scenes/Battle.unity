@@ -6097,6 +6097,14 @@ MonoBehaviour:
   - {fileID: 6505666161171773775, guid: 6a709e78eca374b28a2f7876eddd618e, type: 3}
   - {fileID: 6310732620072988647, guid: 347d2c2a984b3429d9aad3d79c7703af, type: 3}
   - {fileID: 5683619905337518514, guid: 1c2977404c67b42a5a393c3ceb5f94a9, type: 3}
+  inkWildfireLevels:
+  - {fileID: 5371565873346002611, guid: 6112396617c4c441ba8f3529d558c935, type: 3}
+  - {fileID: 1492263050727797111, guid: 5a83f3b5e703048eb9d0594032f1ede0, type: 3}
+  - {fileID: 9120620896426295078, guid: 47724f26f962f4e9580e51b6ac6fc032, type: 3}
+  inkMagmaLevels:
+  - {fileID: 3667135590541817571, guid: 2f75d8868a95d4cd5a59d9cbcf392a8c, type: 3}
+  - {fileID: 1583752781057310488, guid: 3a55666d0436d401aaf3424070dbe177, type: 3}
+  - {fileID: 6083313847764514156, guid: 7c97022aba46741eb8a98d4a1aac0085, type: 3}
   towerPrefab: {fileID: 6628681064324196385, guid: ce1e21b89ff564f58be023fcbb56e252, type: 3}
   groundTowerArtwork: 1
   hudText: {fileID: 1304972098}

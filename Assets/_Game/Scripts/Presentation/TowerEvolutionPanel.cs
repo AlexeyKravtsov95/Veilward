@@ -9,7 +9,7 @@ namespace Veilward.Presentation
     internal sealed class TowerEvolutionPanel
     {
         private const float Width = 286, Height = 424;
-        private const float FirstRow = 51, RowStep = 53, PreviewBottom = 296, FormulaHeight = 32;
+        private const float FirstRow = 50, RowStep = 44, PreviewBottom = 309, FormulaHeight = 29;
         private static readonly Color32 Ink = new Color32(14, 28, 50, 255);
         private static readonly Color32 Gold = new Color32(255, 219, 158, 255);
         private static readonly Color32 Paper = new Color32(255, 237, 208, 255);
@@ -21,7 +21,7 @@ namespace Veilward.Presentation
         private readonly Font _body, _display;
         private readonly Text _title, _ability, _stats, _action, _sell;
         private readonly Image[] _art;
-        private readonly Row[] _rows = new Row[3];
+        private readonly Row[] _rows = new Row[4];
         private readonly VeilwardUiGlyph _symbol, _leftElement, _rightElement;
         private readonly RectTransform _formula;
         private float _previewTop;
@@ -81,13 +81,13 @@ namespace Veilward.Presentation
             for (var i = 0; i < _rows.Length; i++)
             {
                 var index = i;
-                var button = Action("Choice " + i, _root, 13, FirstRow + RowStep * i, 260, 50, Ink, () => Select(index));
+                var button = Action("Choice " + i, _root, 13, FirstRow + RowStep * i, 260, 42, Ink, () => Select(index));
                 _rows[i] = new Row
                 {
                     Button = button, Art = Layers(button.transform),
-                    Name = Label("Name", button.transform, 61, 2, 194, 25, 18, true, TextAnchor.MiddleLeft),
-                    Mark = Icon(glyph, button.transform, 61, 28, 19),
-                    Detail = Label("Price", button.transform, 84, 25, 172, 24, 15, false, TextAnchor.MiddleLeft)
+                    Name = Label("Name", button.transform, 61, 0, 194, 23, 18, true, TextAnchor.MiddleLeft),
+                    Mark = Icon(glyph, button.transform, 61, 23, 17),
+                    Detail = Label("Price", button.transform, 84, 21, 172, 20, 15, false, TextAnchor.MiddleLeft)
                 };
             }
             _art = Layers(_root);
@@ -98,9 +98,9 @@ namespace Veilward.Presentation
             plus.text = "+";
             plus.color = Gold;
             _ability = Label("Effect", _root, 142, 228, 129, 68, 17, true);
-            _stats = Label("Stats", _root, 15, 299, 256, 27, 14);
-            _confirm = Action("Confirm", _root, 13, 328, 260, 47, Red, Confirm);
-            _action = Label("Action", _confirm.transform, 2, 0, 256, 47, 21, true);
+            _stats = Label("Stats", _root, 15, 309, 256, 22, 14);
+            _confirm = Action("Confirm", _root, 13, 332, 260, 44, Red, Confirm);
+            _action = Label("Action", _confirm.transform, 2, 0, 256, 44, 21, true);
             var sell = Action("Sell", _root, 13, 378, 260, 38, Ink, owner.RequestSellSelectedTower);
             _sell = Label("Refund", sell.transform, 0, 0, 260, 38, 15);
             _sell.color = Gold;
@@ -150,7 +150,14 @@ namespace Veilward.Presentation
                 if (_battle.Simulation.TryPreviewEvolution(tower.Id, recipe.Result, out var offer))
                     Set(_rows[n++], offer.Result, tower.Level, offer, recipe);
             for (var i = n; i < _rows.Length; i++) _rows[i].Button.gameObject.SetActive(false);
-            _previewTop = FirstRow + n * RowStep;
+            // Для трёх и менее вариантов возвращаем свободное место строкам, сохраняя высоту иллюстрации.
+            float step = n == 4 ? RowStep : 53;
+            for (int i = 0; i < n; i++)
+            {
+                var rect = (RectTransform)_rows[i].Button.transform;
+                SetRect(rect, 13, FirstRow + step * i + (step - RowStep) * .5f, 260, 42);
+            }
+            _previewTop = FirstRow + n * step;
             Select(0);
         }
 
@@ -172,7 +179,7 @@ namespace Veilward.Presentation
                 : max ? UiStrings.Get("tower.action.max_level") : row.Price.ToString(UiStrings.Culture);
             row.Detail.color = !locked && !max && row.Price > _gold ? new Color32(255, 163, 138, 255) : Gold;
             row.Name.color = locked ? new Color32(192, 189, 188, 255) : Paper;
-            Draw(row.Art, result.Id, level, 8, 3, 47, 46, locked);
+            Draw(row.Art, result.Id, level, 6, 1, 50, 40, locked);
         }
 
         private void Select(int index)
