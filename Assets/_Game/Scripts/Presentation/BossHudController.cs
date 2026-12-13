@@ -20,6 +20,7 @@ namespace Veilward.Presentation
         private bool? _reachedHeart;
         private EnemyDefinition _displayedDefinition;
         private int _displayedHealth = -2;
+        private int _displayedArmor;
         private BattlePhase _displayedPhase;
         private bool? _displayedReachedHeart;
         private UiLanguage? _displayedLanguage;
@@ -89,16 +90,19 @@ namespace Veilward.Presentation
             healthText.gameObject.SetActive(boss != null);
             healthFill.transform.parent.gameObject.SetActive(boss != null);
             var hp = boss != null ? boss.Health : -1;
-            if (_displayedDefinition == definition && _displayedHealth == hp && _displayedPhase == s.State.Phase &&
+            var armor = boss?.EffectiveArmor ?? -1;
+            if (_displayedDefinition == definition && _displayedHealth == hp && _displayedArmor == armor &&
+                _displayedPhase == s.State.Phase &&
                 _displayedReachedHeart == _reachedHeart && _displayedLanguage == UiStrings.Language) return;
             _displayedDefinition = definition;
             _displayedHealth = hp;
+            _displayedArmor = armor;
             _displayedPhase = s.State.Phase;
             _displayedReachedHeart = _reachedHeart;
             _displayedLanguage = UiStrings.Language;
             if (boss != null)
             {
-                healthText.text = UiStrings.Format("boss.stats", boss.Health, definition.MaxHealth, definition.Armor);
+                healthText.text = UiStrings.Format("boss.stats", boss.Health, definition.MaxHealth, armor);
                 healthFill.rectTransform.anchorMax = new Vector2((float)boss.Health / definition.MaxHealth, 1);
                 noticeText.text = UiStrings.Format("boss.active", definition.LeakDamage);
             }

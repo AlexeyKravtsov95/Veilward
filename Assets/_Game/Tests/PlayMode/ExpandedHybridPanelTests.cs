@@ -162,6 +162,58 @@ namespace Veilward.Tests.PlayMode
             }
         }
 
+        [UnityTest]
+        public IEnumerator MistFlyerAtImpact()
+        {
+            if (string.IsNullOrEmpty(Output)) yield return Mist(null);
+            else yield return CampaignMenuTestUi.AtGameViewSizes(aspect => Mist(Path.Combine(Output, aspect)));
+        }
+
+        private IEnumerator Mist(string path)
+        {
+            UiStrings.SetLanguage(UiLanguage.Russian);
+            yield return Load("mist-terraces-v3");
+            var b = Battle;
+            var sim = b.Simulation;
+            var cp = sim.ExportCheckpoint();
+            cp.waveIndex = 5;
+            cp.gold = 500;
+            sim.RestoreCheckpoint(cp);
+            var helper = new GridCoordinate(4, 1);
+            ConvertTower(new GridCoordinate(3, 0), helper, "flame", "gale", 2);
+            ConvertTower(new GridCoordinate(4, 0), helper, "flame", "stone", 3);
+            yield return null;
+            var scale = Time.timeScale;
+            Time.timeScale = 0;
+            try
+            {
+                Assert.That(b.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                bool seen = false;
+                while (sim.State.Phase == BattlePhase.Combat && sim.State.Tick < 600)
+                {
+                    b.AdvanceFrame(1f / 30f);
+                    if (sim.State.Enemies.Count < 4 || !sim.State.Enemies.Any(e => e.Definition.Id.Value == "flyer")) continue;
+                    for (int i = 0; i < HybridProjectilePool.Capacity; i++)
+                    {
+                        var shot = b.HybridProjectiles.GetView(i);
+                        if (!shot.IsFlying || shot.Remaining >= .24f) continue;
+                        var pause = b.GetComponent<BattlePauseController>();
+                        var remaining = shot.Remaining;
+                        pause.Pause();
+                        b.AdvanceFrame(.1f);
+                        Assert.That(shot.Remaining, Is.EqualTo(remaining));
+                        Assert.That(pause.Resume());
+                        seen = true;
+                        yield return CampaignMenuTestUi.Capture(path, "flyers");
+                        break;
+                    }
+                    if (seen) break;
+                }
+                Assert.That(seen);
+            }
+            finally { Time.timeScale = scale; }
+        }
+
         private const string Latest = "eight-wave-ability-boss-v6";
 
         [UnityTest]
@@ -311,12 +363,32 @@ namespace Veilward.Tests.PlayMode
                 yield return Hold(path, name + "-evolved", record, 18);
                 Assert.That(Placement.TrySelectCell(Left));
                 Assert.That(Confirm.interactable, Is.False);
-                yield return Hold(path, name + "-gold", false);
+                yield return Hold(path, name + "-upgrade-gold", false);
                 Button("Evolution/Close").onClick.Invoke();
                 Assert.That(Placement.TrySelectCell(Right));
                 Button("Evolution/Sell").onClick.Invoke();
                 Button("Confirm Sell Button").onClick.Invoke();
                 Assert.That(b.Simulation.State.Gold, Is.EqualTo(row == 2 ? 106 : 103));
+
+                yield return Load(Latest);
+                b = Battle;
+                Assert.That(b.PlaceTower(new TowerDefinitionId("flame"), Left).Success);
+                Assert.That(b.PlaceTower(new TowerDefinitionId(partner), Right).Success);
+                Assert.That(b.PlaceTower(new TowerDefinitionId("gale"), new GridCoordinate(-1, 0)).Success);
+                var sim = b.Simulation;
+                var balance = sim.State.Gold;
+                Assert.That(Placement.TrySelectCell(Left));
+                Option(row).onClick.Invoke();
+                Assert.That(Confirm.interactable, Is.False);
+                Assert.That(Confirm.GetComponentInChildren<Text>().text, Is.EqualTo(UiStrings.Format("tower.action.need_gold", 40)));
+                Assert.That(GameObject.Find("Evolution/Formula").GetComponentsInChildren<VeilwardUiGlyph>().All(i => i.color.a == 1));
+                Assert.That(sim.TryPreviewEvolution(sim.State.Towers[0].Id, new TowerDefinitionId(name), out var offer));
+                Assert.That(offer.Failure, Is.EqualTo(TowerOperationFailureReason.InsufficientGold));
+                Assert.That(sim.EvolveTower(offer).Success, Is.False);
+                Confirm.onClick.Invoke();
+                Assert.That(sim.State.Gold, Is.EqualTo(balance));
+                Assert.That(sim.State.Towers[0].Definition.Id.Value, Is.EqualTo("flame"));
+                yield return Hold(path, name + "-gold", false);
             }
         }
 

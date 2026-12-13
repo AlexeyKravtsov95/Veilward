@@ -177,6 +177,17 @@ namespace Veilward.Tests.EditMode
                 var historical = config.CreateSimulationForCheckpoint(backup.Envelope);
                 historical.RestoreCheckpoint(backup.Envelope.state);
                 Assert.That(historical.State.ElementProgression.PendingChoiceId, Is.EqualTo("start-resonance"));
+                Save(current, config.NewGameContentId);
+                Save(current, config.NewGameContentId);
+                File.WriteAllText(store.PrimaryPath, "{");
+                var restarted = new WaveCheckpointStore(root);
+                Assert.That(restarted.TryLoad(config.NewGameContentId, config.CreateSimulationForCheckpoint, out var fallback));
+                Assert.That(fallback.Status, Is.EqualTo(WaveCheckpointLoadStatus.LoadedBackup));
+                var paid = config.CreateSimulationForCheckpoint(fallback.Envelope);
+                paid.RestoreCheckpoint(fallback.Envelope.state);
+                Assert.That(Snapshot(paid), Is.EqualTo(Snapshot(current)));
+                Assert.That(paid.State.Gold, Is.EqualTo(expected));
+                Assert.That(paid.EvolveTower(proposal).Success, Is.False);
                 var progress = new CampaignProgressStore(root);
                 Assert.That(progress.TryRecordVictory(config.PreviousContentId, 3));
                 Assert.That(progress.TryRecordVictory(historicalId, 1));
