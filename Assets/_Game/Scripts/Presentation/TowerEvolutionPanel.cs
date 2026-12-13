@@ -9,6 +9,7 @@ namespace Veilward.Presentation
     internal sealed class TowerEvolutionPanel
     {
         private const float Width = 286, Height = 424;
+        private const float FirstRow = 51, RowStep = 53, PreviewBottom = 296, FormulaHeight = 32;
         private static readonly Color32 Ink = new Color32(14, 28, 50, 255);
         private static readonly Color32 Gold = new Color32(255, 219, 158, 255);
         private static readonly Color32 Paper = new Color32(255, 237, 208, 255);
@@ -21,7 +22,9 @@ namespace Veilward.Presentation
         private readonly Text _title, _ability, _stats, _action, _sell;
         private readonly Image[] _art;
         private readonly Row[] _rows = new Row[3];
-        private readonly VeilwardUiGlyph _symbol;
+        private readonly VeilwardUiGlyph _symbol, _leftElement, _rightElement;
+        private readonly RectTransform _formula;
+        private float _previewTop;
         private readonly EvolutionButton _confirm;
         private readonly BattleCameraFraming _camera;
         private TowerState _tower;
@@ -39,6 +42,7 @@ namespace Veilward.Presentation
             public Image[] Art;
             public TowerDefinition Result;
             public TowerEvolution Proposal;
+            public TowerRecipe Recipe;
             public int Price, Level;
             public bool Upgrade;
         }
@@ -77,7 +81,7 @@ namespace Veilward.Presentation
             for (var i = 0; i < _rows.Length; i++)
             {
                 var index = i;
-                var button = Action("Choice " + i, _root, 13, 54 + 57 * i, 260, 52, Ink, () => Select(index));
+                var button = Action("Choice " + i, _root, 13, FirstRow + RowStep * i, 260, 50, Ink, () => Select(index));
                 _rows[i] = new Row
                 {
                     Button = button, Art = Layers(button.transform),
@@ -87,6 +91,12 @@ namespace Veilward.Presentation
                 };
             }
             _art = Layers(_root);
+            _formula = Rect("Formula", _root, 0, 0, 90, FormulaHeight);
+            _leftElement = Icon(glyph, _formula, 0, 0, FormulaHeight);
+            _rightElement = Icon(glyph, _formula, 58, 0, FormulaHeight);
+            var plus = Label("Plus", _formula, 32, 0, 26, FormulaHeight, 25);
+            plus.text = "+";
+            plus.color = Gold;
             _ability = Label("Effect", _root, 142, 228, 129, 68, 17, true);
             _stats = Label("Stats", _root, 15, 299, 256, 27, 14);
             _confirm = Action("Confirm", _root, 13, 328, 260, 47, Red, Confirm);
@@ -138,20 +148,19 @@ namespace Veilward.Presentation
             var n = 1;
             foreach (var recipe in TowerRecipe.Active)
                 if (_battle.Simulation.TryPreviewEvolution(tower.Id, recipe.Result, out var offer))
-                    Set(_rows[n++], offer.Result, tower.Level, offer);
+                    Set(_rows[n++], offer.Result, tower.Level, offer, recipe);
             for (var i = n; i < _rows.Length; i++) _rows[i].Button.gameObject.SetActive(false);
-            var top = 54 + n * 57;
-            var height = 296 - top;
-            SetRect(_ability.rectTransform, 137, top, 136, height);
+            _previewTop = FirstRow + n * RowStep;
             Select(0);
         }
 
-        private void Set(Row row, TowerDefinition result, int level, TowerEvolution proposal)
+        private void Set(Row row, TowerDefinition result, int level, TowerEvolution proposal, TowerRecipe recipe = default)
         {
             row.Button.gameObject.SetActive(true);
             row.Result = result;
             row.Level = level;
             row.Proposal = proposal;
+            row.Recipe = recipe;
             row.Upgrade = proposal.Result == null;
             row.Price = row.Upgrade ? result.Price : proposal.Price;
             row.Name.text = Name(result.Id, level);
@@ -180,18 +189,36 @@ namespace Veilward.Presentation
             }
             var choice = _rows[index];
             var result = choice.Result;
-            var box = _ability.rectTransform;
-            Draw(_art, result.Id, choice.Level, 12, -box.anchoredPosition.y, 124, box.rect.height, false);
+            var missing = choice.Proposal.Failure == TowerOperationFailureReason.MissingPartner;
+            Draw(_art, result.Id, choice.Level, 12, _previewTop, 124, PreviewBottom - _previewTop, false);
+            _formula.gameObject.SetActive(!choice.Upgrade);
+            var effectTop = _previewTop;
+            if (!choice.Upgrade)
+            {
+                // Порядок задаёт рецепт. Выбор второй основы не меняет стороны формулы.
+                var recipe = choice.Recipe;
+                SetElement(_leftElement, recipe.Left, missing && choice.Proposal.Partner == recipe.Left);
+                SetElement(_rightElement, recipe.Right, missing && choice.Proposal.Partner == recipe.Right);
+                var inset = Mathf.Max(0, (PreviewBottom - _previewTop - FormulaHeight - 54) * .5f);
+                _formula.anchoredPosition = new Vector2(160, -_previewTop - inset);
+                effectTop += FormulaHeight + inset;
+            }
+            SetRect(_ability.rectTransform, 137, effectTop, 136, PreviewBottom - effectTop);
             _ability.text = result.IntrinsicReaction != null
                 ? UiStrings.Get(result.Id.Value == "steam" ? "evolution.steam" : "evolution.storm")
                 : TowerDisplay.Effect(result);
             _stats.text = TowerDisplay.CoreStats(result, true);
             _owner.ShowResultRange(result.Range);
-            var missing = choice.Proposal.Failure == TowerOperationFailureReason.MissingPartner;
             _confirm.interactable = choice.Upgrade ? result != _shown && _gold >= choice.Price : choice.Proposal.Available;
             _action.text = result == _shown ? UiStrings.Get("tower.action.max_level") :
                 missing ? choice.Detail.text : choice.Price > _gold ? UiStrings.Format("tower.action.need_gold", choice.Price) :
                 UiStrings.Format(choice.Upgrade ? "tower.action.upgrade" : "evolution.confirm", choice.Price);
+        }
+
+        private static void SetElement(VeilwardUiGlyph icon, TowerDefinitionId element, bool missing)
+        {
+            icon.Glyph = TowerDisplay.Glyph(element);
+            icon.color = new Color(1f, 1f, 1f, missing ? .38f : 1f);
         }
 
         private void Confirm()

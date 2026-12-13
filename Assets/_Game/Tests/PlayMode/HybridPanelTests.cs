@@ -213,6 +213,77 @@ namespace Veilward.Tests.PlayMode
             Assert.That(File.ReadAllBytes(slot.PrimaryPath), Is.EqualTo(bytes));
         }
 
+        [UnityTest]
+        public IEnumerator RecipeFormulaBothDirections()
+        {
+            if (string.IsNullOrEmpty(Output)) yield return FormulaCases(null);
+            else yield return CampaignMenuTestUi.AtGameViewSizes(FormulaCases);
+        }
+
+        private IEnumerator FormulaCases(string aspect)
+        {
+            foreach (var language in new[] { UiLanguage.Russian, UiLanguage.English })
+            foreach (var (source, partner, row, left, right) in new[]
+            {
+                ("flame", "tide", 1, VeilwardGlyph.Flame, VeilwardGlyph.Tide),
+                ("tide", "flame", 1, VeilwardGlyph.Flame, VeilwardGlyph.Tide),
+                ("tide", "gale", 2, VeilwardGlyph.Tide, VeilwardGlyph.Gale),
+                ("gale", "tide", 1, VeilwardGlyph.Tide, VeilwardGlyph.Gale)
+            })
+            {
+                UiStrings.SetLanguage(language);
+                var path = aspect == null ? null : Path.Combine(Output, aspect, language.ToString());
+                var recipe = left == VeilwardGlyph.Flame ? "steam" : "storm";
+                var missing = new TowerDefinitionId(partner);
+                yield return Load(Current);
+                Assert.That(Battle.PlaceTower(new TowerDefinitionId(source), Left).Success);
+                foreach (var stage in new[] { "locked", "available", "gold" })
+                {
+                    if (stage == "available") Assert.That(Battle.PlaceTower(missing, Right).Success);
+                    if (stage == "gold") Assert.That(Battle.PlaceTower(new TowerDefinitionId("stone"), new GridCoordinate(-1, 0)).Success);
+                    var gold = Battle.Simulation.State.Gold;
+                    Assert.That(Placement.TrySelectCell(Left));
+                    Assert.That(GameObject.Find("Evolution/Formula"), Is.Null);
+                    Option(row).onClick.Invoke();
+                    yield return null;
+                    Canvas.ForceUpdateCanvases();
+                    var formula = GameObject.Find("Evolution/Formula").GetComponent<RectTransform>();
+                    var icons = formula.GetComponentsInChildren<VeilwardUiGlyph>();
+                    Assert.That(icons.Select(icon => icon.Glyph), Is.EqualTo(new[] { left, right }));
+                    foreach (var icon in icons)
+                    {
+                        Assert.That(icon.mainTexture, Is.Not.EqualTo(Texture2D.whiteTexture));
+                        var dim = stage == "locked" && icon.Glyph == TowerDisplay.Glyph(missing);
+                        Assert.That(icon.color.a, dim ? Is.InRange(.25f, .55f) : Is.EqualTo(1f));
+                    }
+                    var plus = formula.GetComponentInChildren<Text>();
+                    Assert.That(plus.text, Is.EqualTo("+"));
+                    Assert.That((Color32)plus.color, Is.EqualTo(new Color32(255, 219, 158, 255)));
+                    Assert.That(Confirm.interactable, Is.EqualTo(stage == "available"));
+                    if (stage == "locked")
+                        Assert.That(Confirm.GetComponentInChildren<Text>().text, Does.Contain(TowerDisplay.Name(missing)));
+                    var panel = formula.parent;
+                    var effect = panel.Find("Effect").GetComponent<Text>();
+                    var stats = panel.Find("Stats").GetComponent<Text>();
+                    Assert.That(effect.text, Is.EqualTo(UiStrings.Get("evolution." + recipe)));
+                    Assert.That(formula.anchoredPosition.y - formula.rect.height, Is.GreaterThanOrEqualTo(effect.rectTransform.anchoredPosition.y));
+                    Assert.That(effect.rectTransform.anchoredPosition.y - effect.rectTransform.rect.height,
+                        Is.GreaterThanOrEqualTo(stats.rectTransform.anchoredPosition.y));
+                    foreach (var text in new[] { effect, stats })
+                    {
+                        Assert.That(text.cachedTextGenerator.characterCountVisible, Is.GreaterThanOrEqualTo(text.text.Length), text.text);
+                        Assert.That(text.cachedTextGenerator.fontSizeUsedForBestFit, Is.GreaterThanOrEqualTo(text.fontSize - 1), text.text);
+                    }
+                    if (stage != "gold" || source == "tide" && row == 2)
+                        yield return CampaignMenuTestUi.Capture(path, $"{recipe}-{source}-{stage}");
+                    Option(0).onClick.Invoke();
+                    Assert.That(formula.gameObject.activeInHierarchy, Is.False);
+                    Assert.That(Battle.Simulation.State.Gold, Is.EqualTo(gold));
+                    Button("Evolution/Close").onClick.Invoke();
+                }
+            }
+        }
+
         private int _frame;
 
         [UnityTest]
