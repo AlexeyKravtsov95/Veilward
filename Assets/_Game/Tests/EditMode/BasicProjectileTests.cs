@@ -61,8 +61,7 @@ namespace Veilward.Tests.EditMode
                 Assert.That(view.Source, Is.EqualTo(source));
                 var captured = new Vector3(attack.TargetPosition.X, .6f, attack.TargetPosition.Y);
                 Assert.That(view.LaunchTarget, Is.EqualTo(captured));
-                if (type == "gale") Assert.That(view.Target, Is.EqualTo(captured));
-                else Assert.That(view.Target, Is.EqualTo(battle.GetComponentInChildren<EnemyModelView>().Body.bounds.center));
+                Assert.That(view.Target, Is.EqualTo(battle.GetComponentInChildren<EnemyModelView>().Body.bounds.center));
                 var hp = s.State.Enemies[0].Health; var statuses = s.State.Enemies[0].Statuses.Single().RemainingTicks;
                 Object.DestroyImmediate(binding.gameObject);
                 view.Advance(view.FlightDuration * .5f);
@@ -130,17 +129,24 @@ namespace Veilward.Tests.EditMode
             {
                 var pool = battle.BasicProjectiles;
                 var objects = battle.GetComponentsInChildren<Transform>(true).Select(t => t.GetInstanceID()).ToArray();
-                var renderers = battle.GetComponentsInChildren<LineRenderer>(true).Where(l => l.transform.parent.name.StartsWith("Basic Projectile Pool")).ToArray();
-                Assert.That(renderers.Length, Is.EqualTo(48));
+                var renderers = battle.GetComponentsInChildren<MeshRenderer>(true)
+                    .Where(r => r.name == "Tide Projectiles" || r.name == "Stone Projectiles" || r.name == "Gale Projectiles").ToArray();
+                Assert.That(renderers.Length, Is.EqualTo(3));
                 var materials = renderers.SelectMany(r => r.sharedMaterials).Distinct().ToArray();
-                Assert.That(materials.Length, Is.EqualTo(1));
+                Assert.That(materials.Length, Is.EqualTo(3));
                 for (var i = 1; i <= 60; i++) pool.Play((BasicShotKind)(i % 3 + 1),
                     new AttackEvent(new TowerId(i), new EnemyId(i), new PathPosition(i,1), i,10,false), i % 3 + 1, Vector3.zero);
                 CollectionAssert.AreEquivalent(Enumerable.Range(49,12), Enumerable.Range(0,12).Select(i => pool.GetEvent(i).Tick));
                 CollectionAssert.AreEqual(objects, battle.GetComponentsInChildren<Transform>(true).Select(t => t.GetInstanceID()));
                 CollectionAssert.AreEquivalent(materials, renderers.SelectMany(r => r.sharedMaterials).Distinct());
+                pool.FlushGaleMesh();
+                pool.FlushTideMesh();
+                Assert.That(renderers.All(r => r.enabled), Is.True);
                 pool.Advance(.5f);
-                Assert.That(renderers.All(l => !l.enabled && l.positionCount == 0), Is.True);
+                Assert.That(renderers.All(r => !r.enabled), Is.True);
+                // Stone оставляет буфер у выключенного рендерера, два отложенных меша очищаются.
+                Assert.That(renderers.Where(r => r.name != "Stone Projectiles")
+                    .All(r => r.GetComponent<MeshFilter>().sharedMesh.vertexCount == 0), Is.True);
                 for (var i = 0; i < 12; i++)
                 {
                     Assert.That(pool.GetView(i).Kind, Is.EqualTo(BasicShotKind.None));
@@ -150,11 +156,11 @@ namespace Veilward.Tests.EditMode
                 pool.Play(BasicShotKind.Tide, new AttackEvent(new TowerId(1),new EnemyId(1),new PathPosition(1,1),1,10,false),1,Vector3.one);
                 Assert.That(pool.GetView(0).Kind, Is.EqualTo(BasicShotKind.Tide)); Assert.That(pool.GetView(0).ImpactVisible, Is.False);
                 pool.FlushTideMesh();
-                Assert.That(renderers.All(l => !l.enabled && l.positionCount == 0 && !l.HasPropertyBlock()), Is.True);
+                Assert.That(renderers.All(l => l.enabled == (l.name == "Tide Projectiles")), Is.True);
                 Assert.That(battle.GetComponentInChildren<TideProjectileBatch>().GetComponent<MeshRenderer>().enabled, Is.True);
                 battle.ResetPresentation(); Assert.That(renderers.All(l => !l.enabled), Is.True);
                 Call(battle,"Start"); Assert.That(battle.BasicProjectiles, Is.SameAs(pool));
-                Assert.That(battle.GetComponentsInChildren<LineRenderer>(true).Count(l => l.transform.parent.name.StartsWith("Basic Projectile Pool")), Is.EqualTo(48));
+                Assert.That(battle.GetComponentsInChildren<LineRenderer>(true).Count(l => l.transform.parent.name.StartsWith("Basic Projectile Pool")), Is.Zero);
             });
         }
 
@@ -177,6 +183,7 @@ namespace Veilward.Tests.EditMode
 
         [TestCase("stone", true)] [TestCase("stone", false)]
         [TestCase("tide", true)] [TestCase("tide", false)]
+        [TestCase("gale", true)] [TestCase("gale", false)]
         public void TargetLostToSecondTowerOrHeart_PreservesOutcomeAndIgnoresNeighbour(string type, bool killed)
         {
             WithBattle(battle =>
@@ -194,7 +201,7 @@ namespace Veilward.Tests.EditMode
                 {
                     var sim = new BattleSimulation(new GridMapDefinition(12, 8, new GridCoordinate(-6, -4), 1),
                         new PathDefinition(new[] { new GridCoordinate(-5, -2), new GridCoordinate(-4, -2) }),
-                        new WaveDefinition(new EnemyDefinition(new EnemyDefinitionId("shade"), 15, type == "tide" ? 6.25f : 4, 1, 5),
+                        new WaveDefinition(new EnemyDefinition(new EnemyDefinitionId("shade"), 15, type == "gale" ? 8 : type == "tide" ? 6.25f : 4, 1, 5),
                             2, 0, 5), catalog, 20, 150);
                     Assert.That(sim.PlaceTower(new PlaceTowerCommand(first, new GridCoordinate(-4, -1))).Success, Is.True);
                     if (killed) Assert.That(sim.PlaceTower(new PlaceTowerCommand(flame, new GridCoordinate(-3, -1))).Success, Is.True);
@@ -217,13 +224,13 @@ namespace Veilward.Tests.EditMode
                     Call(battle, "ProcessAttackEvents");
                     if (tick > 1) pool.Advance(1f / 30);
                     if (tick == 1) Assert.That(pool.GetEvent(0).WasLethal, Is.False);
-                    if (tick == (killed ? 3 : type == "tide" ? 6 : 8))
+                    if (tick == (type == "gale" ? (killed ? 2 : 4) : killed ? 3 : type == "tide" ? 6 : 8))
                     {
                         var tail = battle.GetComponentsInChildren<EnemyModelView>().Single(m => m.IsTail);
                         Assert.That(tail.Pose, Is.EqualTo(killed ? "Death" : "Leak"));
                         contact = tail.Body.bounds.center;
                     }
-                    if (tick == (type == "tide" ? 7 : 9))
+                    if (tick == (type == "gale" ? 6 : type == "tide" ? 7 : 9))
                     {
                         Assert.That(s.State.Enemies.Single().Id, Is.EqualTo(new EnemyId(2)));
                         Assert.That(pool.GetEvent(0).TargetEnemyId, Is.EqualTo(new EnemyId(1)));

@@ -20,7 +20,7 @@ namespace Veilward.Tests.EditMode
             _root = new GameObject("Stone test");
             var camera = _root.AddComponent<Camera>();
             camera.transform.rotation = Quaternion.Euler(30, 15, 0);
-            _pool = new BasicProjectilePool(_root.transform, Resources.Load<Material>("MAT_StoneProjectile"), camera);
+            _pool = new BasicProjectilePool(_root.transform, camera);
             _renderer = _root.GetComponentInChildren<StoneProjectileBatch>().GetComponent<MeshRenderer>();
             _mesh = _renderer.GetComponent<MeshFilter>().sharedMesh;
         }
@@ -96,12 +96,15 @@ namespace Veilward.Tests.EditMode
             Assert.That(_mesh.triangles.Length / 3, Is.EqualTo(168));
             for (int i = 0; i < BasicProjectilePool.Capacity; i++) Fire(1, BasicShotKind.Gale);
             Assert.That(_renderer.enabled, Is.False);
-            Assert.That(_root.GetComponentsInChildren<LineRenderer>().Count(r => r.enabled), Is.EqualTo(24));
+            _pool.FlushGaleMesh();
+            var gale = _root.GetComponentInChildren<GaleProjectileBatch>().GetComponent<MeshRenderer>();
+            Assert.That(gale.enabled, Is.True);
+            Assert.That(_root.GetComponentsInChildren<LineRenderer>(), Is.Empty);
             Fire(2);
             Assert.That(_renderer.enabled, Is.True);
             _pool.Clear();
             Assert.That(_renderer.enabled, Is.False);
-            Assert.That(_root.GetComponentsInChildren<LineRenderer>().All(r => !r.enabled), Is.True);
+            Assert.That(gale.enabled, Is.False);
         }
 
         [Test]
@@ -110,7 +113,7 @@ namespace Veilward.Tests.EditMode
             var point = new Vector3(2, .8f, 1);
             var lead = .6f;
             var camera = _root.GetComponent<Camera>();
-            var pool = new BasicProjectilePool(_root.transform, _renderer.sharedMaterial, camera,
+            var pool = new BasicProjectilePool(_root.transform, camera,
                 (a, duration) => (point, Vector3.right * lead));
             pool.Play(BasicShotKind.Stone, new AttackEvent(new TowerId(1), new EnemyId(2),
                 new PathPosition(2, 1), 10, 5, false), 1, Vector3.zero);
@@ -148,7 +151,7 @@ namespace Veilward.Tests.EditMode
                 Assert.That(attack.TargetEnemyId, Is.EqualTo(new EnemyId(2)));
                 return point.HasValue ? (point.Value, Vector3.right * .4f) : null;
             }
-            var pool = new BasicProjectilePool(_root.transform, _renderer.sharedMaterial, _root.GetComponent<Camera>(), Resolve);
+            var pool = new BasicProjectilePool(_root.transform, _root.GetComponent<Camera>(), Resolve);
             var attack = new AttackEvent(new TowerId(1), new EnemyId(2), new PathPosition(2, 1), 10, 5, false);
             pool.Play(BasicShotKind.Stone, attack, 2, Vector3.zero);
             var last = Vector3.one + Vector3.right * .2f;
@@ -173,8 +176,8 @@ namespace Veilward.Tests.EditMode
             pool.Clear();
             pool.Play(BasicShotKind.Gale, attack, 1, Vector3.zero);
             pool.Advance(.14f);
-            Assert.That(pool.GetView(0).Target, Is.EqualTo(new Vector3(2, .6f, 1)));
-            Assert.That(samples, Is.EqualTo(7));
+            Assert.That(pool.GetView(0).Target, Is.EqualTo(point.Value));
+            Assert.That(samples, Is.EqualTo(9));
         }
 
         [Test]

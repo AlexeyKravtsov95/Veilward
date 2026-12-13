@@ -21,8 +21,7 @@ namespace Veilward.Tests.EditMode
         {
             _root = new GameObject("Tide test");
             _center = Vector3.right * 3;
-            _pool = new BasicProjectilePool(_root.transform, Resources.Load<Material>("MAT_TideProjectile"),
-                _root.AddComponent<Camera>(), Resolve);
+            _pool = new BasicProjectilePool(_root.transform, _root.AddComponent<Camera>(), Resolve);
             _batch = _root.GetComponentsInChildren<TideProjectileBatch>().Single();
             _renderer = _batch.GetComponent<MeshRenderer>();
             _mesh = _batch.GetComponent<MeshFilter>().sharedMesh;
@@ -46,6 +45,7 @@ namespace Veilward.Tests.EditMode
         {
             _pool.Advance(seconds);
             _pool.FlushTideMesh();
+            _pool.FlushGaleMesh();
         }
 
         [Test]
@@ -121,12 +121,12 @@ namespace Veilward.Tests.EditMode
             var last = new Vector3(3, .15f, 0);
             _center = last;
             Frame(.025f);
-            Assert.That(shot.TideSample(16), Is.EqualTo(middle));
+            Assert.That(shot.PathSample(16), Is.EqualTo(middle));
             _center = null;
             Frame(.025f);
             _center = Vector3.up * 5;
             Frame(.05f);
-            Assert.That(shot.TideSample(16), Is.EqualTo(middle));
+            Assert.That(shot.PathSample(16), Is.EqualTo(middle));
             Assert.That(shot.HeadPosition, Is.EqualTo(last));
             Assert.That(_pool.GetEvent(0).TargetEnemyId, Is.EqualTo(new EnemyId(1)));
         }
@@ -135,7 +135,7 @@ namespace Veilward.Tests.EditMode
         public void OldestSlot_TideStoneGaleTide_ReplacesGeometryAndHistory()
         {
             var stone = _root.GetComponentInChildren<StoneProjectileBatch>().GetComponent<MeshRenderer>();
-            var lines = _root.transform.Find("Basic Projectile Pool 0").GetComponentsInChildren<LineRenderer>();
+            var gale = _root.GetComponentInChildren<GaleProjectileBatch>().GetComponent<MeshRenderer>();
             var slot = _pool.GetView(0);
             int next = 1;
             foreach (var family in new[] { BasicShotKind.Tide, BasicShotKind.Stone, BasicShotKind.Gale, BasicShotKind.Tide })
@@ -148,12 +148,15 @@ namespace Veilward.Tests.EditMode
                 Assert.That(_renderer.enabled, Is.EqualTo(family == BasicShotKind.Tide));
                 Assert.That(_mesh.vertexCount > 0, Is.EqualTo(family == BasicShotKind.Tide));
                 Assert.That(stone.enabled, Is.EqualTo(family == BasicShotKind.Stone));
-                Assert.That(lines.Count(l => l.enabled), Is.EqualTo(family == BasicShotKind.Gale ? 2 : 0));
+                // У остальных 11 слотов могут оставаться активные Gale.
+                bool anyGale = Enumerable.Range(0, BasicProjectilePool.Capacity)
+                    .Any(i => _pool.GetView(i).Kind == BasicShotKind.Gale);
+                Assert.That(gale.enabled, Is.EqualTo(anyGale));
                 if (family == BasicShotKind.Tide)
                 {
                     Assert.That(slot.Target, Is.EqualTo(_center.Value));
-                    Assert.That(slot.TideSample(16), Is.EqualTo(Vector3.zero));
-                    Assert.That(lines.All(l => !l.HasPropertyBlock() && l.positionCount == 0), Is.True);
+                    Assert.That(slot.PathSample(16), Is.EqualTo(Vector3.zero));
+                    Assert.That(_root.GetComponentsInChildren<LineRenderer>(), Is.Empty);
                 }
                 for (int i = 1; i < BasicProjectilePool.Capacity; i++) Fire(next++, BasicShotKind.Gale);
                 Frame(.035f);
