@@ -217,6 +217,54 @@ namespace Veilward.Tests.PlayMode
         private const string Latest = "eight-wave-ability-boss-v6";
 
         [UnityTest]
+        public IEnumerator AllPreviousMissionsFromMenu()
+        {
+            foreach (var id in new[]
+            {
+                "wind-garden-v2", "mist-terraces-v2", "moonlit-ruins-v2", "storm-pass-v2",
+                "sunken-archive-v2", "crimson-gate-v2", "last-seal-v2",
+                "eight-wave-ability-boss-v5", "bridge-between-islands-v4", "observatory-v4"
+            })
+            {
+                var root = Path.Combine(_root, id);
+                Assert.That(new TutorialProgressStore(root).TryWrite(TutorialProgress.Skipped));
+                var slot = new WaveCheckpointStore(root);
+                BattleSessionContext.SetNewGame(slot, id);
+                yield return SceneManager.LoadSceneAsync("Battle");
+                yield return null;
+                var origin = Battle.Simulation;
+                var map = origin.Grid.Map;
+                var cell = (from x in Enumerable.Range(map.Origin.X, map.Width)
+                            from y in Enumerable.Range(map.Origin.Y, map.Height)
+                            let point = new GridCoordinate(x, y)
+                            where origin.Grid.GetState(point) == GridCellState.Available
+                            select point).First();
+                Assert.That(Battle.PlaceTower(new TowerDefinitionId("flame"), cell).Success, id);
+                var gold = origin.State.Gold;
+                var route = origin.Path.Points.ToArray();
+                var saved = File.ReadAllBytes(slot.PrimaryPath);
+                Assert.That(File.ReadAllText(slot.PrimaryPath), Does.Contain(id));
+                yield return SceneManager.LoadSceneAsync("MainMenu");
+                yield return null;
+                var menu = Object.FindFirstObjectByType<MainMenuController>();
+                menu.ConfigureStore(new WaveCheckpointStore(root));
+                Assert.That(menu.ContinueButton.interactable, Is.True, id + " " + menu.StatusText.text);
+                menu.ContinueButton.onClick.Invoke();
+                yield return null;
+                yield return null;
+                var replay = Battle.Simulation;
+                Assert.That(replay.Path.Points, Is.EqualTo(route), id);
+                Assert.That(replay.State.ElementProgression.RulesId, Is.EqualTo("tower-evolution-v1"), id);
+                Assert.That(replay.State.Gold, Is.EqualTo(gold), id);
+                var tower = replay.State.Towers.Single();
+                Assert.That(tower.Coordinate, Is.EqualTo(cell), id);
+                Assert.That(replay.TryPreviewEvolution(tower.Id, new TowerDefinitionId("steam"), out _), Is.True, id);
+                Assert.That(replay.TryPreviewEvolution(tower.Id, new TowerDefinitionId("wildfire"), out _), Is.False, id);
+                Assert.That(File.ReadAllBytes(slot.PrimaryPath), Is.EqualTo(saved), id);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator PreviousRecipesFromCurrentMenu()
         {
             yield return Load(Current);
