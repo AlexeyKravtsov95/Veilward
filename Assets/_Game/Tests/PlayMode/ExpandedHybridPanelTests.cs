@@ -469,6 +469,31 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ArchivedHybrid2SlotsFromMenu()
+        {
+            foreach (var name in new[] { "wildfire", "magma" })
+            {
+                var root = Path.Combine(_root, name);
+                Directory.CreateDirectory(root);
+                var slot = new WaveCheckpointStore(root);
+                var bytes = File.ReadAllBytes(Path.Combine("Docs/review/HYBRID.2/tests/cold", name, "wave-checkpoint-v1.json"));
+                File.WriteAllBytes(slot.PrimaryPath, bytes);
+                yield return SceneManager.LoadSceneAsync("MainMenu");
+                yield return null;
+                var menu = Object.FindFirstObjectByType<MainMenuController>();
+                menu.ConfigureStore(slot);
+                Assert.That(menu.ContinueButton.interactable);
+                menu.ContinueButton.onClick.Invoke();
+                yield return null;
+                yield return null;
+                Assert.That(Battle.Simulation.Blessings, Is.Null);
+                Assert.That(Battle.Simulation.State.Towers.Single().Definition.Id.Value, Is.EqualTo(name));
+                Assert.That(Battle.Simulation.State.Gold, Is.EqualTo(name == "wildfire" ? 106 : 103));
+                CollectionAssert.AreEqual(bytes, File.ReadAllBytes(slot.PrimaryPath));
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ExpandedColdContinue()
         {
             var stage = Environment.GetEnvironmentVariable("VEILWARD_HYBRID2_COLD");

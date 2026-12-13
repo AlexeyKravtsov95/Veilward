@@ -23,7 +23,7 @@ namespace Veilward.Presentation
         private bool _onRight;
         private string _shownHint, _dismissedHint;
         private readonly System.Collections.Generic.HashSet<string> _dismissed = new();
-        private bool _blessings;
+        private bool UsesBlessings => _store != null && battle.Simulation?.Blessings != null;
         private int _hintFontSize;
         private UiLanguage _shownLanguage;
 
@@ -63,9 +63,9 @@ namespace Veilward.Presentation
                 return;
             }
 
-            _blessings = battle.Simulation?.Blessings != null;
             _store = new TutorialProgressStore(store.RootDirectory);
             _progress = _store.Read();
+            if (UsesBlessings) _store.ReadDismissed(_dismissed);
             if (_progress == TutorialProgress.Unrecorded)
                 Record(continuing ? TutorialProgress.Skipped : TutorialProgress.InProgress);
 
@@ -77,7 +77,7 @@ namespace Veilward.Presentation
         internal void ManageTutorial()
         {
             if (!CanManageTutorial || !battle.IsPaused) return;
-            if (IsTutorialInProgress)
+            if (IsTutorialInProgress || (UsesBlessings && _guiding))
             {
                 Record(TutorialProgress.Skipped);
                 _guiding = false;
@@ -88,6 +88,7 @@ namespace Veilward.Presentation
                 if (_guiding)
                 {
                     _dismissed.Clear();
+                    if (UsesBlessings) SaveDismissed();
                     _sawReaction = false;
                     _reactionWave = -1;
                 }
@@ -113,10 +114,16 @@ namespace Veilward.Presentation
                 Debug.LogWarning("Не удалось сохранить состояние обучения Sanctuary.");
         }
 
+        private void SaveDismissed()
+        {
+            if (!_store.TryWriteDismissed(_dismissed))
+                Debug.LogWarning("Не удалось сохранить скрытые подсказки Святилища.");
+        }
+
         public void Dismiss()
         {
             _dismissedHint = _shownHint;
-            if (_blessings && _shownHint != null) _dismissed.Add(_shownHint);
+            if (UsesBlessings && _shownHint != null && _dismissed.Add(_shownHint)) SaveDismissed();
             if (_legacyIntro) _legacyIntro = false;
             Refresh();
         }
@@ -208,7 +215,7 @@ namespace Veilward.Presentation
                     state.ElementProgression.PendingChoiceId == "none" ? "battle.opening_fox" : null;
 
             var wave = state.WaveIndex + 1;
-            if (_blessings && state.Phase == BattlePhase.Preparation)
+            if (UsesBlessings && state.Phase == BattlePhase.Preparation)
             {
                 if (wave == state.WaveCount) return CanSpend(state) ? "blessing.spend" : null;
                 if (wave == battle.Simulation.Blessings.Wave) return "blessing.once";

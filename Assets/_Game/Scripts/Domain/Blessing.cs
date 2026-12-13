@@ -74,6 +74,8 @@ namespace Veilward.Domain
         public bool Matches(BattleCheckpoint snapshot)
         {
             var data = snapshot.blessing;
+            if (snapshot.waveIndex < 0 || snapshot.phase is not (BattlePhase.Preparation or BattlePhase.WaveComplete
+                or BattlePhase.Victory or BattlePhase.Defeat)) return false;
             if (data == null || data.contentId != ContentId || data.wave != Wave || data.options != _signature)
                 return false;
             bool atOffer = snapshot.waveIndex == Wave - 1 && snapshot.phase == BattlePhase.WaveComplete;

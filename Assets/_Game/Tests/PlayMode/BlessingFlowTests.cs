@@ -62,6 +62,37 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator BlessingRangeMatchesBuildUpgradeAndEvolutionPreview()
+        {
+            yield return Load(Sanctuary7);
+            var battle = Battle;
+            var sim = battle.Simulation;
+            SetPending(sim);
+            Assert.That(sim.AcceptBlessing(sim.PendingBlessing, Blessing.Sight));
+            Assert.That(battle.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+            yield return null;
+            var ring = (LineRenderer)typeof(BattlePlacementController).GetField("rangePreview",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(Placement);
+            void Check(string id, int level, bool preview = true)
+            {
+                var definition = sim.TowerCatalog.Get(new TowerDefinitionId(id)).Levels[level - 1];
+                Assert.That(ring.GetPosition(0).x, Is.EqualTo(definition.Range + .2f).Within(.00001f));
+                if (preview)
+                    Assert.That(GameObject.Find("Evolution/Stats").GetComponent<Text>().text,
+                        Is.EqualTo(TowerDisplay.CoreStats(definition, true, sim)));
+            }
+            Assert.That(Placement.TrySelectCell(Left));
+            Placement.CatalogButtons[0].onClick.Invoke();
+            Check("flame", 1, false);
+            Placement.ConfirmSelection();
+            yield return null;
+            Assert.That(Placement.TrySelectCell(Left));
+            Check("flame", 2);
+            Option(1).onClick.Invoke();
+            Check("steam", 1);
+        }
+
+        [UnityTest]
         public IEnumerator BlessingInteraction()
         {
             if (string.IsNullOrEmpty(Evidence)) yield return ShowBlessings(null);
@@ -277,6 +308,13 @@ namespace Veilward.Tests.PlayMode
             fox.Dismiss();
             fox.Refresh();
             Assert.That(fox.IsVisible, Is.False);
+            yield return ThroughMenu(_root);
+            b = Battle;
+            fox = b.OpeningFoxBanner;
+            sim = b.Simulation;
+            fox.Refresh();
+            Assert.That(fox.IsVisible, Is.False);
+            Assert.That(sim.State.Towers.Count, Is.EqualTo(2));
             var cp = sim.ExportCheckpoint();
             cp.waveIndex = 3;
             sim.RestoreCheckpoint(cp);

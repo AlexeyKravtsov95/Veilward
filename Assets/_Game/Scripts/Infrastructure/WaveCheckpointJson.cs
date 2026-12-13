@@ -65,7 +65,7 @@ namespace Veilward.Infrastructure
                     Int(tower, "nextAttackTick", true);
                     if (schema != 1) String(tower, "towerTypeId");
                 }
-                if (schema >= 4)
+                if (schema is WaveCheckpointStore.CurrentSchemaVersion or WaveCheckpointStore.BlessingSchemaVersion)
                 {
                     var a = Object(Field(state, "ability"));
                     Keys(a, "rulesId", "abilityId", "cooldownRemainingTicks", "nextCastSequence");

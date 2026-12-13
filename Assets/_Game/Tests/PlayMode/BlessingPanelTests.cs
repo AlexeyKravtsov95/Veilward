@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -79,6 +80,46 @@ namespace Veilward.Tests.PlayMode
                 }
                 finally { Time.timeScale = scale; }
             }
+        }
+
+        [UnityTest]
+        public IEnumerator ReactionOverflowAndSceneChangeCancelOnlyUnseenImpacts()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return Load(Latest);
+            var b = Battle;
+            const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+            var reactions = (List<ReactionEvent>)typeof(BattleSimulation).GetField("_reactionEvents", flags).GetValue(b.Simulation);
+            var damages = (List<DamageResolvedEvent>)typeof(BattleSimulation).GetField("_damageEvents", flags).GetValue(b.Simulation);
+            var pool = b.GetComponentsInChildren<ReactionEffectView>(true);
+            Assert.That(pool.Length, Is.GreaterThan(1));
+            var heard = new List<int>();
+            b.ReactionTiming += (e, sound, time) => { if (sound) heard.Add(e.SequenceInTick); };
+
+            void Add(int seq, ReactionTriggerKind trigger)
+            {
+                var tower = new TowerId(1);
+                var target = new EnemyId(10);
+                var point = new PathPosition(1, 2);
+                reactions.Add(new ReactionEvent(1, seq, ReactionKind.Steam, trigger, tower, target, point,
+                    StatusKind.Burn, StatusKind.Wet, 1.25f, 4));
+                damages.Add(new DamageResolvedEvent(1, seq + 1, DamageOrigin.Reaction, tower, target,
+                    point, point, 5, 5, 5, 5, 10, false, ReactionKind.Steam, seq, 0));
+            }
+            void Consume() => typeof(BattleSceneController).GetMethod("ProcessAttackEvents", flags).Invoke(b, null);
+
+            // Последняя реакция пары вытесняет первый снаряд до его контакта.
+            for (int i = 0; i < pool.Length; i++) Add(2 * i, ReactionTriggerKind.Intrinsic);
+            Add(2 * pool.Length, ReactionTriggerKind.StatusPair);
+            Consume();
+            CollectionAssert.AreEqual(new[] { 2 * pool.Length }, heard);
+            foreach (var view in pool) view.Advance(.24f);
+            CollectionAssert.AreEquivalent(Enumerable.Range(1, pool.Length).Select(i => 2 * i), heard);
+            Add(2 * pool.Length + 2, ReactionTriggerKind.Intrinsic);
+            Consume();
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return new WaitForSecondsRealtime(.3f);
+            Assert.That(heard.Count, Is.EqualTo(pool.Length));
         }
 
         [UnityTest]

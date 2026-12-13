@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Security;
 
@@ -39,6 +40,20 @@ namespace Veilward.Infrastructure
             }
         }
 
+        // Отдельно от общей отметки старых выпусков и от откатываемого боевого слота.
+        public void ReadDismissed(ISet<string> hints)
+        {
+            try
+            {
+                foreach (var key in File.ReadAllLines(_path + ".hints"))
+                    if (!string.IsNullOrEmpty(key)) hints.Add(key);
+            }
+            catch (Exception exception) when (IsStorageError(exception)) { }
+        }
+
+        public bool TryWriteDismissed(IEnumerable<string> hints) =>
+            TryWriteFile(_path + ".hints", string.Join("\n", hints));
+
         public bool TryWrite(TutorialProgress progress)
         {
             var value = progress switch
@@ -48,13 +63,18 @@ namespace Veilward.Infrastructure
                 TutorialProgress.Skipped => "skip",
                 _ => throw new ArgumentOutOfRangeException(nameof(progress))
             };
-            var temporary = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            return TryWriteFile(_path, value);
+        }
+
+        private static bool TryWriteFile(string path, string value)
+        {
+            var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(_path));
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
                 var writer = new FileWaveCheckpointWriter();
                 writer.WriteTemporary(temporary, value);
-                writer.Commit(temporary, _path, null);
+                writer.Commit(temporary, path, null);
                 return true;
             }
             catch (Exception exception) when (IsStorageError(exception))
