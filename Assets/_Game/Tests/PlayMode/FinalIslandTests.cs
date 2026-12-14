@@ -73,6 +73,12 @@ namespace Veilward.Tests.PlayMode
                 AssertFinalStart(b.Simulation, map);
                 Assert.That(Object.FindObjectsByType<SealHeartView>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
                 Assert.That(Object.FindObjectsByType<SpawnPortalView>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
+                var skies = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
+                    .Where(r => r.enabled && r.sharedMaterial && r.sharedMaterial.HasProperty("_BaseMap") && r.sharedMaterial.mainTexture)
+                    .Select(r => r.sharedMaterial.mainTexture.name)
+                    .Where(n => n is "ArchiveSky" or "CrimsonSky" or "SealSky").ToArray();
+                var sky = map switch { 8 => "ArchiveSky", 9 => "CrimsonSky", 10 => "SealSky", _ => null };
+                Assert.That(skies, Is.EqualTo(sky == null ? Array.Empty<string>() : new[] { sky }));
                 if (returning && (map >= 8 || map == 1)) continue;
                 var path = directory == null ? null : Path.Combine(directory, map == 1 && sawFirst ? "return" : map.ToString());
                 yield return Snapshot(path, "start");
@@ -222,6 +228,7 @@ namespace Veilward.Tests.PlayMode
                     if (tick == 300) yield return Snapshot(path, speed == 1 ? "wave300" : "fast300");
                     if (speed == 1 && tick == 300) yield return FinalProfile(b, path, "combat");
                 }
+                if (map == 10 && speed == 1) Assert.That(entered && passed);
             }
             finally { Time.timeScale = previous; }
         }

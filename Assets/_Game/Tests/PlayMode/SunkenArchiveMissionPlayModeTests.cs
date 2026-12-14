@@ -207,7 +207,7 @@ namespace Veilward.Tests.PlayMode
             Assert.Fail("Ожидался фактический переход Грозы с нижней ветви разворота на верхнюю.");
         }
 
-        private static bool IsLowerToUpperGalleryHit(DamageResolvedEvent hit) =>
+        internal static bool IsLowerToUpperGalleryHit(DamageResolvedEvent hit) =>
             hit.Origin == DamageOrigin.Reaction && hit.AppliedHpLoss > 0 &&
             hit.FromPosition.X > -2f && hit.FromPosition.X < 1f &&
             hit.TargetPosition.X > -2f && hit.TargetPosition.X < 1f &&

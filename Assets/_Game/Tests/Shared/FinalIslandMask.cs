@@ -9,6 +9,7 @@ namespace Veilward.Tests.Shared
     public sealed class FinalIslandMask
     {
         private readonly Transform _plane;
+        private readonly Transform _rift;
         private readonly Vector3 _forward;
         private readonly Vector2 _size;
         private readonly Vector2[] _outline;
@@ -41,6 +42,11 @@ namespace Veilward.Tests.Shared
                         new(625,566), new(422,595), new(337,563), new(162,552), new(153,426) };
                     break;
                 case "SealLand":
+                    _rift = plane.parent.Find("Sanctuary Backdrop/Backdrop Sky");
+                    var sky = _rift.GetComponent<MeshRenderer>().sharedMaterial;
+                    if (sky.mainTexture.name != "SealSky" || sky.mainTextureOffset != Vector2.zero ||
+                        sky.mainTextureScale != Vector2.one || Vector3.Dot(_forward, _rift.forward) < .99999f)
+                        throw new InvalidOperationException("Invalid projection for SealSky");
                     Sha256 = "570936241d43a69c62464051cf8be33f4899c6d926b38bb640d1809668accb8b";
                     _size = new Vector2(1672, 941);
                     // Колоннада и разрыв в задней стене, золотая кайма и трещина у переднего края.
@@ -56,6 +62,14 @@ namespace Veilward.Tests.Shared
 
         public bool Dry(Vector3 world)
         {
+            // Нижний край небесного разрыва на отдельном слое SealSky. Проекция идёт вдоль нормали.
+            if (_rift != null)
+            {
+                var sky = _rift.InverseTransformPoint(world);
+                float u = .5f + sky.x;
+                if (u >= .4f && u <= .95f && .5f - sky.y <= Mathf.Lerp(.51f, .20f, (u - .4f) / .42f))
+                    return false;
+            }
             var normal = _plane.forward;
             var distance = Vector3.Dot(_plane.position - world, normal) / Vector3.Dot(_forward, normal);
             if (distance <= 0f) return false;
