@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="448" viewBox="0 0 256 112">
+<defs>
+  <linearGradient id="wood" x2="0" y2="1">
+    <stop stop-color="#f6bb6d"/><stop offset=".18" stop-color="#ad6037"/>
+    <stop offset=".38" stop-color="#804333"/><stop offset="1" stop-color="#462939"/>
+  </linearGradient>
+  <linearGradient id="lamp" x2="0" y2="1">
+    <stop stop-color="#ed752b"/><stop offset=".52" stop-color="#fff5a8"/><stop offset="1" stop-color="#ffab31"/>
+  </linearGradient>
+  <pattern id="plank" width="13" height="66" patternUnits="userSpaceOnUse">
+    <rect width="13" height="66" fill="#9c6240"/>
+    <path d="M1 0V66M4 20l1 20M10 12L9 58" stroke="#573936" fill="none"/>
+    <path d="M2 0V66M8 3L7 48" stroke="#d59452" fill="none"/>
+  </pattern>
+  <g id="post" stroke="#37293a" stroke-linejoin="round" stroke-width="1">
+    <rect x="-4" y="-13" width="8" height="24" fill="#723730"/>
+    <path fill="#dc813d" d="M-3 -12h2v21h-2z" stroke="none"/>
+    <path fill="url(#wood)" d="M-5 -14l5 -3 5 3v4H-5z"/>
+    <path stroke="#ecbf82" stroke-width="1.5" d="M-4 -6l8 1m-8 2l8 -1m-8 3l8 -1"/>
+    <path fill="#435167" d="M-5 6H5v5H-5z"/><circle cy="8" r="1.5" fill="#ffc16b"/>
+  </g>
+  <g id="light" stroke="#593339" stroke-width=".9">
+    <path fill="url(#lamp)" d="M-5 -10H5L4 0H-4Z"/>
+    <path d="M-2 -10V0M2 -10V0" stroke="#ab4b24"/>
+    <path d="M-7 -10L0 -15L7 -10L6 -8H-6Z" fill="#344059"/>
+    <path d="M-5 -10L0 -14L5 -10" fill="none" stroke="#f6c171"/>
+    <circle cy="-15" r="1.6" fill="#f3a949"/>
+  </g>
+  <g id="railing">
+    <path d="M30 -8q25 12 50 0q24 12 48 0q24 12 48 0q25 12 50 0" fill="none" stroke="#54303a" stroke-width="3"/>
+    <path d="M30 -9q25 12 50 0q24 12 48 0q24 12 48 0q25 12 50 0" fill="none" stroke="#f4c27b" stroke-width="1.6"/>
+    <path d="M25 1H231V8H25Z" fill="url(#wood)" stroke="#362738"/>
+    <use href="#post" x="30"/><use href="#post" x="80"/><use href="#post" x="128"/>
+    <use href="#post" x="176"/><use href="#post" x="226"/>
+  </g>
+</defs>
+<path d="M36 81l25 24h7L53 82m167 -1l-25 24h-7l15 -23" stroke="#392939" stroke-width="3" fill="#915037"/>
+<path d="M50 85H206L200 98H56Z" fill="url(#wood)" stroke="#362938" stroke-width="2"/>
+<path d="M16 32H240V83H16Z" fill="url(#plank)" stroke="#462f34" stroke-width="2"/>
+<path d="M40 89H216" stroke="#bd7648" stroke-width="4"/>
+<use href="#railing" x="-4" y="27"/>
+<use href="#light" x="26" y="18"/><use href="#light" x="222" y="18"/>
+<use href="#railing" x="4" y="86"/>
+</svg>

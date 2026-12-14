@@ -540,56 +540,60 @@ namespace Veilward.Editor
                 CameraLookTarget + camForward * 26f - camUp * 0.95f, camRot, new Vector3(26.5f, 13.5f, 1f));
         }
 
+        private static void AddDaySky(Transform root, Quaternion rotation, string location)
+        {
+            var backdrop = Child("Sanctuary Backdrop", root);
+            CreateBackdropPlane("Backdrop Sky", backdrop, LoadMesh("SanctuaryBackdropQuad"), DaySky(location),
+                CameraLookTarget + rotation * new Vector3(0, 0, 38), rotation, new Vector3(27f, 15.2f, 1));
+        }
+
         internal static void SaveBridgeEnvironment(BattleScenarioConfig config, Camera camera)
         {
             EnsureBattlefieldAssetsExist();
             var simulation = config.CreateSimulation();
-            ConfigureBattlefieldTexture("BridgeIslandGrass", TextureWrapMode.Clamp, 1024, false);
-            var grass = EnsureUnlitMaterial("MAT_Bridge_IslandGrass", LoadTex("BridgeIslandGrass"),
-                transparent: false, renderQueue: (int)RenderQueue.Geometry);
             SaveMeshAsset(BridgeRouteMeshName, CreateRoundedRouteMesh(BridgeRouteMeshName, simulation.Path.Points));
             var route = LoadMesh(BridgeRouteMeshName);
             var root = new GameObject("Bridge Between Islands Environment");
             try
             {
-                var camRot = camera.transform.rotation;
-                CreateBattleBackdrop(root.transform, camRot);
-                CreateBridgeIsland("Gate Island", root.transform, new Vector3(-4.25f, 0f, -.55f), .61f, 0f, grass);
-                CreateBridgeIsland("Heart Island", root.transform, new Vector3(4.25f, 0f, .55f), .67f, 180f, grass);
-                CreateStaticMesh("Route", root.transform, route,
-                    LoadMat("MAT_Battle_RoadFlagstone"), receiveShadows: false);
+                var rotation = camera.transform.rotation;
+                AddDaySky(root.transform, rotation, "Bridge");
+                var quad = LoadMesh("SanctuaryBackdropQuad");
+                // Два независимых берега из одного атласа. Оставить воздух под пролётом и землю у (±2, ±1).
+                var gate = DayLand("Bridge");
+                var altar = TintMaterial("MAT_Bridge_AltarLand", gate, Color.white, new Rect(.5f, 0, .5f, 1));
+                gate.SetTextureScale("_BaseMap", new Vector2(.5f, 1));
+                gate.SetTextureScale("_MainTex", new Vector2(.5f, 1));
+                SaveLayer(gate);
+                CreateBackdropPlane("Gate Island", root.transform, quad, gate,
+                    CameraLookTarget + rotation * new Vector3(-3.85f, -.68f, 12), rotation, new Vector3(7.72f, 7.93f, 1));
+                CreateBackdropPlane("Heart Island", root.transform, quad, altar,
+                    CameraLookTarget + rotation * new Vector3(4.43f, -.21f, 12), rotation, new Vector3(6.98f, 8.44f, 1));
 
-                var deck = Child("Bridge", root.transform);
-                var cliff = LoadMat("MAT_Battle_IslandCliff");
-                TerraceBlock("Deck", deck, cliff, new Vector3(0, RoadSurfaceY - .16f, 0), new Vector3(3.96f, .30f, 1.26f));
-                foreach (var side in new[] { -.65f, .65f })
-                {
-                    var sideName = side < 0f ? "South" : "North";
-                    TerraceBlock($"{sideName} Parapet", deck, cliff, new Vector3(0, .08f, side), new Vector3(3.94f, .13f, .11f));
-                    var posts = new[] { -1.9f, -.98f, .98f, 1.9f };
-                    for (var i = 0; i < posts.Length; i++)
-                        TerraceBlock($"{sideName} Post {i + 1}", deck, cliff, new Vector3(posts[i], .02f, side), new Vector3(.14f, .33f, .14f));
-                }
-
-                var shrine = LoadShrineMaterial();
-                var lantern = LoadSprite("PropStoneLantern");
-                PlaceDecorSprite("West Lantern", root.transform, lantern, shrine,
-                    new Vector3(-2.2f, BuildCellOverlay.IslandSurfaceY, -.45f), camRot, .47f, false);
-                PlaceDecorSprite("East Lantern", root.transform, lantern, shrine,
-                    new Vector3(2.2f, BuildCellOverlay.IslandSurfaceY, .48f), camRot, .47f, false);
-                var sakura = LoadSprite("PropSakuraBranch");
-                PlaceDecorSprite("Gate Sakura", root.transform, sakura, shrine,
-                    new Vector3(-6.48f, BuildCellOverlay.IslandSurfaceY, 1.48f), camRot, 1.35f, false);
-                PlaceDecorSprite("Heart Sakura", root.transform, sakura, shrine,
-                    new Vector3(6.52f, BuildCellOverlay.IslandSurfaceY, -.65f), camRot, 1.35f, true);
-                AddBridgeAltar(CreateRouteLandmarks(simulation, root.transform, camRot,
+                // Проекция оси пути задаёт наклон балок. Единая полоса кладки от ворот до алтаря рисуется поверх дерева.
+                ConfigureBattlefieldTexture("BridgeSpan", TextureWrapMode.Clamp, 1024, true);
+                var timber = EnsureUnlitMaterial("MAT_Bridge_Timber", LoadTex("BridgeSpan"), true, 2960);
+                SaveLayer(timber);
+                var axis = Quaternion.Inverse(rotation) * Vector3.right;
+                var angle = Mathf.Atan2(axis.y, axis.x) * Mathf.Rad2Deg;
+                CreateBackdropPlane("Bridge", root.transform, quad, timber,
+                    Vector3.up * RoadSurfaceY + camera.transform.forward * 9f,
+                    rotation * Quaternion.AngleAxis(angle, Vector3.forward), new Vector3(3.92f, 1.715f, 1));
+                CreateStaticMesh("Route", root.transform, route, LoadMat("MAT_Battle_RoadFlagstone"), false);
+                AddBridgeAltar(CreateRouteLandmarks(simulation, root.transform, rotation,
                     spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f)));
+                var portal = root.GetComponentInChildren<SpawnPortalView>();
+                DressPaintedGate(portal, null);
+                foreach (var post in new[] { "Torii Back", "Torii Front" })
+                {
+                    var wood = portal.BillboardTransform.Find(post).GetComponent<SpriteRenderer>();
+                    wood.color = new Color(.74f, .8f, .71f);
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(wood);
+                }
                 if (PrefabUtility.SaveAsPrefabAsset(root, BridgePrefabPath) == null)
                     throw new InvalidOperationException("Failed to save bridge environment.");
-                EditorUtility.SetDirty(route);
                 AssetDatabase.SaveAssetIfDirty(route);
-                AssetDatabase.SaveAssetIfDirty(grass);
-                EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(grass));
+                EnemyModelBuilder.NormalizeSerializedWhitespace(BridgePrefabPath);
             }
             finally { Object.DestroyImmediate(root); }
         }
@@ -1620,18 +1624,6 @@ namespace Veilward.Editor
             AssetDatabase.SaveAssetIfDirty(material);
             EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(material));
             return material;
-        }
-
-        private static void CreateBridgeIsland(string name, Transform parent, Vector3 center, float depth, float rotation, Material grass)
-        {
-            var island = Child(name, parent);
-            island.localPosition = center;
-            island.localRotation = Quaternion.Euler(0f, rotation, 0f);
-            var mesh = Child($"{name} Terrain", island);
-            mesh.localScale = new Vector3(.365f, .86f, depth);
-            mesh.localPosition = new Vector3(.5f * .365f, .14f * BuildCellOverlay.IslandSurfaceY, .5f * depth);
-            CreateStaticMesh($"{name} Plateau", mesh, LoadMesh("SanctuaryIslandTop"), grass, false);
-            CreateStaticMesh($"{name} Cliff", mesh, LoadMesh("SanctuaryIslandCliff"), LoadMat("MAT_Battle_IslandCliff"), false);
         }
 
         private static void TerraceBlock(string name, Transform parent, Material material, Vector3 position, Vector3 scale)

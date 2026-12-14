@@ -713,7 +713,7 @@ namespace Veilward.Tests.EditMode
         }
 
         [Test]
-        public void BridgeArt_PrefabReferencesDryGrassAndUsesSanctuaryFlagstoneScale()
+        public void BridgeArt_SeparateBanksAndTimberUnderContinuousFlagstones()
         {
             var bridge = AssetDatabase.LoadAssetAtPath<GameObject>(
                 BattleEnvironmentBuilder.BattlefieldPrefabsFolder + "P_Environment_BridgeBetweenIslands.prefab");
@@ -726,14 +726,18 @@ namespace Veilward.Tests.EditMode
             foreach (var renderer in bridge.GetComponentsInChildren<Renderer>(true))
                 Assert.That(renderer.sharedMaterial, Is.Not.Null, renderer.name);
 
-            var grassPath = BattleEnvironmentBuilder.BattlefieldTexturesFolder + "BridgeIslandGrass.png";
-            foreach (var island in new[] { "Gate Island", "Heart Island" })
+            var grassPath = BattleEnvironmentBuilder.BattlefieldTexturesFolder + "BridgeDayLand.png";
+            foreach (var (island, offset) in new[] { ("Gate Island", 0f), ("Heart Island", .5f) })
             {
-                var plateau = bridge.transform.Find($"{island}/{island} Terrain/{island} Plateau");
-                Assert.That(plateau, Is.Not.Null, island);
-                var material = plateau.GetComponent<MeshRenderer>().sharedMaterial;
-                Assert.That(AssetDatabase.GetAssetPath(material.GetTexture("_BaseMap")), Is.EqualTo(grassPath));
+                var bank = bridge.transform.Find(island).GetComponent<MeshRenderer>().sharedMaterial;
+                Assert.That(AssetDatabase.GetAssetPath(bank.GetTexture("_BaseMap")), Is.EqualTo(grassPath));
+                Assert.That(bank.GetTextureScale("_BaseMap"), Is.EqualTo(new Vector2(.5f, 1)));
+                Assert.That(bank.GetTextureOffset("_BaseMap"), Is.EqualTo(new Vector2(offset, 0)));
             }
+            var span = bridge.transform.Find("Bridge").GetComponent<Renderer>();
+            Assert.That(span.sharedMaterial.mainTexture.name, Is.EqualTo("BridgeSpan"));
+            Assert.That(span.sharedMaterial.renderQueue, Is.InRange(2951, 2969));
+            Assert.That(bridge.GetComponentsInChildren<MeshFilter>().Count(m => m.sharedMesh.name.EndsWith("Route")), Is.EqualTo(1));
             var importer = (TextureImporter)AssetImporter.GetAtPath(grassPath);
             Assert.That(importer.mipmapEnabled, Is.True);
             Assert.That(importer.filterMode, Is.EqualTo(FilterMode.Trilinear));
@@ -1117,10 +1121,14 @@ namespace Veilward.Tests.EditMode
         }
 
         [TestCase("EightWaveAbilityBossV3", "Sanctuary", "Sanctuary Island/Dawn Meadow", 81)]
+        [TestCase("BridgeBetweenIslandsV2", "Bridge", "Gate Island", 6)]
+        [TestCase("BridgeBetweenIslandsV2", "Bridge", "Heart Island", 9)]
         public void DayIsland_CoversWholeFootprintInCameraProjection(string config, string art, string plane, int count)
         {
             EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
-            var root = GameObject.Find(BattleEnvironmentBuilder.RootName).transform;
+            var root = art == "Sanctuary" ? GameObject.Find(BattleEnvironmentBuilder.RootName).transform :
+                AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.BattlefieldPrefabsFolder +
+                    "P_Environment_BridgeBetweenIslands.prefab").transform;
             var grid = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>($"Assets/_Game/Configs/{config}.asset")
                 .CreateSimulation().Grid;
             var camera = Camera.main.transform;
@@ -1146,6 +1154,7 @@ namespace Veilward.Tests.EditMode
                 {
                     var cell = new GridCoordinate(x, z);
                     if (grid.GetState(cell) != GridCellState.Available) continue;
+                    if (art == "Bridge" && (x < 0) != (plane == "Gate Island")) continue;
                     float minimum = 1;
                     for (int j = 0; j <= steps; j++)
                     for (int i = 0; i <= steps; i++)
