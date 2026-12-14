@@ -1,0 +1,317 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using Veilward.Application;
+using Veilward.Domain;
+using Veilward.Infrastructure;
+using Veilward.Presentation;
+using Object = UnityEngine.Object;
+
+namespace Veilward.Tests.PlayMode
+{
+    public sealed partial class HybridPanelTests
+    {
+        private static string[] MountainTour => DayMissions.Concat(new[]
+            { "moonlit-ruins-v4", "storm-pass-v4", "sunken-archive-v4" }).ToArray();
+
+        [UnityTest, Timeout(360000)]
+        public IEnumerator MountainIslands()
+        {
+            UiStrings.SetLanguage(UiLanguage.Russian);
+            var progress = new CampaignProgressStore(_root);
+            Assert.That(progress.TryUnlockObservatory());
+            foreach (var id in MountainTour.Take(7)) Assert.That(progress.TryRecordVictory(id, 3));
+            var output = Environment.GetEnvironmentVariable("VEILWARD_MOUNTAINS");
+            if (string.IsNullOrEmpty(output)) yield return VisitMountains(null);
+            else yield return CampaignMenuTestUi.AtGameViewSizes(aspect => VisitMountains(Path.Combine(output, aspect)));
+        }
+
+        private IEnumerator VisitMountains(string directory)
+        {
+            var returning = false;
+            foreach (int map in new[] { 1, 2, 3, 4, 5, 6, 7, 8, 1 })
+            {
+                yield return SceneManager.LoadSceneAsync("MainMenu");
+                yield return null;
+                Object.FindFirstObjectByType<MainMenuController>().ConfigureStore(new WaveCheckpointStore(_root));
+                CampaignMenuTestUi.Open();
+                var view = CampaignMenuTestUi.View;
+                Assert.That(view.MissionCount, Is.EqualTo(10));
+                Assert.That(view.Node(map - 1).Button.gameObject.activeInHierarchy);
+                if (map == 7) yield return Snapshot(directory, "menu");
+                CampaignMenuTestUi.Start(map - 1);
+                yield return null;
+                yield return null;
+                var b = Battle;
+                var pause = b.GetComponent<BattlePauseController>();
+                pause.OnApplicationFocus(true);
+                if (pause.CanResume) pause.Resume();
+                b.OpeningFoxBanner.Dismiss();
+                yield return null;
+                var sim = b.Simulation;
+                Assert.That(sim.Blessings.ContentId, Is.EqualTo(MountainTour[map - 1]));
+                Assert.That(sim.ActiveBlessing, Is.Null);
+                Assert.That(Object.FindObjectsByType<SealHeartView>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
+                Assert.That(Object.FindObjectsByType<SpawnPortalView>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
+                var path = directory == null ? null : Path.Combine(directory, map == 1 && returning ? "return" : map.ToString());
+                yield return Snapshot(path, "start");
+                if (path != null && (map == 1 || map >= 5 && map <= 7))
+                    yield return MountainProfile(b.ActiveEnvironment, path, "start");
+                if (map == 1) returning = true;
+                if (map == 2 && path != null) yield return FillField(path, b, OpenCells(sim));
+                if (map < 5 || map > 7) continue;
+                var cells = OpenCells(sim);
+                Assert.That(cells.Length, Is.EqualTo(map == 5 ? 14 : map == 6 ? 16 : 8));
+                if (path != null) RecordMap(path, b, cells);
+                yield return FillField(path, b, cells);
+                yield return MountainWave(map, path);
+                if (path == null) continue;
+                yield return Approach(map, path);
+                yield return MountainHybrids(map, path, cells);
+            }
+        }
+
+        private static GridCoordinate[] OpenCells(BattleSimulation sim)
+        {
+            var map = sim.Grid.Map;
+            return (from x in Enumerable.Range(map.Origin.X, map.Width)
+                    from z in Enumerable.Range(map.Origin.Y, map.Height)
+                    let cell = new GridCoordinate(x, z)
+                    where sim.Grid.GetState(cell) == GridCellState.Available
+                    orderby x*x + z*z
+                    select cell).ToArray();
+        }
+
+        private IEnumerator MountainWave(int map, string path)
+        {
+            var id = MountainTour[map - 1];
+            yield return Load(id);
+            SetPending(Battle.Simulation);
+            yield return null;
+            yield return null;
+            var choice = map == 5 ? Blessing.Sight : map == 6 ? Blessing.Gift : Blessing.Seal;
+            var gold = Battle.Simulation.State.Gold;
+            var card = Button("Blessing " + choice);
+            using (var touch = new SyntheticTouchscreen())
+            {
+                yield return touch.Tap(Battle, Center(card), 1);
+                Assert.That(Placement.HasSelection, Is.False);
+                yield return Snapshot(path, "choice");
+                yield return touch.Tap(Battle, Center(Button("Accept Blessing")), 2);
+            }
+            Assert.That(Battle.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+            yield return ThroughMenu(_root);
+            var sim = Battle.Simulation;
+            Assert.That(sim.ActiveBlessing, Is.EqualTo(choice));
+            Assert.That(sim.State.Gold, Is.EqualTo(gold + (map == 6 ? Blessing.Gold : 0)));
+            Assert.That(sim.Blessings.ContentId, Is.EqualTo(id));
+            if (path == null) yield break;
+            yield return Snapshot(path, "continued");
+            var cp = sim.ExportCheckpoint();
+            cp.waveIndex = 5;
+            cp.gold = map == 7 ? 515 : 500;
+            if (map == 6) yield return WardenFall(path, cp);
+            for (int speed = 1; speed <= 2; speed++)
+            {
+                yield return Load(id);
+                var b = Battle;
+                b.Simulation.RestoreCheckpoint(cp);
+                b.OpeningFoxBanner.Dismiss();
+                var positions = map switch
+                {
+                    5 => new[] { (-4,0), (-2,2), (3,0), (4,1) },
+                    6 => new[] { (-4,0), (-2,1), (2,-1), (4,0) },
+                    _ => new[] { (-2,0), (1,0), (2,-1), (4,-1) }
+                };
+                int index = 0;
+                foreach (var (x,z) in positions)
+                    Assert.That(b.PlaceTower(new TowerDefinitionId(new[] { "flame","tide","gale","stone" }[index++]),
+                        new GridCoordinate(x,z)).Success);
+                if (map == 7)
+                {
+                    Assert.That(b.UpgradeTower(b.Simulation.State.Towers[1].Id).Success);
+                    Assert.That(Placement.TrySelectCell(new GridCoordinate(1,0)));
+                    Option(2).onClick.Invoke();
+                    Assert.That(Confirm.interactable);
+                    Confirm.onClick.Invoke();
+                }
+                yield return null;
+                if (speed == 1) yield return Snapshot(path, "defense");
+                yield return RecordMountainFight(b, path, map, speed);
+            }
+        }
+
+        private IEnumerator WardenFall(string path, BattleCheckpoint cp)
+        {
+            yield return Load(MountainTour[5]);
+            var b = Battle;
+            cp.gold = 1200;
+            b.Simulation.RestoreCheckpoint(cp);
+            cp.gold = 500;
+            // Расстановка LongFire из MoonlitRuinsMissionPlayModeTests на актуальных правилах.
+            foreach (var (x,z,stone) in new[] { (-5,0,false), (-4,0,false), (-2,0,false), (-2,1,false),
+                         (0,1,false), (-1,1,true), (2,-1,true), (0,0,true), (4,0,false), (3,-1,true), (4,2,false) })
+                Assert.That(b.PlaceTower(new TowerDefinitionId(stone ? "stone" : "gale"), new GridCoordinate(x,z)).Success);
+            yield return null;
+            var previous = Time.timeScale;
+            Time.timeScale = 0;
+            try
+            {
+                Assert.That(b.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                b.FreezePresentationClock();
+                b.AdvanceFrame(0);
+                var state = b.Simulation.State;
+                EnemyState boss = null;
+                for (int tick = 1; tick <= 900 && state.Phase == BattlePhase.Combat; tick++)
+                {
+                    b.AdvanceFrame(1f / SimulationTiming.TicksPerSecond);
+                    boss ??= state.Enemies.FirstOrDefault(e => e.Definition.Id.Value == BossHudController.BossId);
+                    if (boss == null || boss.IsAlive) continue;
+                    Assert.That(state.Phase, Is.EqualTo(BattlePhase.Combat));
+                    Assert.That(state.Enemies.Any(e => e.IsAlive && e.Definition.Id.Value == BattleScenarioConfig.FlyerId));
+                    yield return Snapshot(path, "warden-fell");
+                    yield break;
+                }
+                Assert.Fail("Страж не погиб в отведённое время");
+            }
+            finally { Time.timeScale = previous; }
+        }
+
+        private static IEnumerator RecordMountainFight(BattleSceneController b, string path, int map, int speed)
+        {
+            var frames = Environment.GetEnvironmentVariable("VEILWARD_MOUNTAIN_CLIP");
+            var previous = Time.timeScale;
+            Time.timeScale = 0;
+            try
+            {
+                Assert.That(b.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                if (speed == 2) Assert.That(b.TryToggleBattleSpeed());
+                b.FreezePresentationClock();
+                b.AdvanceFrame(0);
+                for (int tick = speed; tick <= 360; tick += speed)
+                {
+                    b.AdvanceFrame(1f / SimulationTiming.TicksPerSecond);
+                    Assert.That(b.Simulation.State.Tick, Is.EqualTo(tick));
+                    if (speed == 1 && tick == 180)
+                    {
+                        var pause = b.GetComponent<BattlePauseController>();
+                        pause.Pause();
+                        b.AdvanceFrame(.1f);
+                        Assert.That(b.Simulation.State.Tick, Is.EqualTo(tick));
+                        Assert.That(pause.Resume());
+                        b.AdvanceFrame(0);
+                    }
+                    if (map == 7 && tick == 210)
+                    {
+                        var seal = b.GetComponent<AbilityController>();
+                        Assert.That(seal.BeginPreview());
+                        Assert.That(seal.SelectTarget(new PathPosition(-2,1)));
+                        Assert.That(seal.ConfirmPreview());
+                    }
+                    if (speed == 1 && !string.IsNullOrEmpty(frames) && Screen.height == 720 && tick >= 123 && tick % 3 == 0)
+                        yield return Snapshot(Path.Combine(frames, map.ToString()), $"{(tick - 120) / 3:000}");
+                    if (tick is 6 or 16 or 30 or 216 or 270 or 360)
+                        yield return Snapshot(path, speed == 1 ? $"wave{tick}" : $"fast{tick}");
+                    if (speed == 1 && tick == 270) yield return MountainProfile(b.ActiveEnvironment, path, "combat");
+                }
+            }
+            finally { Time.timeScale = previous; }
+        }
+
+        private IEnumerator Approach(int map, string path)
+        {
+            yield return Load(MountainTour[map - 1]);
+            var b = Battle;
+            var sim = b.Simulation;
+            var cp = sim.ExportCheckpoint();
+            if (map == 5) cp.waveIndex = 2;
+            if (map == 6)
+            {
+                SetPending(sim);
+                Assert.That(sim.AcceptBlessing(sim.PendingBlessing, Blessing.Gift));
+                Assert.That(b.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+                cp = sim.ExportCheckpoint();
+                cp.waveIndex = 5;
+            }
+            sim.RestoreCheckpoint(cp);
+            b.OpeningFoxBanner.Dismiss();
+            yield return null;
+            if (map == 5) yield return Snapshot(path, "hint");
+            var previous = Time.timeScale;
+            Time.timeScale = 0;
+            try
+            {
+                Assert.That(b.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                b.FreezePresentationClock();
+                b.AdvanceFrame(0);
+                bool turn = false, finish = false, overtake = false;
+                for (int tick = 1; tick <= 1100 && sim.State.Phase == BattlePhase.Combat; tick++)
+                {
+                    b.AdvanceFrame(1f / SimulationTiming.TicksPerSecond);
+                    if (map == 5 && tick == 105) yield return Snapshot(path, "flight");
+                    var first = sim.State.Enemies.OrderByDescending(e => e.DistanceAlongPath).FirstOrDefault();
+                    if (first == null) continue;
+                    if (map == 6 && !overtake && first.Definition.Id.Value == BattleScenarioConfig.FlyerId)
+                    {
+                        yield return Snapshot(path, "overtake");
+                        overtake = true;
+                    }
+                    float remaining = sim.Path.TotalLength - first.DistanceAlongPath;
+                    if (!turn && remaining < 2.15f) { turn = true; yield return Snapshot(path, "turn"); }
+                    if (!finish && remaining < .55f) { finish = true; yield return Snapshot(path, "finish"); }
+                    if (!b.SealHeart.IsLeakPulseActive) continue;
+                    yield return Snapshot(path, "leak");
+                    break;
+                }
+                Assert.That(turn && finish && b.SealHeart.LeakPulseCount > 0);
+                if (map == 6) Assert.That(overtake);
+            }
+            finally { Time.timeScale = previous; }
+        }
+
+        private IEnumerator MountainHybrids(int map, string path, GridCoordinate[] cells)
+        {
+            yield return Load(MountainTour[map - 1]);
+            var sim = Battle.Simulation;
+            var cp = sim.ExportCheckpoint();
+            cp.gold = 3000;
+            sim.RestoreCheckpoint(cp);
+            var end = new GridCoordinate(map == 7 ? 5 : 3, map == 5 ? 2 : map == 6 ? 1 : 0);
+            var nearest = cells.OrderBy(c => Math.Abs(c.X-end.X) + Math.Abs(c.Y-end.Y)).ToArray();
+            ConvertTower(nearest[0], nearest[4], "flame", "tide", 1);
+            ConvertTower(nearest[1], nearest[4], "tide", "gale", 2);
+            ConvertTower(nearest[2], nearest[4], "flame", "gale", 2);
+            ConvertTower(nearest[3], nearest[4], "flame", "stone", 3);
+            foreach (var tower in sim.State.Towers)
+                for (int level = 1; level < 3; level++) Assert.That(Battle.UpgradeTower(tower.Id).Success);
+            yield return Snapshot(path, "hybrids");
+        }
+
+        private static IEnumerator MountainProfile(GameObject environment, string path, string state)
+        {
+            var dir = Path.Combine(path, state);
+            Directory.CreateDirectory(dir);
+            yield return ProfileIsland(environment, dir);
+            var rows = new List<string> { "asset,width,height,format,bytes,mips,android,limit" };
+            foreach (var t in Resources.FindObjectsOfTypeAll<Texture2D>().OrderBy(AssetDatabase.GetAssetPath))
+            {
+                var asset = AssetDatabase.GetAssetPath(t);
+                if (!asset.StartsWith("Assets/_Game/Art/") || !asset.Contains("/Battlefield/")) continue;
+                if (AssetImporter.GetAtPath(asset) is not TextureImporter importer) continue;
+                var android = importer.GetPlatformTextureSettings("Android");
+                var format = android.overridden ? android.format.ToString() : "default";
+                rows.Add($"{asset},{t.width},{t.height},{t.graphicsFormat},{UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(t)},{t.mipmapCount},{format},{android.maxTextureSize}");
+            }
+            File.WriteAllLines(Path.Combine(dir, "battlefield.csv"), rows);
+        }
+    }
+}
+#endif
