@@ -48,6 +48,12 @@ namespace Veilward.Presentation
                     Arc(vh, Vector2.zero, 7, 1.6f, phase + 2.7f, phase + 5, 10);
                     break;
                 case StatusKind.Fracture:
+                    // Две расходящиеся половины алмаза с просветом посередине.
+                    var dark = new Color32(48, 23, 36, 255);
+                    Diamond(vh, Vector2.zero, 14, 14, dark);
+                    Quad(vh, new Vector2(-2, 13), new Vector2(-6, 3), new Vector2(-2, -11), new Vector2(-13, 1));
+                    Quad(vh, new Vector2(2, 11), new Vector2(13, -1), new Vector2(2, -13), new Vector2(6, -3));
+                    break;
                 case StatusKind.Crack:
                     var w = 1.9f + Mathf.Sin(phase) * .25f;
                     Stroke(vh, new Vector2(4, 12), new Vector2(-3, 3), w);
@@ -59,8 +65,8 @@ namespace Veilward.Presentation
             }
         }
 
-        private void Diamond(VertexHelper vh, Vector2 p, float x, float y)
-        { Quad(vh, p + Vector2.up * y, p + Vector2.right * x, p - Vector2.up * y, p - Vector2.right * x); }
+        private void Diamond(VertexHelper vh, Vector2 p, float x, float y, Color32? tint = null)
+        { Quad(vh, p + Vector2.up * y, p + Vector2.right * x, p - Vector2.up * y, p - Vector2.right * x, tint); }
         private void Stroke(VertexHelper vh, Vector2 a, Vector2 b, float width)
         {
             var d = (b - a).normalized; var n = new Vector2(-d.y, d.x) * (width * .5f);
@@ -76,11 +82,12 @@ namespace Veilward.Presentation
                 Stroke(vh, prev, next, width); prev = next;
             }
         }
-        private void Quad(VertexHelper vh, Vector2 a, Vector2 b, Vector2 c, Vector2 d)
+        private void Quad(VertexHelper vh, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color32? tint = null)
         {
             var index = vh.currentVertCount;
-            vh.AddVert(a, color, Vector2.zero); vh.AddVert(b, color, Vector2.zero);
-            vh.AddVert(c, color, Vector2.zero); vh.AddVert(d, color, Vector2.zero);
+            Color32 fill = tint ?? (Color32)color;
+            vh.AddVert(a, fill, Vector2.zero); vh.AddVert(b, fill, Vector2.zero);
+            vh.AddVert(c, fill, Vector2.zero); vh.AddVert(d, fill, Vector2.zero);
             vh.AddTriangle(index, index + 1, index + 2); vh.AddTriangle(index, index + 2, index + 3);
         }
     }

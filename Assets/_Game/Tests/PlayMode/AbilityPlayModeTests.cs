@@ -38,10 +38,10 @@ namespace Veilward.Tests.PlayMode
             var p = config.CreateSimulation();
             var enemy = new Veilward.Domain.EnemyDefinition(new Veilward.Domain.EnemyDefinitionId("ability-ui-fixture"), hp, speed, 1, 5);
             var waves = Enumerable.Range(0, 8).Select(_ => new Veilward.Domain.WaveDefinition(enemy, count, 0, 60)).ToArray();
-            var constructor = typeof(Veilward.Domain.BattleSimulation).GetConstructors(Flags)
-                .Single(c => c.GetParameters().Last().Name == "abilityDefinition");
-            return (Veilward.Domain.BattleSimulation)constructor.Invoke(new object[] { p.Grid.Map, p.Path, waves, p.TowerCatalog, 20, 150, 20, false,
-                p.ReactionCatalog, new Veilward.Domain.ElementUnlockRules(new[] { Veilward.Domain.ElementKind.Flame, Veilward.Domain.ElementKind.Gale }, new[] { 3, 6 }), Veilward.Domain.AbilityDefinition.RiftSeal });
+            return new Veilward.Domain.BattleSimulation(p.Grid.Map, p.Path, waves, p.TowerCatalog, 20, 150, 20,
+                p.ReactionCatalog, new Veilward.Domain.ElementUnlockRules(
+                    new[] { Veilward.Domain.ElementKind.Flame, Veilward.Domain.ElementKind.Gale }, new[] { 3, 6 }),
+                Veilward.Domain.AbilityDefinition.RiftSeal);
         }
         private IEnumerator Enabled(int hp = 1000, float speed = .1f, int count = 2)
         {

@@ -31,7 +31,7 @@ namespace Veilward.Tests.EditMode
         }
 
         private static string Snapshot(BattleSimulation sim) => WaveCheckpointJson.Serialize(new WaveCheckpointEnvelope
-            { schemaVersion = 4, scenarioContentId = Config.NewGameContentId, state = sim.ExportCheckpoint() }, false);
+            { schemaVersion = WaveCheckpointStore.SchemaFor(Config.NewGameContentId), scenarioContentId = Config.NewGameContentId, state = sim.ExportCheckpoint() }, false);
 
         [Test]
         public void FourSchoolsAndNoDirectHybrids()
@@ -138,7 +138,7 @@ namespace Veilward.Tests.EditMode
                 var old = config.CreateSessionSimulation(config.PreviousContentId);
                 void Save(BattleSimulation sim, string id)
                 {
-                    Assert.That(store.TrySave(new WaveCheckpointEnvelope { schemaVersion = 4, scenarioContentId = id,
+                    Assert.That(store.TrySave(new WaveCheckpointEnvelope { schemaVersion = WaveCheckpointStore.SchemaFor(id), scenarioContentId = id,
                         state = sim.ExportCheckpoint() }, sim.TryValidateCheckpoint, out var error, config.CreateSimulationForCheckpoint),
                         Is.True, error);
                 }
@@ -165,6 +165,8 @@ namespace Veilward.Tests.EditMode
                 var historicalId = "eight-wave-ability-boss-v5";
                 var prior = config.CreateSessionSimulation(historicalId);
                 var forged = current.ExportCheckpoint();
+                Assert.That(prior.TryValidateCheckpoint(forged, out _), Is.False);
+                forged.blessing = null;
                 forged.elementProgression.rulesId = ElementUnlockRules.EvolutionRulesId;
                 Assert.That(prior.TryValidateCheckpoint(forged, out _), Is.EqualTo(result == "steam"));
                 Assert.That(WaveCheckpointCompatibility.TryNormalize(new WaveCheckpointEnvelope

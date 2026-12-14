@@ -229,7 +229,23 @@ namespace Veilward.Tests.PlayMode
         [UnityTest]
         public IEnumerator AllPreviousMissionsFromMenu()
         {
-            foreach (var id in new[]
+            yield return VerifyMenuVersions(false);
+        }
+
+        [UnityTest]
+        public IEnumerator AllHybrid2MissionsFromMenu()
+        {
+            yield return VerifyMenuVersions(true);
+        }
+
+        private IEnumerator VerifyMenuVersions(bool expanded)
+        {
+            foreach (var id in expanded ? new[]
+            {
+                "wind-garden-v3", "mist-terraces-v3", "moonlit-ruins-v3", "storm-pass-v3",
+                "sunken-archive-v3", "crimson-gate-v3", "last-seal-v3",
+                Latest, "bridge-between-islands-v5", "observatory-v5"
+            } : new[]
             {
                 "wind-garden-v2", "mist-terraces-v2", "moonlit-ruins-v2", "storm-pass-v2",
                 "sunken-archive-v2", "crimson-gate-v2", "last-seal-v2",
@@ -264,12 +280,14 @@ namespace Veilward.Tests.PlayMode
                 yield return null;
                 var replay = Battle.Simulation;
                 Assert.That(replay.Path.Points, Is.EqualTo(route), id);
-                Assert.That(replay.State.ElementProgression.RulesId, Is.EqualTo("tower-evolution-v1"), id);
+                Assert.That(replay.Blessings, Is.Null, id);
+                Assert.That(replay.State.ElementProgression.RulesId,
+                    Is.EqualTo(expanded ? "tower-evolution-v2" : "tower-evolution-v1"), id);
                 Assert.That(replay.State.Gold, Is.EqualTo(gold), id);
                 var tower = replay.State.Towers.Single();
                 Assert.That(tower.Coordinate, Is.EqualTo(cell), id);
                 Assert.That(replay.TryPreviewEvolution(tower.Id, new TowerDefinitionId("steam"), out _), Is.True, id);
-                Assert.That(replay.TryPreviewEvolution(tower.Id, new TowerDefinitionId("wildfire"), out _), Is.False, id);
+                Assert.That(replay.TryPreviewEvolution(tower.Id, new TowerDefinitionId("wildfire"), out _), Is.EqualTo(expanded), id);
                 Assert.That(File.ReadAllBytes(slot.PrimaryPath), Is.EqualTo(saved), id);
             }
         }
@@ -447,6 +465,31 @@ namespace Veilward.Tests.PlayMode
                 Assert.That(sim.State.Gold, Is.EqualTo(balance));
                 Assert.That(sim.State.Towers[0].Definition.Id.Value, Is.EqualTo("flame"));
                 yield return Hold(path, name + "-gold", false);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ArchivedHybrid2SlotsFromMenu()
+        {
+            foreach (var name in new[] { "wildfire", "magma" })
+            {
+                var root = Path.Combine(_root, name);
+                Directory.CreateDirectory(root);
+                var slot = new WaveCheckpointStore(root);
+                var bytes = File.ReadAllBytes(Path.Combine("Docs/review/HYBRID.2/tests/cold", name, "wave-checkpoint-v1.json"));
+                File.WriteAllBytes(slot.PrimaryPath, bytes);
+                yield return SceneManager.LoadSceneAsync("MainMenu");
+                yield return null;
+                var menu = Object.FindFirstObjectByType<MainMenuController>();
+                menu.ConfigureStore(slot);
+                Assert.That(menu.ContinueButton.interactable);
+                menu.ContinueButton.onClick.Invoke();
+                yield return null;
+                yield return null;
+                Assert.That(Battle.Simulation.Blessings, Is.Null);
+                Assert.That(Battle.Simulation.State.Towers.Single().Definition.Id.Value, Is.EqualTo(name));
+                Assert.That(Battle.Simulation.State.Gold, Is.EqualTo(name == "wildfire" ? 106 : 103));
+                CollectionAssert.AreEqual(bytes, File.ReadAllBytes(slot.PrimaryPath));
             }
         }
 

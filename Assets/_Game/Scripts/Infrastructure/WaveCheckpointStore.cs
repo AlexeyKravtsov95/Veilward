@@ -11,7 +11,10 @@ namespace Veilward.Infrastructure
 
     public sealed class WaveCheckpointStore
     {
+        // Общая схема исторических выпусков. Номер для записи выбирается по content ID.
         public const int CurrentSchemaVersion = 4;
+        public const int BlessingSchemaVersion = 5;
+        public static int SchemaFor(string id) => CampaignCatalog.OfferFor(id) == null ? CurrentSchemaVersion : BlessingSchemaVersion;
         private readonly IWaveCheckpointWriter _writer;
         private const string PrimaryFileName = "wave-checkpoint-v1.json";
 
@@ -242,7 +245,7 @@ namespace Veilward.Infrastructure
                 return false;
             }
 
-            if (envelope.schemaVersion != CurrentSchemaVersion ||
+            if (envelope.schemaVersion != SchemaFor(scenarioContentId) ||
                 string.IsNullOrEmpty(envelope.scenarioContentId) ||
                 !string.Equals(envelope.scenarioContentId, scenarioContentId, StringComparison.Ordinal))
             {

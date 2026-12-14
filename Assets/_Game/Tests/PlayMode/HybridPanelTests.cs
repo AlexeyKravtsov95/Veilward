@@ -486,6 +486,14 @@ namespace Veilward.Tests.PlayMode
                     for (int i = 0; i < 2000 && sim.State.Phase == BattlePhase.Combat; i++)
                         battle.AdvanceFrame(1f / 30f);
                     Assert.That(sim.State.BaseHealth, Is.EqualTo(20), plan + " W" + (wave + 1));
+                    if (wave == 3)
+                    {
+                        Assert.That(sim.PendingBlessing, Is.Not.Null);
+                        yield return null;
+                        Button("Blessing pact").onClick.Invoke();
+                        Button("Accept Blessing").onClick.Invoke();
+                        Assert.That(sim.ActiveBlessing, Is.EqualTo(Blessing.Pact));
+                    }
                     if (wave < 7) Assert.That(battle.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
                 }
                 Assert.That(sim.VictoryStars, Is.EqualTo(3));
@@ -498,6 +506,9 @@ namespace Veilward.Tests.PlayMode
                 Assert.That(Battle.Simulation.State.ElementProgression.AllowsEvolution);
                 Assert.That(Battle.Simulation.State.ElementProgression.RulesId, Is.EqualTo("tower-evolution-v2"));
                 Assert.That(Battle.Simulation.State.Towers, Is.Empty);
+                Assert.That(Battle.Simulation.BlessingState, Is.EqualTo(BlessingPhase.Before));
+                Assert.That(Battle.BattleSpeed, Is.EqualTo(1));
+                Assert.That(Battle.Simulation.State.BaseHealth, Is.EqualTo(plan == "FTeGSGGGG" ? 12 : 20));
                 Assert.That(Battle.Simulation.State.Gold, Is.EqualTo(plan == "FTeGSGGGG" ? 170 : 240));
             }
             Assert.That(Battle.PlaceTower(new TowerDefinitionId("tide"), new GridCoordinate(-2, -1)).Success);

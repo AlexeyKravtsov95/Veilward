@@ -80,9 +80,12 @@ namespace Veilward.Infrastructure
         {
             normalized = null;
             error = "Checkpoint schema, content or rules are incompatible.";
-            if (source?.state == null || source.schemaVersion < 1 || source.schemaVersion > 4 ||
+            if (source?.state == null || source.schemaVersion < 1 || source.schemaVersion > WaveCheckpointStore.BlessingSchemaVersion ||
                 string.IsNullOrWhiteSpace(source.scenarioContentId)) return false;
             var id = source.scenarioContentId;
+            var offer = CampaignCatalog.OfferFor(id);
+            if (offer == null ? source.schemaVersion > 4 || source.state.blessing != null :
+                source.schemaVersion != 5 || !offer.Matches(source.state)) return false;
             var synthetic = allowSynthetic && (id == SyntheticAbilityContentId || id == "test-scenario-v1");
             if (!IsPlayableContent(id) && !synthetic) return false;
             var eightWave = (id == NativeContentId || id == LegacyEightWaveContentId) &&
@@ -126,7 +129,7 @@ namespace Veilward.Infrastructure
             var state = source.state.DeepCopy(source.schemaVersion == 1);
             if (source.schemaVersion < 3) state.elementProgression = ElementProgressionCheckpoint.CreateLegacy();
             if (source.schemaVersion < 4) state.ability = AbilityCheckpoint.Disabled();
-            normalized = new WaveCheckpointEnvelope { schemaVersion = 4, scenarioContentId = id, state = state };
+            normalized = new WaveCheckpointEnvelope { schemaVersion = WaveCheckpointStore.SchemaFor(id), scenarioContentId = id, state = state };
             error = null;
             return true;
         }

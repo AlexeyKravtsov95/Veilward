@@ -16,7 +16,8 @@ namespace Veilward.Presentation
         private void HandleRetrySave() => RetrySave();
         public bool RetrySave()
         {
-            if (battle != null && !battle.CanAcceptInput(BattleInputOwner.ElementChoice)) return false;
+            if (battle != null && !battle.CanAcceptInput(battle.BlessingSaveBlocked
+                ? BattleInputOwner.Blessing : BattleInputOwner.ElementChoice)) return false;
             return SaveCurrentState();
         }
 
@@ -99,7 +100,7 @@ namespace Veilward.Presentation
 
             var envelope = new WaveCheckpointEnvelope
             {
-                schemaVersion = WaveCheckpointStore.CurrentSchemaVersion,
+                schemaVersion = WaveCheckpointStore.SchemaFor(_scenarioContentId),
                 scenarioContentId = _scenarioContentId,
                 state = state
             };

@@ -11,9 +11,12 @@ using static Veilward.Infrastructure.WaveCheckpointCompatibility;
 
 namespace Veilward.Tests.EditMode
 {
-    public sealed class HybridBalanceTests
+    public sealed partial class HybridBalanceTests
     {
-        private const string Output = "TestResults/HYBRID.2/measure";
+        private const string Output = "TestResults/HYBRID.3/replay";
+        private static readonly string[] Hybrid2 = { "eight-wave-ability-boss-v6", "bridge-between-islands-v5",
+            "observatory-v5", "wind-garden-v3", "mist-terraces-v3", "moonlit-ruins-v3",
+            "storm-pass-v3", "sunken-archive-v3", "crimson-gate-v3", "last-seal-v3" };
         private static readonly string[] Maps = { "EightWaveAbilityBossV3", "BridgeBetweenIslandsV2", "Observatory",
             "WindGarden", "MistTerraces", "MoonlitRuins", "StormPass", "SunkenArchive", "CrimsonGate", "LastSeal" };
 
@@ -47,7 +50,7 @@ namespace Veilward.Tests.EditMode
         public void CompareSameOrders()
         {
             var config = Map(0);
-            foreach (var id in new[] { config.PreviousContentId, config.NewGameContentId })
+            foreach (var id in new[] { config.PreviousContentId, Hybrid2[0] })
             {
                 using var log = Report("matched-" + id);
                 foreach (var plan in new[] { "FFFTGGGGG", "GGGTFFFFF", "FFFTFFFF", "GGGTGGGG" })
@@ -81,7 +84,7 @@ namespace Veilward.Tests.EditMode
                 foreach (var plan in new[] { "FGwGSGSGS", "FSmGSGSGS", "FGSwGSGSG", "FSGmGSGSG" })
                 for (int position = 0; position < 4; position++)
                 {
-                    var sim = config.CreateSessionSimulation(config.NewGameContentId);
+                    var sim = config.CreateSessionSimulation(Hybrid2[i]);
                     Run(sim, plan, position, 120, log);
                     Assert.That(sim.State.Phase is BattlePhase.Victory or BattlePhase.Defeat);
                 }
@@ -94,7 +97,7 @@ namespace Veilward.Tests.EditMode
             for (var m = 0; m < Maps.Length; m++)
             {
                 var config = Map(m);
-                var latest = config.NewGameContentId;
+                var latest = Hybrid2[m];
                 var previous = config.PreviousContentId;
                 Assert.That(latest, Is.Not.EqualTo(previous));
                 var v1 = new[] { "eight-wave-ability-boss-v5", "bridge-between-islands-v4", "observatory-v4",
@@ -148,7 +151,7 @@ namespace Veilward.Tests.EditMode
         public void NewHybridPrices()
         {
             var config = Map(0);
-            var source = config.CreateSessionSimulation(config.NewGameContentId);
+            var source = config.CreateSessionSimulation(Hybrid2[0]);
             foreach (var price in new[] { 95, 110, 130 })
             {
                 using var log = Report($"price-{price}");
@@ -171,7 +174,7 @@ namespace Veilward.Tests.EditMode
             for (var m = 1; m < Maps.Length; m++)
             {
                 var config = Map(m);
-                foreach (var id in new[] { config.PreviousContentId, config.NewGameContentId })
+                foreach (var id in new[] { config.PreviousContentId, Hybrid2[m] })
                 {
                     using var log = Report(id);
                     foreach (var plan in new[] { "FFFFFFFF", "GGGGGGGG", "FFFTFFFF", "GGGTGGGG" })
@@ -193,7 +196,7 @@ namespace Veilward.Tests.EditMode
                 foreach (var plan in new[] { "GSGSGSGSGS", "FTGGSSSSGS", "SFGGSSS1GS", "FTGSSSGSGS", "FTeGSSS1GS", "GGSSSGSGSS", "SSGGS1GSSS" })
                 for (int position = 0; position < 4; position++)
                 {
-                    var sim = config.CreateSessionSimulation(config.NewGameContentId);
+                    var sim = config.CreateSessionSimulation(Hybrid2[i]);
                     Assert.That(sim.State.ElementProgression.AllowsEvolution);
                     Run(sim, plan, position, 120, log);
                     won |= sim.State.Phase == BattlePhase.Victory;
@@ -206,7 +209,7 @@ namespace Veilward.Tests.EditMode
         public void Sanctuary()
         {
             var config = Map(0);
-            BattleSimulation Fresh() => config.CreateSessionSimulation(config.NewGameContentId);
+            BattleSimulation Fresh() => config.CreateSessionSimulation(Hybrid2[0]);
             using var log = Report("sanctuary");
             foreach (var plan in Plans)
             for (int position = 0; position < 16; position++)
@@ -232,14 +235,16 @@ namespace Veilward.Tests.EditMode
             Assert.That(Run(Fresh(), "T", 0, 0, log), Is.Zero);
         }
 
-        [Test]
-        public void IsolatedNeighborMoves()
+        [TestCase(5)]
+        [TestCase(6)]
+        [TestCase(7)]
+        public void IsolatedNeighborMoves(int version)
         {
             var config = Map(0);
-            Assert.That(config.NewGameContentId, Is.EqualTo("eight-wave-ability-boss-v6"));
-            BattleSimulation Fresh() => config.CreateSessionSimulation(config.NewGameContentId);
-            using var waves = Report("isolated-waves");
-            using var summary = File.CreateText($"{Output}/isolated.csv");
+            BattleSimulation Fresh() => config.CreateSessionSimulation("eight-wave-ability-boss-v" + version);
+            var name = "isolated-v" + version;
+            using var waves = Report(name + "-waves");
+            using var summary = File.CreateText($"{Output}/{name}.csv");
             summary.WriteLine("plan,position,towerId,type,fromX,fromY,toX,toY,hp,firstLeakWave,firstLeak,stars,phase," +
                 "orderByWave,controlPosition,controlHp,controlStars");
 
@@ -371,7 +376,8 @@ namespace Veilward.Tests.EditMode
 
         private static int RunAt(BattleSimulation sim, string plan, int position, int cast, TextWriter log,
             IReadOnlyList<GridCoordinate> cells, Action<int, int, string> observeWave = null,
-            IReadOnlyList<int> limits = null)
+            IReadOnlyList<int> limits = null, string choice = Blessing.Pact,
+            bool spend = false, string experiment = null)
         {
             var state = sim.State;
             var next = 0;
@@ -409,9 +415,14 @@ namespace Veilward.Tests.EditMode
                     }
                     next++;
                 }
+                if (spend && (next == plan.Length || state.Towers.Count == cells.Count && char.IsUpper(plan[next])))
+                    SpendRemaining(sim, commands, cells);
                 var remaining = state.Gold;
-                var coverage = string.Join(" ", state.Towers.Select(t => Coverage(sim, t.Coordinate, t.Definition.Range)));
+                var coverage = string.Join(" ", state.Towers.Select(t => Coverage(sim, t.Coordinate, sim.AttackRange(t.Definition))));
                 var leaks = new List<string>();
+                int direct = 0, raw = 0, applied = 0, seal = 0, hits = 0, lastKill = 0;
+                float furthest = 0;
+                sim.ClearDamageEvents();
                 var casts = new List<string>();
                 Assert.That(sim.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
                 while (state.Phase == BattlePhase.Combat)
@@ -430,15 +441,39 @@ namespace Veilward.Tests.EditMode
                     seen.Clear();
                     seen.AddRange(state.Enemies);
                     sim.Step();
+                    if (experiment != null)
+                        foreach (var e in seen) furthest = Math.Max(furthest, e.DistanceAlongPath);
                     if (hp != state.BaseHealth)
                         foreach (var e in seen)
                             if (e.IsAlive && !state.Enemies.Contains(e)) leaks.Add($"{e.Definition.Id.Value}@{state.Tick}={e.Health}");
                     if (state.Tick > 100000) Assert.Fail("Wave timeout");
                 }
                 observeWave?.Invoke(wave, next, leaks.FirstOrDefault());
+                if (experiment != null)
+                {
+                    foreach (var d in sim.DamageEvents)
+                    {
+                        if (d.WasLethal) lastKill = (int)d.Tick;
+                        if (d.Origin == DamageOrigin.Direct)
+                        {
+                            direct += d.ResolvedDamage;
+                            raw += d.RawDamage;
+                        }
+                        if (d.Origin == DamageOrigin.Ability) { seal += d.AppliedHpLoss; hits++; }
+                        applied += d.AppliedHpLoss;
+                    }
+                    var gap = Math.Max(0, (int)Math.Round((sim.Path.TotalLength - furthest) * 100));
+                    log.Write($"{experiment},{choice},{sim.ActiveBlessing},{raw},{direct},{applied},{seal},{hits},{lastKill},{gap},");
+                }
                 log.WriteLine($"{plan},{position},{cast},{wave},{gold},{string.Join(" ", commands)},{remaining},{coverage}," +
                     $"{state.Kills},{state.BaseHealth},{state.Gold},{state.Tick},{string.Join(" ", leaks)},{string.Join(" ", casts)},{state.Phase},{sim.VictoryStars}");
                 if (state.Phase != BattlePhase.WaveComplete) break;
+                if (sim.PendingBlessing != null)
+                {
+                    var before = state.Gold;
+                    Assert.That(sim.AcceptBlessing(sim.PendingBlessing, choice), Is.True, plan);
+                    Assert.That(state.Gold - before, Is.EqualTo(choice == Blessing.Gift ? Blessing.Gold : 0));
+                }
                 if (historical && state.ElementProgression.PendingChoiceId != "none")
                 {
                     var option = wave == 3 ? "tide" : plan[0] == 'F' ? "gale" : "flame";

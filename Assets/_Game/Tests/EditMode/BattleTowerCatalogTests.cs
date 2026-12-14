@@ -367,7 +367,7 @@ namespace Veilward.Tests.EditMode
             Assert.That(JsonUtility.ToJson(simulation.ExportCheckpoint()), Is.EqualTo(before));
         }
 
-        [TestCase(5, "test-scenario-v1")]
+        [TestCase(WaveCheckpointStore.BlessingSchemaVersion + 1, "test-scenario-v1")]
         [TestCase(2, "other-scenario-v1")]
         public void RegBattle097_UnknownSchemaOrContent_IsRejected(int schemaVersion, string contentId)
         {

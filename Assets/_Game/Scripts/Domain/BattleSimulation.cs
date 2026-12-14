@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Veilward.Domain
 {
-    public sealed class BattleSimulation : IBattleSimulation
+    public sealed partial class BattleSimulation : IBattleSimulation
     {
         private readonly PathDefinition _path;
         private readonly WaveDefinition[] _waves;
@@ -16,7 +16,8 @@ namespace Veilward.Domain
         private readonly List<ReactionEvent> _reactionEvents = new List<ReactionEvent>(32);
         private readonly List<DamageResolvedEvent> _damageEvents = new List<DamageResolvedEvent>(128);
         private readonly ReactionResolver _reactionResolver = new ReactionResolver();
-        private readonly AbilityDefinition _abilityDefinition;
+        private readonly AbilityDefinition _baseAbility;
+        private AbilityDefinition _abilityDefinition;
         private readonly List<AbilityTarget> _abilityTargets;
         private readonly List<AbilityCastEvent> _abilityEvents = new List<AbilityCastEvent>();
         private int _sequenceInTick;
@@ -154,7 +155,7 @@ namespace Veilward.Domain
             int waveCompletionBonus,
             ReactionCatalog reactionCatalog = null,
             ElementUnlockRules elementUnlockRules = null,
-            AbilityDefinition abilityDefinition = null)
+            AbilityDefinition abilityDefinition = null, BlessingRules blessings = null)
             : this(
                 map,
                 path,
@@ -164,7 +165,7 @@ namespace Veilward.Domain
                 startingGold,
                 waveCompletionBonus,
                 legacySingleWave: false,
-                reactionCatalog, elementUnlockRules, abilityDefinition)
+                reactionCatalog, elementUnlockRules, abilityDefinition, blessings)
         {
         }
 
@@ -200,7 +201,7 @@ namespace Veilward.Domain
             bool legacySingleWave,
             ReactionCatalog reactionCatalog = null,
             ElementUnlockRules elementUnlockRules = null,
-            AbilityDefinition abilityDefinition = null)
+            AbilityDefinition abilityDefinition = null, BlessingRules blessings = null)
         {
             if (map == null)
             {
@@ -270,7 +271,11 @@ namespace Veilward.Domain
                     throw new ArgumentException("Mission spawn budget exceeds bounded capacity.", nameof(waves));
             }
             _abilityTargets = new List<AbilityTarget>(abilityDefinition == null ? 0 : (int)targetCapacity);
-            _abilityDefinition = abilityDefinition;
+            if (blessings != null && (abilityDefinition == null || elementUnlockRules != ElementUnlockRules.ExpandedEvolution))
+                throw new ArgumentException("Blessings require the expanded catalog and Rift Seal.");
+            blessings?.Validate(Waves);
+            Blessings = blessings;
+            _baseAbility = _abilityDefinition = abilityDefinition;
             AbilityState = new AbilityState(abilityDefinition);
             AbilityEvents = _abilityEvents.AsReadOnly();
             State = BattleState.CreateInitial(baseHealth, startingGold, _waves.Length);
@@ -408,7 +413,9 @@ namespace Veilward.Domain
                 case BattlePhase.WaveComplete:
                 case BattlePhase.Victory:
                 case BattlePhase.Defeat:
-                    return BattleCheckpoint.FromState(State, _nextEnemyId, _nextTowerId, AbilityState);
+                    var result = BattleCheckpoint.FromState(State, _nextEnemyId, _nextTowerId, AbilityState);
+                    result.blessing = Blessings?.Snapshot(BlessingState, ActiveBlessing);
+                    return result;
                 default:
                     throw new InvalidOperationException("Only stable battle phases can be exported.");
             }
@@ -427,6 +434,7 @@ namespace Veilward.Domain
             }
 
             var restoredAbility = new AbilityState(_abilityDefinition, checkpoint.ability);
+            SetBlessing(checkpoint.blessing?.phase ?? BlessingPhase.Before, checkpoint.blessing?.selected);
             State = restoredState;
             AbilityState = restoredAbility;
             Grid = restoredGrid;
@@ -526,6 +534,12 @@ namespace Veilward.Domain
                     _initialBaseHealth, _initialGold, out var progression))
             {
                 error = "Checkpoint element progression is invalid.";
+                return false;
+            }
+
+            if (Blessings == null ? checkpoint.blessing != null : !Blessings.Matches(checkpoint))
+            {
+                error = "Checkpoint blessing is incompatible.";
                 return false;
             }
 
@@ -909,6 +923,8 @@ namespace Veilward.Domain
             if (State.ElementProgression.HasPendingChoice)
                 return WaveTransitionResult.RejectedPendingElementChoice;
 
+            if (PendingBlessing != null) return WaveTransitionResult.RejectedPendingBlessing;
+
             if (State.WaveIndex + 1 >= State.WaveCount)
             {
                 return WaveTransitionResult.RejectedNoNextWave;
@@ -1000,6 +1016,8 @@ namespace Veilward.Domain
                     !_legacySingleWave && State.WaveIndex == State.WaveCount - 1
                         ? BattlePhase.Victory
                         : BattlePhase.WaveComplete);
+                if (State.Phase == BattlePhase.WaveComplete && Blessings?.Wave == State.WaveIndex + 1)
+                    SetBlessing(BlessingPhase.Pending, null);
                 if (_elementUnlockRules != null && _elementUnlockRules.IsChoiceWave(State.WaveIndex + 1))
                     State.SetElementProgression(State.ElementProgression.AwardChoice(State.WaveIndex + 1));
             }
@@ -1090,23 +1108,21 @@ namespace Veilward.Domain
                 }
 
                 var center = Grid.Map.GetCellCenter(tower.Coordinate);
-                var target = EnemyTargeting.SelectFirst(center, tower.Definition.Range, State.Enemies, _path);
+                var target = EnemyTargeting.SelectFirst(center, AttackRange(tower.Definition), State.Enemies, _path);
                 if (target == null)
                 {
                     continue;
                 }
 
                 var targetPosition = _path.GetPosition(target.DistanceAlongPath);
-                var afterArmor = ApplyArmor(
-                    tower.Definition.Damage,
-                    target.EffectiveArmor,
-                    tower.Definition.ArmorPenetration);
+                var raw = DirectDamage(tower.Definition, target.Definition.Id.Value);
+                var afterArmor = ApplyArmor(raw, target.EffectiveArmor, Penetration(tower.Definition));
                 var directDamage = ApplyGust(afterArmor, target.Gust);
                 var healthBefore = target.Health;
                 var wasLethal = target.ApplyDamage(directDamage);
                 _damageEvents.Add(new DamageResolvedEvent(
                     State.Tick, _sequenceInTick++, DamageOrigin.Direct, tower.Id, target.Id,
-                    center, targetPosition, tower.Definition.Damage, tower.Definition.Damage, directDamage,
+                    center, targetPosition, tower.Definition.Damage, raw, directDamage,
                     healthBefore - target.Health, target.Health, wasLethal, null, null, 0));
                 SpreadHit first = default, second = default;
                 if (tower.Definition.SpreadRadius > 0)

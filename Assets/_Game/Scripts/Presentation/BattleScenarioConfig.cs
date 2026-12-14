@@ -257,7 +257,8 @@ namespace Veilward.Presentation
             if (evolution != null && CampaignCatalog.CanContinue(contentId, CurrentContentId))
             {
                 return CreateSimulationCore(null, false, evolution, TowerUpgradeBalance.Load(),
-                    scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId ? PreviousContentId : null);
+                    scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId ? PreviousContentId : null,
+                    blessings: CampaignCatalog.OfferFor(contentId));
             }
             if (contentId == scenarioContentId) return CreateSimulation();
             if (scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId &&
@@ -296,7 +297,7 @@ namespace Veilward.Presentation
             if (scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId &&
                 WaveCheckpointCompatibility.IsObservatorySwarmContent(normalized?.scenarioContentId))
                 requestedId = normalized.scenarioContentId;
-            if (normalized == null || normalized.schemaVersion != WaveCheckpointStore.CurrentSchemaVersion ||
+            if (normalized == null || normalized.schemaVersion != WaveCheckpointStore.SchemaFor(normalized.scenarioContentId) ||
                 !WaveCheckpointCompatibility.TryNormalize(normalized, requestedId, out _, out var error))
                 throw new ArgumentException("Checkpoint is incompatible with this scenario.", nameof(normalized));
             if (scenarioContentId == WaveCheckpointCompatibility.ObservatoryContentId || IsStandaloneCampaignMap)
@@ -407,7 +408,8 @@ namespace Veilward.Presentation
         }
 
         private BattleSimulation CreateSimulationCore(ReactionCatalog reactionCatalog, bool historical,
-            ElementUnlockRules rules = null, TowerUpgradeBalance upgradeBalance = null, string swarmContentId = null, bool bridgeFlyers = false)
+            ElementUnlockRules rules = null, TowerUpgradeBalance upgradeBalance = null, string swarmContentId = null, bool bridgeFlyers = false,
+            BlessingRules blessings = null)
         {
             var final = WaveCheckpointCompatibility.IsAbilityBossContent(scenarioContentId);
             var customMap = IsCustomMap;
@@ -586,7 +588,7 @@ namespace Veilward.Presentation
                 terrain.baseHealth,
                 sanctuaryV5 ? sanctuaryV5StartingGold : terrain.startingGold,
                 waveCompletionBonus,
-                reactionCatalog, rules, final || customMap ? AbilityDefinition.RiftSeal : null);
+                reactionCatalog, rules, final || customMap ? AbilityDefinition.RiftSeal : null, blessings);
         }
 
         private static EnemyDefinition CreateFlyer(EnemyDefinition shade) =>

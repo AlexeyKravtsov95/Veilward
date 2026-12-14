@@ -54,9 +54,10 @@ namespace Veilward.Presentation
             _ => Name(id)
         };
 
-        public static string CoreStats(TowerDefinition definition, bool compact = false) =>
+        public static string CoreStats(TowerDefinition definition, bool compact = false, BattleSimulation simulation = null) =>
             UiStrings.Format(compact ? "tower.stats.compact" : "tower.stats.core",
-                definition.Damage, definition.Range, definition.FireRate);
+                simulation?.DirectDamage(definition) ?? definition.Damage,
+                simulation?.AttackRange(definition) ?? definition.Range, definition.FireRate);
 
         public static string Effect(TowerDefinition definition)
         {

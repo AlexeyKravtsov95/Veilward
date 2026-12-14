@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 
-CONTENT = "eight-wave-ability-boss-v6"
+CONTENT = "eight-wave-ability-boss-v7"
 
 
 def validate_version(version, number):

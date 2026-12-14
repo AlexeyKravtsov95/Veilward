@@ -40,9 +40,16 @@ namespace Veilward.Infrastructure
                 var reader = new WaveCheckpointJson(json);
                 var root = Object(reader.Read(0)); reader.White();
                 if (reader._position != json.Length) throw new FormatException();
-                Keys(root, "schemaVersion", "scenarioContentId", "state");
+                Keys(root, "schemaVersion", "scenarioContentId", "state", "blessing");
                 Int(root, "schemaVersion"); String(root, "scenarioContentId");
                 var schema = long.Parse(((Number)root["schemaVersion"]).Text, CultureInfo.InvariantCulture);
+                if (schema == 5)
+                {
+                    var b = Object(Field(root, "blessing"));
+                    Keys(b, "contentId", "wave", "options", "phase", "selected");
+                    String(b, "contentId"); Int(b, "wave"); String(b, "options"); Int(b, "phase"); String(b, "selected");
+                }
+                else if (root.ContainsKey("blessing")) throw new FormatException();
                 var state = Object(Field(root, "state"));
                 // Старые test fixtures могут явно содержать null progression; его непустая форма тоже валидируется.
                 Keys(state, "phase", "waveIndex", "tick", "baseHealth", "gold", "kills", "nextEnemyId", "nextTowerId", "towers", "elementProgression", "ability");
@@ -58,7 +65,7 @@ namespace Veilward.Infrastructure
                     Int(tower, "nextAttackTick", true);
                     if (schema != 1) String(tower, "towerTypeId");
                 }
-                if (schema == 4)
+                if (schema is WaveCheckpointStore.CurrentSchemaVersion or WaveCheckpointStore.BlessingSchemaVersion)
                 {
                     var a = Object(Field(state, "ability"));
                     Keys(a, "rulesId", "abilityId", "cooldownRemainingTicks", "nextCastSequence");

@@ -33,6 +33,7 @@ namespace Veilward.Presentation
         private UiLanguage? _resultLanguage;
         private int? _resultCampaignStars;
         private bool _showsFinalSaveError;
+        private BlessingPanel _blessings;
 
         private void OnEnable()
         {
@@ -144,17 +145,21 @@ namespace Veilward.Presentation
                 inspector.ClearSelection();
             }
 
+            var choosing = battle.ActiveModalOwner == BattleInputOwner.Blessing;
+            if (choosing || battle.Simulation.ActiveBlessing != null)
+                _blessings ??= placement.CreateBlessingPanel(checkpoints, pause);
+            _blessings?.Refresh();
             var pendingChoice = battle.ActiveModalOwner == BattleInputOwner.ElementChoice;
             var canRetry = !battle.IsPaused && battle.CanAcceptInput(BattleInputOwner.ElementChoice);
             var failedSave = !checkpoints.LastSaveSucceeded;
             startWave.gameObject.SetActive(state.Phase == BattlePhase.Preparation);
-            nextWave.gameObject.SetActive(state.Phase == BattlePhase.WaveComplete && !trialComplete);
+            nextWave.gameObject.SetActive(state.Phase == BattlePhase.WaveComplete && !trialComplete && !choosing);
             var showResult = terminal && !battle.IsPaused;
             var resultReopened = showResult && !result.activeSelf;
             result.SetActive(showResult);
             SetNextMissionVisible(battle.OffersNextMission);
             SetRatingVisible(state.Phase == BattlePhase.Victory);
-            saveWarning.SetActive(failedSave && !battle.IsPaused);
+            saveWarning.SetActive(failedSave && !battle.IsPaused && !choosing);
             if (failedSave)
             {
                 var rect = (RectTransform)saveWarning.transform;

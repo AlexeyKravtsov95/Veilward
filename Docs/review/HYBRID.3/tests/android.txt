@@ -1,0 +1,18 @@
+...........TRACKED_DRIFT: 5 verified Unity serialization-only derived file(s) modified (not auto-reset; inspect Builds/Android/0.1.0-1/tracked-drift.json and git diff before commit): Assets/Settings/DefaultVolumeProfile.asset, Assets/Settings/Mobile_RPAsset.asset, Assets/Settings/UniversalRenderPipelineGlobalSettings.asset, ProjectSettings/ProjectSettings.asset, ProjectSettings/UnityConnectSettings.asset
+.
+----------------------------------------------------------------------
+Ran 12 tests in 7.594s
+
+OK
+BUILT: Builds/Android/0.1.0-1/veilward-0.1.0-vc1.apk appId=com.veilward.spiritdefense version=0.1.0(1) sha256=3a2660b441f7e39bb4591531bf158adeaaa3c4caf19841fd9f59d33d69859fe2 sourceSHA=4226aa12fbcb39ba465a4b11252954b7b2450a33
+BUILT: Builds/Android/0.1.0-1/veilward-0.1.0-vc1.apk appId=com.veilward.spiritdefense version=0.1.0(1) sha256=3a2660b441f7e39bb4591531bf158adeaaa3c4caf19841fd9f59d33d69859fe2 sourceSHA=4226aa12fbcb39ba465a4b11252954b7b2450a33
+BUILT: Builds/Android/0.1.0-1/veilward-0.1.0-vc1.apk appId=com.veilward.spiritdefense version=0.1.0(1) sha256=d212f002720280ed3673e2231689a3531b48f2c27000fe011be6050645956708 sourceSHA=4226aa12fbcb39ba465a4b11252954b7b2450a33
+BUILT: Builds/Android/0.1.0-1/veilward-0.1.0-vc1.apk appId=com.veilward.spiritdefense version=0.1.0(1) sha256=d212f002720280ed3673e2231689a3531b48f2c27000fe011be6050645956708 sourceSHA=3026b55c28a83b0c0e24ddb783a84209a31b09c9
+BUILT: Builds/Android/0.1.0-1/veilward-0.1.0-vc1.apk appId=com.veilward.spiritdefense version=0.1.0(1) sha256=d212f002720280ed3673e2231689a3531b48f2c27000fe011be6050645956708 sourceSHA=ded50c5fcdce1cbf69cb1878fc6e54fff33762c1
+BUILT: Builds/Android/0.1.0-1/veilward-0.1.0-vc1.apk appId=com.veilward.spiritdefense version=0.1.0(1) sha256=a86e32f94c294d1abb20269ee1adb98ccb0ad32061b41adb7399841dfa7bb51e sourceSHA=a6cd9af741e869011987e9d529645df2d40ddd19
+BUILT: Builds/Android/0.1.0-1/veilward-0.1.0-vc1.apk appId=com.veilward.spiritdefense version=0.1.0(1) sha256=a86e32f94c294d1abb20269ee1adb98ccb0ad32061b41adb7399841dfa7bb51e sourceSHA=a6cd9af741e869011987e9d529645df2d40ddd19
+BUILT: Builds/Android/0.1.0-1/veilward-0.1.0-vc1.apk appId=com.veilward.spiritdefense version=0.1.0(1) sha256=a86e32f94c294d1abb20269ee1adb98ccb0ad32061b41adb7399841dfa7bb51e sourceSHA=1d57d12c5ea58b3f3fe75b4d972a6fbb44932ca6
+BUILT: Builds/Android/0.1.0-1/veilward-0.1.0-vc1.apk appId=com.veilward.spiritdefense version=0.1.0(1) sha256=fe4948ce19b0fd3cbea766bcda2977a0302480a77167eb36dd1962d0f964bb92 sourceSHA=056051b5499cc797c9f71f096a3f7749d2c3082b
+BUILT: Builds/Android/0.1.0-1/veilward-0.1.0-vc1.apk appId=com.veilward.spiritdefense version=0.1.0(1) sha256=fe4948ce19b0fd3cbea766bcda2977a0302480a77167eb36dd1962d0f964bb92 sourceSHA=056051b5499cc797c9f71f096a3f7749d2c3082b
+BUILT: Builds/Android/0.1.0-1/veilward-0.1.0-vc1.apk appId=com.veilward.spiritdefense version=0.1.0(1) sha256=fe4948ce19b0fd3cbea766bcda2977a0302480a77167eb36dd1962d0f964bb92 sourceSHA=056051b5499cc797c9f71f096a3f7749d2c3082b
+BUILT: Builds/Android/0.1.0-1/veilward-0.1.0-vc1.apk appId=com.veilward.spiritdefense version=0.1.0(1) sha256=fe4948ce19b0fd3cbea766bcda2977a0302480a77167eb36dd1962d0f964bb92 sourceSHA=056051b5499cc797c9f71f096a3f7749d2c3082b

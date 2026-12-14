@@ -214,8 +214,8 @@ namespace Veilward.Presentation
             _ability.text = result.IntrinsicReaction != null
                 ? UiStrings.Get(result.Id.Value == "steam" ? "evolution.steam" : "evolution.storm")
                 : TowerDisplay.Effect(result);
-            _stats.text = TowerDisplay.CoreStats(result, true);
-            _owner.ShowResultRange(result.Range);
+            _stats.text = TowerDisplay.CoreStats(result, true, _battle.Simulation);
+            _owner.ShowResultRange(_battle.Simulation.AttackRange(result));
             _confirm.interactable = choice.Upgrade ? result != _shown && _gold >= choice.Price : choice.Proposal.Available;
             _action.text = result == _shown ? UiStrings.Get("tower.action.max_level") :
                 missing ? choice.Detail.text : choice.Price > _gold ? UiStrings.Format("tower.action.need_gold", choice.Price) :

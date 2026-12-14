@@ -8,7 +8,7 @@ using Application = UnityEngine.Application;
 
 namespace Veilward.Presentation
 {
-    public enum BattleInputOwner { None, Placement, Sell, Inspector, ElementChoice, Ability }
+    public enum BattleInputOwner { None, Placement, Sell, Inspector, ElementChoice, Ability, Blessing }
 
     [DefaultExecutionOrder(-100)]
     public sealed class BattleSceneController : MonoBehaviour
@@ -153,10 +153,23 @@ namespace Veilward.Presentation
         public SpawnPortalView SpawnPortal => spawnPortal;
         public OpeningFoxBannerController OpeningFoxBanner => openingFoxBanner;
 
+        internal bool BlessingSaveBlocked => checkpointController != null && !checkpointController.LastSaveSucceeded &&
+            _simulation?.State.Phase == BattlePhase.WaveComplete && _simulation.Blessings?.Wave == _simulation.State.WaveIndex + 1;
+
+        internal bool ConfirmBlessing(BlessingOffer offer, string id)
+        {
+            if (_leaving || BlessingSaveBlocked || !CanAcceptInput(BattleInputOwner.Blessing) ||
+                !_simulation.AcceptBlessing(offer, id)) return false;
+            placementController?.SuppressPointerForCurrentFrame();
+            checkpointController?.SaveCurrentState();
+            return true;
+        }
+
         public BattleInputOwner ActiveModalOwner
         {
             get
             {
+                if (_simulation?.PendingBlessing != null || BlessingSaveBlocked) return BattleInputOwner.Blessing;
                 if (_simulation != null && _simulation.State.ElementProgression.PendingChoiceId != "none") return BattleInputOwner.ElementChoice;
                 if (abilityController != null && abilityController.HasInputOwnership) return BattleInputOwner.Ability;
                 if (placementController != null && placementController.IsSellConfirmationVisible) return BattleInputOwner.Sell;
@@ -354,6 +367,12 @@ namespace Veilward.Presentation
             var phase = _simulation.State.Phase;
             if (phase == _observedPhase) return;
             if (_observedPhase == BattlePhase.Combat) BattleSpeed = 1;
+            if (_simulation.PendingBlessing != null)
+            {
+                placementController?.ClearSelection();
+                enemyInspector?.ClearSelection();
+                abilityController?.Invalidate();
+            }
             _observedPhase = phase;
             switch (phase)
             {
@@ -759,6 +778,21 @@ namespace Veilward.Presentation
 
         private void ProcessAttackEvents() => ConsumeCombatEvents(0);
 
+#if UNITY_EDITOR
+        internal event Action<ReactionEvent, bool, double> ReactionTiming;
+        internal void TraceReaction(ReactionEvent reaction, bool sound) =>
+            ReactionTiming?.Invoke(reaction, sound, Presentation.ActiveTime);
+#endif
+        internal void PlayReactionImpact(ReactionEvent reaction, SoundCue cue, PathPosition position)
+        {
+            var audio = VeilwardMusicPlayer.Instance;
+            if (audio == null || worldCamera == null) return;
+#if UNITY_EDITOR
+            TraceReaction(reaction, true);
+#endif
+            audio.PlayEffect(cue, BattleSoundEvents.Pan(worldCamera, position));
+        }
+
         private void ConsumeCombatEvents(float untilTick)
         {
             try
@@ -787,9 +821,6 @@ namespace Veilward.Presentation
                         continue;
                     }
                     var i = ri++;
-                    if (audio != null && worldCamera != null &&
-                        BattleSoundEvents.TryReactionCue(reactions[i], damages, out var cue, out var hitPosition))
-                        audio.PlayEffect(cue, BattleSoundEvents.Pan(worldCamera, hitPosition));
                     if (openingFoxBanner != null) openingFoxBanner.ObserveReaction(reactions[i]);
                     Presentation.Consume(reactions[i], damages);
                     var effect = _reactionPool[_nextReactionEffect];

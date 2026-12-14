@@ -8,17 +8,17 @@ namespace Veilward.Infrastructure
     {
         private static readonly string[][] Missions =
         {
-            new[] { "eight-wave-ability-boss-v6", "eight-wave-ability-boss-v5", SanctuaryTowerUpgradeContentId, ProductionAbilityBossContentId, BalancedAbilityBossContentId,
+            new[] { "eight-wave-ability-boss-v7", "eight-wave-ability-boss-v6", "eight-wave-ability-boss-v5", SanctuaryTowerUpgradeContentId, ProductionAbilityBossContentId, BalancedAbilityBossContentId,
                 AbilityBossContentId, NativeContentId, LegacyEightWaveContentId },
-            new[] { "bridge-between-islands-v5", "bridge-between-islands-v4", BridgeTowerUpgradeContentId, BridgeContentId, LegacyBridgeContentId },
-            new[] { "observatory-v5", "observatory-v4", ObservatoryCampaignSwarmContentId, ObservatoryTowerUpgradeContentId, ObservatoryContentId },
-            new[] { "wind-garden-v3", "wind-garden-v2", WindGardenContentId },
-            new[] { "mist-terraces-v3", "mist-terraces-v2", MistTerracesContentId },
-            new[] { "moonlit-ruins-v3", "moonlit-ruins-v2", MoonlitRuinsContentId },
-            new[] { "storm-pass-v3", "storm-pass-v2", StormPassContentId },
-            new[] { "sunken-archive-v3", "sunken-archive-v2", SunkenArchiveContentId },
-            new[] { "crimson-gate-v3", "crimson-gate-v2", CrimsonGateContentId },
-            new[] { "last-seal-v3", "last-seal-v2", LastSealContentId }
+            new[] { "bridge-between-islands-v6", "bridge-between-islands-v5", "bridge-between-islands-v4", BridgeTowerUpgradeContentId, BridgeContentId, LegacyBridgeContentId },
+            new[] { "observatory-v6", "observatory-v5", "observatory-v4", ObservatoryCampaignSwarmContentId, ObservatoryTowerUpgradeContentId, ObservatoryContentId },
+            new[] { "wind-garden-v4", "wind-garden-v3", "wind-garden-v2", WindGardenContentId },
+            new[] { "mist-terraces-v4", "mist-terraces-v3", "mist-terraces-v2", MistTerracesContentId },
+            new[] { "moonlit-ruins-v4", "moonlit-ruins-v3", "moonlit-ruins-v2", MoonlitRuinsContentId },
+            new[] { "storm-pass-v4", "storm-pass-v3", "storm-pass-v2", StormPassContentId },
+            new[] { "sunken-archive-v4", "sunken-archive-v3", "sunken-archive-v2", SunkenArchiveContentId },
+            new[] { "crimson-gate-v4", "crimson-gate-v3", "crimson-gate-v2", CrimsonGateContentId },
+            new[] { "last-seal-v4", "last-seal-v3", "last-seal-v2", LastSealContentId }
         };
 
         // Порядок определяет выпуск для старта. Способности сохранения заданы его ID.
@@ -28,7 +28,29 @@ namespace Veilward.Infrastructure
             return index < 0 ? id : Missions[index][0];
         }
 
-        internal static ElementUnlockRules EvolutionFor(string id) => id switch
+        private static readonly BlessingRules[] Offers =
+        {
+            new BlessingRules("eight-wave-ability-boss-v7", 4, Blessing.Gift, Blessing.Sight, Blessing.Pact),
+            new BlessingRules("bridge-between-islands-v6", 3, Blessing.Gift, Blessing.Breach, Blessing.Seal),
+            new BlessingRules("observatory-v6", 3, Blessing.Sight, Blessing.Pact, Blessing.Seal),
+            new BlessingRules("wind-garden-v4", 3, Blessing.Gift, Blessing.Pact, Blessing.Breach),
+            new BlessingRules("mist-terraces-v4", 3, Blessing.Sight, Blessing.Breach, Blessing.Seal),
+            new BlessingRules("moonlit-ruins-v4", 3, Blessing.Gift, Blessing.Pact, Blessing.Resolve),
+            new BlessingRules("storm-pass-v4", 3, Blessing.Sight, Blessing.Seal, Blessing.Breach),
+            new BlessingRules("sunken-archive-v4", 3, Blessing.Pact, Blessing.Breach, Blessing.Seal),
+            new BlessingRules("crimson-gate-v4", 3, Blessing.Gift, Blessing.Seal, Blessing.Breach),
+            new BlessingRules("last-seal-v4", 3, Blessing.Sight, Blessing.Breach, Blessing.Resolve)
+        };
+
+        internal static BlessingRules OfferFor(string id)
+        {
+            foreach (var offer in Offers)
+                if (offer.ContentId == id) return offer;
+            return null;
+        }
+
+        internal static ElementUnlockRules EvolutionFor(string id) =>
+            OfferFor(id) != null ? ElementUnlockRules.ExpandedEvolution : id switch
         {
             "eight-wave-ability-boss-v6" => ElementUnlockRules.ExpandedEvolution,
             "eight-wave-ability-boss-v5" => ElementUnlockRules.Evolution,

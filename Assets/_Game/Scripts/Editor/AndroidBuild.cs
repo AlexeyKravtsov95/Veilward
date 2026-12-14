@@ -16,7 +16,7 @@ namespace Veilward.Editor
     {
         public const string ExpectedUnityVersion = "6000.3.28f1";
         public const string ExpectedApplicationId = "com.veilward.spiritdefense";
-        public const string ExpectedContentId = "eight-wave-ability-boss-v6";
+        public const string ExpectedContentId = "eight-wave-ability-boss-v7";
         public const string ExpectedScenarioPath = "Assets/_Game/Configs/EightWaveAbilityBossV3.asset";
         public const AndroidSdkVersions ExpectedMinSdk = AndroidSdkVersions.AndroidApiLevel29;
         public const AndroidSdkVersions ExpectedTargetSdk = AndroidSdkVersions.AndroidApiLevel36;

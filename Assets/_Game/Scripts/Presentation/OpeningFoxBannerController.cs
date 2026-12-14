@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using Veilward.Domain;
@@ -22,6 +23,15 @@ namespace Veilward.Presentation
         private bool _legacyIntro;
         private bool _onRight;
         private string _shownHint, _dismissedHint;
+        private readonly HashSet<string> _dismissed = new();
+        private readonly List<TowerDefinition> _checkedLevels = new();
+        private BattleState _checkedState;
+        private int _checkedGold;
+        private bool _canSpend;
+#if UNITY_EDITOR
+        internal int SpendChecks { get; private set; }
+#endif
+        private bool UsesBlessings => _store != null && battle.Simulation?.Blessings != null;
         private int _hintFontSize;
         private UiLanguage _shownLanguage;
 
@@ -35,7 +45,7 @@ namespace Veilward.Presentation
         {
             var state = battle.Simulation.State;
             cell = state.ElementProgression.AllowsEvolution ? new GridCoordinate(-2, 0) : FirstBuildCell;
-            return _guiding && _dismissedHint != "tutorial.build" && state.WaveIndex == 0 &&
+            return _guiding && _dismissedHint != "tutorial.build" && !_dismissed.Contains("blessing.road") && state.WaveIndex == 0 &&
                 state.Phase == BattlePhase.Preparation && state.Towers.Count == 0 &&
                 state.ElementProgression.PendingChoiceId == "none" && grid.Map.Contains(cell) &&
                 grid.GetState(cell) == GridCellState.Available;
@@ -63,6 +73,7 @@ namespace Veilward.Presentation
 
             _store = new TutorialProgressStore(store.RootDirectory);
             _progress = _store.Read();
+            if (UsesBlessings) _store.ReadDismissed(_dismissed);
             if (_progress == TutorialProgress.Unrecorded)
                 Record(continuing ? TutorialProgress.Skipped : TutorialProgress.InProgress);
 
@@ -74,7 +85,7 @@ namespace Veilward.Presentation
         internal void ManageTutorial()
         {
             if (!CanManageTutorial || !battle.IsPaused) return;
-            if (IsTutorialInProgress)
+            if (IsTutorialInProgress || (UsesBlessings && _guiding))
             {
                 Record(TutorialProgress.Skipped);
                 _guiding = false;
@@ -84,6 +95,8 @@ namespace Veilward.Presentation
                 _guiding = !_guiding;
                 if (_guiding)
                 {
+                    _dismissed.Clear();
+                    if (UsesBlessings) SaveDismissed();
                     _sawReaction = false;
                     _reactionWave = -1;
                 }
@@ -109,9 +122,16 @@ namespace Veilward.Presentation
                 Debug.LogWarning("Не удалось сохранить состояние обучения Sanctuary.");
         }
 
+        private void SaveDismissed()
+        {
+            if (!_store.TryWriteDismissed(_dismissed))
+                Debug.LogWarning("Не удалось сохранить скрытые подсказки Святилища.");
+        }
+
         public void Dismiss()
         {
             _dismissedHint = _shownHint;
+            if (UsesBlessings && _shownHint != null && _dismissed.Add(_shownHint)) SaveDismissed();
             if (_legacyIntro) _legacyIntro = false;
             Refresh();
         }
@@ -138,7 +158,7 @@ namespace Veilward.Presentation
             }
 
             var topDrawerOpen = placement != null && placement.ShowsBuildDrawer && placement.BuildDrawerAtTop;
-            panel.SetActive(hint != null && hint != _dismissedHint && !battle.IsPaused &&
+            panel.SetActive(hint != null && hint != _dismissedHint && !_dismissed.Contains(hint) && !battle.IsPaused &&
                 battle.ActiveModalOwner == BattleInputOwner.None && !topDrawerOpen);
         }
 
@@ -162,6 +182,61 @@ namespace Veilward.Presentation
             if (banner.anchoredPosition != position) banner.anchoredPosition = position;
         }
 
+        private bool CanBuild(BattleState state)
+        {
+            var sim = battle.Simulation;
+            var map = sim.Grid.Map;
+            var catalog = sim.TowerCatalog.Archetypes;
+            for (int i = 0; i < catalog.Count; i++)
+            {
+                if (!catalog[i].ShowInCatalog || catalog[i].Levels[0].Price > state.Gold) continue;
+                for (int x = map.Origin.X; x < map.Origin.X + map.Width; x++)
+                for (int y = map.Origin.Y; y < map.Origin.Y + map.Height; y++)
+                    if (sim.Grid.GetState(new GridCoordinate(x, y)) == GridCellState.Available) return true;
+                break;
+            }
+            return false;
+        }
+
+        private bool ShowSpendingHint(BattleState state)
+        {
+            if (battle.IsPaused || _dismissed.Contains("blessing.spend") ||
+                battle.ActiveModalOwner != BattleInputOwner.None) return false;
+
+            // Загрузка заменяет состояние. В подготовке меняются деньги, состав и уровни башен.
+            var towers = state.Towers;
+            bool same = state == _checkedState && state.Gold == _checkedGold && towers.Count == _checkedLevels.Count;
+            for (int i = 0; same && i < towers.Count; i++)
+                same = towers[i].Definition == _checkedLevels[i];
+            if (same) return _canSpend;
+
+            _checkedState = state;
+            _checkedGold = state.Gold;
+            _checkedLevels.Clear();
+            for (int i = 0; i < towers.Count; i++) _checkedLevels.Add(towers[i].Definition);
+            _canSpend = CanSpend(state);
+            return _canSpend;
+        }
+
+        private bool CanSpend(BattleState state)
+        {
+#if UNITY_EDITOR
+            SpendChecks++;
+#endif
+            if (CanBuild(state)) return true;
+            var sim = battle.Simulation;
+            for (int i = 0; i < state.Towers.Count; i++)
+            {
+                var tower = state.Towers[i];
+                var levels = sim.TowerCatalog.Get(tower.Definition.Id).Levels;
+                if (tower.Level < levels.Count && levels[tower.Level].Price <= state.Gold) return true;
+                for (int k = 0; k < TowerRecipe.Active.Count; k++)
+                    if (sim.TryPreviewEvolution(tower.Id, TowerRecipe.Active[k].Result, out var offer) && offer.Available)
+                        return true;
+            }
+            return false;
+        }
+
         private string HintFor(BattleState state)
         {
             if (state.Phase == BattlePhase.Preparation && battle.ShowsFlyerIntroduction(state.WaveIndex))
@@ -171,6 +246,23 @@ namespace Veilward.Presentation
                     state.ElementProgression.PendingChoiceId == "none" ? "battle.opening_fox" : null;
 
             var wave = state.WaveIndex + 1;
+            if (UsesBlessings && state.Phase == BattlePhase.Preparation)
+            {
+                if (wave == state.WaveCount) return ShowSpendingHint(state) ? "blessing.spend" : null;
+                if (wave == battle.Simulation.Blessings.Wave) return "blessing.once";
+                if (wave == 1 && state.Towers.Count == 0) return "blessing.road";
+                if (wave <= 2)
+                {
+                    bool pair = false;
+                    for (int i = 0; i < state.Towers.Count; i++)
+                    for (int j = i + 1; j < state.Towers.Count; j++)
+                    for (int k = 0; k < TowerRecipe.Active.Count; k++)
+                        if (TowerRecipe.Active[k].TryPartner(state.Towers[i].Definition.Id, out var partner) &&
+                            partner == state.Towers[j].Definition.Id) pair = true;
+                    if (pair) return "blessing.pair";
+                    if (wave == 1 && CanBuild(state)) return "blessing.second";
+                }
+            }
             if (wave == 1 && state.Phase == BattlePhase.Preparation &&
                 state.ElementProgression.PendingChoiceId == "none")
             {
