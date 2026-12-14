@@ -228,7 +228,7 @@ namespace Veilward.Tests.PlayMode
             {
                 var point = path.GetPosition(distance);
                 Assert.That(IsOver(road, point.X, point.Y), Is.True, $"road {point}");
-                Assert.That(IsOver(plateau, point.X, point.Y), Is.True, $"plateau {point}");
+                Assert.That(MountainSurface.Covers(plateau, point.X, point.Y), Is.True, $"plateau {point}");
             }
 
             var start = path.GetPosition(0f);
@@ -247,7 +247,7 @@ namespace Veilward.Tests.PlayMode
                 if (battle.Simulation.Grid.GetState(cell) != GridCellState.Available) continue;
                 cells++;
                 var center = map.GetCellCenter(cell);
-                Assert.That(IsOver(plateau, center.X, center.Y), Is.True, cell.ToString());
+                Assert.That(MountainSurface.Covers(plateau, center.X, center.Y), Is.True, cell.ToString());
                 Assert.That(IsOver(road, center.X, center.Y), Is.False, cell.ToString());
             }
             Assert.That(cells, Is.EqualTo(8));
