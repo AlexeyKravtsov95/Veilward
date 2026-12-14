@@ -1120,6 +1120,38 @@ namespace Veilward.Tests.EditMode
             }
         }
 
+        [TestCase("MistTerraces", "TerracesPavilion", 1)]
+        [TestCase("MoonlitRuins", "RuinsApse", 1)]
+        [TestCase("StormPass", "PassBastion", -1)]
+        public void MountainFinish_UsesSingleSocketAndFacesLastSegment(string map, string art, int side)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                BattleEnvironmentBuilder.BattlefieldPrefabsFolder + $"P_Environment_{map}.prefab");
+            var view = prefab.GetComponentInChildren<SealHeartView>();
+            Assert.That(view.BillboardTransform.Find("Dais").gameObject.activeSelf, Is.False);
+            Assert.That(view.transform.Find("Sanctuary Stairs").localPosition.x * side, Is.Positive);
+            var building = view.transform.Find(art).GetComponent<SpriteRenderer>();
+            Assert.That(building.sprite.name, Is.EqualTo(art));
+            var floor = building.sharedMaterial;
+            var road = prefab.transform.Find("Route").GetComponent<MeshRenderer>().sharedMaterial;
+            Assert.That(floor.renderQueue, Is.GreaterThan(road.renderQueue).And.LessThan(3000));
+            Assert.That(floor.GetFloat("_DepthWrite"), Is.Zero);
+            Assert.That(floor.GetFloat("_StencilWriteMask"), Is.Zero);
+            Assert.That(view.CrystalTransform.localPosition.x,
+                Is.EqualTo(view.BillboardTransform.InverseTransformPoint(building.transform.position).x).Within(.0001f));
+            var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(building.sprite));
+            Assert.That(importer.textureType, Is.EqualTo(TextureImporterType.Sprite));
+            Assert.That(importer.isReadable, Is.False);
+            Assert.That(importer.mipmapEnabled && importer.alphaIsTransparency, Is.True);
+            foreach (var platform in new[] { "iPhone", "Android" })
+            {
+                var policy = importer.GetPlatformTextureSettings(platform);
+                Assert.That(policy.overridden, Is.True);
+                Assert.That(policy.maxTextureSize, Is.EqualTo(512));
+                Assert.That(policy.format, Is.EqualTo(TextureImporterFormat.ASTC_6x6));
+            }
+        }
+
         [TestCase("SanctuaryDaySky", 1024, false)]
         [TestCase("SanctuaryDayLand", 2048, true)]
         [TestCase("BridgeDaySky", 1024, false)]
@@ -1127,6 +1159,12 @@ namespace Veilward.Tests.EditMode
         [TestCase("BridgeSpan", 1024, true)]
         [TestCase("GardenDaySky", 1024, false)]
         [TestCase("GardenDayLand", 2048, true)]
+        [TestCase("TerracesSky", 1024, false)]
+        [TestCase("TerracesLand", 1024, true)]
+        [TestCase("RuinsSky", 1024, false)]
+        [TestCase("RuinsLand", 1024, true)]
+        [TestCase("PassSky", 1024, false)]
+        [TestCase("PassLand", 1024, true)]
         public void DayIsland_MobileTextureBudget(string name, int size, bool alpha)
         {
             var path = BattleEnvironmentBuilder.BattlefieldTexturesFolder + name + ".png";
@@ -1152,12 +1190,15 @@ namespace Veilward.Tests.EditMode
         [TestCase("BridgeBetweenIslandsV2", "Bridge", "Gate Island", 6)]
         [TestCase("BridgeBetweenIslandsV2", "Bridge", "Heart Island", 9)]
         [TestCase("WindGarden", "Garden", "Garden Island", 15)]
+        [TestCase("MistTerraces", "Terraces", "Plateau", 14)]
+        [TestCase("MoonlitRuins", "Ruins", "Plateau", 16)]
+        [TestCase("StormPass", "Pass", "Plateau", 8)]
         public void DayIsland_CoversWholeFootprintInCameraProjection(string config, string art, string plane, int count)
         {
             EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
             var root = art == "Sanctuary" ? GameObject.Find(BattleEnvironmentBuilder.RootName).transform :
                 AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.BattlefieldPrefabsFolder +
-                    (art == "Bridge" ? "P_Environment_BridgeBetweenIslands.prefab" : "P_Environment_WindGarden.prefab")).transform;
+                    $"P_Environment_{(art == "Bridge" ? "BridgeBetweenIslands" : config)}.prefab").transform;
             var grid = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>($"Assets/_Game/Configs/{config}.asset")
                 .CreateSimulation().Grid;
             var camera = Camera.main.transform;
@@ -1166,7 +1207,8 @@ namespace Veilward.Tests.EditMode
             var surface = root.Find(plane);
             Assert.That(surface, Is.Not.Null);
             var renderer = surface.GetComponent<MeshRenderer>();
-            Assert.That(renderer.sharedMaterial.mainTexture.name, Is.EqualTo(art + "DayLand"));
+            bool mountain = plane == "Plateau";
+            Assert.That(renderer.sharedMaterial.mainTexture.name, Is.EqualTo(art + (mountain ? "Land" : "DayLand")));
             Assert.That(renderer.sharedMaterial.renderQueue, Is.LessThan(2970));
             if (art == "Sanctuary")
             {
@@ -1183,6 +1225,16 @@ namespace Veilward.Tests.EditMode
             try
             {
                 var alpha = ObservatoryMissionTests.AlphaSampler(surface, source, Project);
+                if (mountain)
+                {
+                    Assert.That(root.GetComponentsInChildren<SealHeartView>().Length, Is.EqualTo(1));
+                    Assert.That(root.GetComponentsInChildren<SpawnPortalView>().Length, Is.EqualTo(1));
+                    Assert.That(root.Find("Sanctuary Backdrop/Backdrop Sky").GetComponent<MeshRenderer>().sharedMaterial.mainTexture.name,
+                        Is.EqualTo(art + "Sky"));
+                    var road = root.Find("Route");
+                    foreach (var vertex in road.GetComponent<MeshFilter>().sharedMesh.vertices)
+                        Assert.That(alpha(Project(road.TransformPoint(vertex))), Is.GreaterThanOrEqualTo(.95f), vertex.ToString());
+                }
                 int tested = 0;
                 int steps = Mathf.CeilToInt(Mathf.Max(bounds.size.x, bounds.size.z) * 200);
                 var map = grid.Map;

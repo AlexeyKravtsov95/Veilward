@@ -880,6 +880,64 @@ namespace Veilward.Editor
             finally { Object.DestroyImmediate(root); }
         }
 
+        // Проекция привязана к центру штатной камеры. Небо непрозрачно, вырез рельефа
+        // находится позади всей игровой плоскости, включая углы крайних оснований.
+        private static void MountainLandscape(Transform root, Quaternion rotation, string art,
+            Vector2 skyOffset, Vector2 center, Vector2 size, Color tint)
+        {
+            var quad = LoadMesh("SanctuaryBackdropQuad");
+            ConfigureBattlefieldTexture(art + "Sky", TextureWrapMode.Clamp, 1024, false);
+            var sky = EnsureUnlitMaterial("MAT_" + art + "_Sky", LoadTex(art + "Sky"), false, 2000);
+            SaveLayer(sky);
+            CreateBackdropPlane("Backdrop Sky", Child("Sanctuary Backdrop", root), quad, sky,
+                CameraLookTarget + rotation * new Vector3(skyOffset.x, skyOffset.y, 38f),
+                rotation, new Vector3(27f, 15.2f, 1));
+            ConfigureBattlefieldTexture(art + "Land", TextureWrapMode.Clamp, 1024, true);
+            var land = EnsureUnlitMaterial("MAT_" + art + "_Land", LoadTex(art + "Land"), true, 2950);
+            land.SetColor("_BaseColor", tint);
+            SaveLayer(land);
+            CreateBackdropPlane("Plateau", root, quad, land,
+                CameraLookTarget + rotation * new Vector3(center.x, center.y, 12f),
+                rotation, new Vector3(size.x, size.y, 1));
+        }
+
+        private static void MountainHeart(Transform heart, string art, Vector2 pivot, Vector2 size,
+            Vector2 center, bool fromRight)
+        {
+            var stairs = heart.Find("Sanctuary Stairs");
+            if (fromRight)
+            {
+                var p = stairs.localPosition;
+                stairs.localPosition = new Vector3(-p.x, p.y, p.z);
+                stairs.localRotation = Quaternion.AngleAxis(180f, Vector3.up) * stairs.localRotation;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(stairs);
+            }
+            var board = heart.GetComponent<SealHeartView>().BillboardTransform;
+            var dais = board.Find("Dais").gameObject;
+            dais.SetActive(false);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(dais);
+            ConfigureBattlefieldSprite(art, pivot, 512, true, mipBias: -.45f);
+            // Настил под ногами врага не должен писать глубину и включать силуэт сквозь препятствие.
+            var building = CreateSpriteChild(art, heart, LoadSprite(art), LoadMat("MAT_Battle_WaterfallBasin"),
+                Vector3.zero, size.y);
+            var socket = new Vector3(center.x, center.y, -.38f);
+            building.transform.localPosition = board.localPosition + board.localRotation * socket;
+            building.transform.localRotation = board.localRotation;
+            var bounds = building.sprite.bounds.size;
+            building.transform.localScale = new Vector3(size.x / bounds.x, size.y / bounds.y, 1f);
+
+            // Оставляем весь живой узел SealHeartView и его состояния idle / leak.
+            PlaceHeartLayer(board.Find("Crystal Pose"), socket + new Vector3(0, fromRight ? .365f : .28f, -.15f),
+                new Vector3(.69f, .52f, .52f));
+            PlaceHeartLayer(board.Find("Rune Ring Pose"), socket + new Vector3(0, .06f, -.20f),
+                new Vector3(.33f, .18f, .33f));
+            var glow = board.Find("Idle Glow").GetComponent<SpriteRenderer>();
+            PlaceHeartLayer(glow.transform, socket + new Vector3(0, .12f, -.08f),
+                Vector3.one * (.82f / glow.sprite.bounds.size.y));
+            PlaceHeartLayer(board.Find("Shock Ring Pose"), socket + new Vector3(0, .15f, -.23f), Vector3.one * .78f);
+            PlaceHeartLayer(board.Find("Void Wisps Pose"), socket + new Vector3(0, .03f, -.23f), Vector3.one * .73f);
+        }
+
         internal static void SaveMistTerracesEnvironment(BattleScenarioConfig config, Camera camera)
         {
             EnsureBattlefieldAssetsExist();
@@ -891,50 +949,16 @@ namespace Veilward.Editor
             try
             {
                 var rotation = camera.transform.rotation;
-                CreateBattleBackdrop(root.transform, rotation);
-                var island = Child("Terrace Island", root.transform);
-                island.localPosition = new Vector3(.15f, 0f, .22f);
-                island.localScale = new Vector3(.98f, 1f, .83f);
-                CreateStaticMesh("Plateau", island, LoadMesh("SanctuaryIslandTop"), LoadMat("MAT_Bridge_IslandGrass"), false);
-                var rock = LoadMat("MAT_Battle_IslandCliff");
-                CreateStaticMesh("Cliff", island, LoadMesh("SanctuaryIslandCliff"), rock, false);
+                MountainLandscape(root.transform, rotation, "Terraces", Vector2.zero,
+                    new Vector2(.35f, -.64f), new Vector2(16.2f, 9.25f), new Color(.76f, .98f, 1f));
                 CreateStaticMesh("Route", root.transform, route, LoadMat("MAT_Battle_RoadFlagstone"), false);
-
-                var waterfalls = Child("Terrace Waterfalls", root.transform);
-                var waterfall = LoadMat("MAT_Battle_WaterfallBasin");
-                var towardCamera = rotation * Vector3.back;
-                PlaceWaterfallBasin("West Spillway", waterfalls, LoadSprite("WaterfallBasinLeft"), waterfall,
-                    new Vector3(-5.4f, -.21f, -3.82f) + towardCamera * 1.05f, rotation, 2.64f);
-                PlaceWaterfallBasin("East Spillway", waterfalls, LoadSprite("WaterfallBasinRight"), waterfall,
-                    new Vector3(3.75f, -.27f, -4.01f) + towardCamera * 1.02f, rotation, 2.58f);
-
-                var shrine = LoadShrineMaterial();
-                var garden = Child("Terrace Plantings", root.transform);
-                foreach (var (name, sprite, x, z, height, flip) in new[]
-                         {
-                             ("West Sakura", "PropSakuraBranch", -5.15f, 2.40f, 1.48f, false),
-                             ("Gate Lantern", "PropStoneLantern", -5.95f, -2.22f, .57f, false),
-                             ("West Moss", "PropMossRocksA", -3.32f, 2.86f, .60f, false),
-                             ("West Fern", "PropFernTuft", -4.18f, -3.21f, .60f, true),
-                             ("North Rocks", "PropMossRocksA", -.58f, 2.85f, .52f, false),
-                             ("North Lantern", "PropStoneLantern", .03f, 2.37f, .55f, false),
-                             ("North Pine", "PropBonsaiShrub", .57f, 3.08f, .96f, true),
-                             ("South Boulders", "PropRiverBoulders", -.75f, -2.88f, .65f, true),
-                             ("South Fern", "PropFernTuft", .55f, -2.8f, .62f, false),
-                             ("Heart Sakura", "PropSakuraBranch", 2.46f, 3.35f, 1.18f, true),
-                             ("East Lantern", "PropStoneLantern", 5.84f, -1.73f, .58f, true),
-                             ("East Bonsai", "PropBonsaiShrub", 6.05f, 2.53f, .82f, true),
-                             ("East Fern", "PropFernTuft", 4.42f, -2.75f, .52f, false)
-                         })
-                    PlaceDecorSprite(name, garden, LoadSprite(sprite), shrine,
-                        new Vector3(x, BuildCellOverlay.IslandSurfaceY, z), rotation, height, flip);
-
                 var heart = CreateRouteLandmarks(simulation, root.transform, rotation,
                     spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
-                var stairs = heart.Find("Sanctuary Stairs");
-                var stepsPosition = stairs.localPosition;
-                stairs.localPosition = new Vector3(-stepsPosition.x, stepsPosition.y, stepsPosition.z);
-                stairs.localRotation = Quaternion.AngleAxis(180f, Vector3.up) * stairs.localRotation;
+                DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>(), null);
+                PlaceDecorSprite("Wet Gate Stones", root.transform, LoadSprite("PropMossRocksA"), LoadShrineMaterial(),
+                    new Vector3(-6.62f, BuildCellOverlay.IslandSurfaceY, -1.3f), rotation, .41f, false);
+                MountainHeart(heart, "TerracesPavilion", new Vector2(.48f, .39f),
+                    new Vector2(1.82f, 2.06f), new Vector2(-.44f, .245f), fromRight: true);
 
                 if (PrefabUtility.SaveAsPrefabAsset(root, MistTerracesPrefabPath) == null)
                     throw new InvalidOperationException("Failed to save Mist Terraces environment.");
@@ -956,64 +980,21 @@ namespace Veilward.Editor
             try
             {
                 var rotation = camera.transform.rotation;
-                CreateBattleBackdrop(root.transform, rotation);
-                var backdrop = root.transform.Find("Sanctuary Backdrop");
-                TintMoonlitBackdrop(backdrop, "Backdrop Sky", "Sky", new Color(.40f, .51f, .79f));
-                TintMoonlitBackdrop(backdrop, "Backdrop Clouds Mid", "Clouds", new Color(.60f, .70f, .92f));
-                TintMoonlitBackdrop(backdrop, "Backdrop Mist Near", "Mist", new Color(.51f, .65f, .90f));
-                var moonPosition = CameraLookTarget + rotation * new Vector3(1.70f, 3.55f, 35f);
-                CreateBackdropPlane("Moon", backdrop, LoadMesh("SanctuaryBackdropQuad"), EnsureMoonlitMoon(),
-                    moonPosition, rotation, new Vector3(3.35f, 3.35f, 1f));
-
-                var island = Child("Ruined Sanctuary Island", root.transform);
-                island.localPosition = new Vector3(.1f, 0f, .15f);
-                island.localScale = new Vector3(.98f, 1f, .89f);
-                var plateau = MoonlitMaterial("Plateau", LoadMat("MAT_Bridge_IslandGrass"), new Color(.56f, .68f, .81f));
-                var cliff = MoonlitMaterial("Cliff", LoadMat("MAT_Battle_IslandCliff"), new Color(.57f, .67f, .86f));
-                var flagstone = MoonlitMaterial("Flagstone", LoadMat("MAT_Battle_RoadFlagstone"), new Color(.67f, .80f, 1f));
-                CreateStaticMesh("Plateau", island, LoadMesh("SanctuaryIslandTop"), plateau, false);
-                CreateStaticMesh("Cliff", island, LoadMesh("SanctuaryIslandCliff"), cliff, false);
-                CreateStaticMesh("Route", root.transform, route, flagstone, false);
-
-                var stone = MoonlitMaterial("Masonry", cliff, new Color(.68f, .75f, .88f),
-                    new Rect(.14f, .14f, .26f, .32f));
-                var ruins = Child("Collapsed Sanctuary Walls", root.transform);
-                foreach (var (name, x, z, width, height, depth, yaw, tilt) in new[]
-                         {
-                             ("West Pier Footing", -4.74f, 1.87f, .72f, .19f, .81f, -8f, 0f),
-                             ("North Pier Footing", -4.66f, 3.28f, .77f, .16f, .80f, 5f, 0f),
-                             ("West Pier", -4.74f, 1.87f, .49f, 1.23f, .55f, -8f, -7f),
-                             ("North Pier", -4.66f, 3.28f, .56f, 1.52f, .57f, 5f, 2f),
-                             ("Fallen Lintel", -4.61f, 2.67f, .42f, .26f, 1.66f, 10f, -9f),
-                             ("Broken Apse", -2.18f, 3.42f, 1.49f, .52f, .44f, 6f, 0f),
-                             ("Apse Coping", -2.21f, 3.42f, .72f, .18f, .49f, 2f, -13f),
-                             ("North Altar", -.25f, 3.38f, 1.13f, .66f, .61f, -4f, 4f),
-                             ("Separated Masonry", .60f, 3.53f, .53f, .27f, .41f, 22f, -8f),
-                             ("East Pier Base", 5.86f, 2.65f, .79f, .21f, .76f, 6f, 0f),
-                             ("East Pier", 5.88f, 2.64f, .48f, 1.22f, .45f, 8f, 9f),
-                             ("South Wall", -1.02f, -3.60f, 1.58f, .37f, .47f, 4f, 0f),
-                             ("South Rubble", .29f, -3.72f, .59f, .25f, .39f, -23f, -9f)
-                         })
-                {
-                    TerraceBlock(name, ruins, stone, new Vector3(x, BuildCellOverlay.IslandSurfaceY + height * .5f, z),
-                        new Vector3(width, height, depth));
-                    ruins.Find(name).localRotation = Quaternion.Euler(0f, yaw, tilt);
-                }
-
-                var shrine = LoadShrineMaterial();
-                PlaceDecorSprite("Broken West Footing", ruins, LoadSprite("PropRiverBoulders"), shrine,
-                    new Vector3(-5.43f, BuildCellOverlay.IslandSurfaceY, 1.55f), rotation, .38f, false);
-                PlaceDecorSprite("Fallen Apse Stones", ruins, LoadSprite("PropRiverBoulders"), shrine,
-                    new Vector3(-1.32f, BuildCellOverlay.IslandSurfaceY, 3.12f), rotation, .43f, true);
-                PlaceDecorSprite("Heart Lantern", ruins, LoadSprite("PropStoneLantern"), shrine,
-                    new Vector3(5.85f, BuildCellOverlay.IslandSurfaceY, 1.90f), rotation, .53f, false);
-
+                // Луна находится в проломе арки слева. Проекция сохраняет диск при 16:10.
+                MountainLandscape(root.transform, rotation, "Ruins", new Vector2(.67f, -.84f),
+                    new Vector2(.92f, .20f), new Vector2(14.78f, 7.72f), Color.white);
+                var stone = TintMaterial("MAT_MoonlitRuins_Flagstone", LoadMat("MAT_Battle_RoadFlagstone"),
+                    new Color(.67f, .80f, 1f));
+                CreateStaticMesh("Route", root.transform, route, stone, false);
                 var heart = CreateRouteLandmarks(simulation, root.transform, rotation,
                     spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
-                var stairs = heart.Find("Sanctuary Stairs");
-                var stepsPosition = stairs.localPosition;
-                stairs.localPosition = new Vector3(-stepsPosition.x, stepsPosition.y, stepsPosition.z);
-                stairs.localRotation = Quaternion.AngleAxis(180f, Vector3.up) * stairs.localRotation;
+                DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>(), null);
+                var stairs = heart.Find("Sanctuary Stairs").GetComponent<MeshRenderer>();
+                stairs.sharedMaterial = TintMaterial("MAT_Ruins_Steps", LoadMat("MAT_Battle_SanctuaryStairs"),
+                    new Color(.65f, .77f, 1f));
+                PrefabUtility.RecordPrefabInstancePropertyModifications(stairs);
+                MountainHeart(heart, "RuinsApse", new Vector2(.44f, .345f),
+                    new Vector2(1.76f, 1.68f), new Vector2(-.27f, .19f), fromRight: true);
 
                 if (PrefabUtility.SaveAsPrefabAsset(root, MoonlitRuinsPrefabPath) == null)
                     throw new InvalidOperationException("Failed to save Moonlit Ruins environment.");
@@ -1028,73 +1009,28 @@ namespace Veilward.Editor
         {
             EnsureBattlefieldAssetsExist();
             var simulation = config.CreateSimulation();
-            const string routeName = "StormPassRoute";
-            const string plateauName = "StormPassPlateau";
-            const string cliffName = "StormPassCliff";
-            var rim = new[]
-            {
-                new Vector2(6.65f, .35f), new Vector2(6.15f, 1.65f), new Vector2(4.65f, 2.50f),
-                new Vector2(2.50f, 2.18f), new Vector2(.48f, 2.55f), new Vector2(-1.90f, 2.35f),
-                new Vector2(-3.55f, 2.72f), new Vector2(-5.65f, 1.85f), new Vector2(-6.95f, .75f),
-                new Vector2(-7.20f, -1.32f), new Vector2(-6.35f, -2.35f), new Vector2(-4.42f, -2.47f),
-                new Vector2(-2.33f, -1.95f), new Vector2(-.65f, -2.95f), new Vector2(1.63f, -3.48f),
-                new Vector2(3.72f, -3.15f), new Vector2(5.52f, -2.60f), new Vector2(6.45f, -1.38f)
-            };
-            SaveMeshAsset(routeName, CreateRoundedRouteMesh(routeName, simulation.Path.Points));
-            var plateauMesh = CreateIslandTopMesh(rim);
-            plateauMesh.name = plateauName;
-            SaveMeshAsset(plateauName, plateauMesh);
-            var cliffMesh = CreateIslandCliffMesh(rim);
-            cliffMesh.name = cliffName;
-            SaveMeshAsset(cliffName, cliffMesh);
-
+            const string meshName = "StormPassRoute";
+            SaveMeshAsset(meshName, CreateRoundedRouteMesh(meshName, simulation.Path.Points));
+            var route = LoadMesh(meshName);
             var root = new GameObject("Storm Pass Environment");
             try
             {
                 var rotation = camera.transform.rotation;
-                CreateBattleBackdrop(root.transform, rotation);
-                var backdrop = root.transform.Find("Sanctuary Backdrop");
-                TintBackdrop("Backdrop Sky", "Sky", new Color(.37f, .53f, .63f));
-                TintBackdrop("Backdrop Clouds Mid", "Clouds", new Color(.51f, .65f, .72f));
-                TintBackdrop("Backdrop Mist Near", "Mist", new Color(.54f, .72f, .76f));
-
-                var plateau = TintMaterial("MAT_StormPass_Plateau", LoadMat("MAT_Bridge_IslandGrass"), new Color(.50f, .70f, .68f));
-                var cliff = TintMaterial("MAT_StormPass_Cliff", LoadMat("MAT_Battle_IslandCliff"), new Color(.50f, .65f, .72f));
-                var stone = TintMaterial("MAT_StormPass_Flagstone", LoadMat("MAT_Battle_RoadFlagstone"), new Color(.78f, .90f, .96f));
-                CreateStaticMesh("Plateau", root.transform, LoadMesh(plateauName), plateau, false);
-                CreateStaticMesh("Cliff", root.transform, LoadMesh(cliffName), cliff, false);
-                CreateStaticMesh("Route", root.transform, LoadMesh(routeName), stone, false);
-
-                var ridge = Child("Wind-cut Ridge", root.transform);
-                var boulders = LoadSprite("PropRiverBoulders");
-                var lantern = LoadSprite("PropStoneLantern");
-                var props = LoadShrineMaterial();
-                foreach (var (name, x, z, height, flip) in new[]
-                         {
-                             ("West Ridge", -5.2f, 1.42f, .96f, false),
-                             ("North Shoulder", -3.83f, 1.76f, .79f, true),
-                             ("Central Ridge", -1.69f, 2.01f, 1.26f, false),
-                             ("Central Shoulder", -.65f, 2.02f, .86f, true),
-                             ("East Ridge", 2.52f, 1.46f, 1.12f, false),
-                             ("East Shoulder", 3.53f, 1.42f, .70f, true),
-                             ("South Spur", 1.53f, -3.05f, .58f, true)
-                         })
-                    PlaceDecorSprite(name, ridge, boulders, props,
-                        new Vector3(x, BuildCellOverlay.IslandSurfaceY, z), rotation, height, flip);
-                PlaceDecorSprite("Heart Lantern", ridge, lantern, props,
-                    new Vector3(5.90f, BuildCellOverlay.IslandSurfaceY, 1.02f), rotation, .62f, false);
-
-                CreateRouteLandmarks(simulation, root.transform, rotation,
+                MountainLandscape(root.transform, rotation, "Pass", new Vector2(.87f, -.05f),
+                    new Vector2(.13f, -.5f), new Vector2(14.98f, 9.83f), Color.white);
+                var stone = TintMaterial("MAT_StormPass_Flagstone", LoadMat("MAT_Battle_RoadFlagstone"),
+                    new Color(.78f, .90f, .96f));
+                CreateStaticMesh("Route", root.transform, route, stone, false);
+                var heart = CreateRouteLandmarks(simulation, root.transform, rotation,
                     spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
+                DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>(), null);
+                MountainHeart(heart, "PassBastion", new Vector2(.596f, .49f),
+                    new Vector2(1.86f, 1.48f), new Vector2(.21f, .065f), fromRight: false);
                 if (PrefabUtility.SaveAsPrefabAsset(root, StormPassPrefabPath) == null)
                     throw new InvalidOperationException("Failed to save Storm Pass environment.");
+                AssetDatabase.SaveAssetIfDirty(route);
+                EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(route));
                 EnemyModelBuilder.NormalizeSerializedWhitespace(StormPassPrefabPath);
-
-                void TintBackdrop(string layer, string materialName, Color tint)
-                {
-                    var renderer = backdrop.Find(layer).GetComponent<MeshRenderer>();
-                    renderer.sharedMaterial = TintMaterial("MAT_StormPass_" + materialName, renderer.sharedMaterial, tint);
-                }
             }
             finally { Object.DestroyImmediate(root); }
         }
@@ -1537,15 +1473,6 @@ namespace Veilward.Editor
             return material;
         }
 
-        private static void TintMoonlitBackdrop(Transform backdrop, string layer, string materialName, Color tint)
-        {
-            var renderer = backdrop.Find(layer).GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = MoonlitMaterial(materialName, renderer.sharedMaterial, tint);
-        }
-
-        private static Material MoonlitMaterial(string name, Material source, Color tint, Rect? textureWindow = null)
-            => TintMaterial("MAT_MoonlitRuins_" + name, source, tint, textureWindow);
-
         private static Material TintMaterial(string name, Material source, Color tint, Rect? textureWindow = null)
         {
             var path = BattlefieldMaterialsFolder + name + ".mat";
@@ -1569,36 +1496,6 @@ namespace Veilward.Editor
             EditorUtility.SetDirty(material);
             AssetDatabase.SaveAssetIfDirty(material);
             EnemyModelBuilder.NormalizeSerializedWhitespace(path);
-            return material;
-        }
-
-        private static Material EnsureMoonlitMoon()
-        {
-            const string name = "MoonlitRuinsMoon";
-            var path = BattlefieldTexturesFolder + name + ".png";
-            const int size = 96;
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            var pixels = new Color[size * size];
-            for (var y = 0; y < size; y++)
-                for (var x = 0; x < size; x++)
-                {
-                    var point = new Vector2((x + .5f) / size - .5f, (y + .5f) / size - .5f);
-                    var distance = point.magnitude;
-                    var disc = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.199f, .213f, distance));
-                    var glow = .27f * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.085f, .47f, distance)));
-                    var shade = Mathf.PerlinNoise(point.x * 17f + 4f, point.y * 17f + 2f);
-                    var color = Color.Lerp(new Color(.49f, .67f, .93f), new Color(.87f, .94f, 1f), disc * (.62f + .38f * shade));
-                    color.a = Mathf.Max(disc * .89f, glow);
-                    pixels[y * size + x] = color;
-                }
-            texture.SetPixels(pixels);
-            File.WriteAllBytes(path, texture.EncodeToPNG());
-            Object.DestroyImmediate(texture);
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
-            ConfigureBattlefieldTexture(name, TextureWrapMode.Clamp, 128, alpha: true);
-            var material = EnsureUnlitMaterial("MAT_MoonlitRuins_Moon", LoadTex(name), true, (int)RenderQueue.Transparent);
-            AssetDatabase.SaveAssetIfDirty(material);
-            EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(material));
             return material;
         }
 

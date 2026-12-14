@@ -219,16 +219,16 @@ namespace Veilward.Tests.PlayMode
             var battle = Battle;
             var environment = battle.SpawnPortal.transform.parent;
             var road = environment.Find("Route").gameObject.AddComponent<MeshCollider>();
-            var plateauObject = environment.Find("Ruined Sanctuary Island/Plateau").gameObject;
+            var plateauObject = environment.Find("Plateau").gameObject;
             Assert.That(plateauObject.GetComponent<MeshRenderer>().sharedMaterial.GetTexture("_BaseMap").name,
-                Is.EqualTo("BridgeIslandGrass"), "The plateau must use the texture without Sanctuary's baked road.");
+                Is.EqualTo("RuinsLand"));
             var plateau = plateauObject.AddComponent<MeshCollider>();
             var path = battle.Simulation.Path;
             for (var distance = .05f; distance < path.TotalLength - .05f; distance += .05f)
             {
                 var point = path.GetPosition(distance);
                 Assert.That(IsOver(road, point.X, point.Y), Is.True, $"road {point}");
-                Assert.That(IsOver(plateau, point.X, point.Y), Is.True, $"plateau {point}");
+                Assert.That(MountainSurface.Covers(plateau, point.X, point.Y), Is.True, $"plateau {point}");
             }
 
             var start = path.GetPosition(0f);
@@ -247,7 +247,7 @@ namespace Veilward.Tests.PlayMode
                     if (battle.Simulation.Grid.GetState(cell) != GridCellState.Available) continue;
                     cellCount++;
                     var center = map.GetCellCenter(cell);
-                    Assert.That(IsOver(plateau, center.X, center.Y), Is.True, cell.ToString());
+                    Assert.That(MountainSurface.Covers(plateau, center.X, center.Y), Is.True, cell.ToString());
                     Assert.That(IsOver(road, center.X, center.Y), Is.False, cell.ToString());
                 }
             Assert.That(cellCount, Is.EqualTo(16));
