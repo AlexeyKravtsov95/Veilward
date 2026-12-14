@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veilward · Три дневных острова</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:clamp(12px,3vw,44px);max-width:1680px;background:#101b22;color:#eae7d7;font:16px/1.5 system-ui,sans-serif}
+header,nav,footer,.links{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+h1{font:normal clamp(26px,4vw,48px) Georgia,serif;margin:6px 0 16px}
+small{font-weight:bold;letter-spacing:.15em;color:#e9c791}
+a{color:#8edecf;text-underline-offset:4px}
+select,button{font:inherit;border:1px solid #49616c;color:inherit;background:#172932;border-radius:6px;padding:7px 10px;cursor:pointer}
+nav{justify-content:flex-start;margin:0 0 18px}
+figure{margin:0;position:relative;overflow:hidden;border-radius:8px;--split:50%;background:#172932}
+figure img{display:block;width:100%;user-select:none;pointer-events:none}
+#old{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+figure::after{content:"";position:absolute;inset:0 auto 0 var(--split);width:2px;background:#fff2ce;box-shadow:0 0 6px #0008;pointer-events:none}
+input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize}
+figure:focus-within{outline:3px solid #8edecf;outline-offset:3px}
+footer{padding:14px 0;color:#cedad8}
+.links{justify-content:flex-start;gap:20px;margin-top:12px}
+[hidden]{display:none}
+p{color:#b5c3c4;max-width:86ch}
+</style>
+<header><small>VEILWARD · MAP.REWORK.1</small><span>Unity Play Mode · Metal</span></header>
+<h1>Три дневных острова</h1>
+<nav>
+<select id="map" aria-label="Локация">
+<option value="1">01 · Святилище</option>
+<option value="2">02 · Мост между островами</option>
+<option value="4">04 · Сад ветров</option>
+<option value="3">03 · Обсерватория · контроль</option>
+<option value="5">05 · Туманные террасы · контроль</option>
+</select>
+<select id="size" aria-label="Размер кадра">
+<option value="20x9">1600 × 720</option>
+<option value="16x10">1600 × 1000</option>
+</select>
+<select id="shot" aria-label="Сценарий">
+<option value="start">Подготовка</option>
+<option value="preview">Выбор клетки</option>
+<option value="upgrade">Улучшение</option>
+<option value="full">Все клетки</option>
+<option value="hybrids">Гибриды L3</option>
+<option value="double">Гибриды · ×2</option>
+<option value="t6">За завесой · 6</option>
+<option value="t16">Порог · 16</option>
+<option value="t30">Выход · 30</option>
+<option value="t170">Путь · 170</option>
+<option value="t283">Путь · 283</option>
+<option value="t370">Путь · 370</option>
+<option value="t430">Путь · 430</option>
+<option value="end">У Сердца</option>
+<option value="wave210">Последняя волна · 210</option>
+<option value="wave270">Последняя волна · 270</option>
+<option value="wave360">Последняя волна · 360</option>
+<option value="paused">Пауза</option>
+<option value="choice">Благословение</option>
+<option value="continue">Продолжение</option>
+</select>
+</nav>
+<figure>
+<img id="fresh" alt="Новая версия">
+<img id="old" alt="Исходная версия">
+<input id="split" type="range" min="0" max="100" value="50" aria-label="Доля исходного кадра слева">
+</figure>
+<footer><button id="left">Только до</button><span>Передвигайте границу мышью или стрелками</span><button id="right">Только после</button></footer>
+<div class="links"><a id="a">Оригинал до</a><a id="b">Оригинал после</a><a id="movie">Бой · 8 с</a><a id="art">Эскиз и кадр</a><a id="gate">Ворота</a><a id="road">Подходы и стыки</a><a id="mask">Разметка</a></div>
+<p>Кадры на одинаковых тиках симуляции. Для плотной расстановки, гибридов и последней волны использованы тестовые сохранения. Параметры, независимый контроль экономики и ограничения приведены в <a href="README.md">отчёте</a>.</p>
+<script>
+const el = id => document.getElementById(id)
+function update() {
+  const m = el('map').value, format = el('size').value
+  const control = m === '3' || m === '5'
+  el('shot').disabled = control
+  if (control) el('shot').value = 'start'
+  const shot = el('shot').value
+  const tick = {1:466,2:500,4:570}[m]
+  const file = format+'/'+m+'/'+(shot === 'end' ? 't'+tick : shot)+'.jpg'
+  el('old').src = el('a').href = 'before/'+file
+  el('fresh').src = el('b').href = 'after/'+file
+  for(const id of ['movie','art','gate','road','mask']) el(id).hidden = control
+  if (!control) {
+    el('movie').href = m+'.mp4'
+    el('art').href = 'views/'+m+'-concept.jpg'
+    el('gate').href = 'views/'+m+'-gate.jpg'
+    el('road').href = 'views/'+m+'-route.jpg'
+    el('mask').href = 'before/'+format+'/'+m+'/layout.svg'
+  }
+}
+function divide(value) {
+  el('split').value = value
+  document.querySelector('figure').style.setProperty('--split',value+'%')
+}
+el('left').onclick = () => divide(100)
+el('right').onclick = () => divide(0)
+el('split').oninput = e => divide(e.target.value)
+for(const id of ['map','size','shot']) el(id).onchange = update
+update()
+</script>
+</html>
