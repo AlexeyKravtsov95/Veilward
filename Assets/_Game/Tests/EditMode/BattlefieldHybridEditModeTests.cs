@@ -1123,12 +1123,13 @@ namespace Veilward.Tests.EditMode
         [TestCase("EightWaveAbilityBossV3", "Sanctuary", "Sanctuary Island/Dawn Meadow", 81)]
         [TestCase("BridgeBetweenIslandsV2", "Bridge", "Gate Island", 6)]
         [TestCase("BridgeBetweenIslandsV2", "Bridge", "Heart Island", 9)]
+        [TestCase("WindGarden", "Garden", "Garden Island", 15)]
         public void DayIsland_CoversWholeFootprintInCameraProjection(string config, string art, string plane, int count)
         {
             EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
             var root = art == "Sanctuary" ? GameObject.Find(BattleEnvironmentBuilder.RootName).transform :
                 AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.BattlefieldPrefabsFolder +
-                    "P_Environment_BridgeBetweenIslands.prefab").transform;
+                    (art == "Bridge" ? "P_Environment_BridgeBetweenIslands.prefab" : "P_Environment_WindGarden.prefab")).transform;
             var grid = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>($"Assets/_Game/Configs/{config}.asset")
                 .CreateSimulation().Grid;
             var camera = Camera.main.transform;
