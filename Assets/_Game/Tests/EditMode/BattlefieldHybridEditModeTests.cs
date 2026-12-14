@@ -1129,6 +1129,8 @@ namespace Veilward.Tests.EditMode
         [TestCase("GardenDayLand", 2048, true)]
         [TestCase("TerracesSky", 1024, false)]
         [TestCase("TerracesLand", 1024, true)]
+        [TestCase("RuinsSky", 1024, false)]
+        [TestCase("RuinsLand", 1024, true)]
         public void DayIsland_MobileTextureBudget(string name, int size, bool alpha)
         {
             var path = BattleEnvironmentBuilder.BattlefieldTexturesFolder + name + ".png";
@@ -1155,6 +1157,7 @@ namespace Veilward.Tests.EditMode
         [TestCase("BridgeBetweenIslandsV2", "Bridge", "Heart Island", 9)]
         [TestCase("WindGarden", "Garden", "Garden Island", 15)]
         [TestCase("MistTerraces", "Terraces", "Plateau", 14)]
+        [TestCase("MoonlitRuins", "Ruins", "Plateau", 16)]
         public void DayIsland_CoversWholeFootprintInCameraProjection(string config, string art, string plane, int count)
         {
             EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
