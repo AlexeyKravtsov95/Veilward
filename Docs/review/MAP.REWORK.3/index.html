@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VEILWARD · Миссии 8–10</title>
+<style>
+*{box-sizing:border-box}body{background:#10181d;color:#eef3ed;font:16px/1.45 system-ui,sans-serif;margin:0 auto;width:min(1650px,96%)}
+header,nav,footer,.slider{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0}
+header,footer{justify-content:space-between}b{color:#eccd96;letter-spacing:.13em;font-size:13px}h1{font:normal clamp(27px,4vw,47px) Georgia,serif;margin:0}
+a{color:#95ded0;text-underline-offset:4px}select,button{font:inherit;background:#18262d;color:#e3e8e1;border:1px solid #52636a;border-radius:6px;padding:.5em;max-width:100%}
+button[aria-pressed=true]{background:#e8c790;color:#13232a}button,select{cursor:pointer}select:last-child{margin-left:auto}
+figure{margin:0;position:relative;background:#152025;overflow:hidden}img{display:block;width:100%}#old{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+figure::after{content:'';position:absolute;left:var(--x);inset-block:0;width:2px;background:#ffe8b7;box-shadow:0 0 3px #162429}
+.slider input{flex:1;accent-color:#e8c790;min-width:100px}small{color:#bed0cc}
+</style>
+<header><b>VEILWARD　/　MAP.REWORK.3</b><small>Unity Play Mode · 6000.3.28f1</small></header>
+<h1>Финал кампании</h1>
+<nav aria-label="Миссии" id="maps"></nav>
+<nav aria-label="Режим сравнения">
+<select id="scene" aria-label="Сценарий"></select>
+<select id="size" aria-label="Размер кадра"><option value="20x9">1600 × 720</option><option value="16x10">1600 × 1000</option></select>
+</nav>
+<figure id="compare"><img id="new" alt="Оформление после изменения"><img id="old" alt="Исходный кадр"></figure>
+<label class="slider">До<input id="split" type="range" min="0" max="100" value="50" aria-label="Доля исходного кадра">После</label>
+<small>Потяните разделитель или используйте стрелки на ползунке. Для сравнения использованы одинаковые сценарии и расстановки. Условия съёмки указаны в отчёте.</small>
+<footer><a id="before">Оригинал до</a><a id="after">Оригинал после</a><a id="mask">Разметка</a><a id="sketch">Эскиз</a><a id="battle">Бой · 8 с</a><a href="REPORT.md">Отчёт</a></footer>
+<script>
+const el=id=>document.getElementById(id)
+const labels={start:'Подготовка',preview:'Выбор места',upgrade:'Повторный выбор',defense:'Расстановка',full:'Все площадки',hybrids:'Гибриды L3',wave16:'Вход · 16',wave120:'Волна 6 · 120',wave216:'Волна 6 · 216',wave296:'Волна 6 · 296',wave300:'Волна 6 · 300',fast300:'Волна 6 · 300 · ×2',wave360:'Волна 6 · 360',pause:'Пауза',choice:'Благословение',turn:'Поворот',finish:'Настил',leak:'Прорыв'}
+let map=8
+function update(){
+  const path=el('size').value+'/'+map+'/', frame=path+el('scene').value+'.jpg'
+  el('old').src=el('before').href='before/'+frame
+  el('new').src=el('after').href='after/'+frame
+  el('mask').href='before/'+path+'layout.svg'
+  el('sketch').href='views/'+map+'-concept.jpg'
+  el('battle').href=map+'.mp4'
+}
+function select(n){
+  map=n
+  Array.from(el('maps').children).forEach((button,i)=>button.setAttribute('aria-pressed',i+8===map))
+  const extra=n===10?{boss:'Вход Стража',overtake:'Обгон'}:{}
+  const current=el('scene').value
+  el('scene').replaceChildren(...Object.entries({...labels,...extra}).map(([k,v])=>new Option(v,k,false,current===k)))
+  update()
+}
+for(const [i,name] of ['Затопленный архив','Алые врата','Последняя печать'].entries()){
+  const button=document.createElement('button')
+  button.textContent=String(i+8).padStart(2,'0')+'　'+name
+  button.onclick=()=>select(i+8)
+  el('maps').append(button)
+}
+const split=el('split'), compare=el('compare')
+function slide(){compare.style.setProperty('--x',split.value+'%')}
+split.oninput=slide
+compare.onpointerdown=e=>{compare.setPointerCapture(e.pointerId);move(e)}
+function move(e){
+  if(!compare.hasPointerCapture(e.pointerId))return
+  const box=compare.getBoundingClientRect()
+  split.value=100*(e.clientX-box.left)/box.width
+  slide()
+}
+compare.style.touchAction='pan-y'
+compare.onpointermove=move
+compare.ondragstart=()=>false
+el('scene').onchange=el('size').onchange=update
+slide()
+select(8)
+</script>
+</html>

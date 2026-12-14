@@ -902,7 +902,7 @@ namespace Veilward.Editor
         }
 
         private static void MountainHeart(Transform heart, string art, Vector2 pivot, Vector2 size,
-            Vector2 center, bool fromRight)
+            Vector2 center, bool fromRight, float crystalScale = 1f)
         {
             var stairs = heart.Find("Sanctuary Stairs");
             if (fromRight)
@@ -927,8 +927,8 @@ namespace Veilward.Editor
             building.transform.localScale = new Vector3(size.x / bounds.x, size.y / bounds.y, 1f);
 
             // Оставляем весь живой узел SealHeartView и его состояния idle / leak.
-            PlaceHeartLayer(board.Find("Crystal Pose"), socket + new Vector3(0, fromRight ? .365f : .28f, -.15f),
-                new Vector3(.69f, .52f, .52f));
+            PlaceHeartLayer(board.Find("Crystal Pose"), socket + new Vector3(0, fromRight ? .365f : .28f * crystalScale, -.15f),
+                new Vector3(.69f, .52f, .52f) * crystalScale);
             PlaceHeartLayer(board.Find("Rune Ring Pose"), socket + new Vector3(0, .06f, -.20f),
                 new Vector3(.33f, .18f, .33f));
             var glow = board.Find("Idle Glow").GetComponent<SpriteRenderer>();
@@ -1035,442 +1035,63 @@ namespace Veilward.Editor
             finally { Object.DestroyImmediate(root); }
         }
 
-        internal static void SaveSunkenArchiveEnvironment(BattleScenarioConfig config, Camera camera)
+        private static void SaveFinalIsland(BattleScenarioConfig config, Camera camera, string name,
+            string mission, string prefabPath, string art, Vector2 skyOffset, Vector2 center, Vector2 size,
+            string finish, Vector2 pivot, Vector2 extent, Vector2 socket)
         {
             EnsureBattlefieldAssetsExist();
             var simulation = config.CreateSimulation();
-            const string routeName = "SunkenArchiveRoute";
-            const string plateauName = "SunkenArchivePlateau";
-            const string cliffName = "SunkenArchiveCliff";
-            var rim = new[]
-            {
-                new Vector2(6.76f, .20f), new Vector2(6.15f, 1.65f), new Vector2(4.67f, 3.08f),
-                new Vector2(2.40f, 3.25f), new Vector2(-1.75f, 3.21f), new Vector2(-4.52f, 2.96f),
-                new Vector2(-6.40f, 1.86f), new Vector2(-7.21f, -.44f), new Vector2(-6.37f, -2.80f),
-                new Vector2(-4.75f, -3.72f), new Vector2(-1.60f, -3.96f), new Vector2(1.40f, -3.98f),
-                new Vector2(3.95f, -3.81f), new Vector2(5.41f, -2.82f), new Vector2(6.48f, -1.49f)
-            };
+            var routeName = mission + "Route";
             SaveMeshAsset(routeName, CreateRoundedRouteMesh(routeName, simulation.Path.Points));
-            var plateauMesh = CreateIslandTopMesh(rim);
-            plateauMesh.name = plateauName;
-            SaveMeshAsset(plateauName, plateauMesh);
-            var cliffMesh = CreateIslandCliffMesh(rim);
-            cliffMesh.name = cliffName;
-            SaveMeshAsset(cliffName, cliffMesh);
-
-            var root = new GameObject("Sunken Archive Environment");
+            var route = LoadMesh(routeName);
+            var root = new GameObject(name + " Environment");
             try
             {
                 var rotation = camera.transform.rotation;
-                CreateBattleBackdrop(root.transform, rotation);
-                var plateau = TintMaterial("MAT_SunkenArchive_Plateau", LoadMat("MAT_Bridge_IslandGrass"), new Color(.65f, .77f, .69f));
-                var cliff = TintMaterial("MAT_SunkenArchive_Cliff", LoadMat("MAT_Battle_IslandCliff"), new Color(.65f, .74f, .72f));
-                var road = TintMaterial("MAT_SunkenArchive_Flagstone", LoadMat("MAT_Battle_RoadFlagstone"), new Color(.97f, .93f, .81f));
-                var masonry = TintMaterial("MAT_SunkenArchive_Masonry", LoadMat("MAT_Battle_IslandCliff"),
-                    new Color(.66f, .80f, .80f), new Rect(.14f, .18f, .26f, .27f));
-                CreateStaticMesh("Plateau", root.transform, LoadMesh(plateauName), plateau, false);
-                CreateStaticMesh("Cliff", root.transform, LoadMesh(cliffName), cliff, false);
-                CreateStaticMesh("Route", root.transform, LoadMesh(routeName), road, false);
-
-                var water = EnsureArchiveWater();
-                var quad = LoadMesh("SanctuaryBackdropQuad");
-                var horizontal = Quaternion.Euler(90f, 0f, 0f);
-                var basin = TintMaterial("MAT_SunkenArchive_Basin", water, new Color(.75f, .88f, .91f),
-                    new Rect(.17f, .38f, 3.8f, 3.8f));
-                CreateBackdropPlane("Lower Basin", root.transform, quad, basin, new Vector3(0f, -1.28f, 0f),
-                    horizontal, new Vector3(42f, 40f, 1f));
-
-                var pools = Child("Flooded Reading Rooms", root.transform);
-                AddPool("West Reading Room", -4.46f, -2.19f, 1.95f, 1.30f);
-                AddPool("South Reading Room", .44f, -2.00f, 3.70f, .90f);
-                AddPool("North Stacks", .18f, 2.24f, 7.24f, 1.22f);
-
-                var shelves = Child("Stone Stacks", root.transform);
-                AddStack("West Stack", -2.70f, 2.38f, 1.25f);
-                AddStack("Index Stack", -.85f, 2.44f, 1.42f);
-                AddStack("Map Stack", 1.05f, 2.47f, 1.15f);
-                AddStack("East Stack", 2.99f, 2.34f, .83f);
-                TerraceBlock("Fallen Shelf", pools, masonry, new Vector3(-4.72f, .01f, -2.22f), new Vector3(.92f, .15f, .30f));
-                pools.Find("Fallen Shelf").localRotation = Quaternion.Euler(0f, -24f, 3f);
-
-                var lantern = LoadSprite("PropStoneLantern");
-                var shrine = LoadShrineMaterial();
-                PlaceDecorSprite("Gallery Lantern", shelves, lantern, shrine,
-                    new Vector3(1.63f, BuildCellOverlay.IslandSurfaceY, 1.39f), rotation, .50f, false);
-                PlaceDecorSprite("Heart Lantern", shelves, lantern, shrine,
-                    new Vector3(5.90f, BuildCellOverlay.IslandSurfaceY, .83f), rotation, .55f, true);
-                var mossRocks = LoadSprite("PropMossRocksA");
-                PlaceDecorSprite("West Moss Rocks", shelves, mossRocks, shrine,
-                    new Vector3(-5.84f, BuildCellOverlay.IslandSurfaceY, .77f), rotation, .51f, true);
-                PlaceDecorSprite("South Moss Rocks", shelves, mossRocks, shrine,
-                    new Vector3(-3.92f, BuildCellOverlay.IslandSurfaceY, -3.27f), rotation, .39f, false);
-                PlaceDecorSprite("East Fern", shelves, LoadSprite("PropFernTuft"), shrine,
-                    new Vector3(5.18f, BuildCellOverlay.IslandSurfaceY, -1.69f), rotation, .47f, true);
-
-                CreateRouteLandmarks(simulation, root.transform, rotation,
+                MountainLandscape(root.transform, rotation, art, skyOffset, center, size, Color.white);
+                var road = LoadMat("MAT_" + mission + "_Flagstone");
+                CreateStaticMesh("Route", root.transform, route, road, false);
+                var heart = CreateRouteLandmarks(simulation, root.transform, rotation,
                     spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
-                if (PrefabUtility.SaveAsPrefabAsset(root, SunkenArchivePrefabPath) == null)
-                    throw new InvalidOperationException("Failed to save Sunken Archive environment.");
-                EnemyModelBuilder.NormalizeSerializedWhitespace(SunkenArchivePrefabPath);
-
-                void AddPool(string name, float x, float z, float width, float depth)
+                DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>(), null);
+                if (prefabPath == CrimsonGatePrefabPath)
                 {
-                    var pool = Child(name, pools);
-                    pool.localPosition = new Vector3(x, BuildCellOverlay.IslandSurfaceY, z);
-                    CreateBackdropPlane(name + " Water", pool, quad, water,
-                        pool.position + Vector3.up * .008f, horizontal, new Vector3(width, depth, 1f));
-                    foreach (var (side, longEdge, end) in new[] { (-1f, "South", "West"), (1f, "North", "East") })
-                    {
-                        TerraceBlock($"{name} {longEdge} Coping", pool, masonry,
-                            new Vector3(0f, .035f, side * depth * .5f), new Vector3(width + .12f, .10f, .10f));
-                        TerraceBlock($"{name} {end} Coping", pool, masonry,
-                            new Vector3(side * width * .5f, .035f, 0f), new Vector3(.10f, .10f, depth - .10f));
-                    }
+                    var lantern = LoadSprite("PropStoneLantern");
+                    var stone = LoadShrineMaterial();
+                    PlaceDecorSprite("North Gate Pier", root.transform, lantern, stone,
+                        new Vector3(-6.48f, BuildCellOverlay.IslandSurfaceY, -.18f), rotation, .96f, false);
+                    PlaceDecorSprite("South Gate Pier", root.transform, lantern, stone,
+                        new Vector3(-6.07f, BuildCellOverlay.IslandSurfaceY, -1.92f), rotation, .82f, true);
                 }
-
-                void AddStack(string name, float x, float z, float height)
-                {
-                    var shelf = Child(name, shelves);
-                    shelf.localPosition = new Vector3(x, BuildCellOverlay.IslandSurfaceY, z);
-                    foreach (var (side, label) in new[] { (-1f, "West"), (1f, "East") })
-                        TerraceBlock($"{name} {label} Pier", shelf, masonry,
-                            new Vector3(.60f * side, height * .5f, 0f), new Vector3(.23f, height, .49f));
-                    for (var level = 0; level < 3; level++)
-                        TerraceBlock($"{name} Shelf {level + 1}", shelf, masonry, new Vector3(0f, height * (.23f + .31f * level), 0f),
-                            new Vector3(level == 2 ? 1.51f : 1.33f, .11f, level == 2 ? .56f : .45f));
-                    TerraceBlock(name + " Stone Folio", shelf, masonry,
-                        new Vector3(-.26f, height * .39f, -.04f), new Vector3(.19f, height * .23f, .28f));
-                }
+                MountainHeart(heart, finish, pivot, extent, socket, fromRight: false, crystalScale: 1.4f);
+                if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                    throw new InvalidOperationException($"Failed to save {name} environment.");
+                AssetDatabase.SaveAssetIfDirty(route);
+                EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(route));
+                EnemyModelBuilder.NormalizeSerializedWhitespace(prefabPath);
             }
             finally { Object.DestroyImmediate(root); }
+        }
+
+        internal static void SaveSunkenArchiveEnvironment(BattleScenarioConfig config, Camera camera)
+        {
+            SaveFinalIsland(config, camera, "Sunken Archive", "SunkenArchive", SunkenArchivePrefabPath,
+                "Archive", Vector2.zero, new Vector2(0f, -1.05f), new Vector2(15.85f, 10.4f),
+                "ArchiveKeeper", new Vector2(.51f, .375f), new Vector2(1.95f, 1.77f), new Vector2(.25f, .065f));
         }
 
         internal static void SaveCrimsonGateEnvironment(BattleScenarioConfig config, Camera camera)
         {
-            EnsureBattlefieldAssetsExist();
-            var simulation = config.CreateSimulation();
-            const string routeName = "CrimsonGateRoute";
-            const string plateauName = "CrimsonGatePlateau";
-            const string cliffName = "CrimsonGateCliff";
-            const string spurName = "CrimsonGateSpur";
-            var rim = new[]
-            {
-                new Vector2(6.78f, -.64f), new Vector2(6.55f, .98f), new Vector2(5.42f, 2.67f),
-                new Vector2(3.50f, 3.40f), new Vector2(.42f, 3.69f), new Vector2(-2.44f, 3.49f),
-                new Vector2(-5.34f, 3.26f), new Vector2(-6.60f, 2.74f), new Vector2(-7.12f, .55f),
-                new Vector2(-7.16f, -1.72f), new Vector2(-6.14f, -2.97f), new Vector2(-4.37f, -3.48f),
-                new Vector2(-1.06f, -3.15f), new Vector2(1.76f, -3.28f), new Vector2(4.44f, -3.57f),
-                new Vector2(5.68f, -2.94f), new Vector2(6.49f, -2.08f)
-            };
-            SaveMeshAsset(routeName, CreateRoundedRouteMesh(routeName, simulation.Path.Points));
-            var plateauMesh = CreateIslandTopMesh(rim);
-            plateauMesh.name = plateauName;
-            SaveMeshAsset(plateauName, plateauMesh);
-            var cliffMesh = CreateIslandCliffMesh(rim);
-            cliffMesh.name = cliffName;
-            SaveMeshAsset(cliffName, cliffMesh);
-            SaveMeshAsset(spurName, CreateCrimsonSpur(spurName));
-            foreach (var name in new[] { routeName, plateauName, cliffName, spurName })
-            {
-                var mesh = LoadMesh(name);
-                AssetDatabase.SaveAssetIfDirty(mesh);
-                EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(mesh));
-            }
-
-            var root = new GameObject("Crimson Gate Environment");
-            try
-            {
-                var rotation = camera.transform.rotation;
-                CreateBattleBackdrop(root.transform, rotation);
-                var backdrop = root.transform.Find("Sanctuary Backdrop");
-                TintLayer("Backdrop Sky", "Sky", new Color(.73f, .57f, .65f));
-                TintLayer("Backdrop Clouds Mid", "Clouds", new Color(.92f, .69f, .64f));
-                TintLayer("Backdrop Mist Near", "Mist", new Color(.96f, .64f, .53f));
-
-                var stoneSource = LoadMat("MAT_Battle_IslandCliff");
-                var plateau = TintMaterial("MAT_CrimsonGate_Plateau", LoadMat("MAT_Bridge_IslandGrass"),
-                    new Color(1f, .79f, .68f));
-                var cliff = TintMaterial("MAT_CrimsonGate_Cliff", stoneSource, new Color(.99f, .38f, .32f));
-                var road = TintMaterial("MAT_CrimsonGate_Flagstone", LoadMat("MAT_Battle_RoadFlagstone"),
-                    new Color(1f, .91f, .77f));
-                var masonry = TintMaterial("MAT_CrimsonGate_Masonry", stoneSource, new Color(.67f, .52f, .54f),
-                    new Rect(.14f, .18f, .26f, .27f));
-                CreateStaticMesh("Plateau", root.transform, LoadMesh(plateauName), plateau, false);
-                CreateStaticMesh("Cliff", root.transform, LoadMesh(cliffName), cliff, false);
-                CreateStaticMesh("Route", root.transform, LoadMesh(routeName), road, false);
-
-                var ridge = Child("Red escarpment", root.transform);
-                var spur = LoadMesh(spurName);
-                foreach (var (name, x, z, width, height, depth, yaw) in new[]
-                         {
-                             ("West Split", -5.73f, 2.50f, 1.24f, 2.07f, .86f, -14f),
-                             ("West Shoulder", -4.78f, 2.70f, .87f, 1.24f, .69f, 32f),
-                             ("North Tower", -2.72f, 2.96f, 1.39f, 1.77f, .74f, -28f),
-                             ("North Shelf", -1.43f, 3.10f, .96f, 1.29f, .74f, 22f),
-                             ("East Split", 2.71f, 2.77f, 1.16f, 1.65f, .72f, 14f),
-                             ("East Shoulder", 3.73f, 2.54f, .98f, 1.20f, .80f, -30f),
-                             ("South Spur", .47f, -2.64f, 1.50f, .49f, .60f, 40f)
-                         })
-                {
-                    var rock = CreateStaticMesh(name, ridge, spur, cliff, false).transform;
-                    rock.localPosition = new Vector3(x, BuildCellOverlay.IslandSurfaceY, z);
-                    rock.localRotation = Quaternion.Euler(0f, yaw, 0f);
-                    rock.localScale = new Vector3(width, height, depth);
-                }
-
-                var wall = Child("Fortress parapet", root.transform);
-                foreach (var (x, z, length) in new[] { (.24f, 2.71f, 2.20f), (4.60f, 1.80f, 1.56f), (-3.73f, -2.60f, 1.86f) })
-                {
-                    var baseY = BuildCellOverlay.IslandSurfaceY;
-                    var section = Child($"Parapet {wall.childCount + 1}", wall);
-                    section.localPosition = new Vector3(x, baseY, z);
-                    // Уникальные имена сохраняют local file ID при повторной сборке префаба.
-                    TerraceBlock(section.name + " Wall", section, masonry, new Vector3(0f, .22f, 0f),
-                        new Vector3(length, .44f, .40f));
-                    TerraceBlock(section.name + " Coping", section, masonry, new Vector3(0f, .45f, 0f),
-                        new Vector3(length + .06f, .10f, .44f));
-                    for (var merlon = -1; merlon <= 1; merlon++)
-                        TerraceBlock($"{section.name} Merlon {merlon + 2}", section, masonry,
-                            new Vector3(merlon * length * .37f, .58f, 0f), new Vector3(.26f, .20f, .35f));
-                }
-
-                var lanterns = Child("Fortress lanterns", root.transform);
-                var lantern = LoadSprite("PropStoneLantern");
-                var shrine = LoadShrineMaterial();
-                foreach (var (name, x, z, height) in new[]
-                         {
-                             ("Gate Lantern", -6.14f, -.09f, .64f),
-                             ("Bend Lantern", -3.88f, 1.47f, .53f),
-                             ("Wall Lantern", 1.48f, 2.27f, .59f),
-                             ("Watch Lantern", 3.96f, 1.37f, .56f),
-                             ("Heart Lantern", 5.83f, -.43f, .64f)
-                         })
-                    PlaceDecorSprite(name, lanterns, lantern, shrine,
-                        new Vector3(x, BuildCellOverlay.IslandSurfaceY, z), rotation, height, false);
-
-                CreateRouteLandmarks(simulation, root.transform, rotation,
-                    spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
-                if (PrefabUtility.SaveAsPrefabAsset(root, CrimsonGatePrefabPath) == null)
-                    throw new InvalidOperationException("Failed to save Crimson Gate environment.");
-                EnemyModelBuilder.NormalizeSerializedWhitespace(CrimsonGatePrefabPath);
-
-                void TintLayer(string layer, string materialName, Color tint)
-                {
-                    var renderer = backdrop.Find(layer).GetComponent<MeshRenderer>();
-                    renderer.sharedMaterial = TintMaterial("MAT_CrimsonGate_" + materialName, renderer.sharedMaterial, tint);
-                }
-            }
-            finally { Object.DestroyImmediate(root); }
+            SaveFinalIsland(config, camera, "Crimson Gate", "CrimsonGate", CrimsonGatePrefabPath,
+                "Crimson", new Vector2(0f, -.32f), new Vector2(.04f, -.87f), new Vector2(14.86f, 8.67f),
+                "CrimsonBastion", new Vector2(.506f, .449f), new Vector2(2.07f, 1.8f), new Vector2(.29f, .055f));
         }
 
         internal static void SaveLastSealEnvironment(BattleScenarioConfig config, Camera camera)
         {
-            EnsureBattlefieldAssetsExist();
-            var simulation = config.CreateSimulation();
-            const string routeName = "LastSealRoute";
-            const string plateauName = "LastSealPlateau";
-            const string cliffName = "LastSealCliff";
-            var rim = new[]
-            {
-                new Vector2(6.72f, .20f), new Vector2(6.31f, 2.15f), new Vector2(5.17f, 3.06f),
-                new Vector2(2.91f, 3.19f), new Vector2(.31f, 3.02f), new Vector2(-2.31f, 3.32f),
-                new Vector2(-4.89f, 3.79f), new Vector2(-6.48f, 3.23f), new Vector2(-7.12f, 1.65f),
-                new Vector2(-7.02f, -1.87f), new Vector2(-5.41f, -2.96f), new Vector2(-2.62f, -3.32f),
-                new Vector2(.15f, -2.59f), new Vector2(3.43f, -2.74f), new Vector2(5.63f, -1.92f)
-            };
-            SaveMeshAsset(routeName, CreateRoundedRouteMesh(routeName, simulation.Path.Points));
-            var plateauMesh = CreateIslandTopMesh(rim);
-            plateauMesh.name = plateauName;
-            SaveMeshAsset(plateauName, plateauMesh);
-            var cliffMesh = CreateIslandCliffMesh(rim);
-            cliffMesh.name = cliffName;
-            SaveMeshAsset(cliffName, cliffMesh);
-            foreach (var name in new[] { routeName, plateauName, cliffName })
-            {
-                var mesh = LoadMesh(name);
-                AssetDatabase.SaveAssetIfDirty(mesh);
-                EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(mesh));
-            }
-
-            var root = new GameObject("Last Seal Environment");
-            try
-            {
-                var rotation = camera.transform.rotation;
-                CreateBattleBackdrop(root.transform, rotation);
-                var backdrop = root.transform.Find("Sanctuary Backdrop");
-                foreach (var (layer, materialName, tint) in new[]
-                         {
-                             ("Backdrop Sky", "Sky", new Color(.56f, .52f, .76f)),
-                             ("Backdrop Clouds Mid", "Clouds", new Color(.72f, .66f, .88f)),
-                             ("Backdrop Mist Near", "Mist", new Color(.86f, .73f, .93f))
-                         })
-                {
-                    var renderer = backdrop.Find(layer).GetComponent<MeshRenderer>();
-                    renderer.sharedMaterial = TintMaterial("MAT_LastSeal_" + materialName, renderer.sharedMaterial, tint);
-                }
-
-                var stone = LoadMat("MAT_Battle_IslandCliff");
-                var plateau = TintMaterial("MAT_LastSeal_Plateau", LoadMat("MAT_Bridge_IslandGrass"), new Color(.58f, .69f, .76f));
-                var cliff = TintMaterial("MAT_LastSeal_Cliff", stone, new Color(.57f, .53f, .77f));
-                var road = TintMaterial("MAT_LastSeal_Flagstone", LoadMat("MAT_Battle_RoadFlagstone"), new Color(.92f, .90f, 1f));
-                var masonry = TintMaterial("MAT_LastSeal_Masonry", stone, new Color(.58f, .61f, .77f), new Rect(.14f, .18f, .26f, .27f));
-                CreateStaticMesh("Plateau", root.transform, LoadMesh(plateauName), plateau, false);
-                CreateStaticMesh("Cliff", root.transform, LoadMesh(cliffName), cliff, false);
-                CreateStaticMesh("Route", root.transform, LoadMesh(routeName), road, false);
-
-                var rift = Child("Open Rift", root.transform);
-                rift.localPosition = new Vector3(-5.45f, BuildCellOverlay.IslandSurfaceY, 2.23f);
-                var shard = LoadMesh("CrimsonGateSpur");
-                foreach (var (name, x, y, z, width, height, tilt) in new[]
-                         {
-                             ("West jamb", -.72f, 0f, .02f, .40f, 2.14f, -18f),
-                             ("East jamb", .59f, 0f, .15f, .36f, 1.76f, 21f),
-                             ("West fragment", -.98f, 1.63f, .10f, .29f, .48f, -42f),
-                             ("Lintel fragment", -.26f, 2.34f, .10f, .32f, .48f, -68f),
-                             ("East fragment", .68f, 1.88f, .19f, .29f, .42f, 46f)
-                         })
-                {
-                    var fragment = CreateStaticMesh(name, rift, shard, masonry, false).transform;
-                    fragment.localPosition = new Vector3(x, y, z);
-                    fragment.localRotation = Quaternion.Euler(0f, 0f, tilt);
-                    fragment.localScale = new Vector3(width, height, .33f);
-                }
-                var veil = EnsureUnlitMaterial("MAT_LastSeal_Rift", null, false, (int)RenderQueue.Geometry + 2);
-                var riftColor = new Color(.34f, .12f, .51f);
-                veil.SetColor("_BaseColor", riftColor);
-                veil.SetColor("_Color", riftColor);
-                AssetDatabase.SaveAssetIfDirty(veil);
-                EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(veil));
-                var fissure = CreateStaticMesh("Rift veil", rift, shard, veil, false).transform;
-                fissure.localPosition = new Vector3(-.12f, .15f, -.06f);
-                fissure.localRotation = Quaternion.Euler(0f, 0f, -13f);
-                fissure.localScale = new Vector3(.43f, 2.16f, .22f);
-
-                var light = EnsureUnlitMaterial("MAT_LastSeal_RiftLight", null, false, (int)RenderQueue.Geometry + 2);
-                var lightColor = new Color(.81f, .54f, 1f);
-                light.SetColor("_BaseColor", lightColor);
-                light.SetColor("_Color", lightColor);
-                AssetDatabase.SaveAssetIfDirty(light);
-                EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(light));
-                foreach (var (name, x, y, z, width, height, tilt) in new[]
-                         {
-                             ("Lower fracture", -.28f, .28f, -.26f, .07f, .95f, -18f),
-                             ("Upper fracture", .03f, 1.10f, -.23f, .05f, .94f, -11f),
-                             ("Rift spark", .39f, 2.04f, -.21f, .06f, .23f, 29f)
-                         })
-                {
-                    var fragment = CreateStaticMesh(name, rift, shard, light, false).transform;
-                    fragment.localPosition = new Vector3(x, y, z);
-                    fragment.localRotation = Quaternion.Euler(0f, 0f, tilt);
-                    fragment.localScale = new Vector3(width, height, .09f);
-                }
-
-                var shrine = Child("Sanctuary colonnade", root.transform);
-                foreach (var (x, height) in new[] { (-1.28f, .78f), (.81f, .55f), (2.79f, 1.06f), (4.72f, .84f) })
-                {
-                    var column = Child($"Column {shrine.childCount + 1}", shrine);
-                    column.localPosition = new Vector3(x, BuildCellOverlay.IslandSurfaceY, 2.77f);
-                    TerraceBlock(column.name + " Foot", column, masonry, new Vector3(0f, .09f, 0f), new Vector3(.51f, .18f, .45f));
-                    TerraceBlock(column.name + " Shaft", column, masonry, new Vector3(0f, height * .5f, 0f),
-                        new Vector3(.27f, height, .29f));
-                    TerraceBlock(column.name + " Cap", column, masonry, new Vector3(0f, height, 0f), new Vector3(.40f, .14f, .38f));
-                }
-
-                var lanterns = Child("Sanctuary lanterns", root.transform);
-                var lantern = LoadSprite("PropStoneLantern");
-                var shrineMaterial = LoadShrineMaterial();
-                foreach (var (name, x, z, height) in new[]
-                         {
-                             ("Entrance Lantern", -6.31f, -.15f, .56f),
-                             ("Bend Lantern", -4.43f, 1.05f, .49f),
-                             ("Path Lantern", 1.16f, -1.61f, .59f),
-                             ("Heart Lantern", 5.57f, 1.81f, .60f)
-                         })
-                    PlaceDecorSprite(name, lanterns, lantern, shrineMaterial,
-                        new Vector3(x, BuildCellOverlay.IslandSurfaceY, z), rotation, height, false);
-
-                CreateRouteLandmarks(simulation, root.transform, rotation,
-                    spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
-                if (PrefabUtility.SaveAsPrefabAsset(root, LastSealPrefabPath) == null)
-                    throw new InvalidOperationException("Failed to save The Last Seal environment.");
-                EnemyModelBuilder.NormalizeSerializedWhitespace(LastSealPrefabPath);
-            }
-            finally { Object.DestroyImmediate(root); }
-        }
-
-        private static Mesh CreateCrimsonSpur(string name)
-        {
-            var footprint = new[]
-            {
-                new Vector2(1f, -.19f), new Vector2(.64f, .72f), new Vector2(-.37f, .87f),
-                new Vector2(-.91f, .23f), new Vector2(-.67f, -.73f), new Vector2(.32f, -.82f)
-            };
-            var rings = new[] { (0f, 1f, 0f), (.25f, .94f, -.09f), (.72f, .63f, .13f), (1f, .32f, .20f) };
-            var vertices = new List<Vector3>();
-            var uv = new List<Vector2>();
-            var triangles = new List<int>();
-            for (var side = 0; side < footprint.Length; side++)
-            {
-                var next = (side + 1) % footprint.Length;
-                // Отдельные вершины граней оставляют резкие сколы по вертикали.
-                var offset = vertices.Count;
-                foreach (var (height, scale, drift) in rings)
-                {
-                    foreach (var edge in new[] { side, next })
-                    {
-                        var point = footprint[edge];
-                        var rim = height == 0 ? 0f : Mathf.Sin(edge * 2.7f) * .10f;
-                        vertices.Add(new Vector3(point.x * scale + drift, height + rim, point.y * scale));
-                        uv.Add(new Vector2(.13f + edge * .12f, .16f + height * .78f));
-                    }
-                }
-                for (var level = 0; level < rings.Length - 1; level++)
-                {
-                    var a = offset + level * 2;
-                    triangles.AddRange(new[] { a, a + 2, a + 3, a, a + 3, a + 1 });
-                }
-                var top = offset + (rings.Length - 1) * 2;
-                var center = vertices.Count;
-                vertices.Add(new Vector3(.20f, .98f, 0f));
-                uv.Add(new Vector2(.5f, .90f));
-                triangles.AddRange(new[] { center, top + 1, top });
-            }
-            var mesh = new Mesh { name = name };
-            mesh.SetVertices(vertices);
-            mesh.SetUVs(0, uv);
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateNormals();
-            return mesh;
-        }
-
-        private static Material EnsureArchiveWater()
-        {
-            const string name = "SunkenArchiveWater";
-            const int size = 128;
-            var path = BattlefieldTexturesFolder + name + ".png";
-            var texture = new Texture2D(size, size, TextureFormat.RGB24, true);
-            var pixels = new Color[size * size];
-            var deep = new Color(.09f, .24f, .29f);
-            var ripple = new Color(.27f, .54f, .54f);
-            for (var y = 0; y < size; y++)
-            for (var x = 0; x < size; x++)
-            {
-                var u = 2f * Mathf.PI * x / size;
-                var v = 2f * Mathf.PI * y / size;
-                var band = Mathf.Pow(.5f + .5f * Mathf.Sin(9f * v + 1.5f * Mathf.Sin(u + 2f * v)), 12);
-                var crest = .5f + .5f * Mathf.Cos(3f * u - 2f * v);
-                var swell = .5f + .5f * Mathf.Sin(u - 3f * v);
-                pixels[y * size + x] = Color.Lerp(deep, ripple, .10f + .19f * swell + .51f * band * crest);
-            }
-            texture.SetPixels(pixels);
-            File.WriteAllBytes(path, texture.EncodeToPNG());
-            Object.DestroyImmediate(texture);
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
-            ConfigureBattlefieldTexture(name, TextureWrapMode.Repeat, size, alpha: false);
-            var material = EnsureUnlitMaterial("MAT_SunkenArchive_Water", LoadTex(name), false, (int)RenderQueue.Geometry);
-            AssetDatabase.SaveAssetIfDirty(material);
-            EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(material));
-            return material;
+            SaveFinalIsland(config, camera, "Last Seal", "LastSeal", LastSealPrefabPath,
+                "Seal", new Vector2(-.8f, 1.33f), new Vector2(.04f, -.07f), new Vector2(15.6f, 10.08f),
+                "SealAltar", new Vector2(.54f, .307f), new Vector2(2.28f, 2.08f), new Vector2(.32f, .055f));
         }
 
         private static Material TintMaterial(string name, Material source, Color tint, Rect? textureWindow = null)
@@ -1497,20 +1118,6 @@ namespace Veilward.Editor
             AssetDatabase.SaveAssetIfDirty(material);
             EnemyModelBuilder.NormalizeSerializedWhitespace(path);
             return material;
-        }
-
-        private static void TerraceBlock(string name, Transform parent, Material material, Vector3 position, Vector3 scale)
-        {
-            var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.DestroyImmediate(block.GetComponent<Collider>());
-            block.name = name;
-            block.transform.SetParent(parent, false);
-            block.transform.localPosition = position;
-            block.transform.localScale = scale;
-            var renderer = block.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
         }
 
         private static Transform CreateRouteLandmarks(BattleSimulation simulation, Transform parent, Quaternion camRot,

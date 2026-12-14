@@ -1,0 +1,20 @@
+renderer,x0,y0,x1,y1
+Backdrop Clouds Mid,0.0,0.0,1600.0,720.0
+Backdrop Mist Near,0.0,0.0,1600.0,720.0
+Dawn Meadow,217.1,10.2,1382.9,627.9
+Sanctuary Path Surface,478.4,231.7,1183.0,480.8
+Spawn Threshold,413.0,202.2,589.5,290.4
+Portal Veil,495.8,222.6,542.1,337.8
+Portal Flare,425.8,219.8,614.3,395.6
+Rift Depth,495.8,222.6,542.1,337.8
+Rift Threshold Light,482.9,221.7,549.0,265.5
+Rift Spark,512.3,239.9,527.0,256.7
+West Lamp Light,462.6,288.4,513.0,342.6
+West Lamp Light Core,480.9,306.9,494.7,324.1
+East Lamp Light,518.0,248.9,568.3,303.1
+East Lamp Light Core,536.3,267.4,550.0,284.6
+Torii Contact,458.2,190.0,572.6,309.4
+Idle Glow,1127.4,476.6,1171.0,520.2
+Rune Ring,1135.2,488.0,1163.3,502.9
+Rune Ring Front,1135.2,488.0,1163.3,502.9
+Temple Contact Shadow,1026.5,414.0,1257.4,528.8

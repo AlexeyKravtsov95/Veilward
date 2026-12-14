@@ -1,0 +1,7 @@
+set -eu
+D="$PWD/TestResults/MAP3"
+export VEILWARD_FINAL_EVENTS="$D/events"
+export VEILWARD_ARCHIVE_CAPTURE_DIR="$D/v1-8"
+export VEILWARD_CRIMSON_GATE_CAPTURE_DIR="$D/v1-9"
+export VEILWARD_LAST_SEAL_CAPTURE_DIR="$D/v1-10"
+"$D/run" "$1" play -testFilter 'HybridPanelTests.FinalArchiveStorm;HybridPanelTests.FinalCrimsonSealTiming;HybridPanelTests.FinalWardenIsNotLastEnemy;StormJumpsBetweenOpposingGalleryBranches;FinalWave_EarlyAndLateSealUseTheSameTowers;StormDeployment_WinsAndReturnsToFinalNode;TransientRecordFailure_RetrySavesVictoryAndStaysOnResult;PersistentRecordFailure_LeaveUnsavedKeepsCheckpointAndContinue'

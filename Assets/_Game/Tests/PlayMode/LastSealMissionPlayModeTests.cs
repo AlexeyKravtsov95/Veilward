@@ -312,17 +312,14 @@ namespace Veilward.Tests.PlayMode
             Battle.OpeningFoxBanner.Dismiss();
             var environment = RequireEnvironment();
             var road = environment.Find("Route").gameObject.AddComponent<MeshCollider>();
-            var plateau = environment.Find("Plateau").gameObject.AddComponent<MeshCollider>();
-            var scenery = new[] { environment.Find("Open Rift"), environment.Find("Sanctuary colonnade") }
-                .SelectMany(group => group.GetComponentsInChildren<MeshFilter>())
-                .Select(filter => filter.gameObject.AddComponent<MeshCollider>()).ToArray();
+            var plateau = environment.Find("Plateau");
+            var mask = new Veilward.Tests.Shared.FinalIslandMask(plateau, Camera.main, "SealLand");
             var path = Battle.Simulation.Path;
             for (var distance = .025f; distance < path.TotalLength; distance += .05f)
             {
                 var point = path.GetPosition(distance);
                 Assert.That(IsOver(road, point.X, point.Y), Is.True, $"road at {point.X:F2}/{point.Y:F2}");
-                Assert.That(IsOver(plateau, point.X, point.Y), Is.True);
-                Assert.That(scenery.Any(collider => IsOver(collider, point.X, point.Y)), Is.False);
+                Assert.That(mask.Dry(point.X, point.Y), Is.True, $"dry road at {point.X:F2}/{point.Y:F2}");
             }
 
             var start = path.GetPosition(0f);
@@ -342,9 +339,8 @@ namespace Veilward.Tests.PlayMode
                 if (grid.GetState(cell) != GridCellState.Available) continue;
                 cells++;
                 var center = map.GetCellCenter(cell);
-                Assert.That(IsOver(plateau, center.X, center.Y), Is.True, cell.ToString());
+                Assert.That(mask.Dry(center.X, center.Y), Is.True, cell.ToString());
                 Assert.That(IsOver(road, center.X, center.Y), Is.False, cell.ToString());
-                Assert.That(scenery.Any(collider => IsOver(collider, center.X, center.Y)), Is.False, cell.ToString());
             }
             Assert.That(cells, Is.EqualTo(13));
             yield return Capture("battle-preparation");
