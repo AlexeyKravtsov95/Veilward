@@ -1054,6 +1054,15 @@ namespace Veilward.Editor
                 var heart = CreateRouteLandmarks(simulation, root.transform, rotation,
                     spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
                 DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>(), null);
+                if (prefabPath == CrimsonGatePrefabPath)
+                {
+                    var lantern = LoadSprite("PropStoneLantern");
+                    var stone = LoadShrineMaterial();
+                    PlaceDecorSprite("North Gate Pier", root.transform, lantern, stone,
+                        new Vector3(-6.48f, BuildCellOverlay.IslandSurfaceY, -.18f), rotation, .96f, false);
+                    PlaceDecorSprite("South Gate Pier", root.transform, lantern, stone,
+                        new Vector3(-6.07f, BuildCellOverlay.IslandSurfaceY, -1.92f), rotation, .82f, true);
+                }
                 MountainHeart(heart, finish, pivot, extent, socket, fromRight: false, crystalScale: 1.4f);
                 if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
                     throw new InvalidOperationException($"Failed to save {name} environment.");
@@ -1073,120 +1082,9 @@ namespace Veilward.Editor
 
         internal static void SaveCrimsonGateEnvironment(BattleScenarioConfig config, Camera camera)
         {
-            EnsureBattlefieldAssetsExist();
-            var simulation = config.CreateSimulation();
-            const string routeName = "CrimsonGateRoute";
-            const string plateauName = "CrimsonGatePlateau";
-            const string cliffName = "CrimsonGateCliff";
-            const string spurName = "CrimsonGateSpur";
-            var rim = new[]
-            {
-                new Vector2(6.78f, -.64f), new Vector2(6.55f, .98f), new Vector2(5.42f, 2.67f),
-                new Vector2(3.50f, 3.40f), new Vector2(.42f, 3.69f), new Vector2(-2.44f, 3.49f),
-                new Vector2(-5.34f, 3.26f), new Vector2(-6.60f, 2.74f), new Vector2(-7.12f, .55f),
-                new Vector2(-7.16f, -1.72f), new Vector2(-6.14f, -2.97f), new Vector2(-4.37f, -3.48f),
-                new Vector2(-1.06f, -3.15f), new Vector2(1.76f, -3.28f), new Vector2(4.44f, -3.57f),
-                new Vector2(5.68f, -2.94f), new Vector2(6.49f, -2.08f)
-            };
-            SaveMeshAsset(routeName, CreateRoundedRouteMesh(routeName, simulation.Path.Points));
-            var plateauMesh = CreateIslandTopMesh(rim);
-            plateauMesh.name = plateauName;
-            SaveMeshAsset(plateauName, plateauMesh);
-            var cliffMesh = CreateIslandCliffMesh(rim);
-            cliffMesh.name = cliffName;
-            SaveMeshAsset(cliffName, cliffMesh);
-            SaveMeshAsset(spurName, CreateCrimsonSpur(spurName));
-            foreach (var name in new[] { routeName, plateauName, cliffName, spurName })
-            {
-                var mesh = LoadMesh(name);
-                AssetDatabase.SaveAssetIfDirty(mesh);
-                EnemyModelBuilder.NormalizeSerializedWhitespace(AssetDatabase.GetAssetPath(mesh));
-            }
-
-            var root = new GameObject("Crimson Gate Environment");
-            try
-            {
-                var rotation = camera.transform.rotation;
-                CreateBattleBackdrop(root.transform, rotation);
-                var backdrop = root.transform.Find("Sanctuary Backdrop");
-                TintLayer("Backdrop Sky", "Sky", new Color(.73f, .57f, .65f));
-                TintLayer("Backdrop Clouds Mid", "Clouds", new Color(.92f, .69f, .64f));
-                TintLayer("Backdrop Mist Near", "Mist", new Color(.96f, .64f, .53f));
-
-                var stoneSource = LoadMat("MAT_Battle_IslandCliff");
-                var plateau = TintMaterial("MAT_CrimsonGate_Plateau", LoadMat("MAT_Bridge_IslandGrass"),
-                    new Color(1f, .79f, .68f));
-                var cliff = TintMaterial("MAT_CrimsonGate_Cliff", stoneSource, new Color(.99f, .38f, .32f));
-                var road = TintMaterial("MAT_CrimsonGate_Flagstone", LoadMat("MAT_Battle_RoadFlagstone"),
-                    new Color(1f, .91f, .77f));
-                var masonry = TintMaterial("MAT_CrimsonGate_Masonry", stoneSource, new Color(.67f, .52f, .54f),
-                    new Rect(.14f, .18f, .26f, .27f));
-                CreateStaticMesh("Plateau", root.transform, LoadMesh(plateauName), plateau, false);
-                CreateStaticMesh("Cliff", root.transform, LoadMesh(cliffName), cliff, false);
-                CreateStaticMesh("Route", root.transform, LoadMesh(routeName), road, false);
-
-                var ridge = Child("Red escarpment", root.transform);
-                var spur = LoadMesh(spurName);
-                foreach (var (name, x, z, width, height, depth, yaw) in new[]
-                         {
-                             ("West Split", -5.73f, 2.50f, 1.24f, 2.07f, .86f, -14f),
-                             ("West Shoulder", -4.78f, 2.70f, .87f, 1.24f, .69f, 32f),
-                             ("North Tower", -2.72f, 2.96f, 1.39f, 1.77f, .74f, -28f),
-                             ("North Shelf", -1.43f, 3.10f, .96f, 1.29f, .74f, 22f),
-                             ("East Split", 2.71f, 2.77f, 1.16f, 1.65f, .72f, 14f),
-                             ("East Shoulder", 3.73f, 2.54f, .98f, 1.20f, .80f, -30f),
-                             ("South Spur", .47f, -2.64f, 1.50f, .49f, .60f, 40f)
-                         })
-                {
-                    var rock = CreateStaticMesh(name, ridge, spur, cliff, false).transform;
-                    rock.localPosition = new Vector3(x, BuildCellOverlay.IslandSurfaceY, z);
-                    rock.localRotation = Quaternion.Euler(0f, yaw, 0f);
-                    rock.localScale = new Vector3(width, height, depth);
-                }
-
-                var wall = Child("Fortress parapet", root.transform);
-                foreach (var (x, z, length) in new[] { (.24f, 2.71f, 2.20f), (4.60f, 1.80f, 1.56f), (-3.73f, -2.60f, 1.86f) })
-                {
-                    var baseY = BuildCellOverlay.IslandSurfaceY;
-                    var section = Child($"Parapet {wall.childCount + 1}", wall);
-                    section.localPosition = new Vector3(x, baseY, z);
-                    // Уникальные имена сохраняют local file ID при повторной сборке префаба.
-                    TerraceBlock(section.name + " Wall", section, masonry, new Vector3(0f, .22f, 0f),
-                        new Vector3(length, .44f, .40f));
-                    TerraceBlock(section.name + " Coping", section, masonry, new Vector3(0f, .45f, 0f),
-                        new Vector3(length + .06f, .10f, .44f));
-                    for (var merlon = -1; merlon <= 1; merlon++)
-                        TerraceBlock($"{section.name} Merlon {merlon + 2}", section, masonry,
-                            new Vector3(merlon * length * .37f, .58f, 0f), new Vector3(.26f, .20f, .35f));
-                }
-
-                var lanterns = Child("Fortress lanterns", root.transform);
-                var lantern = LoadSprite("PropStoneLantern");
-                var shrine = LoadShrineMaterial();
-                foreach (var (name, x, z, height) in new[]
-                         {
-                             ("Gate Lantern", -6.14f, -.09f, .64f),
-                             ("Bend Lantern", -3.88f, 1.47f, .53f),
-                             ("Wall Lantern", 1.48f, 2.27f, .59f),
-                             ("Watch Lantern", 3.96f, 1.37f, .56f),
-                             ("Heart Lantern", 5.83f, -.43f, .64f)
-                         })
-                    PlaceDecorSprite(name, lanterns, lantern, shrine,
-                        new Vector3(x, BuildCellOverlay.IslandSurfaceY, z), rotation, height, false);
-
-                CreateRouteLandmarks(simulation, root.transform, rotation,
-                    spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
-                if (PrefabUtility.SaveAsPrefabAsset(root, CrimsonGatePrefabPath) == null)
-                    throw new InvalidOperationException("Failed to save Crimson Gate environment.");
-                EnemyModelBuilder.NormalizeSerializedWhitespace(CrimsonGatePrefabPath);
-
-                void TintLayer(string layer, string materialName, Color tint)
-                {
-                    var renderer = backdrop.Find(layer).GetComponent<MeshRenderer>();
-                    renderer.sharedMaterial = TintMaterial("MAT_CrimsonGate_" + materialName, renderer.sharedMaterial, tint);
-                }
-            }
-            finally { Object.DestroyImmediate(root); }
+            SaveFinalIsland(config, camera, "Crimson Gate", "CrimsonGate", CrimsonGatePrefabPath,
+                "Crimson", new Vector2(0f, -.32f), new Vector2(.04f, -.87f), new Vector2(14.86f, 8.67f),
+                "CrimsonBastion", new Vector2(.506f, .449f), new Vector2(2.07f, 1.8f), new Vector2(.29f, .055f));
         }
 
         internal static void SaveLastSealEnvironment(BattleScenarioConfig config, Camera camera)

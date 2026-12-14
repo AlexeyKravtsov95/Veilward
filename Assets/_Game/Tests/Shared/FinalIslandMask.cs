@@ -32,6 +32,14 @@ namespace Veilward.Tests.Shared
                         new(1504,532), new(1392,562), new(1290,588), new(1096,582), new(908,610),
                         new(690,605), new(555,590), new(327,622), new(152,561), new(170,416), new(267,352) };
                     break;
+                case "CrimsonLand":
+                    Sha256 = "594a29bbd61a2b479cf0e68d2ea9c294133aac1fd78a8849be1db0bb2111bf1f";
+                    _size = new Vector2(1672, 941);
+                    // Уступ за зубцами и передний парапет, включая верхние грани контрфорсов.
+                    _outline = new Vector2[] { new(177,281), new(360,248), new(1150,226), new(1470,230),
+                        new(1520,316), new(1480,510), new(1392,531), new(1200,536), new(944,550),
+                        new(625,566), new(422,595), new(337,563), new(162,552), new(153,426) };
+                    break;
                 default: throw new ArgumentOutOfRangeException(nameof(texture));
             }
         }

@@ -187,17 +187,14 @@ namespace Veilward.Tests.PlayMode
             battle.OpeningFoxBanner.Dismiss();
             var environment = RequireEnvironment();
             var road = environment.Find("Route").gameObject.AddComponent<MeshCollider>();
-            var plateau = environment.Find("Plateau").gameObject.AddComponent<MeshCollider>();
-            var cliffs = environment.Find("Red escarpment").GetComponentsInChildren<MeshFilter>()
-                .Select(filter => filter.gameObject.AddComponent<MeshCollider>()).ToArray();
-            Assert.That(cliffs, Has.Length.EqualTo(7));
+            var plateau = environment.Find("Plateau");
+            var mask = new Veilward.Tests.Shared.FinalIslandMask(plateau, Camera.main, "CrimsonLand");
             var path = battle.Simulation.Path;
             for (var distance = .025f; distance < path.TotalLength; distance += .05f)
             {
                 var point = path.GetPosition(distance);
                 Assert.That(IsOver(road, point.X, point.Y), Is.True, $"road at {point.X:F2}/{point.Y:F2}");
-                Assert.That(IsOver(plateau, point.X, point.Y), Is.True, $"plateau at {point.X:F2}/{point.Y:F2}");
-                Assert.That(cliffs.Any(cliff => IsOver(cliff, point.X, point.Y)), Is.False, $"rock at {point.X:F2}/{point.Y:F2}");
+                Assert.That(mask.Dry(point.X, point.Y), Is.True, $"dry road at {point.X:F2}/{point.Y:F2}");
             }
             var start = path.GetPosition(0f);
             var end = path.GetPosition(path.TotalLength);
@@ -215,9 +212,8 @@ namespace Veilward.Tests.PlayMode
                 if (battle.Simulation.Grid.GetState(cell) != GridCellState.Available) continue;
                 cells++;
                 var center = map.GetCellCenter(cell);
-                Assert.That(IsOver(plateau, center.X, center.Y), Is.True, cell.ToString());
+                Assert.That(mask.Dry(center.X, center.Y), Is.True, cell.ToString());
                 Assert.That(IsOver(road, center.X, center.Y), Is.False, cell.ToString());
-                Assert.That(cliffs.Any(cliff => IsOver(cliff, center.X, center.Y)), Is.False, cell.ToString());
             }
             Assert.That(cells, Is.EqualTo(9));
             yield return Capture("battle-gate-joint", new Vector3(start.X + .25f, .22f, start.Y), 440, 310);
