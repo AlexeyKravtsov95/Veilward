@@ -1,0 +1,24 @@
+renderer,x0,y0,x1,y1
+Plateau,109.6,45.4,1497.5,942.1
+Route,289.8,374.1,1300.3,608.6
+Spawn Threshold,179.3,334.4,417.1,453.3
+Portal Veil,293.1,367.9,355.4,523.1
+Portal Flare,198.8,364.2,452.6,600.8
+Portal Silhouette,206.5,365.7,458.3,600.5
+Rift Depth,293.1,367.9,355.4,523.1
+Rift Threshold Light,275.7,366.7,364.8,425.7
+Rift Spark,315.3,391.2,335.1,413.8
+West Lamp Light,248.4,456.5,316.2,529.5
+West Lamp Light Core,273.1,481.4,291.6,504.5
+East Lamp Light,323.0,403.3,390.8,476.3
+East Lamp Light Core,347.6,428.2,366.1,451.3
+Torii Contact,240.3,318.1,394.4,478.8
+Sanctuary Stairs,1156.0,549.3,1269.1,608.8
+Idle Glow,1264.6,561.9,1337.5,634.9
+Rune Ring,1279.8,580.2,1322.3,605.8
+Rune Ring Front,1279.8,580.2,1322.3,605.8
+Rune Ring Damaged,1279.8,580.2,1322.3,605.8
+Crystal Damaged,1265.4,583.1,1343.4,671.2
+Shock Ring,1266.9,579.7,1335.3,622.4
+Void Wisps,1258.2,584.6,1343.9,627.5
+SealAltar,1191.5,530.9,1394.4,715.9

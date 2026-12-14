@@ -1,0 +1,16 @@
+renderer,x0,y0,x1,y1
+Backdrop Clouds Mid,0.0,0.0,1600.0,720.0
+Backdrop Mist Near,0.0,0.0,1600.0,720.0
+Route,421.1,266.5,1171.5,440.7
+Spawn Threshold,354.0,250.5,506.5,320.4
+Portal Veil,381.6,259.2,513.4,434.9
+Portal Flare,381.6,259.2,513.4,434.9
+Portal Silhouette,385.6,260.3,516.3,434.6
+Sanctuary Stairs,1064.4,396.6,1148.3,440.8
+Idle Glow,1100.7,412.2,1214.3,525.9
+Rune Ring,1108.0,423.5,1207.1,522.6
+Rune Ring Front,1108.0,423.5,1207.1,522.6
+Rune Ring Damaged,1108.0,423.5,1207.1,522.6
+Crystal Damaged,1130.0,437.4,1189.9,527.3
+Shock Ring,1125.0,452.7,1190.1,493.4
+Void Wisps,1113.9,419.4,1201.1,463.0

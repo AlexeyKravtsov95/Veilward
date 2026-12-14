@@ -1,0 +1,31 @@
+SunkenArchive1.log
+Veilward.Editor.BattleSceneBuilder.RebuildSunkenArchiveMission
+Exiting batchmode successfully now!
+
+CrimsonGate1.log
+Veilward.Editor.BattleSceneBuilder.RebuildCrimsonGateMission
+Exiting batchmode successfully now!
+
+LastSeal1.log
+Veilward.Editor.BattleSceneBuilder.RebuildLastSealMission
+Exiting batchmode successfully now!
+
+Validate1.log
+Veilward.Editor.IosBuild.ValidateProject
+Exiting batchmode successfully now!
+
+SunkenArchive2.log
+Veilward.Editor.BattleSceneBuilder.RebuildSunkenArchiveMission
+Exiting batchmode successfully now!
+
+CrimsonGate2.log
+Veilward.Editor.BattleSceneBuilder.RebuildCrimsonGateMission
+Exiting batchmode successfully now!
+
+LastSeal2.log
+Veilward.Editor.BattleSceneBuilder.RebuildLastSealMission
+Exiting batchmode successfully now!
+
+Validate2.log
+Veilward.Editor.IosBuild.ValidateProject
+Exiting batchmode successfully now!
