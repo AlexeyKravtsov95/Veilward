@@ -1127,6 +1127,8 @@ namespace Veilward.Tests.EditMode
         [TestCase("BridgeSpan", 1024, true)]
         [TestCase("GardenDaySky", 1024, false)]
         [TestCase("GardenDayLand", 2048, true)]
+        [TestCase("TerracesSky", 1024, false)]
+        [TestCase("TerracesLand", 1024, true)]
         public void DayIsland_MobileTextureBudget(string name, int size, bool alpha)
         {
             var path = BattleEnvironmentBuilder.BattlefieldTexturesFolder + name + ".png";
@@ -1152,12 +1154,13 @@ namespace Veilward.Tests.EditMode
         [TestCase("BridgeBetweenIslandsV2", "Bridge", "Gate Island", 6)]
         [TestCase("BridgeBetweenIslandsV2", "Bridge", "Heart Island", 9)]
         [TestCase("WindGarden", "Garden", "Garden Island", 15)]
+        [TestCase("MistTerraces", "Terraces", "Plateau", 14)]
         public void DayIsland_CoversWholeFootprintInCameraProjection(string config, string art, string plane, int count)
         {
             EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
             var root = art == "Sanctuary" ? GameObject.Find(BattleEnvironmentBuilder.RootName).transform :
                 AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.BattlefieldPrefabsFolder +
-                    (art == "Bridge" ? "P_Environment_BridgeBetweenIslands.prefab" : "P_Environment_WindGarden.prefab")).transform;
+                    ($"P_Environment_{(art == "Bridge" ? "BridgeBetweenIslands" : config)}.prefab")).transform;
             var grid = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>($"Assets/_Game/Configs/{config}.asset")
                 .CreateSimulation().Grid;
             var camera = Camera.main.transform;
@@ -1166,7 +1169,8 @@ namespace Veilward.Tests.EditMode
             var surface = root.Find(plane);
             Assert.That(surface, Is.Not.Null);
             var renderer = surface.GetComponent<MeshRenderer>();
-            Assert.That(renderer.sharedMaterial.mainTexture.name, Is.EqualTo(art + "DayLand"));
+            bool mountain = plane == "Plateau";
+            Assert.That(renderer.sharedMaterial.mainTexture.name, Is.EqualTo(art + (mountain ? "Land" : "DayLand")));
             Assert.That(renderer.sharedMaterial.renderQueue, Is.LessThan(2970));
             if (art == "Sanctuary")
             {
@@ -1183,6 +1187,16 @@ namespace Veilward.Tests.EditMode
             try
             {
                 var alpha = ObservatoryMissionTests.AlphaSampler(surface, source, Project);
+                if (mountain)
+                {
+                    Assert.That(root.GetComponentsInChildren<SealHeartView>().Length, Is.EqualTo(1));
+                    Assert.That(root.GetComponentsInChildren<SpawnPortalView>().Length, Is.EqualTo(1));
+                    Assert.That(root.Find("Distant Landscape").GetComponent<MeshRenderer>().sharedMaterial.mainTexture.name,
+                        Is.EqualTo(art + "Sky"));
+                    var road = root.Find("Route");
+                    foreach (var vertex in road.GetComponent<MeshFilter>().sharedMesh.vertices)
+                        Assert.That(alpha(Project(road.TransformPoint(vertex))), Is.GreaterThanOrEqualTo(.95f), vertex.ToString());
+                }
                 int tested = 0;
                 int steps = Mathf.CeilToInt(Mathf.Max(bounds.size.x, bounds.size.z) * 200);
                 var map = grid.Map;

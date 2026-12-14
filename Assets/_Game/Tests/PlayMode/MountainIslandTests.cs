@@ -315,3 +315,17 @@ namespace Veilward.Tests.PlayMode
     }
 }
 #endif
+
+namespace Veilward.Tests.PlayMode
+{
+    internal static class MountainSurface
+    {
+        // У земли и скалы общий рисунок. Альфу по UV всего основания проверяет EditMode.
+        internal static bool Covers(UnityEngine.MeshCollider surface, float x, float z)
+        {
+            var point = new UnityEngine.Vector3(x, Veilward.Presentation.BuildCellOverlay.IslandSurfaceY, z);
+            var ray = new UnityEngine.Ray(point, UnityEngine.Camera.main.transform.forward);
+            return surface.Raycast(ray, out var hit, 30f) && hit.distance > 0;
+        }
+    }
+}

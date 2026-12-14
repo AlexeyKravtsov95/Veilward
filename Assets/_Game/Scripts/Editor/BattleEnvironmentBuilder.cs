@@ -880,6 +880,62 @@ namespace Veilward.Editor
             finally { Object.DestroyImmediate(root); }
         }
 
+        // Проекция привязана к центру штатной камеры. Небо непрозрачно, вырез рельефа
+        // находится позади всей игровой плоскости, включая углы крайних оснований.
+        private static void MountainLandscape(Transform root, Quaternion rotation, string art,
+            Vector2 skyOffset, Vector2 center, Vector2 size, Color tint)
+        {
+            var quad = LoadMesh("SanctuaryBackdropQuad");
+            ConfigureBattlefieldTexture(art + "Sky", TextureWrapMode.Clamp, 1024, false);
+            var sky = EnsureUnlitMaterial("MAT_" + art + "_Sky", LoadTex(art + "Sky"), false, 2000);
+            SaveLayer(sky);
+            CreateBackdropPlane("Distant Landscape", root, quad, sky,
+                CameraLookTarget + rotation * new Vector3(skyOffset.x, skyOffset.y, 38f),
+                rotation, new Vector3(27f, 15.2f, 1));
+            ConfigureBattlefieldTexture(art + "Land", TextureWrapMode.Clamp, 1024, true);
+            var land = EnsureUnlitMaterial("MAT_" + art + "_Land", LoadTex(art + "Land"), true, 2950);
+            land.SetColor("_BaseColor", tint);
+            SaveLayer(land);
+            CreateBackdropPlane("Plateau", root, quad, land,
+                CameraLookTarget + rotation * new Vector3(center.x, center.y, 12f),
+                rotation, new Vector3(size.x, size.y, 1));
+        }
+
+        private static void MountainHeart(Transform heart, string art, Vector2 pivot, Vector2 size,
+            Vector2 center, bool fromRight)
+        {
+            var stairs = heart.Find("Sanctuary Stairs");
+            if (fromRight)
+            {
+                var p = stairs.localPosition;
+                stairs.localPosition = new Vector3(-p.x, p.y, p.z);
+                stairs.localRotation = Quaternion.AngleAxis(180f, Vector3.up) * stairs.localRotation;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(stairs);
+            }
+            var board = heart.GetComponent<SealHeartView>().BillboardTransform;
+            var dais = board.Find("Dais").gameObject;
+            dais.SetActive(false);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(dais);
+            ConfigureBattlefieldSprite(art, pivot, 512, true, mipBias: -.45f);
+            var building = CreateSpriteChild(art, heart, LoadSprite(art), LoadShrineMaterial(), Vector3.zero, size.y);
+            var socket = new Vector3(center.x, center.y, -.38f);
+            building.transform.localPosition = board.localPosition + board.localRotation * socket;
+            building.transform.localRotation = board.localRotation;
+            var bounds = building.sprite.bounds.size;
+            building.transform.localScale = new Vector3(size.x / bounds.x, size.y / bounds.y, 1f);
+
+            // Оставляем весь живой узел SealHeartView и его состояния idle / leak.
+            PlaceHeartLayer(board.Find("Crystal Pose"), socket + new Vector3(0, .28f, -.15f),
+                new Vector3(.69f, .52f, .52f));
+            PlaceHeartLayer(board.Find("Rune Ring Pose"), socket + new Vector3(0, .06f, -.20f),
+                new Vector3(.33f, .18f, .33f));
+            var glow = board.Find("Idle Glow").GetComponent<SpriteRenderer>();
+            PlaceHeartLayer(glow.transform, socket + new Vector3(0, .12f, -.08f),
+                Vector3.one * (.82f / glow.sprite.bounds.size.y));
+            PlaceHeartLayer(board.Find("Shock Ring Pose"), socket + new Vector3(0, .15f, -.23f), Vector3.one * .78f);
+            PlaceHeartLayer(board.Find("Void Wisps Pose"), socket + new Vector3(0, .03f, -.23f), Vector3.one * .73f);
+        }
+
         internal static void SaveMistTerracesEnvironment(BattleScenarioConfig config, Camera camera)
         {
             EnsureBattlefieldAssetsExist();
@@ -891,50 +947,16 @@ namespace Veilward.Editor
             try
             {
                 var rotation = camera.transform.rotation;
-                CreateBattleBackdrop(root.transform, rotation);
-                var island = Child("Terrace Island", root.transform);
-                island.localPosition = new Vector3(.15f, 0f, .22f);
-                island.localScale = new Vector3(.98f, 1f, .83f);
-                CreateStaticMesh("Plateau", island, LoadMesh("SanctuaryIslandTop"), LoadMat("MAT_Bridge_IslandGrass"), false);
-                var rock = LoadMat("MAT_Battle_IslandCliff");
-                CreateStaticMesh("Cliff", island, LoadMesh("SanctuaryIslandCliff"), rock, false);
+                MountainLandscape(root.transform, rotation, "Terraces", Vector2.zero,
+                    new Vector2(.35f, -.64f), new Vector2(16.2f, 9.25f), new Color(.76f, .98f, 1f));
                 CreateStaticMesh("Route", root.transform, route, LoadMat("MAT_Battle_RoadFlagstone"), false);
-
-                var waterfalls = Child("Terrace Waterfalls", root.transform);
-                var waterfall = LoadMat("MAT_Battle_WaterfallBasin");
-                var towardCamera = rotation * Vector3.back;
-                PlaceWaterfallBasin("West Spillway", waterfalls, LoadSprite("WaterfallBasinLeft"), waterfall,
-                    new Vector3(-5.4f, -.21f, -3.82f) + towardCamera * 1.05f, rotation, 2.64f);
-                PlaceWaterfallBasin("East Spillway", waterfalls, LoadSprite("WaterfallBasinRight"), waterfall,
-                    new Vector3(3.75f, -.27f, -4.01f) + towardCamera * 1.02f, rotation, 2.58f);
-
-                var shrine = LoadShrineMaterial();
-                var garden = Child("Terrace Plantings", root.transform);
-                foreach (var (name, sprite, x, z, height, flip) in new[]
-                         {
-                             ("West Sakura", "PropSakuraBranch", -5.15f, 2.40f, 1.48f, false),
-                             ("Gate Lantern", "PropStoneLantern", -5.95f, -2.22f, .57f, false),
-                             ("West Moss", "PropMossRocksA", -3.32f, 2.86f, .60f, false),
-                             ("West Fern", "PropFernTuft", -4.18f, -3.21f, .60f, true),
-                             ("North Rocks", "PropMossRocksA", -.58f, 2.85f, .52f, false),
-                             ("North Lantern", "PropStoneLantern", .03f, 2.37f, .55f, false),
-                             ("North Pine", "PropBonsaiShrub", .57f, 3.08f, .96f, true),
-                             ("South Boulders", "PropRiverBoulders", -.75f, -2.88f, .65f, true),
-                             ("South Fern", "PropFernTuft", .55f, -2.8f, .62f, false),
-                             ("Heart Sakura", "PropSakuraBranch", 2.46f, 3.35f, 1.18f, true),
-                             ("East Lantern", "PropStoneLantern", 5.84f, -1.73f, .58f, true),
-                             ("East Bonsai", "PropBonsaiShrub", 6.05f, 2.53f, .82f, true),
-                             ("East Fern", "PropFernTuft", 4.42f, -2.75f, .52f, false)
-                         })
-                    PlaceDecorSprite(name, garden, LoadSprite(sprite), shrine,
-                        new Vector3(x, BuildCellOverlay.IslandSurfaceY, z), rotation, height, flip);
-
                 var heart = CreateRouteLandmarks(simulation, root.transform, rotation,
                     spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
-                var stairs = heart.Find("Sanctuary Stairs");
-                var stepsPosition = stairs.localPosition;
-                stairs.localPosition = new Vector3(-stepsPosition.x, stepsPosition.y, stepsPosition.z);
-                stairs.localRotation = Quaternion.AngleAxis(180f, Vector3.up) * stairs.localRotation;
+                DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>(), null);
+                PlaceDecorSprite("Wet Gate Stones", root.transform, LoadSprite("PropMossRocksA"), LoadShrineMaterial(),
+                    new Vector3(-6.62f, BuildCellOverlay.IslandSurfaceY, -1.3f), rotation, .41f, false);
+                MountainHeart(heart, "TerracesPavilion", new Vector2(.48f, .39f),
+                    new Vector2(1.70f, 2.06f), new Vector2(-.12f, .16f), fromRight: true);
 
                 if (PrefabUtility.SaveAsPrefabAsset(root, MistTerracesPrefabPath) == null)
                     throw new InvalidOperationException("Failed to save Mist Terraces environment.");
