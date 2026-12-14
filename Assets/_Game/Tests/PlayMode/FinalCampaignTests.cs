@@ -297,6 +297,62 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator FinalOccupiedFinish()
+        {
+            var output = Environment.GetEnvironmentVariable("VEILWARD_FINAL_EVENTS");
+            if (string.IsNullOrEmpty(output)) yield return OccupiedFinish(null);
+            else yield return CampaignMenuTestUi.AtGameViewSizes(aspect => OccupiedFinish(Path.Combine(output, aspect)));
+        }
+
+        private IEnumerator OccupiedFinish(string output)
+        {
+            foreach (int map in new[] { 9, 10 })
+            {
+                yield return LoadFinalWave(map, 6);
+                var b = Battle;
+                var sim = b.Simulation;
+                // Две базовые башни оставляют живые цели для проверки вспышки между ними.
+                foreach (int z in new[] { 0, map == 9 ? -2 : 2 })
+                    Assert.That(b.PlaceTower(new TowerDefinitionId("gale"), new GridCoordinate(4,z)).Success);
+                var previous = Time.timeScale;
+                Time.timeScale = 0;
+                try
+                {
+                    Assert.That(b.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                    b.FreezePresentationClock();
+                    b.AdvanceFrame(0);
+                    bool leak = false, approach = false;
+                    for (int tick = 1; tick <= 850 && sim.State.Phase == BattlePhase.Combat; tick++)
+                    {
+                        b.AdvanceFrame(1f / SimulationTiming.TicksPerSecond);
+                        if (map == 10 && tick == 120)
+                        {
+                            var first = sim.State.Enemies.OrderByDescending(e => e.DistanceAlongPath).First();
+                            CastFinalSeal(b, sim.Path.GetPosition(first.DistanceAlongPath));
+                        }
+                        if (!leak && b.SealHeart.IsLeakPulseActive)
+                        {
+                            leak = true;
+                            Assert.That(sim.State.BaseHealth, Is.InRange(1, 15));
+                            TestContext.WriteLine($"map={map} pulse={sim.State.Tick} hp={sim.State.BaseHealth}");
+                            yield return Snapshot(output, map + "-occupied-leak");
+                        }
+                        if (map == 9 && leak) break;
+                        var boss = sim.State.Enemies.FirstOrDefault(e => e.Definition.Id.Value == BossHudController.BossId);
+                        if (boss == null || sim.Path.TotalLength - boss.DistanceAlongPath > .7f) continue;
+                        approach = true;
+                        TestContext.WriteLine($"map={map} approach={sim.State.Tick} hp={sim.State.BaseHealth}");
+                        yield return Snapshot(output, "10-occupied-warden");
+                        break;
+                    }
+                    Assert.That(leak, Is.True, $"Нет реакции Сердца на карте {map}");
+                    if (map == 10) Assert.That(approach, Is.True, "Страж не вышел на настил");
+                }
+                finally { Time.timeScale = previous; }
+            }
+        }
+
+        [UnityTest]
         public IEnumerator FinalWardenIsNotLastEnemy()
         {
             yield return LoadFinalWave(10, 6);
