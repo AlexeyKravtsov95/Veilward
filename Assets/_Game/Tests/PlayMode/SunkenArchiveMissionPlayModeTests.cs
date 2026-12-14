@@ -272,19 +272,14 @@ namespace Veilward.Tests.PlayMode
             battle.OpeningFoxBanner.Dismiss();
             var environment = battle.SpawnPortal.transform.parent;
             var road = environment.Find("Route").gameObject.AddComponent<MeshCollider>();
-            var plateau = environment.Find("Plateau").gameObject.AddComponent<MeshCollider>();
-            var pools = environment.Find("Flooded Reading Rooms").GetComponentsInChildren<MeshFilter>()
-                .Where(filter => filter.name.EndsWith(" Water", StringComparison.Ordinal))
-                .Select(filter => filter.gameObject.AddComponent<MeshCollider>())
-                .ToArray();
-            Assert.That(pools, Has.Length.EqualTo(3));
+            var plateau = environment.Find("Plateau");
+            var mask = new Veilward.Tests.Shared.FinalIslandMask(plateau, Camera.main, "ArchiveLand");
             var path = battle.Simulation.Path;
             for (var distance = .025f; distance < path.TotalLength; distance += .05f)
             {
                 var point = path.GetPosition(distance);
                 Assert.That(IsOver(road, point.X, point.Y), Is.True, $"gallery at {point.X:F2}/{point.Y:F2}");
-                Assert.That(IsOver(plateau, point.X, point.Y), Is.True, $"plateau at {point.X:F2}/{point.Y:F2}");
-                Assert.That(pools.Any(pool => IsOver(pool, point.X, point.Y)), Is.False, $"wet gallery at {point.X:F2}/{point.Y:F2}");
+                Assert.That(mask.Dry(point.X, point.Y), Is.True, $"dry road at {point.X:F2}/{point.Y:F2}");
             }
             var start = path.GetPosition(0f);
             var end = path.GetPosition(path.TotalLength);
@@ -302,9 +297,8 @@ namespace Veilward.Tests.PlayMode
                 if (battle.Simulation.Grid.GetState(cell) != GridCellState.Available) continue;
                 cells++;
                 var center = map.GetCellCenter(cell);
-                Assert.That(IsOver(plateau, center.X, center.Y), Is.True, cell.ToString());
+                Assert.That(mask.Dry(center.X, center.Y), Is.True, cell.ToString());
                 Assert.That(IsOver(road, center.X, center.Y), Is.False, cell.ToString());
-                Assert.That(pools.Any(pool => IsOver(pool, center.X, center.Y)), Is.False, cell.ToString());
             }
             Assert.That(cells, Is.EqualTo(8));
             yield return Capture("battle-gate-joint", new Vector3(start.X + .25f, .22f, start.Y), 440, 310);

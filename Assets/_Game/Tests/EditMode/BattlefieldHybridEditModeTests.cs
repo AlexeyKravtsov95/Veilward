@@ -1123,6 +1123,7 @@ namespace Veilward.Tests.EditMode
         [TestCase("MistTerraces", "TerracesPavilion", 1)]
         [TestCase("MoonlitRuins", "RuinsApse", 1)]
         [TestCase("StormPass", "PassBastion", -1)]
+        [TestCase("SunkenArchive", "ArchiveKeeper", -1)]
         public void MountainFinish_UsesSingleSocketAndFacesLastSegment(string map, string art, int side)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
@@ -1165,6 +1166,8 @@ namespace Veilward.Tests.EditMode
         [TestCase("RuinsLand", 1024, true)]
         [TestCase("PassSky", 1024, false)]
         [TestCase("PassLand", 1024, true)]
+        [TestCase("ArchiveSky", 1024, false)]
+        [TestCase("ArchiveLand", 1024, true)]
         public void DayIsland_MobileTextureBudget(string name, int size, bool alpha)
         {
             var path = BattleEnvironmentBuilder.BattlefieldTexturesFolder + name + ".png";
@@ -1193,6 +1196,7 @@ namespace Veilward.Tests.EditMode
         [TestCase("MistTerraces", "Terraces", "Plateau", 14)]
         [TestCase("MoonlitRuins", "Ruins", "Plateau", 16)]
         [TestCase("StormPass", "Pass", "Plateau", 8)]
+        [TestCase("SunkenArchive", "Archive", "Plateau", 8)]
         public void DayIsland_CoversWholeFootprintInCameraProjection(string config, string art, string plane, int count)
         {
             EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
@@ -1225,6 +1229,23 @@ namespace Veilward.Tests.EditMode
             try
             {
                 var alpha = ObservatoryMissionTests.AlphaSampler(surface, source, Project);
+                Veilward.Tests.Shared.FinalIslandMask mask = null;
+                if (art is "Archive" or "Crimson" or "Seal")
+                {
+                    mask = new Veilward.Tests.Shared.FinalIslandMask(surface, Camera.main, art + "Land");
+                    using var sha = System.Security.Cryptography.SHA256.Create();
+                    var bytes = System.IO.File.ReadAllBytes(AssetDatabase.GetAssetPath(renderer.sharedMaterial.mainTexture));
+                    Assert.That(BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant(),
+                        Is.EqualTo(mask.Sha256), "При замене рисунка заново сверить маску сухой опоры");
+                    var quad = surface.GetComponent<MeshFilter>().sharedMesh;
+                    var vertices = quad.vertices;
+                    var uv = quad.uv;
+                    for (int i = 0; i < vertices.Length; i++)
+                    {
+                        Assert.That(uv[i], Is.EqualTo((Vector2)vertices[i] + Vector2.one * .5f));
+                        Assert.That(vertices[i].z, Is.Zero);
+                    }
+                }
                 if (mountain)
                 {
                     Assert.That(root.GetComponentsInChildren<SealHeartView>().Length, Is.EqualTo(1));
@@ -1232,8 +1253,31 @@ namespace Veilward.Tests.EditMode
                     Assert.That(root.Find("Sanctuary Backdrop/Backdrop Sky").GetComponent<MeshRenderer>().sharedMaterial.mainTexture.name,
                         Is.EqualTo(art + "Sky"));
                     var road = root.Find("Route");
-                    foreach (var vertex in road.GetComponent<MeshFilter>().sharedMesh.vertices)
-                        Assert.That(alpha(Project(road.TransformPoint(vertex))), Is.GreaterThanOrEqualTo(.95f), vertex.ToString());
+                    var strip = road.GetComponent<MeshFilter>().sharedMesh.vertices.Select(road.TransformPoint).ToArray();
+                    foreach (var vertex in strip)
+                        Assert.That(alpha(Project(vertex)), Is.GreaterThanOrEqualTo(.95f), vertex.ToString());
+                    if (mask != null)
+                    {
+                        // Пять вершин поперёк CreateFlagstoneStrip. Проверить и длинные пролёты между сечениями.
+                        const int columns = 5;
+                        Assert.That(strip.Length % columns, Is.Zero);
+                        Assert.That(strip.Length, Is.GreaterThan(columns));
+                        float minRoad = 1;
+                        for (int i = columns; i < strip.Length; i++)
+                        {
+                            var a = strip[i - columns];
+                            var b = strip[i];
+                            int n = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(a,b) * 200));
+                            for (int j = 0; j <= n; j++)
+                            {
+                                var point = Vector3.Lerp(a, b, (float)j / n);
+                                if (!mask.Dry(point)) Assert.Fail($"{art} road {i % columns} at {point}");
+                                minRoad = Mathf.Min(minRoad, alpha(Project(point)));
+                            }
+                        }
+                        TestContext.WriteLine($"{art} road minAlpha={minRoad:F4}");
+                        Assert.That(minRoad, Is.AtLeast(.95f));
+                    }
                 }
                 int tested = 0;
                 int steps = Mathf.CeilToInt(Mathf.Max(bounds.size.x, bounds.size.z) * 200);
@@ -1250,6 +1294,7 @@ namespace Veilward.Tests.EditMode
                     {
                         var world = new Vector3(x + Mathf.Lerp(bounds.min.x, bounds.max.x, (float)i / steps),
                             BuildCellOverlay.IslandSurfaceY, z + Mathf.Lerp(bounds.min.z, bounds.max.z, (float)j / steps));
+                        if (mask != null && !mask.Dry(world)) Assert.Fail($"{art} {cell} at {world}");
                         minimum = Mathf.Min(minimum, alpha(Project(world)));
                     }
                     TestContext.WriteLine($"{art} {cell} samples={(steps + 1) * (steps + 1)} minAlpha={minimum:F4}");
