@@ -889,7 +889,7 @@ namespace Veilward.Editor
             ConfigureBattlefieldTexture(art + "Sky", TextureWrapMode.Clamp, 1024, false);
             var sky = EnsureUnlitMaterial("MAT_" + art + "_Sky", LoadTex(art + "Sky"), false, 2000);
             SaveLayer(sky);
-            CreateBackdropPlane("Distant Landscape", root, quad, sky,
+            CreateBackdropPlane("Backdrop Sky", Child("Sanctuary Backdrop", root), quad, sky,
                 CameraLookTarget + rotation * new Vector3(skyOffset.x, skyOffset.y, 38f),
                 rotation, new Vector3(27f, 15.2f, 1));
             ConfigureBattlefieldTexture(art + "Land", TextureWrapMode.Clamp, 1024, true);
@@ -979,14 +979,18 @@ namespace Veilward.Editor
             {
                 var rotation = camera.transform.rotation;
                 // Луна находится в проломе арки слева. Проекция сохраняет диск при 16:10.
-                MountainLandscape(root.transform, rotation, "Ruins", new Vector2(.95f, -.06f),
-                    new Vector2(.45f, .20f), new Vector2(15.32f, 7.72f), Color.white);
+                MountainLandscape(root.transform, rotation, "Ruins", new Vector2(.67f, -.84f),
+                    new Vector2(.92f, .20f), new Vector2(14.78f, 7.72f), Color.white);
                 var stone = TintMaterial("MAT_MoonlitRuins_Flagstone", LoadMat("MAT_Battle_RoadFlagstone"),
                     new Color(.67f, .80f, 1f));
                 CreateStaticMesh("Route", root.transform, route, stone, false);
                 var heart = CreateRouteLandmarks(simulation, root.transform, rotation,
                     spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
                 DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>(), null);
+                var stairs = heart.Find("Sanctuary Stairs").GetComponent<MeshRenderer>();
+                stairs.sharedMaterial = TintMaterial("MAT_Ruins_Steps", LoadMat("MAT_Battle_SanctuaryStairs"),
+                    new Color(.65f, .77f, 1f));
+                PrefabUtility.RecordPrefabInstancePropertyModifications(stairs);
                 MountainHeart(heart, "RuinsApse", new Vector2(.44f, .345f),
                     new Vector2(1.71f, 1.68f), new Vector2(-.08f, .115f), fromRight: true);
 
@@ -1010,7 +1014,7 @@ namespace Veilward.Editor
             try
             {
                 var rotation = camera.transform.rotation;
-                MountainLandscape(root.transform, rotation, "Pass", new Vector2(-1.1f, -.61f),
+                MountainLandscape(root.transform, rotation, "Pass", new Vector2(.87f, -.05f),
                     new Vector2(.13f, -.5f), new Vector2(14.98f, 9.83f), Color.white);
                 var stone = TintMaterial("MAT_StormPass_Flagstone", LoadMat("MAT_Battle_RoadFlagstone"),
                     new Color(.78f, .90f, .96f));

@@ -1166,7 +1166,7 @@ namespace Veilward.Tests.EditMode
             EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
             var root = art == "Sanctuary" ? GameObject.Find(BattleEnvironmentBuilder.RootName).transform :
                 AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.BattlefieldPrefabsFolder +
-                    ($"P_Environment_{(art == "Bridge" ? "BridgeBetweenIslands" : config)}.prefab")).transform;
+                    $"P_Environment_{(art == "Bridge" ? "BridgeBetweenIslands" : config)}.prefab").transform;
             var grid = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>($"Assets/_Game/Configs/{config}.asset")
                 .CreateSimulation().Grid;
             var camera = Camera.main.transform;
@@ -1197,7 +1197,7 @@ namespace Veilward.Tests.EditMode
                 {
                     Assert.That(root.GetComponentsInChildren<SealHeartView>().Length, Is.EqualTo(1));
                     Assert.That(root.GetComponentsInChildren<SpawnPortalView>().Length, Is.EqualTo(1));
-                    Assert.That(root.Find("Distant Landscape").GetComponent<MeshRenderer>().sharedMaterial.mainTexture.name,
+                    Assert.That(root.Find("Sanctuary Backdrop/Backdrop Sky").GetComponent<MeshRenderer>().sharedMaterial.mainTexture.name,
                         Is.EqualTo(art + "Sky"));
                     var road = root.Find("Route");
                     foreach (var vertex in road.GetComponent<MeshFilter>().sharedMesh.vertices)

@@ -19,8 +19,11 @@ namespace Veilward.Tests.PlayMode
 {
     public sealed partial class HybridPanelTests
     {
-        private static string[] MountainTour => DayMissions.Concat(new[]
-            { "moonlit-ruins-v4", "storm-pass-v4", "sunken-archive-v4" }).ToArray();
+        private static readonly string[] MountainTour =
+        {
+            Sanctuary7, "bridge-between-islands-v6", "observatory-v6", "wind-garden-v4",
+            "mist-terraces-v4", "moonlit-ruins-v4", "storm-pass-v4", "sunken-archive-v4"
+        };
 
         [UnityTest, Timeout(360000)]
         public IEnumerator MountainIslands()
@@ -32,6 +35,99 @@ namespace Veilward.Tests.PlayMode
             var output = Environment.GetEnvironmentVariable("VEILWARD_MOUNTAINS");
             if (string.IsNullOrEmpty(output)) yield return VisitMountains(null);
             else yield return CampaignMenuTestUi.AtGameViewSizes(aspect => VisitMountains(Path.Combine(output, aspect)));
+        }
+
+        // Два отдельных процесса с VEILWARD_MOUNTAIN_COLD=write и read либо один обычный прогон.
+        [UnityTest, Timeout(120000)]
+        public IEnumerator MountainColdSlots()
+        {
+            var stage = Environment.GetEnvironmentVariable("VEILWARD_MOUNTAIN_COLD");
+            var directory = stage is "write" or "read" ? Path.GetFullPath("TestResults/MAP2/cold") : _root;
+            for (int map = 5; map <= 7; map++)
+            {
+                var id = MountainTour[map - 1];
+                var choice = map == 5 ? Blessing.Sight : map == 6 ? Blessing.Gift : Blessing.Seal;
+                var pending = Path.Combine(directory, map + "-pending");
+                var accepted = Path.Combine(directory, map + "-accepted");
+                if (stage != "read")
+                {
+                    Assert.That(new TutorialProgressStore(pending).TryWrite(TutorialProgress.Skipped));
+                    var original = new WaveCheckpointStore(pending);
+                    BattleSessionContext.SetNewGame(original, id);
+                    yield return SceneManager.LoadSceneAsync("Battle");
+                    yield return null;
+                    var b = Battle;
+                    b.OpeningFoxBanner.Dismiss();
+                    var sim = b.Simulation;
+                    // Покупки HYBRID.3 первых трёх волн без подмены старта и выдачи золота.
+                    var cells = map switch
+                    {
+                        5 => new[] { (3,0), (4,0), (4,1), (-2,0), (-4,0) },
+                        6 => new[] { (3,-1), (-1,1), (2,0), (2,-1), (4,-1), (0,0) },
+                        _ => new[] { (1,0), (-2,0), (-1,0), (1,-1), (2,-1) }
+                    };
+                    var previous = Time.timeScale;
+                    Time.timeScale = 0;
+                    try
+                    {
+                        for (int wave = 0, index = 0; wave < 3; wave++)
+                        {
+                            while (index < cells.Length)
+                            {
+                                var (x,z) = cells[index];
+                                if (!b.PlaceTower(new TowerDefinitionId(index % 2 == 0 ? "gale" : "stone"),
+                                    new GridCoordinate(x,z)).Success) break;
+                                index++;
+                            }
+                            if (wave == 2) Assert.That(index, Is.EqualTo(cells.Length));
+                            Assert.That(b.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                            b.FreezePresentationClock();
+                            b.AdvanceFrame(0);
+                            for (int tick = 0; tick < 1400 && sim.State.Phase == BattlePhase.Combat; tick++)
+                            {
+                                if (sim.WaveElapsedTicks >= 120 && sim.AbilityState.CooldownRemainingTicks == 0 &&
+                                    sim.State.Enemies.Count > 0)
+                                {
+                                    var first = sim.State.Enemies.OrderByDescending(e => e.DistanceAlongPath).First();
+                                    var seal = b.GetComponent<AbilityController>();
+                                    Assert.That(seal.BeginPreview());
+                                    Assert.That(seal.SelectTarget(sim.Path.GetPosition(first.DistanceAlongPath)));
+                                    Assert.That(seal.ConfirmPreview());
+                                    seal.DispatchIntent();
+                                    Assert.That(seal.LastCast?.Succeeded, Is.True);
+                                }
+                                b.AdvanceFrame(1f / SimulationTiming.TicksPerSecond);
+                                if (stage == "write" && wave == 2 && tick == 199)
+                                    yield return Snapshot(pending, "regular");
+                            }
+                            Assert.That(sim.State.Phase, Is.EqualTo(BattlePhase.WaveComplete));
+                            if (wave < 2) Assert.That(b.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+                        }
+                    }
+                    finally { Time.timeScale = previous; }
+                    yield return null;
+                    Assert.That(sim.BlessingState, Is.EqualTo(BlessingPhase.Pending));
+                    Assert.That(new TutorialProgressStore(accepted).TryWrite(TutorialProgress.Skipped));
+                    File.Copy(original.PrimaryPath, new WaveCheckpointStore(accepted).PrimaryPath, true);
+                    yield return ThroughMenu(accepted);
+                    yield return null;
+                    Button("Blessing " + choice).onClick.Invoke();
+                    Button("Accept Blessing").onClick.Invoke();
+                    Assert.That(Battle.Simulation.ActiveBlessing, Is.EqualTo(choice));
+                    if (stage == "write") continue;
+                }
+                yield return ThroughMenu(pending);
+                Assert.That(Battle.Simulation.Blessings.ContentId, Is.EqualTo(id));
+                Assert.That(Battle.Simulation.BlessingState, Is.EqualTo(BlessingPhase.Pending));
+                Assert.That(Battle.Simulation.State.WaveIndex, Is.EqualTo(2));
+                int gold = Battle.Simulation.State.Gold;
+                yield return ThroughMenu(accepted);
+                var restored = Battle.Simulation;
+                Assert.That(restored.Blessings.ContentId, Is.EqualTo(id));
+                Assert.That(restored.ActiveBlessing, Is.EqualTo(choice));
+                Assert.That(restored.State.Gold, Is.EqualTo(gold + (map == 6 ? Blessing.Gold : 0)));
+                Assert.That(Battle.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+            }
         }
 
         private IEnumerator VisitMountains(string directory)
@@ -61,6 +157,12 @@ namespace Veilward.Tests.PlayMode
                 Assert.That(sim.ActiveBlessing, Is.Null);
                 Assert.That(Object.FindObjectsByType<SealHeartView>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
                 Assert.That(Object.FindObjectsByType<SpawnPortalView>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
+                var landscapes = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
+                    .Where(r => r.enabled && r.sharedMaterial && r.sharedMaterial.HasProperty("_BaseMap") && r.sharedMaterial.mainTexture)
+                    .Select(r => r.sharedMaterial.mainTexture.name)
+                    .Where(n => n is "TerracesSky" or "RuinsSky" or "PassSky").ToArray();
+                var sky = map switch { 5 => "TerracesSky", 6 => "RuinsSky", 7 => "PassSky", _ => null };
+                Assert.That(landscapes, Is.EqualTo(sky == null ? Array.Empty<string>() : new[] { sky }));
                 var path = directory == null ? null : Path.Combine(directory, map == 1 && returning ? "return" : map.ToString());
                 yield return Snapshot(path, "start");
                 if (path != null && (map == 1 || map >= 5 && map <= 7))
@@ -215,6 +317,8 @@ namespace Veilward.Tests.PlayMode
                         Assert.That(seal.BeginPreview());
                         Assert.That(seal.SelectTarget(new PathPosition(-2,1)));
                         Assert.That(seal.ConfirmPreview());
+                        seal.DispatchIntent();
+                        Assert.That(seal.LastCast?.Succeeded, Is.True);
                     }
                     if (speed == 1 && !string.IsNullOrEmpty(frames) && Screen.height == 720 && tick >= 123 && tick % 3 == 0)
                         yield return Snapshot(Path.Combine(frames, map.ToString()), $"{(tick - 120) / 3:000}");
