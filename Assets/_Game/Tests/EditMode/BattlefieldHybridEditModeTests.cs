@@ -1125,6 +1125,7 @@ namespace Veilward.Tests.EditMode
         [TestCase("StormPass", "PassBastion", -1)]
         [TestCase("SunkenArchive", "ArchiveKeeper", -1)]
         [TestCase("CrimsonGate", "CrimsonBastion", -1)]
+        [TestCase("LastSeal", "SealAltar", -1)]
         public void MountainFinish_UsesSingleSocketAndFacesLastSegment(string map, string art, int side)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
@@ -1171,6 +1172,8 @@ namespace Veilward.Tests.EditMode
         [TestCase("ArchiveLand", 1024, true)]
         [TestCase("CrimsonSky", 1024, false)]
         [TestCase("CrimsonLand", 1024, true)]
+        [TestCase("SealSky", 1024, false)]
+        [TestCase("SealLand", 1024, true)]
         public void DayIsland_MobileTextureBudget(string name, int size, bool alpha)
         {
             var path = BattleEnvironmentBuilder.BattlefieldTexturesFolder + name + ".png";
@@ -1201,6 +1204,7 @@ namespace Veilward.Tests.EditMode
         [TestCase("StormPass", "Pass", "Plateau", 8)]
         [TestCase("SunkenArchive", "Archive", "Plateau", 8)]
         [TestCase("CrimsonGate", "Crimson", "Plateau", 9)]
+        [TestCase("LastSeal", "Seal", "Plateau", 13)]
         public void DayIsland_CoversWholeFootprintInCameraProjection(string config, string art, string plane, int count)
         {
             EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");

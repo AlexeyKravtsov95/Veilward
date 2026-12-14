@@ -40,6 +40,14 @@ namespace Veilward.Tests.Shared
                         new(1520,316), new(1480,510), new(1392,531), new(1200,536), new(944,550),
                         new(625,566), new(422,595), new(337,563), new(162,552), new(153,426) };
                     break;
+                case "SealLand":
+                    Sha256 = "570936241d43a69c62464051cf8be33f4899c6d926b38bb640d1809668accb8b";
+                    _size = new Vector2(1672, 941);
+                    // Колоннада и разрыв в задней стене, золотая кайма и трещина у переднего края.
+                    _outline = new Vector2[] { new(177,372), new(324,308), new(533,291), new(831,290),
+                        new(1150,279), new(1366,276), new(1466,323), new(1520,519), new(1440,589),
+                        new(1136,607), new(818,608), new(267,612), new(125,548) };
+                    break;
                 default: throw new ArgumentOutOfRangeException(nameof(texture));
             }
         }
