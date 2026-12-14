@@ -925,7 +925,7 @@ namespace Veilward.Editor
             building.transform.localScale = new Vector3(size.x / bounds.x, size.y / bounds.y, 1f);
 
             // Оставляем весь живой узел SealHeartView и его состояния idle / leak.
-            PlaceHeartLayer(board.Find("Crystal Pose"), socket + new Vector3(0, .28f, -.15f),
+            PlaceHeartLayer(board.Find("Crystal Pose"), socket + new Vector3(0, fromRight ? .365f : .28f, -.15f),
                 new Vector3(.69f, .52f, .52f));
             PlaceHeartLayer(board.Find("Rune Ring Pose"), socket + new Vector3(0, .06f, -.20f),
                 new Vector3(.33f, .18f, .33f));
@@ -956,7 +956,7 @@ namespace Veilward.Editor
                 PlaceDecorSprite("Wet Gate Stones", root.transform, LoadSprite("PropMossRocksA"), LoadShrineMaterial(),
                     new Vector3(-6.62f, BuildCellOverlay.IslandSurfaceY, -1.3f), rotation, .41f, false);
                 MountainHeart(heart, "TerracesPavilion", new Vector2(.48f, .39f),
-                    new Vector2(1.70f, 2.06f), new Vector2(-.12f, .16f), fromRight: true);
+                    new Vector2(1.82f, 2.06f), new Vector2(-.44f, .245f), fromRight: true);
 
                 if (PrefabUtility.SaveAsPrefabAsset(root, MistTerracesPrefabPath) == null)
                     throw new InvalidOperationException("Failed to save Mist Terraces environment.");
@@ -992,7 +992,7 @@ namespace Veilward.Editor
                     new Color(.65f, .77f, 1f));
                 PrefabUtility.RecordPrefabInstancePropertyModifications(stairs);
                 MountainHeart(heart, "RuinsApse", new Vector2(.44f, .345f),
-                    new Vector2(1.71f, 1.68f), new Vector2(-.08f, .115f), fromRight: true);
+                    new Vector2(1.76f, 1.68f), new Vector2(-.27f, .19f), fromRight: true);
 
                 if (PrefabUtility.SaveAsPrefabAsset(root, MoonlitRuinsPrefabPath) == null)
                     throw new InvalidOperationException("Failed to save Moonlit Ruins environment.");

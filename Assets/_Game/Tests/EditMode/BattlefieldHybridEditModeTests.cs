@@ -1120,6 +1120,33 @@ namespace Veilward.Tests.EditMode
             }
         }
 
+        [TestCase("MistTerraces", "TerracesPavilion", 1)]
+        [TestCase("MoonlitRuins", "RuinsApse", 1)]
+        [TestCase("StormPass", "PassBastion", -1)]
+        public void MountainFinish_UsesSingleSocketAndFacesLastSegment(string map, string art, int side)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                BattleEnvironmentBuilder.BattlefieldPrefabsFolder + $"P_Environment_{map}.prefab");
+            var view = prefab.GetComponentInChildren<SealHeartView>();
+            Assert.That(view.BillboardTransform.Find("Dais").gameObject.activeSelf, Is.False);
+            Assert.That(view.transform.Find("Sanctuary Stairs").localPosition.x * side, Is.Positive);
+            var building = view.transform.Find(art).GetComponent<SpriteRenderer>();
+            Assert.That(building.sprite.name, Is.EqualTo(art));
+            Assert.That(view.CrystalTransform.localPosition.x,
+                Is.EqualTo(view.BillboardTransform.InverseTransformPoint(building.transform.position).x).Within(.0001f));
+            var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(building.sprite));
+            Assert.That(importer.textureType, Is.EqualTo(TextureImporterType.Sprite));
+            Assert.That(importer.isReadable, Is.False);
+            Assert.That(importer.mipmapEnabled && importer.alphaIsTransparency, Is.True);
+            foreach (var platform in new[] { "iPhone", "Android" })
+            {
+                var policy = importer.GetPlatformTextureSettings(platform);
+                Assert.That(policy.overridden, Is.True);
+                Assert.That(policy.maxTextureSize, Is.EqualTo(512));
+                Assert.That(policy.format, Is.EqualTo(TextureImporterFormat.ASTC_6x6));
+            }
+        }
+
         [TestCase("SanctuaryDaySky", 1024, false)]
         [TestCase("SanctuaryDayLand", 2048, true)]
         [TestCase("BridgeDaySky", 1024, false)]
