@@ -25,6 +25,9 @@ namespace Veilward.Tests.PlayMode
             "mist-terraces-v4", "moonlit-ruins-v4", "storm-pass-v4", "sunken-archive-v4"
         };
 
+        private static string MountainChoice(int map) =>
+            map == 5 ? Blessing.Sight : map == 6 ? Blessing.Gift : Blessing.Seal;
+
         [UnityTest, Timeout(360000)]
         public IEnumerator MountainIslands()
         {
@@ -46,7 +49,7 @@ namespace Veilward.Tests.PlayMode
             for (int map = 5; map <= 7; map++)
             {
                 var id = MountainTour[map - 1];
-                var choice = map == 5 ? Blessing.Sight : map == 6 ? Blessing.Gift : Blessing.Seal;
+                var choice = MountainChoice(map);
                 var pending = Path.Combine(directory, map + "-pending");
                 var accepted = Path.Combine(directory, map + "-accepted");
                 if (stage != "read")
@@ -130,6 +133,52 @@ namespace Veilward.Tests.PlayMode
             }
         }
 
+        [UnityTest, Timeout(120000)]
+        public IEnumerator MountainVictoryButtonsRestartWithCurrentRules()
+        {
+            for (int map = 5; map <= 7; map++)
+            {
+                yield return Load(MountainTour[map - 1]);
+                foreach (bool next in new[] { false, true })
+                {
+                    var b = Battle;
+                    var sim = b.Simulation;
+                    b.OpeningFoxBanner.Dismiss();
+                    SetPending(sim);
+                    Assert.That(sim.AcceptBlessing(sim.PendingBlessing, MountainChoice(map)));
+                    Assert.That(b.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
+                    // Нужна победа в живой сцене с активным бонусом, чтобы проверить сброс после обеих кнопок.
+                    var cp = sim.ExportCheckpoint();
+                    cp.waveIndex = 5;
+                    cp.gold = 7000;
+                    sim.RestoreCheckpoint(cp);
+                    foreach (var cell in OpenCells(sim))
+                    {
+                        var type = sim.State.Towers.Count % 2 == 0 ? "gale" : "stone";
+                        Assert.That(b.PlaceTower(new TowerDefinitionId(type), cell).Success);
+                        Assert.That(b.UpgradeTower(sim.State.Towers.Last().Id).Success);
+                    }
+                    Assert.That(b.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                    for (int t = 0; t < 1400 && sim.State.Phase == BattlePhase.Combat; t++)
+                        b.AdvanceFrame(1f / SimulationTiming.TicksPerSecond);
+                    Assert.That(sim.State.Phase, Is.EqualTo(BattlePhase.Victory), MountainTour[map - 1]);
+                    yield return null;
+                    var action = Button(next ? "Next Mission Button" : "Retry Battle Button");
+                    Assert.That(action.isActiveAndEnabled && action.interactable);
+                    action.onClick.Invoke();
+                    yield return null;
+                    yield return null;
+                    var fresh = Battle.Simulation;
+                    Assert.That(fresh.Blessings.ContentId, Is.EqualTo(MountainTour[next ? map : map - 1]));
+                    Assert.That(fresh.State.Phase, Is.EqualTo(BattlePhase.Preparation));
+                    Assert.That(fresh.State.WaveIndex, Is.Zero);
+                    Assert.That(fresh.State.Towers, Is.Empty);
+                    Assert.That(fresh.BlessingState, Is.EqualTo(BlessingPhase.Before));
+                    Assert.That(fresh.ActiveBlessing, Is.Null);
+                }
+            }
+        }
+
         private IEnumerator VisitMountains(string directory)
         {
             var returning = false;
@@ -199,7 +248,7 @@ namespace Veilward.Tests.PlayMode
             SetPending(Battle.Simulation);
             yield return null;
             yield return null;
-            var choice = map == 5 ? Blessing.Sight : map == 6 ? Blessing.Gift : Blessing.Seal;
+            var choice = MountainChoice(map);
             var gold = Battle.Simulation.State.Gold;
             var card = Button("Blessing " + choice);
             using (var touch = new SyntheticTouchscreen())

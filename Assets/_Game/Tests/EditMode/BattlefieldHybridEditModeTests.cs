@@ -1132,6 +1132,11 @@ namespace Veilward.Tests.EditMode
             Assert.That(view.transform.Find("Sanctuary Stairs").localPosition.x * side, Is.Positive);
             var building = view.transform.Find(art).GetComponent<SpriteRenderer>();
             Assert.That(building.sprite.name, Is.EqualTo(art));
+            var floor = building.sharedMaterial;
+            var road = prefab.transform.Find("Route").GetComponent<MeshRenderer>().sharedMaterial;
+            Assert.That(floor.renderQueue, Is.GreaterThan(road.renderQueue).And.LessThan(3000));
+            Assert.That(floor.GetFloat("_DepthWrite"), Is.Zero);
+            Assert.That(floor.GetFloat("_StencilWriteMask"), Is.Zero);
             Assert.That(view.CrystalTransform.localPosition.x,
                 Is.EqualTo(view.BillboardTransform.InverseTransformPoint(building.transform.position).x).Within(.0001f));
             var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(building.sprite));

@@ -917,7 +917,9 @@ namespace Veilward.Editor
             dais.SetActive(false);
             PrefabUtility.RecordPrefabInstancePropertyModifications(dais);
             ConfigureBattlefieldSprite(art, pivot, 512, true, mipBias: -.45f);
-            var building = CreateSpriteChild(art, heart, LoadSprite(art), LoadShrineMaterial(), Vector3.zero, size.y);
+            // Настил под ногами врага не должен писать глубину и включать силуэт сквозь препятствие.
+            var building = CreateSpriteChild(art, heart, LoadSprite(art), LoadMat("MAT_Battle_WaterfallBasin"),
+                Vector3.zero, size.y);
             var socket = new Vector3(center.x, center.y, -.38f);
             building.transform.localPosition = board.localPosition + board.localRotation * socket;
             building.transform.localRotation = board.localRotation;
