@@ -212,8 +212,9 @@ namespace Veilward.Editor
             // Ближняя дымка за габаритом всей скалы, дальнее небо внутри farClipPlane=65.
             backdrop.localPosition = rotation * Vector3.forward * 7.25f;
             backdrop.Find("Backdrop Sky").GetComponent<Renderer>().sharedMaterial = DaySky("Sanctuary");
+            // URP восстанавливает очередь из _QueueOffset при открытии материала. Допустимо ±50.
             foreach (var (layer, source, alpha, queue) in new[]
-                     { ("Backdrop Clouds Mid", "Clouds", .12f, 2930), ("Backdrop Mist Near", "Mist", .09f, 2940) })
+                     { ("Backdrop Clouds Mid", "Clouds", .12f, 2950), ("Backdrop Mist Near", "Mist", .09f, 2951) })
             {
                 var haze = EnsureUnlitMaterial("MAT_Sanctuary_" + source, LoadTex("BattleBackdrop" + source), true, queue);
                 haze.SetColor("_BaseColor", new Color(1f, .90f, .82f, alpha));
@@ -266,7 +267,8 @@ namespace Veilward.Editor
         private static Material DayLand(string location)
         {
             ConfigureBattlefieldTexture(location + "DayLand", TextureWrapMode.Clamp, 2048, true);
-            var land = EnsureUnlitMaterial("MAT_" + location + "_Land", LoadTex(location + "DayLand"), true, 2950);
+            var land = EnsureUnlitMaterial("MAT_" + location + "_Land", LoadTex(location + "DayLand"), true,
+                location == "Sanctuary" ? 2952 : 2950);
             SaveLayer(land);
             return land;
         }

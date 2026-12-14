@@ -54,6 +54,11 @@ namespace Veilward.Tests.PlayMode
                 var simulation = battle.Simulation;
                 Assert.That(simulation.Blessings.ContentId, Is.EqualTo(DayMissions[map - 1]));
                 Assert.That(battle.ActiveEnvironment.GetComponentsInChildren<SpawnPortalView>().Length, Is.EqualTo(1));
+                var daySkies = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
+                    .Where(r => r.enabled && r.sharedMaterial && r.sharedMaterial.HasProperty("_BaseMap") && r.sharedMaterial.mainTexture)
+                    .Select(r => r.sharedMaterial.mainTexture.name).Where(n => n.EndsWith("DaySky")).ToArray();
+                var sky = map switch { 1 => "Sanctuary", 2 => "Bridge", 4 => "Garden", _ => null };
+                Assert.That(daySkies, Is.EqualTo(sky == null ? Array.Empty<string>() : new[] { sky + "DaySky" }));
                 if (map == 1 && returned) yield break;
                 if (map == 1) returned = true;
                 var path = directory == null ? null : Path.Combine(directory, map.ToString());
@@ -172,7 +177,6 @@ namespace Veilward.Tests.PlayMode
                     b.FreezePresentationClock();
                     b.AdvanceFrame(0);
                     var end = speed == 2 ? 150 : map == 4 ? 570 : map == 2 ? 500 : 466;
-                    var frames = Environment.GetEnvironmentVariable("VEILWARD_ISLAND_CLIP");
                     for (int tick = speed; tick <= end; tick += speed)
                     {
                         b.AdvanceFrame(1f / SimulationTiming.TicksPerSecond);
@@ -182,9 +186,6 @@ namespace Veilward.Tests.PlayMode
                             yield return Snapshot(path, $"t{tick}");
                         if (speed == 1 && tick == 283) yield return ProfileIsland(b.ActiveEnvironment, path);
                         if (speed == 2 && tick == 110) yield return Snapshot(path, "double");
-                        if (speed == 1 && !string.IsNullOrEmpty(frames) && Screen.height == 720 &&
-                            tick <= 180 && tick % 3 == 0)
-                            yield return Snapshot(Path.Combine(frames, map.ToString()), $"{tick / 3:000}");
                     }
                 }
                 finally { Time.timeScale = scale; }
@@ -228,6 +229,14 @@ namespace Veilward.Tests.PlayMode
             var cp = sim.ExportCheckpoint();
             cp.waveIndex = sim.State.WaveCount - 1;
             cp.gold = 500;
+            yield return Combat(map, path, b, cp, 1);
+            yield return Load(DayMissions[map - 1]);
+            yield return Combat(map, path, Battle, cp, 2);
+        }
+
+        private IEnumerator Combat(int map, string path, BattleSceneController b, BattleCheckpoint cp, int speed)
+        {
+            var sim = b.Simulation;
             sim.RestoreCheckpoint(cp);
             b.OpeningFoxBanner.Dismiss();
             var places = map switch
@@ -245,18 +254,23 @@ namespace Veilward.Tests.PlayMode
             try
             {
                 Assert.That(b.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+                if (speed == 2) Assert.That(b.TryToggleBattleSpeed());
                 b.FreezePresentationClock();
                 b.AdvanceFrame(0);
-                for (int tick = 1; tick <= (map == 2 ? 540 : 360); tick++)
+                var frames = Environment.GetEnvironmentVariable("VEILWARD_ISLAND_CLIP");
+                for (int tick = speed; tick <= (map == 2 ? 540 : 360); tick += speed)
                 {
                     b.AdvanceFrame(1f / SimulationTiming.TicksPerSecond);
                     Assert.That(sim.State.Tick, Is.EqualTo(tick));
+                    if (speed == 1 && !string.IsNullOrEmpty(frames) && Screen.height == 720 &&
+                        tick >= 123 && tick <= 360 && tick % 3 == 0)
+                        yield return Snapshot(Path.Combine(frames, map.ToString()), $"{(tick - 120) / 3:000}");
                     if (tick == 210 || tick == 270 || tick == 360 || tick == 540)
                     {
                         Assert.That(sim.State.Enemies.Count, Is.Positive);
-                        yield return Snapshot(path, $"wave{tick}");
+                        yield return Snapshot(path, speed == 1 ? $"wave{tick}" : $"fast{tick}");
                     }
-                    if (tick == 210)
+                    if (speed == 1 && tick == 210)
                     {
                         var pause = b.GetComponent<BattlePauseController>();
                         var phase = b.SpawnPortal.IdleTime;
@@ -295,6 +309,11 @@ namespace Veilward.Tests.PlayMode
                 if (i >= 6) rows.Add($"{UnityStats.batches},{UnityStats.drawCalls},{UnityStats.triangles},{materials},{transparent},{textures.Length},{bytes},{(gc.Valid ? gc.LastValue : -1)}");
             }
             File.WriteAllLines(Path.Combine(path, "render.csv"), rows);
+            var loaded = Resources.FindObjectsOfTypeAll<Texture2D>()
+                .Where(t => t.name.EndsWith("DaySky") || t.name.EndsWith("DayLand") || t.name == "BridgeSpan")
+                .OrderBy(t => t.name)
+                .Select(t => $"{t.name},{t.width},{t.height},{t.graphicsFormat},{UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(t)}");
+            File.WriteAllLines(Path.Combine(path, "loaded.csv"), loaded.Prepend("name,width,height,format,bytes"));
         }
 
         private static IEnumerator Snapshot(string path, string name)

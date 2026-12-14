@@ -1120,6 +1120,34 @@ namespace Veilward.Tests.EditMode
             }
         }
 
+        [TestCase("SanctuaryDaySky", 1024, false)]
+        [TestCase("SanctuaryDayLand", 2048, true)]
+        [TestCase("BridgeDaySky", 1024, false)]
+        [TestCase("BridgeDayLand", 2048, true)]
+        [TestCase("BridgeSpan", 1024, true)]
+        [TestCase("GardenDaySky", 1024, false)]
+        [TestCase("GardenDayLand", 2048, true)]
+        public void DayIsland_MobileTextureBudget(string name, int size, bool alpha)
+        {
+            var path = BattleEnvironmentBuilder.BattlefieldTexturesFolder + name + ".png";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            Assert.That(importer.textureType, Is.EqualTo(TextureImporterType.Default));
+            Assert.That(importer.maxTextureSize, Is.EqualTo(size));
+            Assert.That(importer.isReadable, Is.False);
+            Assert.That(importer.sRGBTexture && importer.mipmapEnabled, Is.True);
+            Assert.That(importer.alphaIsTransparency, Is.EqualTo(alpha));
+            Assert.That(importer.npotScale, Is.EqualTo(TextureImporterNPOTScale.None));
+            Assert.That(importer.filterMode, Is.EqualTo(FilterMode.Trilinear));
+            Assert.That(importer.wrapMode, Is.EqualTo(TextureWrapMode.Clamp));
+            foreach (var platform in new[] { "iPhone", "Android" })
+            {
+                var settings = importer.GetPlatformTextureSettings(platform);
+                Assert.That(settings.overridden, Is.True);
+                Assert.That(settings.maxTextureSize, Is.EqualTo(size));
+                Assert.That(settings.format, Is.EqualTo(TextureImporterFormat.ASTC_6x6));
+            }
+        }
+
         [TestCase("EightWaveAbilityBossV3", "Sanctuary", "Sanctuary Island/Dawn Meadow", 81)]
         [TestCase("BridgeBetweenIslandsV2", "Bridge", "Gate Island", 6)]
         [TestCase("BridgeBetweenIslandsV2", "Bridge", "Heart Island", 9)]
@@ -1140,6 +1168,14 @@ namespace Veilward.Tests.EditMode
             var renderer = surface.GetComponent<MeshRenderer>();
             Assert.That(renderer.sharedMaterial.mainTexture.name, Is.EqualTo(art + "DayLand"));
             Assert.That(renderer.sharedMaterial.renderQueue, Is.LessThan(2970));
+            if (art == "Sanctuary")
+            {
+                var backdrop = root.Find("Sanctuary Backdrop");
+                var clouds = backdrop.Find("Backdrop Clouds Mid").GetComponent<Renderer>().sharedMaterial;
+                var mist = backdrop.Find("Backdrop Mist Near").GetComponent<Renderer>().sharedMaterial;
+                Assert.That(clouds.renderQueue, Is.LessThan(mist.renderQueue));
+                Assert.That(mist.renderQueue, Is.LessThan(renderer.sharedMaterial.renderQueue));
+            }
             Assert.That(root.GetComponentsInChildren<Collider>(), Is.Empty);
             Assert.That(Vector3.Dot(surface.position - BattleEnvironmentBuilder.CameraLookTarget, camera.forward),
                 Is.GreaterThan(8f));
