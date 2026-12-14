@@ -71,7 +71,7 @@ namespace Veilward.Tests.PlayMode
                         if (state.Phase != BattlePhase.Combat) break;
                     }
                     b.AdvanceFrame(1f / SimulationTiming.TicksPerSecond);
-                    if (wave == 3 && tick == 199) yield return Snapshot(output, map + "-regular");
+                    if (!string.IsNullOrEmpty(output) && wave == 3 && tick == 99) yield return Snapshot(output, map + "-regular");
                     if (map == 10 && wave == 5 && !mixed && state.Enemies.Any(e => e.Definition.Id.Value == "swarm")
                         && state.Enemies.Any(e => e.Definition.Id.Value == "armored-shade"))
                     {
