@@ -1,0 +1,21 @@
+map,series,choice,active,raw,direct,applied,seal,hits,lastKill,gap100,plan,position,cast,wave,startGold,commands,remaining,coverage,kills,hp,endGold,tick,leaks,casts,phase,stars
+1,choice,lantern_gift,,276,322,500,187,2,276,929,GSGSGSGSGS,0,120,1,240,G(-2:0) S(-1:0),70,170 140,5,20,115,276,,120,WaveComplete,0
+1,choice,lantern_gift,,588,688,600,0,0,660,695,GSGSGSGSGS,0,120,2,115,G(1:0),35,170 140 170,11,20,85,660,,,WaveComplete,0
+1,choice,lantern_gift,,458,535,700,187,2,1013,878,GSGSGSGSGS,0,120,3,85,,85,170 140 170,18,20,140,1013,,780,WaveComplete,0
+1,choice,lantern_gift,,720,844,800,25,1,1380,728,GSGSGSGSGS,0,120,4,140,S(2:0),50,170 140 170 120,26,20,110,1380,,1380,WaveComplete,0
+1,choice,lantern_gift,lantern_gift,918,1074,900,0,0,1729,850,GSGSGSGSGS,0,120,5,150,G(-2:-1),70,170 140 170 120 162,35,20,135,1729,,,WaveComplete,0
+1,choice,lantern_gift,lantern_gift,844,977,1000,119,2,2104,850,GSGSGSGSGS,0,120,6,135,S(2:1),45,170 140 170 120 162 136,45,20,115,2104,,1980,WaveComplete,0
+1,choice,lantern_gift,lantern_gift,1038,1208,1100,0,0,2499,920,GSGSGSGSGS,0,120,7,115,G(-1:-1),35,170 140 170 120 162 136 154,56,20,110,2499,,,WaveComplete,0
+1,choice,lantern_gift,lantern_gift,1746,1753,1700,111,2,3084,547,GSGSGSGSGS,0,120,8,110,S(1:1),20,170 140 170 120 162 136 154 132,68,20,145,3084,,2619,Victory,3
+2,choice,lantern_gift,,252,291,400,117,2,426,743,GSGSGSGSGS,0,120,1,170,G(-2:-1) S(2:1),0,154 132,4,12,88,426,,120,WaveComplete,0
+2,choice,lantern_gift,,444,513,600,103,2,796,941,GSGSGSGSGS,0,120,2,88,G(-4:-1),8,154 132 117,10,12,114,796,,720,WaveComplete,0
+2,choice,lantern_gift,,764,890,800,0,0,1286,526,GSGSGSGSGS,0,120,3,114,S(4:1),24,154 132 117 106,18,12,148,1286,,,WaveComplete,0
+2,choice,lantern_gift,lantern_gift,750,505,780,311,3,1715,564,GSGSGSGSGS,0,120,4,188,G(-2:1) S(2:-1),18,154 132 117 106 114 92,25,12,133,1715,,1406,WaveComplete,0
+2,choice,lantern_gift,lantern_gift,1544,1328,1420,179,3,2227,413,GSGSGSGSGS,0,120,5,133,G(-5:-1),53,154 132 117 106 114 92 97,38,12,222,2227,,2006,WaveComplete,0
+2,choice,lantern_gift,lantern_gift,1482,1409,1440,115,1,2758,727,GSGSGSGSGS,0,120,6,222,S(-3:1) G(3:-1),52,154 132 117 106 114 92 97 76 97,49,12,244,2758,,2606,Victory,3
+4,choice,lantern_gift,,298,350,400,100,1,468,791,GSGSGSGSGS,0,120,1,245,G(3:0) S(3:1),75,237 190,4,14,163,468,,120,WaveComplete,0
+4,choice,lantern_gift,,512,598,600,59,1,936,850,GSGSGSGSGS,0,120,2,163,G(4:0),83,237 190 202,10,14,189,936,,720,WaveComplete,0
+4,choice,lantern_gift,,766,895,900,100,1,1376,946,GSGSGSGSGS,0,120,3,189,S(4:1) G(2:0),19,237 190 202 176 179,19,14,152,1376,,1320,WaveComplete,0
+4,choice,lantern_gift,lantern_gift,1574,1380,1220,0,0,1903,556,GSGSGSGSGS,0,120,4,192,S(0:1) G(-1:0),22,237 190 202 176 179 86 119,30,14,173,1903,,,WaveComplete,0
+4,choice,lantern_gift,lantern_gift,1708,1512,1660,294,3,2405,895,GSGSGSGSGS,0,120,5,173,S(-3:0) G(-3:-2),3,237 190 202 176 179 86 119 92 114,45,14,190,2405,,2023,WaveComplete,0
+4,choice,lantern_gift,lantern_gift,2232,2084,2100,215,3,2881,876,GSGSGSGSGS,0,120,6,190,S(-1:-2) G(1:-2),20,237 190 202 176 179 86 119 92 114 92 114,64,14,243,2881,,2623,Victory,3

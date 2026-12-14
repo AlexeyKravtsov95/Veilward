@@ -219,8 +219,7 @@ namespace Veilward.Tests.PlayMode
             battle.OpeningFoxBanner.Dismiss();
             var environment = battle.SpawnPortal.transform.parent;
             var route = environment.Find("Route");
-            var plateau = environment.Find("Garden Island/Plateau");
-            var cliff = environment.Find("Garden Island/Cliff");
+            var plateau = environment.Find("Garden Island");
             var road = route.gameObject.AddComponent<MeshCollider>();
             var grass = plateau.gameObject.AddComponent<MeshCollider>();
             var roadHeight = route.TransformPoint(road.sharedMesh.bounds.center).y;
@@ -254,8 +253,10 @@ namespace Veilward.Tests.PlayMode
                     {
                         var center = map.GetCellCenter(cell);
                         var mark = new Vector3(center.X, BuildCellOverlay.MarkY, center.Y);
-                        Assert.That(grass.Raycast(new Ray(mark + Vector3.up, Vector3.down), out var hit, 2f), Is.True, cell.ToString());
-                        Assert.That(hit.point.y, Is.LessThan(mark.y));
+                        // Рельеф теперь рисованный. Проверяем пересечение лучом камеры за меткой.
+                        var ray = camera.ScreenPointToRay(camera.WorldToScreenPoint(mark));
+                        Assert.That(grass.Raycast(ray, out var hit, camera.farClipPlane), Is.True, cell.ToString());
+                        Assert.That(Vector3.Dot(hit.point - mark, camera.transform.forward), Is.GreaterThan(0));
                         Assert.That(road.Raycast(new Ray(mark + Vector3.up, Vector3.down), out _, 2f), Is.False, cell.ToString());
                         var viewport = camera.WorldToViewportPoint(mark);
                         Assert.That(viewport.x, Is.InRange(.05f, .95f));
@@ -270,9 +271,9 @@ namespace Veilward.Tests.PlayMode
                 Object.Destroy(road);
                 Object.Destroy(grass);
             }
-            var topRim = plateau.GetComponent<MeshFilter>().sharedMesh.vertices.Skip(1);
-            var cliffRim = cliff.GetComponent<MeshFilter>().sharedMesh.vertices.Take(topRim.Count());
-            Assert.That(cliffRim, Is.EqualTo(topRim));
+            Assert.That(plateau.GetComponent<Renderer>().sharedMaterial.mainTexture.name, Is.EqualTo("GardenDayLand"));
+            Assert.That(plateau.GetComponent<Renderer>().sharedMaterial.renderQueue,
+                Is.LessThan(route.GetComponent<Renderer>().sharedMaterial.renderQueue));
             yield return Capture("battle-road-joint", new Vector3(4.6f, roadHeight, -.45f), 390, 290);
             yield return Capture("battle-grass-edge", new Vector3(0f, -.3f, -3.8f), 380, 250);
         }

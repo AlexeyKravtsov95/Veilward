@@ -713,7 +713,7 @@ namespace Veilward.Tests.EditMode
         }
 
         [Test]
-        public void BridgeArt_PrefabReferencesDryGrassAndUsesSanctuaryFlagstoneScale()
+        public void BridgeArt_SeparateBanksAndTimberUnderContinuousFlagstones()
         {
             var bridge = AssetDatabase.LoadAssetAtPath<GameObject>(
                 BattleEnvironmentBuilder.BattlefieldPrefabsFolder + "P_Environment_BridgeBetweenIslands.prefab");
@@ -726,14 +726,18 @@ namespace Veilward.Tests.EditMode
             foreach (var renderer in bridge.GetComponentsInChildren<Renderer>(true))
                 Assert.That(renderer.sharedMaterial, Is.Not.Null, renderer.name);
 
-            var grassPath = BattleEnvironmentBuilder.BattlefieldTexturesFolder + "BridgeIslandGrass.png";
-            foreach (var island in new[] { "Gate Island", "Heart Island" })
+            var grassPath = BattleEnvironmentBuilder.BattlefieldTexturesFolder + "BridgeDayLand.png";
+            foreach (var (island, offset) in new[] { ("Gate Island", 0f), ("Heart Island", .5f) })
             {
-                var plateau = bridge.transform.Find($"{island}/{island} Terrain/{island} Plateau");
-                Assert.That(plateau, Is.Not.Null, island);
-                var material = plateau.GetComponent<MeshRenderer>().sharedMaterial;
-                Assert.That(AssetDatabase.GetAssetPath(material.GetTexture("_BaseMap")), Is.EqualTo(grassPath));
+                var bank = bridge.transform.Find(island).GetComponent<MeshRenderer>().sharedMaterial;
+                Assert.That(AssetDatabase.GetAssetPath(bank.GetTexture("_BaseMap")), Is.EqualTo(grassPath));
+                Assert.That(bank.GetTextureScale("_BaseMap"), Is.EqualTo(new Vector2(.5f, 1)));
+                Assert.That(bank.GetTextureOffset("_BaseMap"), Is.EqualTo(new Vector2(offset, 0)));
             }
+            var span = bridge.transform.Find("Bridge").GetComponent<Renderer>();
+            Assert.That(span.sharedMaterial.mainTexture.name, Is.EqualTo("BridgeSpan"));
+            Assert.That(span.sharedMaterial.renderQueue, Is.InRange(2951, 2969));
+            Assert.That(bridge.GetComponentsInChildren<MeshFilter>().Count(m => m.sharedMesh.name.EndsWith("Route")), Is.EqualTo(1));
             var importer = (TextureImporter)AssetImporter.GetAtPath(grassPath);
             Assert.That(importer.mipmapEnabled, Is.True);
             Assert.That(importer.filterMode, Is.EqualTo(FilterMode.Trilinear));
@@ -1116,57 +1120,124 @@ namespace Veilward.Tests.EditMode
             }
         }
 
+        [TestCase("SanctuaryDaySky", 1024, false)]
+        [TestCase("SanctuaryDayLand", 2048, true)]
+        [TestCase("BridgeDaySky", 1024, false)]
+        [TestCase("BridgeDayLand", 2048, true)]
+        [TestCase("BridgeSpan", 1024, true)]
+        [TestCase("GardenDaySky", 1024, false)]
+        [TestCase("GardenDayLand", 2048, true)]
+        public void DayIsland_MobileTextureBudget(string name, int size, bool alpha)
+        {
+            var path = BattleEnvironmentBuilder.BattlefieldTexturesFolder + name + ".png";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            Assert.That(importer.textureType, Is.EqualTo(TextureImporterType.Default));
+            Assert.That(importer.maxTextureSize, Is.EqualTo(size));
+            Assert.That(importer.isReadable, Is.False);
+            Assert.That(importer.sRGBTexture && importer.mipmapEnabled, Is.True);
+            Assert.That(importer.alphaIsTransparency, Is.EqualTo(alpha));
+            Assert.That(importer.npotScale, Is.EqualTo(TextureImporterNPOTScale.None));
+            Assert.That(importer.filterMode, Is.EqualTo(FilterMode.Trilinear));
+            Assert.That(importer.wrapMode, Is.EqualTo(TextureWrapMode.Clamp));
+            foreach (var platform in new[] { "iPhone", "Android" })
+            {
+                var settings = importer.GetPlatformTextureSettings(platform);
+                Assert.That(settings.overridden, Is.True);
+                Assert.That(settings.maxTextureSize, Is.EqualTo(size));
+                Assert.That(settings.format, Is.EqualTo(TextureImporterFormat.ASTC_6x6));
+            }
+        }
+
+        [TestCase("EightWaveAbilityBossV3", "Sanctuary", "Sanctuary Island/Dawn Meadow", 81)]
+        [TestCase("BridgeBetweenIslandsV2", "Bridge", "Gate Island", 6)]
+        [TestCase("BridgeBetweenIslandsV2", "Bridge", "Heart Island", 9)]
+        [TestCase("WindGarden", "Garden", "Garden Island", 15)]
+        public void DayIsland_CoversWholeFootprintInCameraProjection(string config, string art, string plane, int count)
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var root = art == "Sanctuary" ? GameObject.Find(BattleEnvironmentBuilder.RootName).transform :
+                AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.BattlefieldPrefabsFolder +
+                    (art == "Bridge" ? "P_Environment_BridgeBetweenIslands.prefab" : "P_Environment_WindGarden.prefab")).transform;
+            var grid = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>($"Assets/_Game/Configs/{config}.asset")
+                .CreateSimulation().Grid;
+            var camera = Camera.main.transform;
+            Vector2 Project(Vector3 p) => camera.InverseTransformPoint(p);
+            var bounds = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/_Game/Art/Models/InkFlameFoundation.asset").bounds;
+            var surface = root.Find(plane);
+            Assert.That(surface, Is.Not.Null);
+            var renderer = surface.GetComponent<MeshRenderer>();
+            Assert.That(renderer.sharedMaterial.mainTexture.name, Is.EqualTo(art + "DayLand"));
+            Assert.That(renderer.sharedMaterial.renderQueue, Is.LessThan(2970));
+            if (art == "Sanctuary")
+            {
+                var backdrop = root.Find("Sanctuary Backdrop");
+                var clouds = backdrop.Find("Backdrop Clouds Mid").GetComponent<Renderer>().sharedMaterial;
+                var mist = backdrop.Find("Backdrop Mist Near").GetComponent<Renderer>().sharedMaterial;
+                Assert.That(clouds.renderQueue, Is.LessThan(mist.renderQueue));
+                Assert.That(mist.renderQueue, Is.LessThan(renderer.sharedMaterial.renderQueue));
+            }
+            Assert.That(root.GetComponentsInChildren<Collider>(), Is.Empty);
+            Assert.That(Vector3.Dot(surface.position - BattleEnvironmentBuilder.CameraLookTarget, camera.forward),
+                Is.GreaterThan(8f));
+            var source = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                var alpha = ObservatoryMissionTests.AlphaSampler(surface, source, Project);
+                int tested = 0;
+                int steps = Mathf.CeilToInt(Mathf.Max(bounds.size.x, bounds.size.z) * 200);
+                var map = grid.Map;
+                for (int x = map.Origin.X; x < map.Origin.X + map.Width; x++)
+                for (int z = map.Origin.Y; z < map.Origin.Y + map.Height; z++)
+                {
+                    var cell = new GridCoordinate(x, z);
+                    if (grid.GetState(cell) != GridCellState.Available) continue;
+                    if (art == "Bridge" && (x < 0) != (plane == "Gate Island")) continue;
+                    float minimum = 1;
+                    for (int j = 0; j <= steps; j++)
+                    for (int i = 0; i <= steps; i++)
+                    {
+                        var world = new Vector3(x + Mathf.Lerp(bounds.min.x, bounds.max.x, (float)i / steps),
+                            BuildCellOverlay.IslandSurfaceY, z + Mathf.Lerp(bounds.min.z, bounds.max.z, (float)j / steps));
+                        minimum = Mathf.Min(minimum, alpha(Project(world)));
+                    }
+                    TestContext.WriteLine($"{art} {cell} samples={(steps + 1) * (steps + 1)} minAlpha={minimum:F4}");
+                    Assert.That(minimum, Is.AtLeast(.95f), $"{art} {cell}");
+                    tested++;
+                }
+                Assert.That(tested, Is.EqualTo(count));
+            }
+            finally { Object.DestroyImmediate(source); }
+        }
+
         [TestCase(1600, 720)]
         [TestCase(1600, 900)]
-        public void Ar2b08_IslandLowerCliffSilhouette_RemainsUnclippedAndInFrontOfCloudSkirt(int width, int height)
+        [TestCase(1600, 1000)]
+        public void Ar2b08_BothFallsAndLowerCliffStayInFrontOfMist(int width, int height)
         {
             EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
             var camera = Camera.main;
             var framing = camera.GetComponent<BattleCameraFraming>();
-            var env = GameObject.Find(BattleEnvironmentBuilder.RootName);
-            var island = env.transform.Find("Sanctuary Island");
-            var cliff = island.Find("Island Cliff Skirt");
-            var cloudSkirt = env.transform.Find("Sanctuary Waterfalls/Under-Cliff Cloud Skirt");
-            Assert.That(cliff, Is.Not.Null);
-            Assert.That(cloudSkirt, Is.Not.Null);
-
-            var meshFilter = cliff.GetComponent<MeshFilter>();
-            var verts = meshFilter.sharedMesh.vertices;
-            var prevAspect = camera.aspect;
-            var prevOrtho = camera.orthographicSize;
+            var env = GameObject.Find(BattleEnvironmentBuilder.RootName).transform;
+            var cliff = env.Find("Sanctuary Island/Dawn Meadow");
+            var mist = env.Find("Sanctuary Backdrop/Backdrop Mist Near");
+            var previous = camera.orthographicSize;
             try
             {
-                var aspect = width / (float)height;
-                camera.aspect = aspect;
-                framing.ApplyForAspect(aspect);
-
-                var minVpY = float.PositiveInfinity;
-                var maxCliffDepth = float.NegativeInfinity;
-                var camPos = camera.transform.position;
-                var camFwd = camera.transform.forward;
-                foreach (var v in verts)
+                camera.aspect = width / (float)height;
+                framing.ApplyForAspect(camera.aspect);
+                foreach (var vertex in cliff.GetComponent<MeshFilter>().sharedMesh.vertices)
                 {
-                    var world = cliff.TransformPoint(v);
-                    var vp = camera.WorldToViewportPoint(world);
-                    if (vp.y < minVpY) minVpY = vp.y;
-                    var d = Vector3.Dot(world - camPos, camFwd);
-                    if (d > maxCliffDepth) maxCliffDepth = d;
+                    var point = camera.WorldToViewportPoint(cliff.TransformPoint(vertex));
+                    Assert.That(point.y * height, Is.GreaterThanOrEqualTo(4f));
+                    Assert.That(point.z, Is.LessThan(camera.WorldToViewportPoint(mist.position).z));
                 }
-
-                var bottomMarginPx = minVpY * height;
-                Assert.That(bottomMarginPx, Is.GreaterThanOrEqualTo(4f),
-                    $"Lower island cliff silhouette must remain unclipped on {width}x{height} (margin={bottomMarginPx:F1}px).");
-
-                var skirtDepth = Vector3.Dot(cloudSkirt.position - camPos, camFwd);
-                var cliffCenterDepth = Vector3.Dot(cliff.GetComponent<Renderer>().bounds.center - camPos, camFwd);
-                Assert.That(skirtDepth, Is.GreaterThan(cliffCenterDepth),
-                    "Under-Cliff Cloud Skirt must sit behind the island rock cliff so it never cuts across the lower cliff silhouette.");
+                Assert.That(mist.GetComponent<Renderer>().sharedMaterial.renderQueue,
+                    Is.LessThan(cliff.GetComponent<Renderer>().sharedMaterial.renderQueue));
             }
             finally
             {
-                camera.aspect = prevAspect;
                 camera.ResetAspect();
-                camera.orthographicSize = prevOrtho;
+                camera.orthographicSize = previous;
             }
         }
 
@@ -1185,7 +1256,7 @@ namespace Veilward.Tests.EditMode
             Assert.That(minRoadX, Is.GreaterThanOrEqualTo(-5.12f), "Road masonry must start cleanly inside the Torii threshold without extending behind the gate.");
             Assert.That(minRoadX, Is.LessThanOrEqualTo(-4.95f), "Road masonry must reach all the way into the Torii threshold at (-5,-2).");
 
-            var garden = env.transform.Find("Peripheral Sanctuary Garden");
+            var garden = env.transform.Find("Sanctuary Island");
             Assert.That(garden.Find("Bridge Abutment West"), Is.Null, "Broken bridge abutment must be removed.");
             Assert.That(garden.Find("Bridge Ruins Far"), Is.Null, "Broken bridge ruins must be removed.");
 

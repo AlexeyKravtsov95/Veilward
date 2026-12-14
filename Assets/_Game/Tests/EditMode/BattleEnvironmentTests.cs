@@ -183,11 +183,20 @@ namespace Veilward.Tests.EditMode
                     matPath == "Assets/_Game/Art/Materials/InkAndLanterns/Shrine.mat",
                     Is.True, "Unexpected environment material: " + matPath);
             }
-            foreach (var renderer in root.Find("Peripheral Sanctuary Garden").GetComponentsInChildren<Renderer>())
+            // Сосна, водопады и скалы теперь лежат на рисованном слое позади всего поля.
+            // Проверяем каждую вершину декора по глубине и не допускаем новых объектов среди клеток.
+            var road = root.Find("Sanctuary Route/Sanctuary Path Surface").GetComponent<Renderer>();
+            var forward = Camera.main.transform.forward;
+            var scenery = renderers.Where(r => r != road &&
+                !r.GetComponentInParent<SpawnPortalView>() && !r.GetComponentInParent<SealHeartView>()).ToArray();
+            Assert.That(scenery, Does.Contain(root.Find("Sanctuary Island/Dawn Meadow").GetComponent<Renderer>()));
+            foreach (var renderer in scenery)
             {
-                var p = renderer.transform.position;
-                Assert.That(p.x <= -6.5f || p.x >= 5.5f || p.z <= -4.5f || p.z >= 3.5f,
-                    Is.True, "Decor anchor intersects playable area: " + renderer.name);
+                var filter = renderer.GetComponent<MeshFilter>();
+                Assert.That(filter, Is.Not.Null, renderer.name);
+                var depth = filter.sharedMesh.vertices.Select(renderer.transform.TransformPoint)
+                    .Min(p => Vector3.Dot(p - Veilward.Editor.BattleEnvironmentBuilder.CameraLookTarget, forward));
+                Assert.That(depth, Is.GreaterThan(8f), renderer.name);
             }
             var simulation = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/EightWaveAbilityBossV2.asset").CreateSimulation();
             var routeMesh = root.Find("Sanctuary Route").GetComponentInChildren<MeshFilter>().sharedMesh;

@@ -152,11 +152,12 @@ namespace Veilward.Tests.EditMode
             }
         }
 
-        private static System.Func<Vector2, float> AlphaSampler(Transform surface, Texture2D source)
+        internal static System.Func<Vector2, float> AlphaSampler(Transform surface, Texture2D source,
+            System.Func<Vector3, Vector2> projection = null)
         {
             var material = surface.GetComponent<MeshRenderer>().sharedMaterial;
             var mesh = surface.GetComponent<MeshFilter>().sharedMesh;
-            var vertices = mesh.vertices.Select(v => surface.TransformPoint(v)).Select(v => new Vector2(v.x, v.z)).ToArray();
+            var vertices = mesh.vertices.Select(v => surface.TransformPoint(v)).Select(projection ?? (v => new Vector2(v.x, v.z))).ToArray();
             var triangles = mesh.triangles;
             var scale = material.mainTextureScale;
             var offset = material.mainTextureOffset;
@@ -177,7 +178,7 @@ namespace Veilward.Tests.EditMode
                     var ac = vertices[c] - vertices[a];
                     var ap = p - vertices[a];
                     float det = Cross(ab, ac);
-                    if (det >= -1e-8f) continue; // Вырожденная грань или обратная сторона в плоскости XZ.
+                    if (det >= -1e-8f) continue; // Вырожденная грань или обратная сторона в выбранной проекции.
                     float u = Cross(ap, ac) / det;
                     float v = Cross(ab, ap) / det;
                     if (u < -1e-5f || v < -1e-5f || u + v > 1.00001f) continue;
