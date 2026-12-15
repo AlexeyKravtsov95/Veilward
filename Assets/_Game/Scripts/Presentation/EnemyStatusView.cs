@@ -28,44 +28,14 @@ namespace Veilward.Presentation
     {
         [SerializeField] private Image firstSlot;
         [SerializeField] private Image secondSlot;
-        [SerializeField] private Sprite burn, wet, gust, crack, steam, storm;
+        [SerializeField] private Sprite burn, wet, gust, crack, fracture, steam, storm;
 
-        private StatusCueGraphic _fracture;
-        private Image _anchor;
+        public int VisibleCount => (firstSlot.enabled ? 1 : 0) + (secondSlot.enabled ? 1 : 0);
 
-        public int VisibleCount => (firstSlot.enabled ? 1 : 0) + (secondSlot.enabled ? 1 : 0) +
-            (_fracture != null && _fracture.enabled ? 1 : 0);
         public void Display(EnemyStatusSlots slots)
         {
             Set(firstSlot, Artwork(slots.First));
             Set(secondSlot, Artwork(slots.Second));
-            var slot = slots.First.Status == StatusKind.Fracture ? firstSlot :
-                slots.Second.Status == StatusKind.Fracture ? secondSlot : null;
-            if (slot == null)
-            {
-                if (_fracture != null) _fracture.enabled = false;
-                return;
-            }
-            if (_fracture == null)
-            {
-                _fracture = new GameObject("Fracture", typeof(RectTransform), typeof(CanvasRenderer)).AddComponent<StatusCueGraphic>();
-                _fracture.raycastTarget = false;
-                _fracture.rectTransform.sizeDelta = Vector2.one * StatusCueGraphic.Size;
-                _fracture.Refresh(StatusKind.Fracture, 0, new Color32(255, 104, 42, 255));
-            }
-            if (_anchor != slot)
-            {
-                _anchor = slot;
-                var source = slot.rectTransform;
-                var target = _fracture.rectTransform;
-                target.SetParent(source.parent, false);
-                target.anchorMin = source.anchorMin;
-                target.anchorMax = source.anchorMax;
-                target.pivot = Vector2.one * .5f;
-                target.anchoredPosition = source.anchoredPosition + source.rect.center;
-                target.localScale = source.localScale * (source.rect.width * .76f / StatusCueGraphic.Size);
-            }
-            _fracture.enabled = true;
         }
 
         private Sprite Artwork(EnemyStatusSlot slot) => slot.Status switch
@@ -74,6 +44,7 @@ namespace Veilward.Presentation
             StatusKind.Wet => wet,
             StatusKind.Gust => gust,
             StatusKind.Crack => crack,
+            StatusKind.Fracture => fracture,
             _ => slot.Reaction switch
             {
                 ReactionKind.Steam => steam,

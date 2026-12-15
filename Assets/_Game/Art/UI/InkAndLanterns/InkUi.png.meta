@@ -1,7 +1,10 @@
 fileFormatVersion: 2
 guid: 8d9b09e5bfe36422d89a221ce9a0eca4
 TextureImporter:
-  internalIDToNameTable: []
+  internalIDToNameTable:
+  - first:
+      213: -2305545301589298863
+    second: FractureBadge
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -769,6 +772,28 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: FractureBadge
+      rect:
+        serializedVersion: 2
+        x: 449
+        y: 6
+        width: 68
+        height: 68
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 151f23573ce0100e0800000000000000
+      internalID: -2305545301589298863
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -813,6 +838,7 @@ TextureImporter:
       CrackBadge: -8952124553975429682
       SteamBadge: 166677921995119953
       StormBadge: 6743751478279233472
+      FractureBadge: -2305545301589298863
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

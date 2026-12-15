@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="80" height="80" viewBox="0 0 80 80" stroke="none" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="stone-brow" x2=".28" y2="1">
+      <stop stop-color="#fff3c1"/><stop offset=".58" stop-color="#f8c58a"/><stop offset="1" stop-color="#c18161"/>
+    </linearGradient>
+    <linearGradient id="stone-jade" x2=".38" y2="1">
+      <stop stop-color="#c0d896"/><stop offset=".45" stop-color="#72ae89"/><stop offset="1" stop-color="#30565a"/>
+    </linearGradient>
+    <g id="temple">
+      <path fill="#79545a" stroke="#291d2c" stroke-width="2.6" d="M22 14 12 19 6 30 8 36 4 43 4 58 22 68 28 44Z"/>
+      <path fill="#bc8366" d="M7.5 30 13 20 20 17 12 32 9 35ZM5 43 12 34 19 36 11 49Z"/>
+      <path fill="#f3bf83" d="M7.5 30 13 20 18 18 14 21ZM5 43 12 34 16 35 12 37Z"/>
+      <path fill="#4a3744" d="M5 57 11 54 11 49 17 38 14 53 24 61 22 66Z"/>
+      <path fill="#e69f6d" stroke="#2b1d29" stroke-width="2.3" d="M15 42 21 36 37 46 40 56 33 67 20 69 21 56 14 51Z"/>
+      <path fill="#ffda99" d="M15 50 18 42 28 50 36 48 31 53 23 55Z"/>
+      <path fill="#995f50" d="M15 50 23 55 22 62 32 56 35 61 22 68 22 55Z"/>
+      <path fill="#291a27" d="M15 32 38 39 36 48Q26 53 20 45Z"/>
+      <path fill="#ff8d21" d="M22 38 35 43Q34 48 28 47 23 47 22 38Z"/>
+      <path fill="#fff6a2" d="M23 39 34 43Q28 50 23 39Z"/>
+    </g>
+    <g id="stud">
+      <path fill="url(#stone-jade)" stroke="#392936" stroke-width="2" d="M16 35C8 30 14 20 23 23Q32 26 29 39Z"/>
+      <path d="M24 37Q17 29 23 29Q27 29 25 33" fill="none" stroke="#30414a" stroke-width="2.5"/>
+      <path d="M15 29Q16 23 22 24L19 27Z" fill="#ecf1b3"/>
+      <path fill="#588575" stroke="#45363a" stroke-width="1.5" d="M24 9 30 10 29 17Q21 20 24 9Z"/>
+    </g>
+  </defs>
+  <use xlink:href="#temple"/><use xlink:href="#temple" transform="translate(80 0) scale(-1 1)"/>
+  <path fill="#9d6658" stroke="#2c1e2b" stroke-width="2.7" d="M20 67 27 57 32 54H48L53 57 60 67 51 73H29Z"/>
+  <path fill="url(#stone-brow)" d="M25 67 31 57H49L55 67 49 65H31Z"/>
+  <path fill="#ffe1a0" d="M25 67 31 57H49L46 59H32Z"/>
+  <path fill="#513744" d="M29 72 32 66H48L51 72Z"/>
+  <path fill="#b07558" stroke="#392432" stroke-width="2" d="M36 40H44L46 51 40 55 34 51Z"/>
+  <path fill="#ffdf9c" d="M36 44 40 46 44 44 40 52 35 50Z"/>
+  <path fill="url(#stone-brow)" stroke="#2c1e2a" stroke-width="2.8" d="M14 24 18 11 27 7 31 11H49L53 7 62 11 66 24 58 35 40 44 22 35Z"/>
+  <path fill="#fff4c4" d="M16 23 19 12 26 9 21 14 19 23ZM29 16 32 12H49L52 17 46 15 34 15 32 22Z"/>
+  <path fill="#ad6b53" d="M56 11 61 13 64 24 57 31ZM27 34 40 40 53 34 40 42Z"/>
+  <use xlink:href="#stud"/><use xlink:href="#stud" transform="translate(80 0) scale(-1 1)"/>
+  <path fill="#c33727" d="M41 13 35 21 42 26 37 31 41 39 42 32 48 25 40 19ZM34 23 40 27 37 29 32 26Z"/>
+</svg>

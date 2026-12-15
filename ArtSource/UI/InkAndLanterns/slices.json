@@ -238,5 +238,13 @@
     "width": 68,
     "height": 68,
     "border": 0
+  },
+  {
+    "name": "FractureBadge",
+    "x": 449,
+    "y": 6,
+    "width": 68,
+    "height": 68,
+    "border": 0
   }
 ]

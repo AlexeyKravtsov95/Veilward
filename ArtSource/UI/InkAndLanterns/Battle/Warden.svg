@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="80" height="80" viewBox="0 0 80 80" stroke="none" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="ivory" x2=".28" y2="1">
+      <stop stop-color="#fff5c9"/><stop offset=".48" stop-color="#fff8e9"/><stop offset="1" stop-color="#e9b69f"/>
+    </linearGradient>
+    <linearGradient id="lacquer" x2=".8" y2=".3">
+      <stop stop-color="#8f1629"/><stop offset=".56" stop-color="#df3129"/><stop offset="1" stop-color="#ff7450"/>
+    </linearGradient>
+    <g id="eye">
+      <path fill="url(#lacquer)" d="M19 38Q15 20 25 5 24 24 31 32L35 40Q30 34 24 31L21 26Z"/>
+      <path fill="#ffb57d" d="M24 8Q22 25 32 34 21 27 24 8Z"/>
+      <path fill="#c52327" d="M14 31 16 41 22 46Q31 51 35 64L28 55 21 52 19 47 13 41Z"/>
+      <path fill="#361a2a" d="M22 34C25 39 35 37 38 56L33 51Q22 48 22 34Z"/>
+      <path fill="#ffb120" d="M26 40Q32 42 34 48 27 46 26 40Z"/>
+      <path fill="#fff2a1" d="M27 41 32 46 28 44Z"/>
+    </g>
+  </defs>
+  <g transform="translate(6.8 6.8) scale(.83)">
+    <path fill="url(#ivory)" stroke="#2b192a" stroke-width="3" d="M40 76 29 62 21 56 18 48 12 41 15 24 17 28Q17 14 26 4 25 21 32 27L40 23 48 27Q55 21 54 4 63 14 63 28L65 24 68 41 62 48 59 56 51 62Z"/>
+    <path fill="#f3cdb3" d="M40 24 48 28 40 33ZM40 74 40 44 45 58 57 53 49 62Z"/>
+    <path fill="#fffdf3" d="M40 25 40 44 37 60 40 74 33 63 28 54 36 58 31 29Z"/>
+    <use xlink:href="#eye"/><use xlink:href="#eye" transform="translate(80 0) scale(-1 1)"/>
+    <path fill="#dc3325" d="M40 27 36.5 36 40 49 43.5 36Z"/>
+    <path fill="#99242b" d="M40 27V49L43.5 36Z"/>
+  </g>
+</svg>
