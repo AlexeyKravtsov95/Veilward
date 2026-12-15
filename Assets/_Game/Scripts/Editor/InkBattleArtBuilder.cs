@@ -937,6 +937,14 @@ namespace Veilward.Editor
                 inkData.FindProperty("occluded").objectReferenceValue = cue;
                 inkData.FindProperty("warden").boolValue = warden;
                 inkData.FindProperty("flying").boolValue = flying;
+                inkData.FindProperty("cyclesPerSecond").floatValue = name switch
+                {
+                    "Warden" => 1.7f,
+                    "ArmoredShade" => 1.95f,
+                    "Swarm" => 4.15f,
+                    "Flyer" => 4.5f,
+                    _ => 3.5f
+                };
                 var stride = inkData.FindProperty("stride");
                 stride.arraySize = 4;
                 stride.GetArrayElementAtIndex(0).objectReferenceValue = first;
