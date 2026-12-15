@@ -148,7 +148,8 @@ namespace Veilward.Presentation
                 _veilProperties ??= new MaterialPropertyBlock();
                 portalVeil.GetPropertyBlock(_veilProperties);
                 _veilProperties.SetVector(RiftFlowId, new Vector4(
-                    _idleTime / IdleCycleSeconds, 0.38f + 0.34f * combinedFlare, 0f, 0f));
+                    _idleTime / IdleCycleSeconds, 0.38f + 0.34f * combinedFlare,
+                    _lastSpawnWasBoss ? surgeEnv : 0f, 0f));
                 portalVeil.SetPropertyBlock(_veilProperties);
             }
 

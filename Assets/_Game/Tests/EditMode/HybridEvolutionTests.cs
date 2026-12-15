@@ -60,7 +60,7 @@ namespace Veilward.Tests.EditMode
             for (int level = 1; level <= 3; level++)
             {
                 var sim = Fresh(1000);
-                var a = Build(sim, basis, -5);
+                var a = Build(sim, basis, -6);
                 var b = Build(sim, partner, 5);
                 for (int k = 1; k < level; k++) Assert.That(sim.UpgradeTower(a.Id).Success);
                 var state = sim.ExportCheckpoint();
@@ -78,7 +78,7 @@ namespace Veilward.Tests.EditMode
                 Assert.That(receipt.Tower, Is.SameAs(a));
                 Assert.That(a.Definition.Id, Is.EqualTo(id));
                 Assert.That(a.NextAttackTick, Is.EqualTo(13));
-                Assert.That(a.Coordinate, Is.EqualTo(new GridCoordinate(-5, 0)));
+                Assert.That(a.Coordinate, Is.EqualTo(new GridCoordinate(-6, 0)));
                 Assert.That(a.Level, Is.EqualTo(level));
                 Assert.That(sim.State.Gold, Is.EqualTo(1000 - price - b.InvestedGold));
                 Assert.That(sim.State.Towers[1].Definition, Is.SameAs(b.Definition));

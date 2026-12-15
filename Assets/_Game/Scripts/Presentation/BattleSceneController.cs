@@ -779,6 +779,8 @@ namespace Veilward.Presentation
         private void ProcessAttackEvents() => ConsumeCombatEvents(0);
 
 #if UNITY_EDITOR
+        internal Vector3 EnemyRootPosition(EnemyId id) => _enemyViews[id].Transform.position;
+
         internal event Action<ReactionEvent, bool, double> ReactionTiming;
         internal void TraceReaction(ReactionEvent reaction, bool sound) =>
             ReactionTiming?.Invoke(reaction, sound, Presentation.ActiveTime);

@@ -361,7 +361,8 @@ namespace Veilward.Tests.PlayMode
                          new Vector3(1f, 0, .56f), new Vector3(0, 0, -1.56f)
                      })
             {
-                yield return touch.Tap(battle, camera.WorldToScreenPoint(point), id++);
+                var ground = new Vector3(point.x, BuildCellOverlay.MarkY, point.z);
+                yield return touch.Tap(battle, camera.WorldToScreenPoint(ground), id++);
                 Assert.That(input.HasSelection, Is.False, point.ToString());
             }
 

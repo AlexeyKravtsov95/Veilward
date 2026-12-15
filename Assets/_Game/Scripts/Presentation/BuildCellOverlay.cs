@@ -19,20 +19,22 @@ namespace Veilward.Presentation
         private Mesh _selectedMesh;
         private Mesh _availableMesh;
         private BattleGrid _shownGrid;
-        private GridCoordinate _shownCell;
+        private GridCoordinate? _shownCell;
+        private MeshRenderer _corners;
         private float _cellSize;
         private bool[] _shownAvailability;
 
         internal int AvailableMarkCount { get; private set; }
 
-        internal void Show(BattleGrid grid, GridCoordinate selected, bool showAvailable)
+        internal void Show(BattleGrid grid, GridCoordinate? selected, bool showAvailable)
         {
             var map = grid.Map;
-            var center = map.GetCellCenter(selected);
+            var center = selected.HasValue ? map.GetCellCenter(selected.Value) : default;
             transform.position = new Vector3(center.X, MarkY, center.Y);
             if (_selectedMesh == null || _cellSize != map.CellSize)
                 SetUpMeshes(map.CellSize);
 
+            _corners.enabled = selected.HasValue;
             availableMarks.gameObject.SetActive(showAvailable);
             if (!showAvailable)
             {
@@ -69,8 +71,8 @@ namespace Veilward.Presentation
                 var point = map.GetCellCenter(new GridCoordinate(x, y));
                 var dx = point.X - center.X;
                 var dz = point.Y - center.Y;
-                AddQuad(dx - .077f * _cellSize, dz - .022f * _cellSize,
-                        dx + .077f * _cellSize, dz + .022f * _cellSize);
+                AddQuad(dx - .105f * _cellSize, dz - .033f * _cellSize,
+                        dx + .105f * _cellSize, dz + .033f * _cellSize);
                 AvailableMarkCount++;
             }
             Upload(_availableMesh);
@@ -87,8 +89,9 @@ namespace Veilward.Presentation
                 _availableMesh.MarkDynamic();
                 selected.sharedMesh = _selectedMesh;
                 availableMarks.sharedMesh = _availableMesh;
-                SetColor(GetComponent<MeshRenderer>(), new Color32(255, 213, 134, 255));
-                SetColor(availableMarks.GetComponent<MeshRenderer>(), new Color32(130, 158, 148, 255));
+                _corners = GetComponent<MeshRenderer>();
+                SetColor(_corners, new Color32(255, 213, 134, 255));
+                SetColor(availableMarks.GetComponent<MeshRenderer>(), new Color32(245, 220, 159, 255));
             }
 
             _vertices.Clear();

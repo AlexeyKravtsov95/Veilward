@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VEILWARD · Сетка и Разлом</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px clamp(14px,3vw,54px);max-width:1712px;background:#121e23;color:#f4ebd6;font:16px/1.5 system-ui,sans-serif}
+header,nav,footer,.group{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,nav,footer{justify-content:space-between}
+header{border-bottom:1px solid #536462;padding-bottom:15px}
+h1{font:normal clamp(23px,3vw,36px)/1.2 Georgia,serif;margin:3px 0}
+small{color:#eac67e;letter-spacing:2px}
+nav,footer{padding:14px 0}
+button,select{font:inherit;font-weight:500;cursor:pointer;background:#21343b;color:inherit;padding:8px 13px;border:1px solid #5b706d;border-radius:6px}
+button[aria-pressed=true]{color:#102227;background:#f2d89e;border-color:#f2d89e}
+button:hover,select:hover{border-color:#f7d48e}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #ffe4a3;outline-offset:3px}
+a{color:#acd9cc;text-underline-offset:4px}
+#counts{font-size:17px;font-variant-numeric:tabular-nums}
+#frame{margin:auto;display:block;width:100%;max-height:72vh;object-fit:contain}
+#notes,footer{color:#b6c8c8;font-size:14px}
+#notes{margin:8px 0}
+#notes button{margin-right:8px;padding:4px 10px}
+[hidden]{display:none}
+</style>
+<header>
+  <div><small>VEILWARD / MAP.FIX.1</small><h1>Сетка и Разлом</h1></div>
+  <div class="group"><select aria-label="Остров" id="mission"></select><span id="counts" aria-live="polite"></span></div>
+</header>
+<nav>
+  <div class="group" id="mode">
+    <button value="before">До изменений</button><button value="start">Места</button>
+    <button value="full">Все башни</button><button value="motion">Движение</button>
+  </div>
+  <div class="group" id="size"><button value="20x9">20:9</button><button value="16x10">16:10</button></div>
+</nav>
+<main id="viewer"></main>
+<div id="notes"></div>
+<footer>
+  <span>Unity 6000.3.28f1 · Play Mode · Metal</span>
+  <div class="group"><a id="raw">Открыть файл</a><a id="csv">Касания</a><a id="tower">Башни</a><a id="zoom">Ворота и поворот</a><a href="metrics.csv">Сводка</a></div>
+</footer>
+<script>
+const maps = [
+  ["Святилище",81,77,117,195,97,true],
+  ["Мост между островами",15,35,35,229,114,true],
+  ["Обсерватория",15,63,80,343,171,true],
+  ["Сад ветров",15,68,97,240,120,false],
+  ["Туманные террасы",14,67,93,237,118,false],
+  ["Лунные руины",16,58,74,276,138,true],
+  ["Грозовой перевал",8,26,28,251,125,false],
+  ["Затопленный архив",8,26,23,306,153,false],
+  ["Алые врата",9,28,34,208,104,false],
+  ["Последняя печать",13,34,44,190,95,true]
+];
+const get = id => document.getElementById(id);
+const mission = get("mission");
+maps.forEach(([name],i) => mission.add(new Option(String(i+1).padStart(2,"0")+" · "+name,i+1)));
+let view = "start", aspect = "20x9";
+function render(){
+  const [name,old,count,pairs,normal,fast,boss] = maps[mission.selectedIndex];
+  const folder = aspect+"/"+mission.value+"/";
+  const movie = view==="motion";
+  get("counts").textContent = old+" → "+count+" мест · "+pairs+" пар по стороне";
+  for(const button of document.querySelectorAll("nav button"))
+    button.setAttribute("aria-pressed",button.value===view||button.value===aspect);
+  const el=document.createElement(movie?"video":"img");
+  el.id="frame";
+  el.src=folder+view+(movie?".mp4":".jpg");
+  el.alt=name+" · "+document.querySelector("#mode [aria-pressed=true]").textContent;
+  get("viewer").replaceChildren(el);
+  get("raw").href=el.src;
+  get("csv").href=folder+"edges.csv.gz";
+  get("tower").href=folder+"touch.csv";
+  get("zoom").href="details/"+mission.value+".jpg";
+  const notes=get("notes");
+  if(movie){
+    el.controls=true;
+    el.playsInline=true;
+    notes.replaceChildren();
+    function seek(label,seconds){
+      const b=document.createElement("button");
+      b.textContent=label;
+      b.onclick=()=>{el.currentTime=seconds;el.play()};
+      notes.append(b);
+    }
+    seek("×1",0);
+    seek("×2",normal/10);
+    if(boss)seek("Страж",(normal+fast)/10);
+    notes.append("Первая волна без башен. "+(boss?"В конце — фрагмент последней волны. ":"")+"Покадровая запись, 10 кадров/с.");
+  }else{
+    notes.textContent=view==="full"?"В тестовом слоте выделено 7000 золота. На каждой разрешённой клетке стоит Пламя первого уровня.":
+      view==="before"?"До правки. Исходная подготовка без выделенной клетки.":"Подготовка до касания. Штрихи отмечают свободную землю.";
+  }
+}
+mission.onchange=render;
+get("mode").onclick=e=>{if(e.target.value){view=e.target.value;render()}};
+get("size").onclick=e=>{if(e.target.value){aspect=e.target.value;render()}};
+render();
+</script>
+</html>

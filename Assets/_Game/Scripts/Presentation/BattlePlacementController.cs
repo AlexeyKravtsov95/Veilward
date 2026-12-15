@@ -616,9 +616,11 @@ namespace Veilward.Presentation
             var markedCell = SelectedCell;
             var showTutorialMark = !_hasSelection && !isPaused && _cellOverlay != null &&
                 battle.OpeningFoxBanner != null && battle.OpeningFoxBanner.TryGetFirstBuildCell(grid, out markedCell);
-            selectionHighlight.gameObject.SetActive(showBuildMarks || tower != null || showTutorialMark);
+            var showIdleMarks = _cellOverlay != null && isPreparing && !_hasSelection && !isPaused;
+            var showCorners = showBuildMarks || tower != null || showTutorialMark;
+            selectionHighlight.gameObject.SetActive(showCorners || showIdleMarks);
             if (_cellOverlay != null && selectionHighlight.gameObject.activeSelf)
-                _cellOverlay.Show(grid, markedCell, showBuildMarks);
+                _cellOverlay.Show(grid, showCorners ? markedCell : null, showBuildMarks || showIdleMarks);
             var refreshCatalog = _catalogSimulation != battle.Simulation || _catalogGrid != grid || _catalogGold != state.Gold ||
                 _catalogPhase != state.Phase || _catalogCell != SelectedCell ||
                 !ReferenceEquals(_catalogProgression, state.ElementProgression);
@@ -820,18 +822,17 @@ namespace Veilward.Presentation
                 // Открытый инспектор поглощает world tap; закрытие — отдельная кнопка.
                 if (enemyInspector.SelectedEnemyId.HasValue) return;
             }
-            var ray = worldCamera.ScreenPointToRay(screenPosition);
-            var plane = new Plane(Vector3.up, Vector3.zero);
-            if (!plane.Raycast(ray, out var distance))
-            {
-                return;
-            }
+            if (TryGetCellAt(screenPosition, out var cell)) TrySelectCell(cell);
+        }
 
+        internal bool TryGetCellAt(Vector2 screenPosition, out GridCoordinate cell)
+        {
+            var ray = worldCamera.ScreenPointToRay(screenPosition);
+            var plane = new Plane(Vector3.up, Vector3.up * BuildCellOverlay.MarkY);
+            cell = default;
+            if (!plane.Raycast(ray, out var distance)) return false;
             var hit = ray.GetPoint(distance);
-            if (battle.Simulation.Grid.Map.TryGetCoordinate(new PathPosition(hit.x, hit.z), out var cell))
-            {
-                TrySelectCell(cell);
-            }
+            return battle.Simulation.Grid.Map.TryGetCoordinate(new PathPosition(hit.x, hit.z), out cell);
         }
 
         private static void ValidateReference(UnityEngine.Object value, string name)

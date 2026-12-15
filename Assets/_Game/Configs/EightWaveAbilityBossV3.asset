@@ -31,6 +31,15 @@ MonoBehaviour:
   gridHeight: 8
   gridOrigin: {x: -6, y: -4}
   cellSize: 1
+  campaignBuildRows:
+  - XXXXXXXXXXX.
+  - XXXXXX......
+  - X.XXXX.XXXXX
+  - X.XXXX.XXXXX
+  - X.XXXX.XXXXX
+  - X......XXXXX
+  - XXXXXXXXXXXX
+  - XXXXXXXXXXXX
   startingGold: 150
   sanctuaryV5StartingGold: 240
   towerId: test-tower

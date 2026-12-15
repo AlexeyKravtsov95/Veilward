@@ -32,7 +32,8 @@ namespace Veilward.Tests.PlayMode
             for (var y = map.Origin.Y; y < map.Origin.Y + map.Height; y++)
             for (var x = map.Origin.X; x < map.Origin.X + map.Width; x++)
                 if (battle.Simulation.Grid.GetState(new GridCoordinate(x, y)) == GridCellState.Available) available++;
-            Assert.That(overlay.isActiveAndEnabled, Is.False);
+            yield return null;
+            Assert.That(overlay.AvailableMarkCount, Is.EqualTo(available));
 
             void Tap(Vector2 screen)
             {
@@ -47,7 +48,7 @@ namespace Veilward.Tests.PlayMode
                 placement.CancelSelection(); yield return null; yield return null;
                 var cell = new GridCoordinate(x, y); var p = map.GetCellCenter(cell);
                 var screen = camera.WorldToScreenPoint(new Vector3(p.X, 0, p.Y));
-                Assert.That(overlay.isActiveAndEnabled, Is.False);
+                Assert.That(overlay.AvailableMarkCount, Is.EqualTo(available));
                 Tap(screen);
                 if (battle.Simulation.Grid.GetState(cell) == GridCellState.Available)
                 {
@@ -60,7 +61,7 @@ namespace Veilward.Tests.PlayMode
                 else
                 {
                     Assert.That(placement.HasSelection, Is.False, cell.ToString());
-                    Assert.That(overlay.isActiveAndEnabled, Is.False);
+                    Assert.That(overlay.AvailableMarkCount, Is.EqualTo(available));
                 }
                 Assert.That(AbilityBossTrace.Snapshot(battle.Simulation), Is.EqualTo(before));
                 checkedCells++;
@@ -85,7 +86,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(AbilityBossTrace.Snapshot(battle.Simulation), Is.EqualTo(before), "preview is free");
             placement.ConfirmSelection(); yield return null;
             Assert.That(battle.Simulation.State.Towers.Count, Is.EqualTo(1));
-            Assert.That(overlay.isActiveAndEnabled, Is.False);
+            Assert.That(overlay.AvailableMarkCount, Is.EqualTo(available - 1));
             var occupied = AbilityBossTrace.Snapshot(battle.Simulation);
             Assert.That(battle.PlaceTower(new TowerDefinitionId("flame"), chosen).Success, Is.False);
             Assert.That(AbilityBossTrace.Snapshot(battle.Simulation), Is.EqualTo(occupied));
@@ -94,7 +95,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(overlay.AvailableMarkCount, Is.Zero);
             placement.RequestSellSelectedTower(); Assert.That(placement.IsSellConfirmationVisible, Is.True);
             Assert.That(placement.ConfirmSellSelectedTower().Success, Is.True);
-            Assert.That(overlay.isActiveAndEnabled, Is.False);
+            Assert.That(overlay.AvailableMarkCount, Is.EqualTo(available));
             var sold = AbilityBossTrace.Snapshot(battle.Simulation);
             Assert.That(placement.ConfirmSellSelectedTower().Success, Is.False);
             Assert.That(AbilityBossTrace.Snapshot(battle.Simulation), Is.EqualTo(sold));

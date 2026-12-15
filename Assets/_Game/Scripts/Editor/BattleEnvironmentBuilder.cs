@@ -253,7 +253,7 @@ namespace Veilward.Editor
             surface.GetComponent<Renderer>().sharedMaterial = land;
             surface.SetPositionAndRotation(CameraLookTarget + rotation * new Vector3(0, -.62f, 12f), rotation);
             surface.localScale = new Vector3(17.65f, 9.35f, 1f);
-            DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>(), null);
+            DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>());
         }
 
         private static Material DaySky(string location)
@@ -585,7 +585,7 @@ namespace Veilward.Editor
                 AddBridgeAltar(CreateRouteLandmarks(simulation, root.transform, rotation,
                     spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f)));
                 var portal = root.GetComponentInChildren<SpawnPortalView>();
-                DressPaintedGate(portal, null);
+                DressPaintedGate(portal);
                 foreach (var post in new[] { "Torii Back", "Torii Front" })
                 {
                     var wood = portal.BillboardTransform.Find(post).GetComponent<SpriteRenderer>();
@@ -617,11 +617,10 @@ namespace Veilward.Editor
             return material;
         }
 
-        private static void DressPaintedGate(SpawnPortalView gate, Material rift)
+        private static void DressPaintedGate(SpawnPortalView gate, bool daylight = true)
         {
             var billboard = gate.BillboardTransform;
-            // Днём используем те же рисованные опоры, но оставляем штатные дымку и порядок слоёв.
-            bool daylight = rift == null;
+
             billboard.localScale = new Vector3(daylight ? 1.43f : 1.64f, 1f, 1f);
             PrefabUtility.RecordPrefabInstancePropertyModifications(billboard);
             // Обе стойки и подвесы перед завесой. Торцевая стойка перекрывает Тень, дальняя остаётся за ней.
@@ -675,7 +674,7 @@ namespace Veilward.Editor
             shadow.transform.localScale = Vector3.Scale(shadow.transform.localScale, new Vector3(.66f, 1f, 1f));
             shadow.color = new Color(.10f, .04f, .16f, .55f);
             // Только живая завеса получает разряды. Фон и искра используют прежний материал.
-            if (!daylight) veil.sharedMaterial = rift;
+            veil.sharedMaterial = LoadMat("MAT_Observatory_Rift");
             PrefabUtility.RecordPrefabInstancePropertyModifications(veil);
             // Отсвет порога остаётся на земле за стойками, а нижняя искра видна сквозь завесу.
             var spill = GateLight("Rift Threshold Light", billboard, glow, material,
@@ -831,7 +830,7 @@ namespace Veilward.Editor
                 var heart = CreateRouteLandmarks(simulation, root.transform, rotation,
                     spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
                 var rift = EnsureObservatoryRift();
-                DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>(), rift);
+                DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>(), daylight: false);
                 AddObservatoryArmillary(heart);
                 if (PrefabUtility.SaveAsPrefabAsset(root, ObservatoryPrefabPath) == null)
                     throw new InvalidOperationException("Failed to save Observatory environment.");
@@ -868,7 +867,7 @@ namespace Veilward.Editor
                 var stepsPosition = stairs.localPosition;
                 stairs.localPosition = new Vector3(-stepsPosition.x, stepsPosition.y, stepsPosition.z);
                 stairs.localRotation = Quaternion.AngleAxis(180f, Vector3.up) * stairs.localRotation;
-                DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>(), null);
+                DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>());
                 AddWindGardenMill(heart);
                 if (PrefabUtility.SaveAsPrefabAsset(root, WindGardenPrefabPath) == null)
                     throw new InvalidOperationException("Failed to save Wind Garden environment.");
@@ -954,7 +953,7 @@ namespace Veilward.Editor
                 CreateStaticMesh("Route", root.transform, route, LoadMat("MAT_Battle_RoadFlagstone"), false);
                 var heart = CreateRouteLandmarks(simulation, root.transform, rotation,
                     spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
-                DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>(), null);
+                DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>());
                 PlaceDecorSprite("Wet Gate Stones", root.transform, LoadSprite("PropMossRocksA"), LoadShrineMaterial(),
                     new Vector3(-6.62f, BuildCellOverlay.IslandSurfaceY, -1.3f), rotation, .41f, false);
                 MountainHeart(heart, "TerracesPavilion", new Vector2(.48f, .39f),
@@ -988,7 +987,7 @@ namespace Veilward.Editor
                 CreateStaticMesh("Route", root.transform, route, stone, false);
                 var heart = CreateRouteLandmarks(simulation, root.transform, rotation,
                     spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
-                DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>(), null);
+                DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>());
                 var stairs = heart.Find("Sanctuary Stairs").GetComponent<MeshRenderer>();
                 stairs.sharedMaterial = TintMaterial("MAT_Ruins_Steps", LoadMat("MAT_Battle_SanctuaryStairs"),
                     new Color(.65f, .77f, 1f));
@@ -1023,7 +1022,7 @@ namespace Veilward.Editor
                 CreateStaticMesh("Route", root.transform, route, stone, false);
                 var heart = CreateRouteLandmarks(simulation, root.transform, rotation,
                     spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
-                DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>(), null);
+                DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>());
                 MountainHeart(heart, "PassBastion", new Vector2(.596f, .49f),
                     new Vector2(1.86f, 1.48f), new Vector2(.21f, .065f), fromRight: false);
                 if (PrefabUtility.SaveAsPrefabAsset(root, StormPassPrefabPath) == null)
@@ -1053,7 +1052,7 @@ namespace Veilward.Editor
                 CreateStaticMesh("Route", root.transform, route, road, false);
                 var heart = CreateRouteLandmarks(simulation, root.transform, rotation,
                     spawnBillboardPosition: new Vector3(0f, RoadSurfaceY, 0f));
-                DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>(), null);
+                DressPaintedGate(root.GetComponentInChildren<SpawnPortalView>());
                 if (prefabPath == CrimsonGatePrefabPath)
                 {
                     var lantern = LoadSprite("PropStoneLantern");
@@ -1820,7 +1819,7 @@ namespace Veilward.Editor
                 const float toriiHeight = 2.66f;
                 var back = CreateSpriteChild("Torii Back", billboard, LoadSprite("SpawnToriiBack"), toriiMat, new Vector3(0f, 0f, -0.02f), toriiHeight);
                 back.sortingOrder = 0;
-                var veil = CreateSpriteChild("Portal Veil", billboard, LoadSprite("SpawnPortalVeil"), portalMat, new Vector3(0f, 0f, -0.43f), toriiHeight);
+                var veil = CreateSpriteChild("Portal Veil", billboard, LoadSprite("SpawnPortalVeil"), EnsureObservatoryRift(), new Vector3(0f, 0f, -0.43f), toriiHeight);
                 veil.sortingOrder = 0;
                 var flare = CreateSpriteChild("Portal Flare", billboard, LoadSprite("SpawnPortalFlare"), portalMat, new Vector3(0f, 0f, -0.44f), toriiHeight);
                 flare.sortingOrder = 1;

@@ -1,0 +1,2 @@
+eight-wave-ability-boss-v8 1600x720 (-2.20, 10.60, -13.60) (0.321185, 0.059480, -0.020217, 0.944931) ortho=5.45 Metal Apple M4 Pro
+Directional Light Directional (0.40822, -0.23457, 0.10938, 0.87543) RGBA(1.000, 0.950, 0.860, 1.000) 1.15

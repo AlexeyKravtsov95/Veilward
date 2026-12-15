@@ -329,7 +329,9 @@ namespace Veilward.Tests.PlayMode
             var placement = Battle.GetComponent<BattlePlacementController>();
             var overlay = Object.FindFirstObjectByType<BuildCellOverlay>(FindObjectsInactive.Include);
             var renderer = overlay.GetComponent<MeshRenderer>();
-            Assert.That(overlay.gameObject.activeInHierarchy, Is.False);
+            yield return null;
+            Assert.That(overlay.AvailableMarkCount, Is.EqualTo(11));
+            Assert.That(renderer.enabled, Is.False);
             Assert.That(placement.TrySelectCell(new GridCoordinate(4, 0)), Is.True);
             Assert.That(overlay.gameObject.activeInHierarchy && renderer.enabled, Is.True);
             Assert.That(overlay.AvailableMarkCount, Is.EqualTo(10));

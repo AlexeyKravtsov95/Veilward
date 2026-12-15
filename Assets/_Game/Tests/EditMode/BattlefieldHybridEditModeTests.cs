@@ -246,8 +246,7 @@ namespace Veilward.Tests.EditMode
                 Is.EqualTo(1));
             var sharedGate = AssetDatabase.LoadAssetAtPath<GameObject>(BattleEnvironmentBuilder.SpawnGatePrefabPath);
             var sharedVeil = sharedGate.GetComponent<SpawnPortalView>().BillboardTransform.Find("Portal Veil");
-            Assert.That(sharedVeil.GetComponent<SpriteRenderer>().sharedMaterial.shader.name,
-                Is.EqualTo("Veilward/InkBattleSprite"));
+            Assert.That(sharedVeil.GetComponent<SpriteRenderer>().sharedMaterial, Is.SameAs(material));
 
             // Проверяем альфу исходника по внутреннему контуру проёма в осях Billboard.
             // Прозрачные поля входят в bounds и сами по себе не гарантируют стык.

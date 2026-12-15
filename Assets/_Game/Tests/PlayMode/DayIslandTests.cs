@@ -20,7 +20,7 @@ namespace Veilward.Tests.PlayMode
     public sealed partial class HybridPanelTests
     {
         private static readonly string[] DayMissions =
-            { Sanctuary7, "bridge-between-islands-v6", "observatory-v6", "wind-garden-v4", "mist-terraces-v4" };
+            { "eight-wave-ability-boss-v8", "bridge-between-islands-v7", "observatory-v7", "wind-garden-v5", "mist-terraces-v5" };
 
         [UnityTest, Timeout(240000)]
         public IEnumerator DayIslands()
@@ -72,7 +72,7 @@ namespace Veilward.Tests.PlayMode
                              where grid.GetState(cell) == GridCellState.Available
                              orderby x*x + y*y
                              select cell).ToArray();
-                Assert.That(cells.Length, Is.EqualTo(map == 1 ? 81 : 15));
+                Assert.That(cells.Length, Is.EqualTo(map == 1 ? 77 : map == 2 ? 35 : 68));
                 if (path != null) RecordMap(path, battle, cells);
                 yield return FillField(path, battle, cells);
                 if (path != null)

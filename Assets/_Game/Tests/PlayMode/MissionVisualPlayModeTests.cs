@@ -72,7 +72,7 @@ namespace Veilward.Tests.PlayMode
                     var placement = battle.GetComponent<BattlePlacementController>();
                     var camera = Camera.main;
                     var overlay = Object.FindFirstObjectByType<BuildCellOverlay>(FindObjectsInactive.Include);
-                    Assert.That(overlay.isActiveAndEnabled, Is.False, name);
+                    Assert.That(overlay.AvailableMarkCount, Is.Positive, name);
                     var environment = battle.SealHeart.transform.parent;
                     var environmentName = environment.name;
                     Assert.That(environment.Find("Build Pads"), Is.Null, name);
@@ -96,7 +96,7 @@ namespace Veilward.Tests.PlayMode
                     var view = battle.transform.Find($"Tower {tower.Id.Value}");
                     Assert.That(view, Is.Not.Null, name);
                     Assert.That(view.position, Is.EqualTo(battle.GetCellCenter(cell)));
-                    Assert.That(overlay.isActiveAndEnabled, Is.False, name);
+                    Assert.That(overlay.AvailableMarkCount, Is.Positive, name);
                     yield return Capture(output, name + "-built");
 
                     var health = simulation.State.BaseHealth;
@@ -175,7 +175,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(restored.Towers.Single().Coordinate, Is.EqualTo(cell));
             Assert.That(battle.SealHeart.IsLeakPulseActive, Is.False, environmentName);
             Assert.That(Object.FindFirstObjectByType<BuildCellOverlay>(FindObjectsInactive.Include)
-                .isActiveAndEnabled, Is.False, environmentName);
+                .AvailableMarkCount, Is.Positive, environmentName);
         }
 
         private static IEnumerator VerifyBuildMask(BattleSceneController battle, BattlePlacementController placement,
@@ -197,7 +197,7 @@ namespace Veilward.Tests.PlayMode
                 placement.DispatchPointer(screen, 810, TouchPhase.Ended);
                 var available = grid.GetState(cell) == GridCellState.Available;
                 Assert.That(placement.HasSelection, Is.EqualTo(available), cell.ToString());
-                Assert.That(overlay.isActiveAndEnabled, Is.EqualTo(available), cell.ToString());
+                Assert.That(overlay.GetComponent<MeshRenderer>().enabled, Is.EqualTo(available), cell.ToString());
                 if (available)
                 {
                     Assert.That(placement.SelectedCell, Is.EqualTo(cell));

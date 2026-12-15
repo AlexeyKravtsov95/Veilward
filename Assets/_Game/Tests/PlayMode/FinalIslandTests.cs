@@ -19,7 +19,7 @@ namespace Veilward.Tests.PlayMode
     {
         private static string FinalId(int map) => map switch
         {
-            10 => "last-seal-v4", 9 => "crimson-gate-v4", _ => MountainTour[map - 1]
+            10 => "last-seal-v5", 9 => "crimson-gate-v5", _ => MountainTour[map - 1]
         };
 
         private static string FinalChoice(int map) =>
@@ -87,7 +87,7 @@ namespace Veilward.Tests.PlayMode
                 if (map == 1) sawFirst = true;
                 if (map < 8) continue;
                 var cells = OpenCells(b.Simulation);
-                Assert.That(cells.Length, Is.EqualTo(map == 8 ? 8 : map == 9 ? 9 : 13));
+                Assert.That(cells.Length, Is.EqualTo(map == 8 ? 26 : map == 9 ? 28 : 34));
                 if (path != null) RecordMap(path, b, cells);
                 yield return FillField(path, b, cells);
                 yield return FinalWave(map, path);
