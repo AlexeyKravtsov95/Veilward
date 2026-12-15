@@ -36,8 +36,8 @@ namespace Veilward.Editor
             if (!EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).SequenceEqual(Scenes))
                 throw new InvalidOperationException("Enabled scenes must be Bootstrap, MainMenu, Battle in that order.");
             var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>("Assets/_Game/Configs/EightWaveAbilityBossV3.asset");
-            if (config == null || config.NewGameContentId != "eight-wave-ability-boss-v7")
-                throw new InvalidOperationException("Production content v6 required.");
+            if (config == null || config.NewGameContentId != "eight-wave-ability-boss-v8")
+                throw new InvalidOperationException("Production content v8 required.");
             config.CreateSessionSimulation(config.NewGameContentId);
             var errors = BattleAssetValidator.ValidateSavedMainMenu().Concat(BattleAssetValidator.ValidateSavedBattle()).ToArray();
             if (errors.Length > 0) throw new InvalidOperationException(string.Join("\n", errors));
@@ -129,7 +129,7 @@ namespace Veilward.Editor
                 var receipt = JsonUtility.ToJson(new Receipt
                 {
                     sourceSHA = source, version = version, buildNumber = number,
-                    contentId = artReference ? ValidateArtReference().ScenarioContentId : "eight-wave-ability-boss-v7",
+                    contentId = artReference ? ValidateArtReference().ScenarioContentId : "eight-wave-ability-boss-v8",
                     profile = artReference ? "art-reference" : "production",
                     purpose = artReference ? "ART.2b device microbenchmark" : "QA.1 production smoke",
                     scenes = BuildScenes(artReference),

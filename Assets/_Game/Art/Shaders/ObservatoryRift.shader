@@ -83,6 +83,8 @@ Shader "Veilward/ObservatoryRift"
                 half power = saturate(.10h + pulse * .85h + surge);
                 power *= smoothstep(.0, .06, y) * (1 - smoothstep(.70, .91, y));
                 veil.rgb += power * (glow * glow * half3(.56h, .12h, 1.h) + core * half3(1.h, .86h, 1.h));
+                // У Стража ореол шире даже в момент максимума периодической молнии.
+                veil.rgb += half3(.88h, .38h, .72h) * _RiftFlow.z * glow * power;
                 veil.a = lerp(veil.a, mask, power * core);
                 return veil;
             }

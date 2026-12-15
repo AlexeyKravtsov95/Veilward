@@ -1777,10 +1777,6 @@ PrefabInstance:
       propertyPath: m_Sprite
       value:
       objectReference: {fileID: 21300000, guid: 7a05b33074b9748cbad06de3f793a785, type: 3}
-    - target: {fileID: 3249702425439554381, guid: f0a30fe6427014676977e56a6f877a7d, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value:
-      objectReference: {fileID: 2100000, guid: 8c82a1824da9a4d2fb6b7b7f30d575a8, type: 2}
     - target: {fileID: 3608893398724291293, guid: f0a30fe6427014676977e56a6f877a7d, type: 3}
       propertyPath: m_Name
       value: Spawn Entrance

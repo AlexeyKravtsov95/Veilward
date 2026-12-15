@@ -33,6 +33,15 @@ MonoBehaviour:
   gridHeight: 8
   gridOrigin: {x: -6, y: -4}
   cellSize: 1
+  campaignBuildRows:
+  - .........XX.X
+  - ..X.....X...X
+  - ..XXX...X.XXX
+  - X.X.......XXX
+  - X.X.X...XXXXX
+  - X...X....XXX.
+  - XXXX.........
+  - .............
   buildCells:
   - {x: -5, y: -1}
   - {x: -4, y: -1}

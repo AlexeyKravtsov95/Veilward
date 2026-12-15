@@ -39,6 +39,7 @@ namespace Veilward.Presentation
         [SerializeField] private Vector2Int gridOrigin = new Vector2Int(-6, -4);
         [SerializeField, Min(0.01f)] private float cellSize = 1f;
         [SerializeField] private Vector2Int[] buildCells;
+        [SerializeField] private string[] campaignBuildRows;
 
         [Header("Test Tower")]
         [SerializeField, Min(0)] private int startingGold = 150;
@@ -407,6 +408,30 @@ namespace Veilward.Presentation
             return CreateSimulationCore(null, historical: false, rules);
         }
 
+        private IReadOnlyList<GridCoordinate> BuildSites(BattleScenarioConfig terrain, BlessingRules blessings)
+        {
+            if (blessings == null || !CampaignCatalog.UsesCampaignGrid(blessings.ContentId))
+                return IsCustomMap ? Array.ConvertAll(buildCells, cell => new GridCoordinate(cell.x, cell.y)) : null;
+
+            // От верхнего ряда к нижнему, слева направо. BattleGrid отдельно запрещает пересечение пути.
+            if (terrain.cellSize != 1f || campaignBuildRows?.Length != terrain.gridHeight)
+                throw new ArgumentException($"Invalid campaign grid for {blessings.ContentId}.");
+            var cells = new List<GridCoordinate>();
+            var y = terrain.gridOrigin.y + terrain.gridHeight;
+            foreach (var row in campaignBuildRows)
+            {
+                if (row?.Length != terrain.gridWidth) throw new ArgumentException("Invalid build row width.");
+                y--;
+                for (int x = 0; x < row.Length; x++)
+                {
+                    if (row[x] == 'X') cells.Add(new GridCoordinate(terrain.gridOrigin.x + x, y));
+                    else if (row[x] != '.') throw new ArgumentException("Unknown build cell marker.");
+                }
+            }
+            if (cells.Count == 0) throw new ArgumentException("Campaign grid has no build sites.");
+            return cells;
+        }
+
         private BattleSimulation CreateSimulationCore(ReactionCatalog reactionCatalog, bool historical,
             ElementUnlockRules rules = null, TowerUpgradeBalance upgradeBalance = null, string swarmContentId = null, bool bridgeFlyers = false,
             BlessingRules blessings = null)
@@ -445,7 +470,7 @@ namespace Veilward.Presentation
                 terrain.gridHeight,
                 new GridCoordinate(terrain.gridOrigin.x, terrain.gridOrigin.y),
                 terrain.cellSize,
-                customMap ? Array.ConvertAll(buildCells, cell => new GridCoordinate(cell.x, cell.y)) : null);
+                BuildSites(terrain, blessings));
             var path = new PathDefinition(gridPoints);
             if (customMap)
                 foreach (var point in gridPoints)

@@ -146,6 +146,16 @@ namespace Veilward.Editor
                 var data = new SerializedObject(config);
                 data.FindProperty("scenarioContentId").stringValue = Infrastructure.WaveCheckpointCompatibility.ProductionAbilityBossContentId;
                 data.FindProperty("sanctuaryV5StartingGold").intValue = 240;
+                // Восстановление отсутствующего ассета из v2. Существующую разметку не переписываем.
+                var rows = new[]
+                {
+                    "XXXXXXXXXXX.", "XXXXXX......", "X.XXXX.XXXXX", "X.XXXX.XXXXX",
+                    "X.XXXX.XXXXX", "X......XXXXX", "XXXXXXXXXXXX", "XXXXXXXXXXXX"
+                };
+                var sites = data.FindProperty("campaignBuildRows");
+                sites.arraySize = rows.Length;
+                for (int i = 0; i < rows.Length; i++)
+                    sites.GetArrayElementAtIndex(i).stringValue = rows[i];
                 data.FindProperty("historicalBossScenario").objectReferenceValue = previous;
                 var waves = data.FindProperty("waves");
                 for (var i = 0; i < 4; i++)

@@ -21,8 +21,8 @@ namespace Veilward.Tests.PlayMode
     {
         private static readonly string[] MountainTour =
         {
-            Sanctuary7, "bridge-between-islands-v6", "observatory-v6", "wind-garden-v4",
-            "mist-terraces-v4", "moonlit-ruins-v4", "storm-pass-v4", "sunken-archive-v4"
+            "eight-wave-ability-boss-v8", "bridge-between-islands-v7", "observatory-v7", "wind-garden-v5",
+            "mist-terraces-v5", "moonlit-ruins-v5", "storm-pass-v5", "sunken-archive-v5"
         };
 
         private static string MountainChoice(int map) =>
@@ -150,12 +150,14 @@ namespace Veilward.Tests.PlayMode
                     // Нужна победа в живой сцене с активным бонусом, чтобы проверить сброс после обеих кнопок.
                     var cp = sim.ExportCheckpoint();
                     cp.waveIndex = 5;
-                    cp.gold = 7000;
+                    var cells = OpenCells(sim);
+                    var types = new[] { new TowerDefinitionId("gale"), new TowerDefinitionId("stone") };
+                    cp.gold = cells.Select((_, i) => sim.TowerCatalog.Get(types[i % 2]).Levels.Take(2)
+                        .Sum(level => level.Price)).Sum();
                     sim.RestoreCheckpoint(cp);
-                    foreach (var cell in OpenCells(sim))
+                    for (int i = 0; i < cells.Length; i++)
                     {
-                        var type = sim.State.Towers.Count % 2 == 0 ? "gale" : "stone";
-                        Assert.That(b.PlaceTower(new TowerDefinitionId(type), cell).Success);
+                        Assert.That(b.PlaceTower(types[i % 2], cells[i]).Success);
                         Assert.That(b.UpgradeTower(sim.State.Towers.Last().Id).Success);
                     }
                     Assert.That(b.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
@@ -220,7 +222,7 @@ namespace Veilward.Tests.PlayMode
                 if (map == 2 && path != null) yield return FillField(path, b, OpenCells(sim));
                 if (map < 5 || map > 7) continue;
                 var cells = OpenCells(sim);
-                Assert.That(cells.Length, Is.EqualTo(map == 5 ? 14 : map == 6 ? 16 : 8));
+                Assert.That(cells.Length, Is.EqualTo(map == 5 ? 67 : map == 6 ? 58 : 26));
                 if (path != null) RecordMap(path, b, cells);
                 yield return FillField(path, b, cells);
                 yield return MountainWave(map, path);

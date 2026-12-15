@@ -24,12 +24,22 @@ namespace Veilward.Tests.EditMode
             paths.AddRange(Directory.GetFiles("Assets/_Game/Art/Materials", "*.mat"));
             var before = new Dictionary<string, byte[]>();
             foreach (var file in paths) before[file] = File.ReadAllBytes(file);
+            var saved = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(path);
+            var expectedGrid = saved.CreateSessionSimulation(saved.NewGameContentId).Grid;
             try
             {
                 Assert.That(AssetDatabase.DeleteAsset(path), Is.True);
                 Assert.DoesNotThrow(() => BattleSceneBuilder.Build());
                 var config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(path);
                 Assert.That(config.ScenarioContentId, Is.EqualTo("eight-wave-ability-boss-v3"));
+                var actualGrid = config.CreateSessionSimulation(config.NewGameContentId).Grid;
+                var map = expectedGrid.Map;
+                for (int x = map.Origin.X; x < map.Origin.X + map.Width; x++)
+                for (int z = map.Origin.Y; z < map.Origin.Y + map.Height; z++)
+                {
+                    var cell = new GridCoordinate(x, z);
+                    Assert.That(actualGrid.GetState(cell), Is.EqualTo(expectedGrid.GetState(cell)), cell.ToString());
+                }
                 var simulation = config.CreateSimulation();
                 Assert.That(simulation.State.WaveCount, Is.EqualTo(8));
                 Assert.That(simulation.State.ElementProgression.PendingChoiceId, Is.EqualTo("start-resonance"));

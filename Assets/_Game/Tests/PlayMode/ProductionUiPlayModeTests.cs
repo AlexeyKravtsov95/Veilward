@@ -391,7 +391,7 @@ namespace Veilward.Tests.PlayMode
             {
                 var cell = battle.Simulation.Grid.Map.GetCellCenter(new GridCoordinate(-1, -1));
                 Assert.That(overlay.isActiveAndEnabled, Is.True);
-                Assert.That(overlay.AvailableMarkCount, Is.Zero, "Tutorial marks only the recommended cell.");
+                Assert.That(overlay.AvailableMarkCount, Is.EqualTo(80), "У рекомендации отдельные уголки.");
                 Assert.That(overlay.transform.position, Is.EqualTo(new Vector3(cell.X, BuildCellOverlay.MarkY, cell.Y)));
             }
 
@@ -467,7 +467,7 @@ namespace Veilward.Tests.PlayMode
             battle = Object.FindFirstObjectByType<BattleSceneController>();
             Assert.That(battle.Simulation.State.Phase, Is.EqualTo(BattlePhase.Preparation));
             Assert.That(battle.Simulation.State.Towers.Count, Is.EqualTo(1));
-            Assert.That(Find<BuildCellOverlay>("Selection Highlight").isActiveAndEnabled, Is.False);
+            Assert.That(Find<BuildCellOverlay>("Selection Highlight").AvailableMarkCount, Is.EqualTo(80));
             Assert.That(Find<Text>("Battle Phase").text, Is.EqualTo("Tap a free cell"));
         }
 
