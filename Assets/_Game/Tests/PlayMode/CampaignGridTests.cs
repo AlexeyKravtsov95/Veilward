@@ -214,8 +214,10 @@ namespace Veilward.Tests.PlayMode
                 float? ahead = null;
                 foreach (var e in state.Enemies)
                 {
-                    var p = b.ProjectEnemyPosition(e.Id, sim.Path.GetPosition(e.DistanceAlongPath));
-                    var point = new Vector2(p.X, p.Y);
+                    var expected = b.ProjectEnemyPosition(e.Id, sim.Path.GetPosition(e.DistanceAlongPath));
+                    var root = b.EnemyRootPosition(e.Id);
+                    var point = new Vector2(root.x, root.z);
+                    Assert.That(point, Is.EqualTo(new Vector2(expected.X, expected.Y)));
                     var step = previous.TryGetValue(e.Id, out var from) ? Vector2.Distance(from, point) : 0;
                     Assert.That(step, Is.LessThanOrEqualTo(e.Definition.Speed * speed / SimulationTiming.TicksPerSecond + .0001f));
                     if (!previous.ContainsKey(e.Id))
@@ -226,7 +228,7 @@ namespace Veilward.Tests.PlayMode
                     }
                     previous[e.Id] = point;
                     if (path != null) rows.Add(FormattableString.Invariant(
-                        $"{state.Tick},{e.Id.Value},{e.DistanceAlongPath:F5},{p.X:F5},{p.Y:F5},{step:F5},{ahead - e.DistanceAlongPath:F5}"));
+                        $"{state.Tick},{e.Id.Value},{e.DistanceAlongPath:F5},{point.x:F5},{point.y:F5},{step:F5},{ahead - e.DistanceAlongPath:F5}"));
                     ahead = e.DistanceAlongPath;
                 }
                 if (path != null && state.Tick % (3 * speed) == 0)

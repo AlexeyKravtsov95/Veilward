@@ -23,6 +23,12 @@ namespace Veilward.Tests.EditMode
             "mist-terraces-v4", "moonlit-ruins-v4", "storm-pass-v4", "sunken-archive-v4", "crimson-gate-v4", "last-seal-v4"
         };
 
+        private static readonly string[] GridCampaign =
+        {
+            "eight-wave-ability-boss-v8", "bridge-between-islands-v7", "observatory-v7", "wind-garden-v5",
+            "mist-terraces-v5", "moonlit-ruins-v5", "storm-pass-v5", "sunken-archive-v5", "crimson-gate-v5", "last-seal-v5"
+        };
+
         [Test]
         public void CampaignGridRoundTrip()
         {
@@ -31,7 +37,7 @@ namespace Veilward.Tests.EditMode
             for (int i = 0; i < Maps.Length; i++)
             {
                 var config = Map(i);
-                var current = config.CreateSessionSimulation(config.NewGameContentId);
+                var current = config.CreateSessionSimulation(GridCampaign[i]);
                 var previous = config.CreateSessionSimulation(PreviousCampaign[i]);
                 Assert.That(current.Blessings.Options, Is.EqualTo(previous.Blessings.Options));
                 Assert.That(current.Blessings.Wave, Is.EqualTo(previous.Blessings.Wave));

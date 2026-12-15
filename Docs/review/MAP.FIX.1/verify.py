@@ -58,7 +58,7 @@ def check_motion():
     for t in traces:
         path = root / "20x9" / t["mission"] / ("road" + t["speed"] + ".csv.gz")
         data = gzip.decompress(path.read_bytes())
-        assert t["before"] == t["after"] == hashlib.sha256(data).hexdigest()
+        assert t["before"] == t["after"] == t["transform"] == hashlib.sha256(data).hexdigest()
         assert len(data.splitlines()) == int(t["rows"]) + 1
     for i in range(1, 11):
         def points(speed):

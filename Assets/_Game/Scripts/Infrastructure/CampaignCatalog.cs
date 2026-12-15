@@ -28,38 +28,40 @@ namespace Veilward.Infrastructure
             return index < 0 ? id : Missions[index][0];
         }
 
-        private static readonly BlessingRules[] PreviousOffers =
+        // Обе версии слота должны оставаться доступными и после выхода следующей карты или сетки.
+        private static readonly (BlessingRules Previous, BlessingRules Grid)[] Offers =
         {
-            new BlessingRules("eight-wave-ability-boss-v7", 4, Blessing.Gift, Blessing.Sight, Blessing.Pact),
-            new BlessingRules("bridge-between-islands-v6", 3, Blessing.Gift, Blessing.Breach, Blessing.Seal),
-            new BlessingRules("observatory-v6", 3, Blessing.Sight, Blessing.Pact, Blessing.Seal),
-            new BlessingRules("wind-garden-v4", 3, Blessing.Gift, Blessing.Pact, Blessing.Breach),
-            new BlessingRules("mist-terraces-v4", 3, Blessing.Sight, Blessing.Breach, Blessing.Seal),
-            new BlessingRules("moonlit-ruins-v4", 3, Blessing.Gift, Blessing.Pact, Blessing.Resolve),
-            new BlessingRules("storm-pass-v4", 3, Blessing.Sight, Blessing.Seal, Blessing.Breach),
-            new BlessingRules("sunken-archive-v4", 3, Blessing.Pact, Blessing.Breach, Blessing.Seal),
-            new BlessingRules("crimson-gate-v4", 3, Blessing.Gift, Blessing.Seal, Blessing.Breach),
-            new BlessingRules("last-seal-v4", 3, Blessing.Sight, Blessing.Breach, Blessing.Resolve)
+            Pair("eight-wave-ability-boss-v7", "eight-wave-ability-boss-v8", 4, Blessing.Gift, Blessing.Sight, Blessing.Pact),
+            Pair("bridge-between-islands-v6", "bridge-between-islands-v7", 3, Blessing.Gift, Blessing.Breach, Blessing.Seal),
+            Pair("observatory-v6", "observatory-v7", 3, Blessing.Sight, Blessing.Pact, Blessing.Seal),
+            Pair("wind-garden-v4", "wind-garden-v5", 3, Blessing.Gift, Blessing.Pact, Blessing.Breach),
+            Pair("mist-terraces-v4", "mist-terraces-v5", 3, Blessing.Sight, Blessing.Breach, Blessing.Seal),
+            Pair("moonlit-ruins-v4", "moonlit-ruins-v5", 3, Blessing.Gift, Blessing.Pact, Blessing.Resolve),
+            Pair("storm-pass-v4", "storm-pass-v5", 3, Blessing.Sight, Blessing.Seal, Blessing.Breach),
+            Pair("sunken-archive-v4", "sunken-archive-v5", 3, Blessing.Pact, Blessing.Breach, Blessing.Seal),
+            Pair("crimson-gate-v4", "crimson-gate-v5", 3, Blessing.Gift, Blessing.Seal, Blessing.Breach),
+            Pair("last-seal-v4", "last-seal-v5", 3, Blessing.Sight, Blessing.Breach, Blessing.Resolve)
         };
 
-        // Новая сетка меняет ID слота, но сохраняет момент выбора и порядок карт.
-        private static readonly BlessingRules[] GridOffers = Array.ConvertAll(PreviousOffers, previous =>
-            new BlessingRules(Latest(previous.ContentId), previous.Wave,
-                previous.Options[0], previous.Options[1], previous.Options[2]));
+        private static (BlessingRules, BlessingRules) Pair(string previousId, string gridId, int wave,
+            string first, string second, string third) =>
+            (new BlessingRules(previousId, wave, first, second, third),
+             new BlessingRules(gridId, wave, first, second, third));
 
         internal static bool UsesCampaignGrid(string id)
         {
-            foreach (var offer in GridOffers)
-                if (offer.ContentId == id) return true;
+            foreach (var offer in Offers)
+                if (offer.Grid.ContentId == id) return true;
             return false;
         }
 
         internal static BlessingRules OfferFor(string id)
         {
-            foreach (var offer in GridOffers)
-                if (offer.ContentId == id) return offer;
-            foreach (var offer in PreviousOffers)
-                if (offer.ContentId == id) return offer;
+            foreach (var offer in Offers)
+            {
+                if (offer.Grid.ContentId == id) return offer.Grid;
+                if (offer.Previous.ContentId == id) return offer.Previous;
+            }
             return null;
         }
 
