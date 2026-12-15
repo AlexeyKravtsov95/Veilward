@@ -145,7 +145,12 @@ namespace Veilward.Tests.PlayMode
                     Assert.That(enemy.Crack != null, Is.EqualTo(crack));
                     Assert.That(enemy.Fracture != null, Is.EqualTo(fracture));
                     Assert.That(inspector.Select(enemy.Id));
-                    if (frame == 50) yield return IconFrame(path, name + "-inspect");
+                    if (frame == 50)
+                    {
+                        yield return IconFrame(path, name + "-inspect");
+                        if (!boss) Assert.That(sim.State.Tick, Is.EqualTo(51));
+                        AssertUncovered(b, enemy, path, name);
+                    }
                     Assert.That(inspector.Details.Contains(UiStrings.Get("status.crack")), Is.EqualTo(crack));
                     Assert.That(inspector.Details.Contains(UiStrings.Get("status.fracture")), Is.EqualTo(fracture));
                     inspector.Close();

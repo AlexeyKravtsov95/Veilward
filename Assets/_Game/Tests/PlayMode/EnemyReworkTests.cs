@@ -6,6 +6,7 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.Profiling;
 using UnityEngine.TestTools;
 using Veilward.Domain;
@@ -16,6 +17,132 @@ namespace Veilward.Tests.PlayMode
 {
     public sealed partial class HybridPanelTests
     {
+        [UnityTest, Timeout(120000)]
+        public IEnumerator MovingInspector()
+        {
+            var output = Environment.GetEnvironmentVariable("VEILWARD_ER1");
+            var scale = Time.timeScale;
+            try
+            {
+                Time.timeScale = 0;
+                if (string.IsNullOrEmpty(output)) yield return TrackArmored(null);
+                else yield return CampaignMenuTestUi.AtGameViewSizes(aspect => TrackArmored(Path.Combine(output, aspect)));
+            }
+            finally { Time.timeScale = scale; }
+        }
+
+        private IEnumerator TrackArmored(string path)
+        {
+            UiStrings.SetLanguage(UiLanguage.Russian);
+            yield return Load(Observatory7);
+            var b = Battle;
+            var inspector = b.GetComponent<EnemyInspectorController>();
+            PrepareFinalWaves(b.Simulation, 3);
+            Assert.That(b.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            b.AdvanceFrame(0);
+            b.AdvanceFrame(1f / 30);
+            var state = b.Simulation.State;
+            var enemy = state.Enemies.First(e => e.Definition.Id.Value == "armored-shade");
+            var hud = Object.FindFirstObjectByType<BattlePlayerHud>();
+            Assert.That(inspector.Select(enemy.Id));
+            yield return null;
+            var close = Button("Close Inspector Button");
+            var card = (RectTransform)close.transform.parent;
+            var safeArea = card.GetComponentInParent<BattleHudSafeArea>();
+            var applyArea = typeof(BattleHudSafeArea).GetMethod("ApplySafeArea", Internal);
+            var screen = new Vector2(Screen.width, Screen.height);
+            var inset = new Rect(44, 22, Screen.width - 88, Screen.height - 22);
+            applyArea.Invoke(safeArea, new object[] { inset, screen, 1f });
+            inspector.Refresh();
+            AssertUncovered(b, enemy, path, "inset");
+            applyArea.Invoke(safeArea, new object[] { Screen.safeArea, screen, 1f });
+            var last = card.anchoredPosition;
+            var moves = 0;
+            var crossed = false;
+            for (int tick = 2; tick <= 326; tick++)
+            {
+                if (tick == 11) MarkArmor(enemy, StatusKind.Crack, state.Tick, 60);
+                if (tick == 38) MarkArmor(enemy, StatusKind.Fracture, state.Tick, 66);
+                b.AdvanceFrame(1f / 30);
+                Assert.That(state.Tick, Is.EqualTo(tick));
+                inspector.Refresh();
+                Assert.That(b.TryGetInspectionBounds(enemy.Id, out var bounds));
+                Assert.That(ScreenRect(card).Overlaps(bounds), Is.False, $"tick {tick}: {ScreenRect(card)} / {bounds}");
+                if (bounds.center.x > Screen.width / 2f) crossed = true;
+                if (last != card.anchoredPosition) moves++;
+                last = card.anchoredPosition;
+                if (tick == 51 || tick == 200 || tick == 300)
+                {
+                    AssertUncovered(b, enemy, path, "natural-" + tick);
+                    yield return IconFrame(path, "natural-" + tick);
+                }
+                if (tick != 51) continue;
+                UiStrings.SetLanguage(UiLanguage.English);
+                inspector.Refresh();
+                Assert.That(inspector.Details, Does.StartWith(UiStrings.Get("enemy.armored_shade")));
+                Assert.That(inspector.Select(enemy.Id));
+                Assert.That(card.anchoredPosition, Is.EqualTo(last));
+                AssertUncovered(b, enemy, path, "natural-en");
+                yield return IconFrame(path, "natural-en");
+                Assert.That(hud.HandleBackAction());
+                Assert.That(inspector.SelectedEnemyId, Is.Null);
+                Assert.That(card.gameObject.activeSelf, Is.False);
+                Assert.That(inspector.Select(enemy.Id));
+            }
+            Assert.That(crossed);
+            Assert.That(moves, Is.LessThanOrEqualTo(4));
+            var pointer = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
+            close.OnPointerDown(pointer);
+            var position = close.transform.position;
+            for (int i = 0; i < 310; i++) b.AdvanceFrame(1f / 30);
+            inspector.Refresh();
+            Assert.That(close.transform.position, Is.EqualTo(position));
+            close.OnPointerUp(pointer);
+            close.OnPointerClick(pointer);
+            Assert.That(inspector.SelectedEnemyId, Is.Null);
+            Assert.That(card.gameObject.activeSelf, Is.False);
+        }
+
+        private static Rect ScreenRect(RectTransform rect, Camera camera = null)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            var min = RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
+            var max = RectTransformUtility.WorldToScreenPoint(camera, corners[2]);
+            return new Rect(min, max - min);
+        }
+
+        private static void AssertUncovered(BattleSceneController battle, EnemyState enemy, string path, string name)
+        {
+            Canvas.ForceUpdateCanvases();
+            var camera = Camera.main;
+            var close = (RectTransform)Button("Close Inspector Button").transform;
+            var card = (RectTransform)close.parent;
+            var panel = ScreenRect(card);
+            var safe = ScreenRect((RectTransform)card.parent);
+            Assert.That(safe.Contains(panel.min) && safe.Contains(panel.max));
+            Assert.That(panel.Contains(ScreenRect(close).min) && panel.Contains(ScreenRect(close).max));
+            foreach (var hud in new[] { "Ability Button", "Battle Speed Button", "Pause Button", "Stats Panel", "Boss Panel" })
+            {
+                var other = GameObject.Find(hud);
+                if (other != null) Assert.That(panel.Overlaps(ScreenRect((RectTransform)other.transform)), Is.False, hud);
+            }
+            var root = battle.GetComponentsInChildren<EnemyHealthBarView>()
+                .Single(v => v.transform.position == battle.EnemyRootPosition(enemy.Id));
+            var sprite = root.GetComponentInChildren<InkEnemyView>().Body;
+            var bar = root.ScreenBounds(camera);
+            Assert.That(panel.Overlaps(bar), Is.False);
+            var vertices = sprite.sprite.vertices.Select(v => (Vector2)camera.WorldToScreenPoint(sprite.transform.TransformPoint(v))).ToArray();
+            var body = Rect.MinMaxRect(vertices.Min(v => v.x), vertices.Min(v => v.y), vertices.Max(v => v.x), vertices.Max(v => v.y));
+            Assert.That(panel.Overlaps(body), Is.False, $"{name}: {panel} / {body}");
+            var slots = root.GetComponentsInChildren<UnityEngine.UI.Image>().Where(v => v.isActiveAndEnabled)
+                .Select(v => ScreenRect(v.rectTransform, camera)).ToArray();
+            foreach (var slot in slots) Assert.That(panel.Overlaps(slot), Is.False);
+            if (path == null) return;
+            File.AppendAllText(Path.Combine(path, "inspection.txt"),
+                $"{name} {battle.Simulation.State.Tick} panel={panel} body={body} hp={bar} badges={string.Join(" ", slots)}\n");
+        }
+
         [UnityTest, Timeout(900000)]
         public IEnumerator EnemyProcession()
         {
@@ -80,6 +207,8 @@ namespace Veilward.Tests.PlayMode
             b.AdvanceFrame(0);
             string take = $"{kind}-{speed}";
             bool video = path != null && path.EndsWith("20x9") && Environment.GetEnvironmentVariable("VEILWARD_ER1_FILM") == "1";
+            var cycle = 0;
+            var order = new[] { "0", "1", "0", "2" };
             using var trace = path == null ? null : new StreamWriter(Path.Combine(path, take + ".csv"));
             trace?.WriteLine("tick,id,enemy,distance,x,y,z,hp");
             for (int tick = speed; tick <= end; tick += speed)
@@ -103,6 +232,23 @@ namespace Veilward.Tests.PlayMode
                     kind == "swarm" && tick == 240 || kind == "shade" && tick is 16 or 270 or 468)
                     yield return IconFrame(path, take + "-" + tick);
 
+                if (speed == 1 && tick >= shot && cycle < order.Length)
+                {
+                    var subject = sim.State.Enemies.First(e => e.Definition.Id.Value == kind);
+                    var root = b.EnemyRootPosition(subject.Id);
+                    var body = b.GetComponentsInChildren<EnemyHealthBarView>().Single(v => v.transform.position == root)
+                        .GetComponentInChildren<InkEnemyView>().Body;
+                    if (body.sprite.name.EndsWith("Stride" + order[cycle], StringComparison.Ordinal))
+                    {
+                        var point = body.bounds.center;
+                        var size = kind == "rift-warden" ? 202 : kind == "swarm" ? 78 : 150;
+                        var capture = Path.Combine(path, "cycle");
+                        yield return CampaignMenuTestUi.Capture(capture, kind + "-" + cycle, point, size, size);
+                        File.AppendAllText(Path.Combine(capture, "poses.csv"),
+                            $"{kind},{subject.Id.Value},{tick},{cycle},{body.sprite.name}\n");
+                        cycle++;
+                    }
+                }
                 if (video && FilmTick(kind, tick))
                 {
                     yield return new WaitForEndOfFrame();
@@ -114,6 +260,7 @@ namespace Veilward.Tests.PlayMode
                     yield return null;
                 }
             }
+            if (speed == 1 && path != null) Assert.That(cycle, Is.EqualTo(4), kind);
         }
 
         private static bool FilmTick(string kind, int tick) => kind switch

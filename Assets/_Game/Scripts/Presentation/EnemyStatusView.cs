@@ -69,6 +69,7 @@ namespace Veilward.Presentation
         [SerializeField] private RectTransform badgeRoot;
         [SerializeField] private EnemyStatusBadgePair badges;
         public int VisibleSlotCount => badgeRoot.gameObject.activeSelf ? badges.VisibleCount : 0;
+        internal Rect ScreenBounds { get; private set; }
         internal void Hide() => badgeRoot.gameObject.SetActive(false);
 
         public void Refresh(EnemyState enemy, long tick, ReactionCatalog catalog, EnemyReactionMemory memory, double activeTime,
@@ -94,7 +95,11 @@ namespace Veilward.Presentation
             var high = camera.WorldToScreenPoint(badgeRoot.TransformPoint(local.max));
             var rect = Rect.MinMaxRect(low.x, low.y, high.x, high.y);
             var visible = low.z > 0 && !Overlaps(rect, healthRects) && !Overlaps(rect, occupied);
-            if (visible) occupied.Add(rect);
+            if (visible)
+            {
+                ScreenBounds = rect;
+                occupied.Add(rect);
+            }
             if (badgeRoot.gameObject.activeSelf != visible) badgeRoot.gameObject.SetActive(visible);
         }
 
