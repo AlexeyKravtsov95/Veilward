@@ -149,6 +149,7 @@ namespace Veilward.Tests.PlayMode
                     Assert.That(inspector.Details.Contains(UiStrings.Get("status.crack")), Is.EqualTo(crack));
                     Assert.That(inspector.Details.Contains(UiStrings.Get("status.fracture")), Is.EqualTo(fracture));
                     inspector.Close();
+                    AssertArmorImages(b, enemy, boss, crack, fracture);
                     var count = (crack ? 1 : 0) + (fracture ? 1 : 0);
                     if (boss) Assert.That(hud.VisibleBadgeCount, Is.EqualTo(count));
                     else Assert.That(b.GetComponentsInChildren<EnemyStatusView>().Sum(v => v.VisibleSlotCount), Is.EqualTo(count));
@@ -161,6 +162,37 @@ namespace Veilward.Tests.PlayMode
             yield return IconFrame(path, "departed");
             Assert.That(hud.BadgeOwner, Is.Null);
             Assert.That(hud.VisibleBadgeCount, Is.Zero);
+        }
+
+        private static void AssertArmorImages(BattleSceneController battle, EnemyState enemy, bool boss,
+            bool crack, bool fracture)
+        {
+            Canvas.ForceUpdateCanvases();
+            var root = boss ? battle.GetComponent<BossHudController>().PanelRect :
+                battle.GetComponentsInChildren<EnemyStatusView>()
+                    .Single(v => v.transform.position == battle.EnemyRootPosition(enemy.Id)).transform.Find("Status slots");
+            var slots = root.GetComponentsInChildren<Image>(true)
+                .Where(i => i.name.StartsWith(boss ? "Boss Badge" : "Status badge")).OrderBy(i => i.name).ToArray();
+            Assert.That(slots.Length, Is.EqualTo(2));
+            Assert.That(root.GetComponentsInChildren<StatusCueGraphic>(true), Is.Empty);
+            Check(slots[0], crack ? "CrackBadge" : fracture ? "FractureBadge" : null);
+            Check(slots[1], crack && fracture ? "FractureBadge" : null);
+
+            void Check(Image image, string expected)
+            {
+                Assert.That(image.raycastTarget, Is.False);
+                Assert.That(image.enabled, Is.EqualTo(expected != null));
+                if (expected == null)
+                {
+                    Assert.That(image.sprite == null);
+                    return;
+                }
+                Assert.That(image.isActiveAndEnabled);
+                Assert.That(image.sprite.name, Is.EqualTo(expected));
+                Assert.That(image.color.a, Is.Positive);
+                Assert.That(image.canvasRenderer.cull, Is.False);
+                Assert.That(image.canvasRenderer.GetMesh().vertexCount, Is.GreaterThanOrEqualTo(4));
+            }
         }
 
         private IEnumerator CrowdedIcons(string path, int speed)
@@ -190,6 +222,16 @@ namespace Veilward.Tests.PlayMode
             Assert.That(views.All(v => v.VisibleSlotCount <= 2));
             Assert.That(views.Any(v => v.GetComponentsInChildren<Image>().Where(i => i.enabled)
                 .Select(i => i.sprite.name).SequenceEqual(new[] { "SteamBadge", "CrackBadge" })));
+            var bars = b.GetComponentsInChildren<EnemyHealthBarView>().Select(h => h.ScreenBounds(Camera.main)).ToArray();
+            foreach (var image in views.SelectMany(v => v.GetComponentsInChildren<Image>()).Where(i => i.enabled))
+            {
+                var corners = new Vector3[4];
+                image.rectTransform.GetWorldCorners(corners);
+                var min = Camera.main.WorldToScreenPoint(corners[0]);
+                var max = Camera.main.WorldToScreenPoint(corners[2]);
+                var rect = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+                Assert.That(bars.Any(bar => rect.Overlaps(bar)), Is.False);
+            }
             var tick = sim.State.Tick;
             var pause = b.GetComponent<BattlePauseController>();
             pause.Pause();

@@ -16,6 +16,8 @@ namespace Veilward.Tests.EditMode
         [TestCase(StatusKind.Burn, StatusKind.Wet)] [TestCase(StatusKind.Burn, StatusKind.Gust)]
         [TestCase(StatusKind.Burn, StatusKind.Crack)] [TestCase(StatusKind.Wet, StatusKind.Gust)]
         [TestCase(StatusKind.Wet, StatusKind.Crack)] [TestCase(StatusKind.Gust, StatusKind.Crack)]
+        [TestCase(StatusKind.Burn, StatusKind.Fracture)] [TestCase(StatusKind.Wet, StatusKind.Fracture)]
+        [TestCase(StatusKind.Gust, StatusKind.Fracture)] [TestCase(StatusKind.Crack, StatusKind.Fracture)]
         public void UiRework2_EachPairUsesDistinctArtworkInPriorityOrder(StatusKind first, StatusKind second)
         {
             var root = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(InkShade));
@@ -32,8 +34,9 @@ namespace Veilward.Tests.EditMode
             finally { Object.DestroyImmediate(root); }
         }
 
-        [Test]
-        public void UiRework2_WarmedStableBadgeRefreshAndLayoutAllocateNoManagedBytes()
+        [TestCase(StatusKind.Wet, StatusKind.Gust)]
+        [TestCase(StatusKind.Crack, StatusKind.Fracture)]
+        public void UiRework2_WarmedStableBadgeRefreshAndLayoutAllocateNoManagedBytes(StatusKind first, StatusKind second)
         {
             var root = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(InkShade));
             var cameraObject = new GameObject("Badge allocation camera");
@@ -43,8 +46,8 @@ namespace Veilward.Tests.EditMode
                 camera.transform.position = Vector3.back * 10;
                 var view = root.GetComponent<EnemyStatusView>();
                 var enemy = NewEnemy();
-                Status(enemy, StatusKind.Wet);
-                Status(enemy, StatusKind.Gust);
+                Status(enemy, first);
+                Status(enemy, second);
                 var catalog = Catalog();
                 var health = new System.Collections.Generic.List<Rect>();
                 var occupied = new System.Collections.Generic.List<Rect>(1);
@@ -78,6 +81,7 @@ namespace Veilward.Tests.EditMode
         }
 
         [TestCase(StatusKind.Burn)] [TestCase(StatusKind.Wet)] [TestCase(StatusKind.Gust)] [TestCase(StatusKind.Crack)]
+        [TestCase(StatusKind.Fracture)]
         public void UiRework2_ActualSnapshotApplyRefreshAndExpiryReuseGraphics(StatusKind kind)
         {
             var root = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(InkShade));
@@ -138,6 +142,49 @@ namespace Veilward.Tests.EditMode
                 view.Refresh(enemy, 1, Catalog(), memory, .5, null);
                 Assert.That(images.Select(i => i.sprite.name), Is.EqualTo(new[] { "BurnBadge", "WetBadge" }));
                 Assert.That(enemy.Statuses.Count, Is.EqualTo(4));
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        [TestCase("Assets/_Game/Prefabs/Shade.prefab")]
+        [TestCase(InkShade)]
+        [TestCase("Assets/_Game/Prefabs/InkAndLanterns/ArmoredShade.prefab")]
+        [TestCase("Assets/_Game/Prefabs/InkAndLanterns/Swarm.prefab")]
+        [TestCase("Assets/_Game/Prefabs/InkAndLanterns/Flyer.prefab")]
+        public void ArmorBadges_MoveClearAndRebindWithoutExtraGraphics(string path)
+        {
+            var root = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+            try
+            {
+                var view = root.GetComponent<EnemyStatusView>();
+                var slots = root.GetComponentsInChildren<Image>(true);
+                var atlas = AssetDatabase.LoadAllAssetsAtPath("Assets/_Game/Art/UI/InkAndLanterns/InkUi.png")
+                    .OfType<Sprite>().ToDictionary(s => s.name);
+                var enemy = NewEnemy();
+                Status(enemy, StatusKind.Fracture, duration: 3);
+                Check(enemy, atlas["FractureBadge"], null);
+                Status(enemy, StatusKind.Crack, duration: 1);
+                Check(enemy, atlas["CrackBadge"], atlas["FractureBadge"]);
+                enemy.AdvanceStatusTimers();
+                Check(enemy, atlas["FractureBadge"], null);
+                view.Hide();
+                root.SetActive(false);
+                root.SetActive(true);
+                Check(NewEnemy(), null, null);
+                Check(enemy, atlas["FractureBadge"], null);
+                enemy.AdvanceStatusTimers();
+                enemy.AdvanceStatusTimers();
+                Check(enemy, null, null);
+
+                void Check(EnemyState target, Sprite first, Sprite second)
+                {
+                    view.Refresh(target, 0, Catalog(), null, 0, null);
+                    CollectionAssert.AreEqual(slots, root.GetComponentsInChildren<Graphic>(true));
+                    Assert.That(slots.Length, Is.EqualTo(2));
+                    Assert.That(slots[0].sprite == first);
+                    Assert.That(slots[1].sprite == second);
+                    Assert.That(slots.All(i => !i.raycastTarget && i.enabled == (i.sprite != null)));
+                }
             }
             finally { Object.DestroyImmediate(root); }
         }
