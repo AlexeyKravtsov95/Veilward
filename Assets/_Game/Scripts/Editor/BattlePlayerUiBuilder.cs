@@ -901,7 +901,7 @@ namespace Veilward.Editor
             var pair = data.FindProperty("badges");
             pair.FindPropertyRelative("firstSlot").objectReferenceValue = first;
             pair.FindPropertyRelative("secondSlot").objectReferenceValue = second;
-            foreach (var name in new[] { "Burn", "Wet", "Gust", "Crack", "Steam", "Storm" })
+            foreach (var name in new[] { "Burn", "Wet", "Gust", "Crack", "Fracture", "Steam", "Storm" })
                 pair.FindPropertyRelative(name.ToLowerInvariant()).objectReferenceValue = SpriteFor(name + "Badge");
             data.ApplyModifiedPropertiesWithoutUndo();
         }

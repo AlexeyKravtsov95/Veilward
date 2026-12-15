@@ -4,7 +4,7 @@ using Veilward.Domain;
 
 namespace Veilward.Presentation
 {
-    // Один небольшой mesh в каждом из двух существующих slots; shared UI material, без textures.
+    // Геометрия для архивных стендов VFX.1b. Battle использует спрайты EnemyStatusBadgePair.
     public sealed class StatusCueGraphic : MaskableGraphic
     {
         public StatusKind? Kind { get; private set; }
@@ -47,13 +47,6 @@ namespace Veilward.Presentation
                     Arc(vh, Vector2.zero, 11, 2, phase, phase + 2.3f, 10);
                     Arc(vh, Vector2.zero, 7, 1.6f, phase + 2.7f, phase + 5, 10);
                     break;
-                case StatusKind.Fracture:
-                    // Две расходящиеся половины алмаза с просветом посередине.
-                    var dark = new Color32(48, 23, 36, 255);
-                    Diamond(vh, Vector2.zero, 14, 14, dark);
-                    Quad(vh, new Vector2(-2, 13), new Vector2(-6, 3), new Vector2(-2, -11), new Vector2(-13, 1));
-                    Quad(vh, new Vector2(2, 11), new Vector2(13, -1), new Vector2(2, -13), new Vector2(6, -3));
-                    break;
                 case StatusKind.Crack:
                     var w = 1.9f + Mathf.Sin(phase) * .25f;
                     Stroke(vh, new Vector2(4, 12), new Vector2(-3, 3), w);
@@ -65,8 +58,8 @@ namespace Veilward.Presentation
             }
         }
 
-        private void Diamond(VertexHelper vh, Vector2 p, float x, float y, Color32? tint = null)
-        { Quad(vh, p + Vector2.up * y, p + Vector2.right * x, p - Vector2.up * y, p - Vector2.right * x, tint); }
+        private void Diamond(VertexHelper vh, Vector2 p, float x, float y)
+        { Quad(vh, p + Vector2.up * y, p + Vector2.right * x, p - Vector2.up * y, p - Vector2.right * x); }
         private void Stroke(VertexHelper vh, Vector2 a, Vector2 b, float width)
         {
             var d = (b - a).normalized; var n = new Vector2(-d.y, d.x) * (width * .5f);
@@ -82,10 +75,10 @@ namespace Veilward.Presentation
                 Stroke(vh, prev, next, width); prev = next;
             }
         }
-        private void Quad(VertexHelper vh, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color32? tint = null)
+        private void Quad(VertexHelper vh, Vector2 a, Vector2 b, Vector2 c, Vector2 d)
         {
             var index = vh.currentVertCount;
-            Color32 fill = tint ?? (Color32)color;
+            Color32 fill = color;
             vh.AddVert(a, fill, Vector2.zero); vh.AddVert(b, fill, Vector2.zero);
             vh.AddVert(c, fill, Vector2.zero); vh.AddVert(d, fill, Vector2.zero);
             vh.AddTriangle(index, index + 1, index + 2); vh.AddTriangle(index, index + 2, index + 3);

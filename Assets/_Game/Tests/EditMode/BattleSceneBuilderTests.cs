@@ -412,6 +412,7 @@ namespace Veilward.Tests.EditMode
 
                 BattleSceneBuilder.Build();
                 BattleSceneBuilder.Build();
+                AssertBattleIcons();
 
                 config = AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(configPath);
                 var simulation = config.CreateSimulation();
@@ -446,6 +447,44 @@ namespace Veilward.Tests.EditMode
                     ImportAssetOptions.ForceUpdate);
                 AssetDatabase.Refresh();
                 EditorSceneManager.OpenScene(scenePath);
+            }
+        }
+
+        [Test]
+        public void SavedBattleUsesCurrentBattleIcons()
+        {
+            AssertBattleIcons();
+        }
+
+        private static void AssertBattleIcons()
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Battle.unity");
+            var sprites = AssetDatabase.LoadAllAssetsAtPath("Assets/_Game/Art/UI/InkAndLanterns/InkUi.png")
+                .OfType<Sprite>().ToDictionary(s => s.name);
+            var boss = Object.FindFirstObjectByType<BossHudController>();
+            using var hud = new SerializedObject(boss);
+            var panel = (GameObject)hud.FindProperty("panel").objectReferenceValue;
+            var mask = panel.transform.Find("Warden Mask").GetComponent<UnityEngine.UI.Image>();
+            Assert.That(mask.sprite, Is.SameAs(sprites["Warden"]));
+            Assert.That(mask.raycastTarget, Is.False);
+            var shade = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Shade.prefab");
+            using var view = new SerializedObject(shade.GetComponent<EnemyStatusView>());
+            foreach (var owner in new[] { view, hud })
+            {
+                var pair = owner.FindProperty("badges");
+                foreach (var name in new[] { "Burn", "Wet", "Gust", "Crack", "Fracture", "Steam", "Storm" })
+                    Assert.That(pair.FindPropertyRelative(name.ToLowerInvariant()).objectReferenceValue,
+                        Is.SameAs(sprites[name + "Badge"]), name);
+            }
+            var glyphs = Object.FindObjectsByType<VeilwardUiGlyph>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.That(glyphs, Is.Not.Empty);
+            foreach (var glyph in glyphs)
+            {
+                using var data = new SerializedObject(glyph);
+                var array = data.FindProperty("artwork");
+                foreach (VeilwardGlyph kind in System.Enum.GetValues(typeof(VeilwardGlyph)))
+                    Assert.That(array.GetArrayElementAtIndex((int)kind).objectReferenceValue,
+                        Is.SameAs(sprites[kind.ToString()]), glyph.name);
             }
         }
 

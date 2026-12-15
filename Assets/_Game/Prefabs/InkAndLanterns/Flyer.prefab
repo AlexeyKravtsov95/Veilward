@@ -384,6 +384,7 @@ MonoBehaviour:
     wet: {fileID: 9135132431863872577, guid: 8d9b09e5bfe36422d89a221ce9a0eca4, type: 3}
     gust: {fileID: 8208904997296384119, guid: 8d9b09e5bfe36422d89a221ce9a0eca4, type: 3}
     crack: {fileID: -8952124553975429682, guid: 8d9b09e5bfe36422d89a221ce9a0eca4, type: 3}
+    fracture: {fileID: -2305545301589298863, guid: 8d9b09e5bfe36422d89a221ce9a0eca4, type: 3}
     steam: {fileID: 166677921995119953, guid: 8d9b09e5bfe36422d89a221ce9a0eca4, type: 3}
     storm: {fileID: 6743751478279233472, guid: 8d9b09e5bfe36422d89a221ce9a0eca4, type: 3}
 --- !u!1 &5503442997131449451

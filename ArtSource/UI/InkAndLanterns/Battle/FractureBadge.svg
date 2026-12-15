@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="68" height="68" viewBox="0 0 68 68" stroke="none" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="bronze" x2=".19" y2="1">
+      <stop stop-color="#ffdb85"/><stop offset=".53" stop-color="#bf743b"/><stop offset="1" stop-color="#80402c"/>
+    </linearGradient>
+    <linearGradient id="steel" x2=".47" y2="1">
+      <stop stop-color="#6b4750"/><stop offset=".43" stop-color="#3c2a3a"/><stop offset="1" stop-color="#201e2e"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(2.4 2.4) scale(.93)">
+    <path stroke="#271827" stroke-width="4" fill="url(#bronze)" d="M8 19Q20 16 31 6L34 12 28 29 15 44Q8 35 8 19ZM41 8 59 16Q59 45 35 62L22 51 31 35Z"/>
+    <path fill="url(#steel)" stroke="#522533" stroke-width="1.8" d="M13 23 30 12 32 15 28 28 17 39Q13 30 13 23ZM43 15 54 20Q53 41 35 56L26 48 34 37Z"/>
+    <path fill="#8d4a39" d="M14 24 31 13 26 23 17 32ZM41 22 53 20 39 30Z"/>
+    <path fill="#ffeda4" d="M9 20 30 7 27 12 13 22ZM42 9 58 17 53 18 45 15Z"/>
+    <path fill="#492431" d="M34 12 28 25 13 41 16 45 26 40 21 51 33 47 39 34 48 28 43 22 42 10Z"/>
+    <path fill="#fd5714" d="M34 12 28 24 16 40 26 36 31 30ZM42 10 29 28 27 34 19 39 22 52 31 45 33 39 42 32 41 24 46 17Z"/>
+    <path fill="#ffad20" d="M42 11 31 29 29 35 23 40 22 51 29 44 31 38 40 31 38 25Z"/>
+    <path fill="#fff08c" d="M41 14 35 28 37 31 27 38 24 45 24 40 31 33 32 27Z"/>
+  </g>
+</svg>

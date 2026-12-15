@@ -69,9 +69,7 @@ namespace Veilward.Tests.PlayMode
                         Assert.That(inspector.Details, Does.Contain(UiStrings.Get("status.crack")));
                         Assert.That(inspector.Details, Does.Contain(UiStrings.Get("status.fracture")));
                         Canvas.ForceUpdateCanvases();
-                        var signs = Object.FindObjectsByType<StatusCueGraphic>(FindObjectsSortMode.None);
-                        Assert.That(signs.Any(g => g.isActiveAndEnabled && g.Kind == StatusKind.Fracture &&
-                            g.canvasRenderer.GetMesh() != null && g.canvasRenderer.GetMesh().vertexCount >= 12));
+                        AssertArmorImages(b, enemy, boss, true, true);
                         if (boss) Assert.That(Object.FindFirstObjectByType<BossHudController>().VisibleBadgeCount, Is.EqualTo(2));
                         yield return CampaignMenuTestUi.Capture(path, id);
                         break;

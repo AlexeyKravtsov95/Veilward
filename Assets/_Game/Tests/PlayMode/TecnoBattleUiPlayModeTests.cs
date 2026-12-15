@@ -368,6 +368,8 @@ namespace Veilward.Tests.PlayMode
                         groupType.GetMethod("RemoveCustomSize").Invoke(group, new object[] { index });
                     }
                 }
+                // Вернуться из WaitForEndOfFrame к обычной фазе теста до следующего нажатия.
+                yield return null;
             }
 #endif
             yield break;

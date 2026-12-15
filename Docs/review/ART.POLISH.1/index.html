@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VEILWARD · Пять боевых иконок</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px clamp(12px,3vw,44px);max-width:1700px;background:#101722;color:#faf0dc;font:16px/1.5 system-ui,sans-serif}
+header,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #554939;padding-bottom:16px}
+strong,h1,h2{font-family:Georgia,serif;font-weight:normal;margin:0}
+h1{font-size:clamp(23px,3.2vw,40px)}
+h2{font-size:26px;margin:32px 0 10px}
+strong{color:#f5c27e;letter-spacing:.13em}
+nav,footer{padding:14px 0}
+a{color:#ffd096;text-underline-offset:4px}
+select,a,input{font:inherit}
+select{max-width:100%;padding:7px 12px;border:1px solid #786146;background:#1a2938;color:inherit;border-radius:6px}
+nav a:first-of-type{margin-left:auto}
+#pair{position:relative;background:#1a2938;overflow:hidden}
+img,video{display:block;width:100%;height:auto}
+#old{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#pair:after{position:absolute;content:"";left:var(--cut);top:0;bottom:0;border-left:2px solid #ffcc80;box-shadow:0 0 3px #20150b}
+footer input{flex:1;accent-color:#eab069;cursor:ew-resize}
+p{margin:0;color:#ccced1}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(520px,100%),1fr));gap:22px}
+small{display:block;color:#ccced1;margin-top:8px}
+</style>
+<header><div><strong>VEILWARD</strong>　ART.POLISH.1</div><h1>Пять боевых иконок</h1></header>
+<nav>
+<select id="scene" aria-label="Сценарий">
+  <optgroup label="Бой">
+    <option value="warden-inspect">Страж · два эффекта</option>
+    <option value="armored-50">Латник · два эффекта</option>
+    <option value="armored-inspect">Латник · инспектор</option>
+    <option value="build">Выбор Камня</option>
+    <option value="locked">Рецепт без Камня</option>
+    <option value="magma">Лавовый страж</option>
+  </optgroup>
+  <optgroup label="Попадания башен · RU">
+    <option value="armored-shade">Мост · Латник</option>
+    <option value="rift-warden">Святилище · Страж</option>
+  </optgroup>
+  <optgroup label="Контроль · 1600×720 · RU">
+    <option value="breach">Изъян доспеха</option>
+    <option value="upgrade">Улучшение Камня</option>
+    <option value="incoming">До появления Стража</option>
+    <option value="departed">После ухода Стража</option>
+    <option value="crowd-1">Steam · ×1</option>
+    <option value="resumed-1">После паузы · ×1</option>
+    <option value="crowd-2">Steam · ×2</option>
+    <option value="resumed-2">После паузы · ×2</option>
+  </optgroup>
+</select>
+<select id="size" aria-label="Разрешение"><option value="20x9">1600 × 720</option><option value="16x10">1600 × 1000</option></select>
+<select id="lang" aria-label="Язык"><option value="Russian">RU</option><option value="English">EN</option></select>
+<a id="before" target="_blank" rel="noopener">До · 1:1</a>
+<a id="after" target="_blank" rel="noopener">После · 1:1</a>
+</nav>
+<div id="pair" style="--cut:0%"><img id="fresh" alt="После изменения"><img id="old" alt="До изменения"></div>
+<footer>После<input type="range" min="0" max="100" value="0" id="cut" aria-label="Доля исходного кадра">До</footer>
+<p>Перемещайте ползунок под кадром. Слева от линии остаётся исходная версия, справа видны новые иконки.</p>
+<section>
+<div><h2>Проверка в Play Mode</h2><img src="comparison.png" alt="Камень, рецепт, жизни и пара эффектов до и после"><small>Слева исходный кадр, справа обновлённый. Фрагменты увеличены.</small></div>
+<div><h2>От Трещины до снятия Раскола</h2><video controls loop muted playsinline preload="metadata" src="armor.mp4"></video><small>Первые четыре секунды показывают Латника, затем Стража. На стенде таймеры заданы тестом. В разделе «Попадания башен» оба эффекта наносят сами башни.</small><h2>Счётчик Сердца</h2><img src="health.png" alt="20, 10, 9 и 1 ОЗ до и после"></div>
+</section>
+<section>
+<div><h2>Слоты Латника</h2><img src="armored.png" alt="Трещина, два эффекта, Раскол и пустые слоты"></div>
+<div><h2>Панель Стража</h2><img src="warden.png" alt="Изменение брони Стража с каждым статусом"></div>
+</section>
+<h2>Проверка силуэтов</h2>
+<p>Спрайты атласа на тёмном и светлом фоне и в градациях серого. У Трещины тёмная развилка на светлом камне. Щит Раскола разделяет широкая светлая полоса.</p>
+<img style="max-width:1120px;margin:12px auto" loading="lazy" src="atlas.png" alt="Пять игровых спрайтов в цвете и без цвета">
+<script>
+const byId = id => document.getElementById(id)
+const scene = byId('scene'), size = byId('size'), lang = byId('lang'), cut = byId('cut')
+function showPair() {
+  const group = Array.from(scene.querySelectorAll('optgroup')).indexOf(scene.selectedOptions[0].parentNode)
+  size.hidden = group === 2
+  lang.hidden = group !== 0
+  const name = [size.hidden ? '' : size.value, lang.hidden ? '' : lang.value, scene.value].filter(Boolean).join('-') + '.webp'
+  byId('old').src = byId('before').href = 'before/' + name
+  byId('fresh').src = byId('after').href = 'after/' + name
+}
+for (const select of [scene, size, lang]) select.onchange = showPair
+cut.oninput = () => byId('pair').style.setProperty('--cut', cut.value + '%')
+showPair()
+</script>
+</html>
