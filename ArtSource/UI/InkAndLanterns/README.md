@@ -49,3 +49,27 @@
 - **Ручная/детерминированная обработка и UI-спрайты:** скрипт `ArtSource/UI/InkAndLanterns/render_campaign_map.py` (Python 3 + Pillow 12.3.0 + CairoSVG) аккуратно расширяет тёмную облачную полосу под первым рядом (+34 px) и звёздные края (+38 px слева, +92 px справа для разворота маршрута `5 → 6`), мягко сводит внешние края к единому ночному градиенту (`1474×658`, aspect `2.240`, JPEG q=91 → `Assets/_Game/Art/UI/InkAndLanterns/CampaignIslands.jpg`) и отдельно рендерит 9 авторских векторных RGBA-спрайтов карты в `Assets/_Game/Art/UI/InkAndLanterns/CampaignMap/` (кружок узла, кольцо, золотое свечение выбора, заполненная/пустая звёзды, маленький замок, 3-slice капсульные кнопки с `PPU = 200` и градиент ночного неба). Атлас `InkUi.png` и все прежние GUID не изменяются.
 - **Пересборка:** `python3 ArtSource/UI/InkAndLanterns/render_campaign_map.py`, затем в Unity `VEILWARD → Rebuild Campaign Menu` или `VEILWARD → Rebuild Player UI` (обе команды сохраняют авторскую раскладку позиций узлов из `MainMenu.unity`).
 - **Бирюзовый акцент узла 2 (11.12.2026):** в `campaign-islands-v2-master.png` локальной маской у правого конца моста на втором острове добавлен небольшой каменный постамент с бирюзовым кристаллом Сердца (создано тем же встроенным генератором изображений по фрагменту второго острова и цвету кристалла первого острова; все остальные 9 островов и фон сохранены попиксельно), после чего `CampaignIslands.jpg` пересобран через `render_campaign_map.py` с сохранением прежнего пути, `.meta` и GUID.
+
+## ART.POLISH.1 · Пять боевых иконок
+
+15 декабря 2026 г. Для VEILWARD в этой задаче Codex (OpenAI, GPT-6) задал новые векторные контуры, заливки, отражения и градиенты в [Battle](Battle). Вход — ТЗ владельца из `Veilward_ART_POLISH_1_Agent_Kit.zip`, рекомендация B · A · B · B · B. Оригиналы [Stone1Spirit](../../../Assets/_Game/Art/Sprites/InkAndLanterns/Stone1Spirit.png) и [WardenStride0](../../../Assets/_Game/Art/Sprites/InkAndLanterns/WardenStride0.png) служат ориентирами для налобника и маски. Полноразмерные портреты, сам хранитель и анимация Стража остались прежними.
+
+| Векторный мастер | Спрайт и назначение |
+|---|---|
+| [Stone](Battle/Stone.svg) | 80×80, элемент и Magma в TowerDisplay, четвёртая основа, рецепты и Изъян доспеха в BlessingPanel |
+| [Heart](Battle/Heart.svg) | 80×80, Heart Icon рядом с Heart Value |
+| [Warden](Battle/Warden.svg) | 80×80, отдельный Warden Mask в Boss Panel. У маски есть верхний и нижний отступ для рогов и подбородка |
+| [CrackBadge](Battle/CrackBadge.svg) | 68×68, светлый камень с тёмным разветвлением |
+| [FractureBadge](Battle/FractureBadge.svg) | 68×68, расколотый щит. Левое плечо скошено ниже числа урона в русском HUD |
+
+**Происхождение.** Концепт владельца — лист OpenAI ChatGPT Image Generation от 15 декабря 2026 г., SHA-256 `d6b81b17f66824369e5954777ea942891a88498aa1d7aadbd286186cc592d0cf`. В `Concept_Source.txt` архива (SHA-256 `e4d0dd83e4de64256a70a9d56ce9d4cb4cdc406dae49acfa2cb8834376665f19`) сохранены исходный запрос на две строки вариантов «Чернила и фонари» и хеши входов. Хеши обеих иллюстраций выше и [кадра HYBRID.3](../../../Docs/review/HYBRID.3/after/20x9/rift-warden.png) сверены. Версия графической модели, seed и job ID не предоставлены. В готовых иконках нет пикселей листа, сторонних шрифтов, картинок или моделей. Новая генерация через графический сервис не выполнялась. Задание владельца предусматривает использование в проекте. Отдельная лицензия на распространение листа не предоставлена. [Условия OpenAI](https://openai.com/policies/terms-of-use/). Подтверждение прав на входные материалы и коммерческая приёмка остаются за владельцем.
+
+**Повторная сборка** из корня проекта с Python 3.12, CairoSVG 2.9.0 и Pillow 12.3.0.
+
+```sh
+python3.12 ArtSource/UI/InkAndLanterns/render.py
+python3.12 Docs/review/ART.POLISH.1/tests/verify.py
+git diff --exit-code -- Assets/_Game/Art/UI/InkAndLanterns ArtSource/UI/InkAndLanterns/slices.json
+```
+
+Рендер читает SVG напрямую, растеризует с тройным разрешением и уменьшает до размера слайса. Общая тень по альфе применяется только к статусам. Для импорта достаточно открыть проект Unity 6000.3.28f1. В существующей `InkUi.png.meta` уже сохранён созданный Unity слайс FractureBadge (449, 6, 68, 68) от нижнего левого угла. Сохранить метаданные при пересборке. Изменение рисунка не требует пересоздания сцены. Для проверки с нуля последовательно выполнить `BattleSceneBuilder.Build`, `InkBattleArtBuilder.RebuildGroundEnemies` и `InkBattleArtBuilder.ImportAndBindFlyer` в пространстве имён `Veilward.Editor`. В меню VEILWARD это P1.4b Build, затем Ink and Lanterns → Rebuild ground enemies и Import and bind Flyer. Эти команды перезаписывают сцены и префабы. [Кадры и проверка ссылок](../../../Docs/review/ART.POLISH.1/README.md).

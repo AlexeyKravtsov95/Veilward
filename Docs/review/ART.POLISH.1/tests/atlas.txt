@@ -1,0 +1,8 @@
+Heart alpha >= 128: (4, 7, 76, 75) size 72 68
+Stone alpha >= 128: (3, 6, 77, 74) size 74 68
+Warden alpha >= 128: (16, 9, 64, 71) size 48 62
+CrackBadge alpha >= 128: (5, 7, 64, 61) size 59 54
+FractureBadge alpha >= 128: (8, 6, 59, 62) size 51 56
+PASS: original atlas GUID, 30 prior fileIDs and slices, 26 unchanged sprites, 5 updated regions
+4782d141ae940707bd4dbc1f12c002fd63b358698802d2dafb3f88802d632357  Assets/_Game/Art/UI/InkAndLanterns/InkUi.png
+3eb0e304324ae189a14d81639468a5387278d0cb02b252394b73d8d9a50f4269  ArtSource/UI/InkAndLanterns/slices.json
