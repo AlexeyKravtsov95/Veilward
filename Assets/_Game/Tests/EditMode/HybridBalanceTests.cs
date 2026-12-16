@@ -13,7 +13,7 @@ namespace Veilward.Tests.EditMode
 {
     public sealed partial class HybridBalanceTests
     {
-        private const string Output = "TestResults/HYBRID.3/replay";
+        private static readonly string Output = Environment.GetEnvironmentVariable("VEILWARD_REPLAY") ?? "TestResults/HYBRID.3/replay";
         private static readonly string[] Hybrid2 = { "eight-wave-ability-boss-v6", "bridge-between-islands-v5",
             "observatory-v5", "wind-garden-v3", "mist-terraces-v3", "moonlit-ruins-v3",
             "storm-pass-v3", "sunken-archive-v3", "crimson-gate-v3", "last-seal-v3" };
@@ -377,7 +377,8 @@ namespace Veilward.Tests.EditMode
         private static int RunAt(BattleSimulation sim, string plan, int position, int cast, TextWriter log,
             IReadOnlyList<GridCoordinate> cells, Action<int, int, string> observeWave = null,
             IReadOnlyList<int> limits = null, string choice = Blessing.Pact,
-            bool spend = false, string experiment = null)
+            bool spend = false, string experiment = null, bool detail = false, bool delayUpgrade = false,
+            Action<string> checkpoint = null)
         {
             var state = sim.State;
             var next = 0;
@@ -403,6 +404,11 @@ namespace Veilward.Tests.EditMode
                     else if (char.IsDigit(key))
                     {
                         var tower = state.Towers[key - '1'];
+                        if (delayUpgrade && state.Gold >= sim.TowerCatalog.Get(tower.Definition.Id).Levels[tower.Level].Price)
+                        {
+                            delayUpgrade = false;
+                            break;
+                        }
                         if (!sim.UpgradeTower(tower.Id).Success) break;
                         commands.Add($"+{tower.Id.Value}");
                     }
@@ -417,6 +423,8 @@ namespace Veilward.Tests.EditMode
                 }
                 if (spend && (next == plan.Length || state.Towers.Count == cells.Count && char.IsUpper(plan[next])))
                     SpendRemaining(sim, commands, cells);
+                if (wave == 1) checkpoint?.Invoke("before");
+                if (wave == sim.Waves.Count) checkpoint?.Invoke("last");
                 var remaining = state.Gold;
                 var coverage = string.Join(" ", state.Towers.Select(t => Coverage(sim, t.Coordinate, sim.AttackRange(t.Definition))));
                 var leaks = new List<string>();
@@ -424,9 +432,13 @@ namespace Veilward.Tests.EditMode
                 float furthest = 0;
                 sim.ClearDamageEvents();
                 var casts = new List<string>();
+                var targets = new List<string>();
+                int peak = 0;
+                var ready = sim.AbilityState?.CooldownRemainingTicks ?? 0;
                 Assert.That(sim.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
                 while (state.Phase == BattlePhase.Combat)
                 {
+                    peak = Math.Max(peak, state.Enemies.Count);
                     if (cast > 0 && sim.WaveElapsedTicks >= cast && sim.AbilityState.CooldownRemainingTicks == 0 &&
                         state.Enemies.Count > 0)
                     {
@@ -434,7 +446,11 @@ namespace Veilward.Tests.EditMode
                         var ability = sim.AbilityState;
                         var now = state.Tick;
                         if (sim.CastAbility(new CastAbilityCommand(ability.AbilityId, sim.Path.GetPosition(enemy.DistanceAlongPath),
-                            state.WaveIndex, now, ability.NextCastSequence)).Succeeded) casts.Add(now.ToString());
+                            state.WaveIndex, now, ability.NextCastSequence)).Succeeded)
+                        {
+                            casts.Add(now.ToString());
+                            if (detail) targets.Add($"{enemy.Definition.Id.Value}#{enemy.Id.Value}");
+                        }
                         if (state.Phase != BattlePhase.Combat) break;
                     }
                     var hp = state.BaseHealth;
@@ -463,16 +479,20 @@ namespace Veilward.Tests.EditMode
                         applied += d.AppliedHpLoss;
                     }
                     var gap = Math.Max(0, (int)Math.Round((sim.Path.TotalLength - furthest) * 100));
+                    if (detail) log.Write($"{peak},{ready},{sim.AbilityState.CooldownRemainingTicks},{string.Join(" ", targets)},");
                     log.Write($"{experiment},{choice},{sim.ActiveBlessing},{raw},{direct},{applied},{seal},{hits},{lastKill},{gap},");
                 }
                 log.WriteLine($"{plan},{position},{cast},{wave},{gold},{string.Join(" ", commands)},{remaining},{coverage}," +
                     $"{state.Kills},{state.BaseHealth},{state.Gold},{state.Tick},{string.Join(" ", leaks)},{string.Join(" ", casts)},{state.Phase},{sim.VictoryStars}");
+                if (state.Phase == BattlePhase.Victory) checkpoint?.Invoke("victory");
                 if (state.Phase != BattlePhase.WaveComplete) break;
                 if (sim.PendingBlessing != null)
                 {
+                    checkpoint?.Invoke("pending");
                     var before = state.Gold;
                     Assert.That(sim.AcceptBlessing(sim.PendingBlessing, choice), Is.True, plan);
                     Assert.That(state.Gold - before, Is.EqualTo(choice == Blessing.Gift ? Blessing.Gold : 0));
+                    checkpoint?.Invoke("accepted");
                 }
                 if (historical && state.ElementProgression.PendingChoiceId != "none")
                 {

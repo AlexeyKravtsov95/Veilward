@@ -25,9 +25,9 @@ namespace Veilward.Tests.PlayMode
         private static string FinalChoice(int map) =>
             map == 8 ? Blessing.Pact : map == 9 ? Blessing.Gift : Blessing.Resolve;
 
-        private static void AssertFinalStart(BattleSimulation sim, int map)
+        private static void AssertFinalStart(BattleSimulation sim, int map, bool historical = false)
         {
-            Assert.That(sim.Blessings.ContentId, Is.EqualTo(FinalId(map)));
+            Assert.That(sim.Blessings.ContentId, Is.EqualTo(historical ? FinalId(map) : CampaignCatalog.Latest(FinalId(map))));
             Assert.That(sim.State.Phase, Is.EqualTo(BattlePhase.Preparation));
             Assert.That(sim.State.WaveIndex, Is.Zero);
             Assert.That(sim.State.Towers, Is.Empty);

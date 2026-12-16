@@ -8,17 +8,17 @@ namespace Veilward.Infrastructure
     {
         private static readonly string[][] Missions =
         {
-            new[] { "eight-wave-ability-boss-v8", "eight-wave-ability-boss-v7", "eight-wave-ability-boss-v6", "eight-wave-ability-boss-v5", SanctuaryTowerUpgradeContentId, ProductionAbilityBossContentId, BalancedAbilityBossContentId,
+            new[] { CampaignSchedule.Sanctuary.ContentId, "eight-wave-ability-boss-v8", "eight-wave-ability-boss-v7", "eight-wave-ability-boss-v6", "eight-wave-ability-boss-v5", SanctuaryTowerUpgradeContentId, ProductionAbilityBossContentId, BalancedAbilityBossContentId,
                 AbilityBossContentId, NativeContentId, LegacyEightWaveContentId },
-            new[] { "bridge-between-islands-v7", "bridge-between-islands-v6", "bridge-between-islands-v5", "bridge-between-islands-v4", BridgeTowerUpgradeContentId, BridgeContentId, LegacyBridgeContentId },
-            new[] { "observatory-v7", "observatory-v6", "observatory-v5", "observatory-v4", ObservatoryCampaignSwarmContentId, ObservatoryTowerUpgradeContentId, ObservatoryContentId },
-            new[] { "wind-garden-v5", "wind-garden-v4", "wind-garden-v3", "wind-garden-v2", WindGardenContentId },
-            new[] { "mist-terraces-v5", "mist-terraces-v4", "mist-terraces-v3", "mist-terraces-v2", MistTerracesContentId },
-            new[] { "moonlit-ruins-v5", "moonlit-ruins-v4", "moonlit-ruins-v3", "moonlit-ruins-v2", MoonlitRuinsContentId },
-            new[] { "storm-pass-v5", "storm-pass-v4", "storm-pass-v3", "storm-pass-v2", StormPassContentId },
-            new[] { "sunken-archive-v5", "sunken-archive-v4", "sunken-archive-v3", "sunken-archive-v2", SunkenArchiveContentId },
-            new[] { "crimson-gate-v5", "crimson-gate-v4", "crimson-gate-v3", "crimson-gate-v2", CrimsonGateContentId },
-            new[] { "last-seal-v5", "last-seal-v4", "last-seal-v3", "last-seal-v2", LastSealContentId }
+            new[] { CampaignSchedule.Bridge.ContentId, "bridge-between-islands-v7", "bridge-between-islands-v6", "bridge-between-islands-v5", "bridge-between-islands-v4", BridgeTowerUpgradeContentId, BridgeContentId, LegacyBridgeContentId },
+            new[] { CampaignSchedule.Observatory.ContentId, "observatory-v7", "observatory-v6", "observatory-v5", "observatory-v4", ObservatoryCampaignSwarmContentId, ObservatoryTowerUpgradeContentId, ObservatoryContentId },
+            new[] { CampaignSchedule.Garden.ContentId, "wind-garden-v5", "wind-garden-v4", "wind-garden-v3", "wind-garden-v2", WindGardenContentId },
+            new[] { CampaignSchedule.Terraces.ContentId, "mist-terraces-v5", "mist-terraces-v4", "mist-terraces-v3", "mist-terraces-v2", MistTerracesContentId },
+            new[] { CampaignSchedule.Ruins.ContentId, "moonlit-ruins-v5", "moonlit-ruins-v4", "moonlit-ruins-v3", "moonlit-ruins-v2", MoonlitRuinsContentId },
+            new[] { CampaignSchedule.Pass.ContentId, "storm-pass-v5", "storm-pass-v4", "storm-pass-v3", "storm-pass-v2", StormPassContentId },
+            new[] { CampaignSchedule.Archive.ContentId, "sunken-archive-v5", "sunken-archive-v4", "sunken-archive-v3", "sunken-archive-v2", SunkenArchiveContentId },
+            new[] { CampaignSchedule.Gate.ContentId, "crimson-gate-v5", "crimson-gate-v4", "crimson-gate-v3", "crimson-gate-v2", CrimsonGateContentId },
+            new[] { CampaignSchedule.Seal.ContentId, "last-seal-v5", "last-seal-v4", "last-seal-v3", "last-seal-v2", LastSealContentId }
         };
 
         // Порядок определяет выпуск для старта. Способности сохранения заданы его ID.
@@ -28,30 +28,49 @@ namespace Veilward.Infrastructure
             return index < 0 ? id : Missions[index][0];
         }
 
-        // Обе версии слота должны оставаться доступными и после выхода следующей карты или сетки.
-        private static readonly (BlessingRules Previous, BlessingRules Grid)[] Offers =
+        // Правила и маска привязаны к ID, в том числе для двух предыдущих выпусков.
+        private static readonly (BlessingRules Previous, BlessingRules Grid, BlessingRules Paced, CampaignSchedule Schedule)[] Offers =
         {
-            Pair("eight-wave-ability-boss-v7", "eight-wave-ability-boss-v8", 4, Blessing.Gift, Blessing.Sight, Blessing.Pact),
-            Pair("bridge-between-islands-v6", "bridge-between-islands-v7", 3, Blessing.Gift, Blessing.Breach, Blessing.Seal),
-            Pair("observatory-v6", "observatory-v7", 3, Blessing.Sight, Blessing.Pact, Blessing.Seal),
-            Pair("wind-garden-v4", "wind-garden-v5", 3, Blessing.Gift, Blessing.Pact, Blessing.Breach),
-            Pair("mist-terraces-v4", "mist-terraces-v5", 3, Blessing.Sight, Blessing.Breach, Blessing.Seal),
-            Pair("moonlit-ruins-v4", "moonlit-ruins-v5", 3, Blessing.Gift, Blessing.Pact, Blessing.Resolve),
-            Pair("storm-pass-v4", "storm-pass-v5", 3, Blessing.Sight, Blessing.Seal, Blessing.Breach),
-            Pair("sunken-archive-v4", "sunken-archive-v5", 3, Blessing.Pact, Blessing.Breach, Blessing.Seal),
-            Pair("crimson-gate-v4", "crimson-gate-v5", 3, Blessing.Gift, Blessing.Seal, Blessing.Breach),
-            Pair("last-seal-v4", "last-seal-v5", 3, Blessing.Sight, Blessing.Breach, Blessing.Resolve)
+            Release("eight-wave-ability-boss-v7", "eight-wave-ability-boss-v8", 4, CampaignSchedule.Sanctuary, 4,
+                Blessing.Gift, Blessing.Sight, Blessing.Pact),
+            Release("bridge-between-islands-v6", "bridge-between-islands-v7", 3, CampaignSchedule.Bridge, 4,
+                Blessing.Gift, Blessing.Breach, Blessing.Seal),
+            Release("observatory-v6", "observatory-v7", 3, CampaignSchedule.Observatory, 4,
+                Blessing.Sight, Blessing.Pact, Blessing.Seal),
+            Release("wind-garden-v4", "wind-garden-v5", 3, CampaignSchedule.Garden, 4,
+                Blessing.Gift, Blessing.Pact, Blessing.Breach),
+            Release("mist-terraces-v4", "mist-terraces-v5", 3, CampaignSchedule.Terraces, 4,
+                Blessing.Sight, Blessing.Breach, Blessing.Seal),
+            Release("moonlit-ruins-v4", "moonlit-ruins-v5", 3, CampaignSchedule.Ruins, 4,
+                Blessing.Gift, Blessing.Pact, Blessing.Resolve),
+            Release("storm-pass-v4", "storm-pass-v5", 3, CampaignSchedule.Pass, 5,
+                Blessing.Sight, Blessing.Seal, Blessing.Breach),
+            Release("sunken-archive-v4", "sunken-archive-v5", 3, CampaignSchedule.Archive, 5,
+                Blessing.Pact, Blessing.Breach, Blessing.Seal),
+            Release("crimson-gate-v4", "crimson-gate-v5", 3, CampaignSchedule.Gate, 5,
+                Blessing.Gift, Blessing.Seal, Blessing.Breach),
+            Release("last-seal-v4", "last-seal-v5", 3, CampaignSchedule.Seal, 5,
+                Blessing.Sight, Blessing.Breach, Blessing.Resolve)
         };
 
-        private static (BlessingRules, BlessingRules) Pair(string previousId, string gridId, int wave,
+        private static (BlessingRules, BlessingRules, BlessingRules, CampaignSchedule) Release(
+            string previousId, string gridId, int wave, CampaignSchedule schedule, int pacedWave,
             string first, string second, string third) =>
             (new BlessingRules(previousId, wave, first, second, third),
-             new BlessingRules(gridId, wave, first, second, third));
+             new BlessingRules(gridId, wave, first, second, third),
+             new BlessingRules(schedule.ContentId, pacedWave, first, second, third), schedule);
+
+        internal static CampaignSchedule ScheduleFor(string id)
+        {
+            foreach (var offer in Offers)
+                if (offer.Paced.ContentId == id) return offer.Schedule;
+            return null;
+        }
 
         internal static bool UsesCampaignGrid(string id)
         {
             foreach (var offer in Offers)
-                if (offer.Grid.ContentId == id) return true;
+                if (offer.Grid.ContentId == id || offer.Paced.ContentId == id) return true;
             return false;
         }
 
@@ -59,6 +78,7 @@ namespace Veilward.Infrastructure
         {
             foreach (var offer in Offers)
             {
+                if (offer.Paced.ContentId == id) return offer.Paced;
                 if (offer.Grid.ContentId == id) return offer.Grid;
                 if (offer.Previous.ContentId == id) return offer.Previous;
             }

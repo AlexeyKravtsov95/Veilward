@@ -130,47 +130,54 @@ namespace Veilward.Tests.EditMode
             using var log = Experiment("holdout");
             using var layouts = File.CreateText($"{Output}/layouts.csv");
             layouts.WriteLine("map,position,cells");
-            var plans = new[] { "FT1FTFT", "FTG2ST", "FTeTTF", "TGrFTG", "FGwTGF", "FSmFTS", "GSG1SG", "FTFTFTFT" };
             for (int i = 0; i < Maps.Length; i++)
             {
                 var config = Map(i);
                 BattleSimulation Fresh() => config.CreateSessionSimulation(config.NewGameContentId);
                 var sim = Fresh();
-                var map = sim.Grid.Map;
-                var turns = sim.Path.Points.Skip(1).Take(sim.Path.Points.Count - 2).ToArray();
-                var cells = (from x in Enumerable.Range(map.Origin.X, map.Width)
-                             from y in Enumerable.Range(map.Origin.Y, map.Height)
-                             let c = new GridCoordinate(x, y)
-                             where sim.Grid.GetState(c) == GridCellState.Available
-                             orderby turns.Min(p => Math.Abs(c.X - p.X) + Math.Abs(c.Y - p.Y)), Math.Abs(x), y, x
-                             select c).ToArray();
-                // Резервируем соседнюю клетку. Во второй расстановке меняется только первая башня.
-                var pair = (from a in cells from b in cells
-                            where Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) == 1
-                            select (a, b)).First();
-                var atTurn = cells.Where(c => c != pair.b).ToArray();
-                int index = Array.IndexOf(atTurn, pair.a);
-                (atTurn[0], atTurn[index]) = (atTurn[index], atTurn[0]);
-                var shifted = (GridCoordinate[])atTurn.Clone();
-                shifted[0] = pair.b;
-                Assert.That(atTurn.Skip(1), Is.EqualTo(shifted.Skip(1)));
-                var outside = cells.Reverse().ToArray();
+                var positions = HoldoutLayouts(sim);
                 int position = 0;
-                foreach (var layout in new[] { atTurn, shifted, outside })
+                foreach (var layout in positions)
                 {
                     layouts.WriteLine($"{i+1},{position},{string.Join(" ", layout.Select(c => $"{c.X}:{c.Y}"))}");
-                    foreach (var plan in plans)
+                    foreach (var plan in ControlPlans)
                     foreach (int cast in new[] { 0, 90, 210 })
                     {
-                        var id = sim.Blessings.Options[Array.IndexOf(plans, plan) % 3];
+                        var id = sim.Blessings.Options[Array.IndexOf(ControlPlans, plan) % 3];
                         RunAt(Fresh(), plan, position, cast, log, layout, choice: id, spend: true,
                             experiment: $"{i+1},{(position == 2 ? "fringe" : "turn")}");
                     }
                     position++;
                 }
-                RunAt(Fresh(), "T", 3, 0, log, outside, choice: sim.Blessings.Options[0],
+                RunAt(Fresh(), "T", 3, 0, log, positions[2], choice: sim.Blessings.Options[0],
                     experiment: $"{i+1},single");
             }
+        }
+
+        private static readonly string[] ControlPlans = new[] { "FT1FTFT", "FTG2ST", "FTeTTF", "TGrFTG", "FGwTGF", "FSmFTS", "GSG1SG", "FTFTFTFT" };
+
+        private static GridCoordinate[][] HoldoutLayouts(BattleSimulation sim)
+        {
+            var map = sim.Grid.Map;
+            var turns = sim.Path.Points.Skip(1).Take(sim.Path.Points.Count - 2).ToArray();
+            var cells = (from x in Enumerable.Range(map.Origin.X, map.Width)
+                         from y in Enumerable.Range(map.Origin.Y, map.Height)
+                         let c = new GridCoordinate(x, y)
+                         where sim.Grid.GetState(c) == GridCellState.Available
+                         orderby turns.Min(p => Math.Abs(c.X - p.X) + Math.Abs(c.Y - p.Y)), Math.Abs(x), y, x
+                         select c).ToArray();
+            // Резервируем соседнюю клетку. Во второй расстановке меняется только первая башня.
+            var pair = (from a in cells from b in cells
+                        where Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) == 1
+                        select (a, b)).First();
+            var atTurn = cells.Where(c => c != pair.b).ToArray();
+            int index = Array.IndexOf(atTurn, pair.a);
+            (atTurn[0], atTurn[index]) = (atTurn[index], atTurn[0]);
+            var shifted = (GridCoordinate[])atTurn.Clone();
+            shifted[0] = pair.b;
+            Assert.That(atTurn.Skip(1), Is.EqualTo(shifted.Skip(1)));
+            var outside = cells.Reverse().ToArray();
+            return new[] { atTurn, shifted, outside };
         }
     }
 }

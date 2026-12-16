@@ -503,6 +503,7 @@ namespace Veilward.Presentation
 
             if (waves == null || waves.Length == 0)
             {
+                if (customMap) throw new ArgumentException("Missing campaign waves.");
                 var legacyWave = new WaveDefinition(
                     enemy,
                     shared.enemyCount,
@@ -540,6 +541,28 @@ namespace Veilward.Presentation
                 groupedSwarm = swarm.Create();
             }
             var flyerEnemy = HasCampaignFlyers ? CreateFlyer(enemy) : null;
+            var schedule = CampaignCatalog.ScheduleFor(blessings?.ContentId);
+            var sequence = schedule != null
+                ? schedule.Build(enemy, armoredEnemy, swarmEnemy ?? groupedSwarm, flyerEnemy, boss.Create())
+                : HistoricalWaves(final, customMap, bridgeFlyers, enemy, armoredEnemy, swarmEnemy, groupedSwarm, flyerEnemy);
+
+            var sanctuaryV5 = final && rules?.EvolutionId != null;
+            if (sanctuaryV5 && sanctuaryV5StartingGold <= 0)
+                throw new ArgumentException("Sanctuary v5 requires a starting budget.");
+            return new BattleSimulation(
+                map,
+                path,
+                sequence,
+                towerCatalog,
+                terrain.baseHealth,
+                sanctuaryV5 ? sanctuaryV5StartingGold : terrain.startingGold,
+                schedule?.Bonus ?? waveCompletionBonus,
+                reactionCatalog, rules, final || customMap ? AbilityDefinition.RiftSeal : null, blessings);
+        }
+
+        private WaveDefinition[] HistoricalWaves(bool final, bool customMap, bool bridgeFlyers, EnemyDefinition enemy,
+            EnemyDefinition armoredEnemy, EnemyDefinition swarmEnemy, EnemyDefinition groupedSwarm, EnemyDefinition flyerEnemy)
+        {
             var sequence = new WaveDefinition[waves.Length];
             for (var index = 0; index < waves.Length; index++)
             {
@@ -581,18 +604,7 @@ namespace Veilward.Presentation
                     settings.spawnIntervalTicks);
             }
 
-            var sanctuaryV5 = final && rules?.EvolutionId != null;
-            if (sanctuaryV5 && sanctuaryV5StartingGold <= 0)
-                throw new ArgumentException("Sanctuary v5 requires a starting budget.");
-            return new BattleSimulation(
-                map,
-                path,
-                sequence,
-                towerCatalog,
-                terrain.baseHealth,
-                sanctuaryV5 ? sanctuaryV5StartingGold : terrain.startingGold,
-                waveCompletionBonus,
-                reactionCatalog, rules, final || customMap ? AbilityDefinition.RiftSeal : null, blessings);
+            return sequence;
         }
 
         private static EnemyDefinition CreateFlyer(EnemyDefinition shade) =>
