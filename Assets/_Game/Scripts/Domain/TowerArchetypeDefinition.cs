@@ -142,5 +142,22 @@ namespace Veilward.Domain
                     throw new ArgumentException("Native tower requirements do not match the explicit element table.");
         }
         public IReadOnlyList<TowerDefinition> Levels { get; }
+
+        public long InvestmentAt(int level)
+        {
+            if (level < 1 || level > Levels.Count) throw new ArgumentOutOfRangeException(nameof(level));
+            long total = 0;
+            for (int i = 0; i < level; i++) total += Levels[i].Price;
+            return total;
+        }
+
+        public bool TryEvolutionPrice(int level, long investedGold, out int price)
+        {
+            var total = InvestmentAt(level);
+            price = 0;
+            if (total > int.MaxValue || investedGold < 0 || total <= investedGold) return false;
+            price = (int)(total - investedGold);
+            return true;
+        }
     }
 }

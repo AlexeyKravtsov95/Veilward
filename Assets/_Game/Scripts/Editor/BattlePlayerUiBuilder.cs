@@ -263,12 +263,14 @@ namespace Veilward.Editor
             var mapSafe = SafeRoot(mapPage, "Campaign Safe Area");
             var mapView = BuildCampaignMap(mapSafe, menuPage, mapPage, campaignButton, menuStars, out var illustrationSafe);
             var musicSafe = AddMainMenuMusicUi(canvas, safe, actions);
-            ApplySafeRoots(canvas, safe, mapSafe, illustrationSafe, musicSafe);
+            var guide = BuildTowerGuide(canvas, safe, out var guideSafe);
+            ApplySafeRoots(canvas, safe, mapSafe, illustrationSafe, musicSafe, guideSafe);
 
             if (Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() == null) CreateEventSystem();
             var menu = roots.Select(root => root.GetComponent<MainMenuController>()).FirstOrDefault(component => component != null);
             if (menu == null) menu = new GameObject("Main Menu Controller").AddComponent<MainMenuController>();
-            Bind(menu, ("continueButton", continueButton), ("statusText", status), ("retryButton", retry), ("campaignMap", mapView));
+            Bind(menu, ("continueButton", continueButton), ("statusText", status), ("retryButton", retry), ("campaignMap", mapView),
+                ("guide", guide), ("settings", canvas.GetComponent<MusicSettingsPanel>()));
             InitializeCampaignMissions(menu);
             foreach (var root in roots)
             {
@@ -279,6 +281,48 @@ namespace Veilward.Editor
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+        }
+
+        private static TowerGuide BuildTowerGuide(RectTransform canvas, RectTransform menuSafe,
+            out RectTransform safe)
+        {
+            var open = LocalizedAction("Towers Button", menuSafe, "guide.menu", BottomRight, -14, 14, 124, Secondary, 60, 18);
+            var overlay = Modal(canvas, "Tower Guide", out safe);
+            overlay.GetComponent<Image>().color = new Color32(7, 17, 36, 192);
+            CreateHorizontalBar(safe, "Guide Header", true, 60, new Color32(9, 17, 38, 220), new Color32(204, 169, 108, 155));
+            var back = LocalizedAction("Guide Back", safe, "campaign.map_back", TopLeft, 6, 0, 100, Secondary, 60, 17);
+            var title = DisplayLabel("Guide Title", safe, TopLeft, 116, -8, 202, 46, "", 24, Stone, TextAnchor.MiddleLeft);
+            BindLocalizedLabel(title, "guide.title");
+            var note = Label("Guide Note", safe, Top, 0, 0, 0, 46, "", 14, Muted, TextAnchor.MiddleRight);
+            note.rectTransform.anchorMin = TopLeft;
+            note.rectTransform.anchorMax = TopRight;
+            note.rectTransform.offsetMin = new Vector2(322, -54);
+            note.rectTransform.offsetMax = new Vector2(-12, -8);
+            BindLocalizedLabel(note, "guide.note");
+
+            var guide = canvas.gameObject.AddComponent<TowerGuide>();
+            Bind(guide, ("overlay", overlay.gameObject), ("safe", safe), ("menu", menuSafe.gameObject.AddComponent<CanvasGroup>()),
+                ("openButton", open), ("backButton", back), ("displayFont", title.font));
+            using var data = new SerializedObject(guide);
+            var portraits = data.FindProperty("portraits");
+            var schools = new TowerGuideCatalog(AssetDatabase.LoadAssetAtPath<BattleScenarioConfig>(ConfigPath)).Schools;
+            portraits.arraySize = schools.Count;
+            for (int i = 0; i < schools.Count; i++)
+            {
+                var id = schools[i].Value;
+                var entry = portraits.GetArrayElementAtIndex(i);
+                entry.FindPropertyRelative("school").stringValue = id;
+                var levels = entry.FindPropertyRelative("levels");
+                levels.arraySize = Veilward.Domain.TowerArchetypeDefinition.RequiredLevelCount;
+                for (int j = 0; j < levels.arraySize; j++)
+                {
+                    var file = InkBattleArtBuilder.Prefabs + char.ToUpperInvariant(id[0]) + id.Substring(1) + (j + 1) + ".prefab";
+                    levels.GetArrayElementAtIndex(j).objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(file)
+                        ?? throw new InvalidOperationException(file);
+                }
+            }
+            data.ApplyModifiedPropertiesWithoutUndo();
+            return guide;
         }
 
         private static void InitializeCampaignMissions(MainMenuController menu)
