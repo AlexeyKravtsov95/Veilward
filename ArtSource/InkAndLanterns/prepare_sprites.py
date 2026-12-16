@@ -10,7 +10,6 @@ import zlib
 
 import PIL
 from PIL import Image, ImageChops, ImageDraw, features
-from render_armored_shade import draw_frame
 
 SOURCE = Path(__file__).resolve().parent
 OUTPUT = SOURCE.parents[1] / "Assets/_Game/Art/Sprites/InkAndLanterns"
@@ -25,20 +24,8 @@ DECLARED_AUTHORING_ENV = {
     "libjpeg_turbo": "3.1.4.1",
 }
 
-# Inverse-warp control points for one extreme of the gait, in normalized canvas units.
-# Each pair moves a point in the 3-by-3 interior of the sampling grid.
-GAIT = {
-    "Shade": (
-        ((.018, -.003), (.007, .003), (0, .005)),
-        ((.043, -.017), (.010, .010), (-.018, .022)),
-        ((.052, -.008), (.039, -.025), (-.046, .035)),
-    ),
-    "Warden": (
-        ((.010, -.004), (0, 0), (0, 0)),
-        ((-.033, .019), (.002, .005), (.012, -.008)),
-        ((-.051, -.018), (.022, .018), (-.025, -.024)),
-    ),
-}
+ENEMIES = ("Shade", "ArmoredShade", "Flyer", "Swarm", "Warden")
+
 
 # Roof edge in the left half of Flame3.png. Remove only the duplicate fox above it.
 FLAME3_ROOF = (
@@ -213,29 +200,6 @@ def extract_three_cutouts(image, label="cutouts", min_channel=240, max_spread=16
     return results
 
 
-def stride(image, control, sign):
-    width, height = image.size
-    xs = [round(width * n / 4) for n in range(5)]
-    ys = [round(height * n / 4) for n in range(5)]
-    points = []
-    for row, y in enumerate(ys):
-        line = []
-        for column, x in enumerate(xs):
-            dx, dy = control[row - 1][column - 1] if 0 < row < 4 and 0 < column < 4 else (0, 0)
-            line.append((x + sign * dx * width, y + sign * dy * height))
-        points.append(line)
-
-    mesh = []
-    for row in range(4):
-        for column in range(4):
-            rect = (xs[column], ys[row], xs[column + 1], ys[row + 1])
-            quad = (points[row][column] + points[row + 1][column]
-                    + points[row + 1][column + 1] + points[row][column + 1])
-            mesh.append((rect, quad))
-    return image.convert("RGBa").transform(image.size, Image.Transform.MESH, mesh,
-                                           Image.Resampling.BICUBIC).convert("RGBA")
-
-
 def build(family="all"):
     if family in ("all", "flame"):
         for level in range(1, 4):
@@ -251,14 +215,10 @@ def build(family="all"):
                 yield name + "Fox", register(image.crop((middle, 0, image.width, image.height)))
 
     if family in ("all", "enemies"):
-        for name, control in GAIT.items():
-            with Image.open(SOURCE / "Masters" / (name + ".png")) as image:
-                pose = register(image)
-            yield name + "Stride0", pose
-            yield name + "Stride1", stride(pose, control, 1)
-            yield name + "Stride2", stride(pose, control, -1)
-        for frame in range(3):
-            yield f"ArmoredShadeStride{frame}", draw_frame(frame)
+        from procession import draw
+        for name in ENEMIES:
+            for frame in range(3):
+                yield f"{name}Stride{frame}", draw(name, frame)
 
     if family in ("all", "tide"):
         for level in range(1, 4):
@@ -399,7 +359,7 @@ def check_delivery_hashes(family):
     prefix_filter = {
         "all": None,
         "flame": ("Flame",),
-        "enemies": ("Shade", "ArmoredShade", "Warden"),
+        "enemies": ENEMIES,
         "tide": ("Tide",),
         "gale": ("Gale",),
         "stone": ("Stone",),
@@ -407,6 +367,10 @@ def check_delivery_hashes(family):
         "storm": ("Storm",),
         "hybrids": ("Wildfire", "Magma"),
     }[family]
+    if family == "enemies":
+        expected = {f"{name}Stride{i}.png" for name in ENEMIES for i in range(3)}
+        if expected - entries.keys():
+            raise SystemExit(f"Unregistered poses: {sorted(expected - entries.keys())}")
     checked = 0
     mismatches = []
     for filename, expected in sorted(entries.items()):
@@ -425,7 +389,15 @@ def check_delivery_hashes(family):
     print(f"PASS | delivery SHA-256 ({family}): {checked}/{checked} exact matches | env={runtime_env()}")
 
 
-def write_delivery_hashes():
+def write_delivery_hashes(family):
+    if family != "all":
+        payload = json.loads(DELIVERY_HASHES.read_text())
+        for name, _ in build(family):
+            filename = name + ".png"
+            payload["sprites"][filename] = hashlib.sha256((OUTPUT / filename).read_bytes()).hexdigest()
+        payload["sprites"] = dict(sorted(payload["sprites"].items()))
+        DELIVERY_HASHES.write_text(json.dumps(payload, indent=2) + "\n")
+        return
     sprites = {}
     for path in sorted(OUTPUT.glob("*.png")):
         sprites[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -472,7 +444,7 @@ def main():
     mode.add_argument(
         "--write-hashes",
         action="store_true",
-        help="Record SHA-256 hashes of all committed PNG files in delivery_hashes.json",
+        help="Record SHA-256 hashes of the selected PNG files in delivery_hashes.json",
     )
     options = parser.parse_args()
 
@@ -480,7 +452,7 @@ def main():
         check_delivery_hashes(options.family)
         return
     if options.write_hashes:
-        write_delivery_hashes()
+        write_delivery_hashes(options.family)
         return
 
     env = runtime_env()

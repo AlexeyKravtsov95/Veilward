@@ -1,0 +1,16 @@
+ENV | runtime={'pillow': '12.3.0', 'zlib': '1.2.12', 'libjpeg_turbo': '3.1.4.1'} | declared={'pillow': '12.3.0', 'zlib': '1.2.12', 'libjpeg_turbo': '3.1.4.1'} | envMatch=True
+PASS | strict byte-identical regeneration (enemies): 15/15 exact PNG bytes & RGBA
+ENV | runtime={'pillow': '12.3.0', 'zlib': '1.2.12', 'libjpeg_turbo': '3.1.4.1'} | declared={'pillow': '12.3.0', 'zlib': '1.2.12', 'libjpeg_turbo': '3.1.4.1'} | envMatch=True
+SEMANTIC_RGBA_PASS | 15/15 exact RGBA pixels (PNG bytes also matched in this env; run --check for strict byte-identical gate)
+PASS | delivery SHA-256 (enemies): 15/15 exact matches | env={'pillow': '12.3.0', 'zlib': '1.2.12', 'libjpeg_turbo': '3.1.4.1'}
+PASS | delivery SHA-256 (all): 78/78 exact matches | env={'pillow': '12.3.0', 'zlib': '1.2.12', 'libjpeg_turbo': '3.1.4.1'}
+matched ArmoredShadeStride0.png
+matched ArmoredShadeStride1.png
+matched ArmoredShadeStride2.png
+matched FlyerStride0.png
+matched FlyerStride1.png
+matched FlyerStride2.png
+matched SwarmStride0.png
+matched SwarmStride1.png
+matched SwarmStride2.png
+Non-enemy entries unchanged: 63

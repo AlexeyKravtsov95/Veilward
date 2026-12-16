@@ -34,7 +34,8 @@ namespace Veilward.Tests.PlayMode
                 System.Reflection.BindingFlags.NonPublic).SetValue(menu.FirstMission, config);
 
 #if UNITY_EDITOR
-        public static IEnumerator AtGameViewSizes(Func<string, IEnumerator> test)
+        public static IEnumerator AtGameViewSizes(Func<string, IEnumerator> test,
+            params (string, int, int)[] profiles)
         {
             var editor = typeof(UnityEditor.Editor).Assembly;
             var sizes = editor.GetType("UnityEditor.GameViewSizes");
@@ -48,7 +49,8 @@ namespace Veilward.Tests.PlayMode
             var prior = selection.GetValue(view);
             try
             {
-                foreach (var (aspect, width, height) in new[] { ("20x9", 1600, 720), ("16x10", 1600, 1000) })
+                if (profiles.Length == 0) profiles = new[] { ("20x9", 1600, 720), ("16x10", 1600, 1000) };
+                foreach (var (aspect, width, height) in profiles)
                 {
                     var index = (int)groupType.GetMethod("GetTotalCount").Invoke(group, null);
                     var size = Activator.CreateInstance(editor.GetType("UnityEditor.GameViewSize"), fixedResolution,

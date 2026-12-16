@@ -10,6 +10,7 @@ namespace Veilward.Presentation
         private Vector2 _restingPosition;
 
         private bool _positionCaptured;
+        internal bool IsHeld => IsPressed();
 
         protected override void DoStateTransition(SelectionState state, bool instant)
         {

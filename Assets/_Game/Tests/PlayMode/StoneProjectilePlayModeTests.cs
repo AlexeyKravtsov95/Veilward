@@ -96,6 +96,36 @@ namespace Veilward.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator WingExtremes_SelectAndReceiveStoneAtBody()
+        {
+            foreach (var frame in new[] { 1, 2 })
+            {
+                yield return Start(Content.MistTerracesContentId, 4, (4, 0, 1));
+                for (int tick = 1; tick <= 145; tick++) Step(1f / 30);
+                int slot = Enumerable.Range(0, BasicProjectilePool.Capacity).Single(i => Pool.GetEvent(i).Tick == 145);
+                var id = Pool.GetEvent(slot).TargetEnemyId;
+                var body = _battle.GetFlyingBody(id);
+                var model = body.GetComponentInParent<EnemyModelView>();
+                // Варьируем только фазу презентации к первому кадру контакта Stone.
+                var phase = frame == 1 ? .375f : .875f;
+                model.Advance(Mathf.Repeat(phase - (model.Clock + .24f) * 4.5f, 1f) / 4.5f);
+                Step(.24f);
+                Assert.That(body.sprite.name, Is.EqualTo("FlyerStride" + frame));
+                var flash = FlashCenter(Pool.GetView(slot));
+                Assert.That(Vector3.Distance(flash, body.bounds.center), Is.LessThan(.0001f));
+                var bounds = body.sprite.bounds;
+                var wing = new Vector3(Mathf.Lerp(bounds.min.x, bounds.max.x, .84f),
+                    Mathf.Lerp(bounds.min.y, bounds.max.y, frame == 1 ? .82f : .33f));
+                var screen = Camera.main.WorldToScreenPoint(body.transform.TransformPoint(wing));
+                var inspector = _battle.GetComponent<EnemyInspectorController>();
+                Assert.That(inspector.TrySelectAt(screen));
+                Assert.That(inspector.SelectedEnemyId, Is.EqualTo(id));
+                TestContext.WriteLine($"{body.sprite.name} tap={screen} flash={flash} body={body.bounds.center}");
+                yield return CampaignMenuTestUi.Capture(Environment.GetEnvironmentVariable("VEILWARD_ER1"), "wing-" + frame);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator IsolatedFlyer_SpeedSwitches_FirstImpactFrameMatchesBody()
         {
             yield return Start(Content.MistTerracesContentId, 4, (4, 0, 1));

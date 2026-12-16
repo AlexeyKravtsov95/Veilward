@@ -1322,6 +1322,38 @@ namespace Veilward.Presentation
             return null;
         }
 
+        internal bool TryGetInspectionBounds(EnemyId id, out Rect bounds)
+        {
+            bounds = default;
+            if (!_enemyViews.TryGetValue(id, out var view) || view.Model == null || view.Model.Body == null)
+                return false;
+
+            // Проецируем углы самой плоскости спрайта с учётом наклона и отражения.
+            var body = view.Model.Body;
+            var local = body.localBounds;
+            var pose = body.transform;
+            Vector2 Project(Vector3 point) => worldCamera.WorldToScreenPoint(pose.TransformPoint(point));
+            var a = Project(local.min);
+            var b = Project(local.max);
+            var c = Project(new Vector3(local.min.x, local.max.y));
+            var d = Project(new Vector3(local.max.x, local.min.y));
+            var min = Vector2.Min(Vector2.Min(a, b), Vector2.Min(c, d));
+            var max = Vector2.Max(Vector2.Max(a, b), Vector2.Max(c, d));
+            if (view.HealthBar != null)
+            {
+                var bar = view.HealthBar.ScreenBounds(worldCamera);
+                min = Vector2.Min(min, bar.min);
+                max = Vector2.Max(max, bar.max);
+            }
+            if (view.Status != null && view.Status.VisibleSlotCount > 0)
+            {
+                min = Vector2.Min(min, view.Status.ScreenBounds.min);
+                max = Vector2.Max(max, view.Status.ScreenBounds.max);
+            }
+            bounds = new Rect(min, max - min);
+            return true;
+        }
+
         internal SpriteRenderer GetFlyingBody(EnemyId id) =>
             _enemyViews.TryGetValue(id, out var view) && view.Model != null ? view.Model.FlyingBody : null;
 

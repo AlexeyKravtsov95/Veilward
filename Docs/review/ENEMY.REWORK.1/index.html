@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VEILWARD · Пять противников Разрыва</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:32px 4vw 56px;max-width:1800px;background:#151721;color:#f8ecd4;font:16px/1.5 system-ui,sans-serif}
+header,nav,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #49424a;padding-bottom:24px}
+small{letter-spacing:.13em;color:#e9b46b}
+h1,h2{font-family:Georgia,serif;font-weight:normal;line-height:1.15}
+h1{font-size:clamp(28px,4vw,48px);margin:8px 0}
+h2{font-size:28px;margin:32px 0 16px}
+nav{margin:20px 0}
+button,select{color:inherit;font:inherit;border:1px solid #62545a;background:#20212c;border-radius:6px;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true]{color:#102120;background:#92d0b9;border-color:transparent}
+a{color:#f3cb8b;text-underline-offset:.2em}p,figcaption{color:#d5c6b8}
+figure{margin:0;min-width:0}img,video{display:block;width:100%;height:auto;border-radius:5px}
+figcaption{padding:7px 0}.pair,.cycle{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cycle{grid-template-columns:repeat(4,minmax(0,1fr));max-width:1100px}
+.cycle img{max-width:260px}.single{max-width:920px}
+@media(max-width:850px){.pair{grid-template-columns:100%}.cycle{grid-template-columns:1fr 1fr}body{padding:18px}}
+</style>
+<header><div><small>VEILWARD　/　ENEMY.REWORK.1</small><h1>Пять противников Разрыва</h1></div>
+<div class="tools"><label for="size">Game View</label><select id="size"><option value="16x10">1600 × 1000</option><option value="20x9">1600 × 720</option></select></div></header>
+<nav id="tabs" aria-label="Противники"></nav>
+<main>
+<section aria-live="polite"><p id="context"></p><div id="compare" class="pair"></div>
+<h2>Четыре фазы движения</h2>
+<div class="cycle" id="cycle"></div>
+<p>Фрагменты Game View с одной целью. Клик по кадру открывает исходное разрешение.</p>
+<div id="other" class="pair"></div></section>
+<h2>Обсерватория · волна 4 · тик 51</h2>
+<div class="tools"><label for="lang">Язык</label><select id="lang"><option value="Russian">Русский</option><option value="English">English</option></select></div>
+<p>Контроль с двумя метками. Положение Латника задано, симуляция между кадрами стоит.</p>
+<div id="inspect" class="pair"></div>
+<h2>Обычное движение</h2>
+<div id="natural" class="pair"></div>
+<h2>После ревью · история Пара и Грозы</h2>
+<p>Обсерватория, волна 4. Слева тик 51 на планшете, справа тик 125 с имитацией выреза и системной панели. Язык меняется над контрольными кадрами.</p>
+<div id="history" class="pair"></div>
+<h2>Запись боя · 1600 × 720</h2>
+<div class="pair"><figure><figcaption>Скорость ×1</figcaption><video controls preload="metadata" src="battle-x1.mp4"></video></figure>
+<figure><figcaption>Скорость ×2</figcaption><video controls preload="metadata" src="battle-x2.mp4"></video></figure></div>
+<figure><figcaption>Шаг Латника · тики 190–225 · замедлено в 4 раза</figcaption><video controls preload="metadata" src="armored-step.mp4"></video></figure>
+<p>Тень, бой с башнями, Летун, Рой и Страж. Выбранные отрезки по игровым тикам при 30 кадрах в секунду.</p>
+</main>
+<script>
+const byId=id=>document.getElementById(id);
+const subjects=[
+ ['shade','Тень','Святилище · волна 1 · тик 168'],
+ ['armored-shade','Латник','Обсерватория · волна 4 · тик 132 · за башней'],
+ ['flyer','Летун','Туманные террасы · волна 3 · тик 102'],
+ ['swarm','Рой','Обсерватория · волна 5 · тик 126'],
+ ['rift-warden','Страж Разрыва','Святилище · волна 8 · тик 456']
+];
+let current=0;
+function figure(file,description){
+ return '<figure><figcaption>'+description+'</figcaption><a href="'+file+'"><img src="'+file+'" alt="'+description+'"></a></figure>';
+}
+function show(){
+ const aspect=byId('size').value;
+ const lang=byId('lang').value;
+ const [id,title,context]=subjects[current];
+ const pair=(name,caption)=>figure('before/'+aspect+'-'+name+'.webp','До · '+caption)+figure('after/'+aspect+'-'+name+'.webp','После · '+caption);
+ const after=(name,caption)=>figure('after/'+aspect+'-'+name+'.webp',caption);
+ byId('context').textContent=context;
+ byId('compare').innerHTML=pair(id+'-1',title);
+ byId('cycle').innerHTML=[0,1,0,2].map((pose,i)=>figure('cycle-'+aspect+'/'+id+'-'+i+'.png','Поза '+pose)).join('');
+ byId('other').innerHTML=[
+  after('shade-1-468','Прорыв · тик 468'),
+  after('Russian-armored-20','Трещина')+after('Russian-armored-85','Раскол после истечения Трещины'),
+  figure('after/wing-1.webp','Попадание · крылья вверху')+figure('after/wing-2.webp','Попадание · крылья внизу'),
+  pair('swarm-2-240','×2 · тик 240'),
+  pair('rift-warden-1-342','У ворот')+pair('rift-warden-1-740','У Сердца')+pair('warden-inspect','Инспектор')
+ ][current];
+ byId('inspect').innerHTML=pair(lang+'-armored-50','Без карточки')+pair(lang+'-armored-inspect','С карточкой');
+ byId('history').innerHTML=figure('after/16x10-history-'+lang+'.webp','1600 × 1000 · две метки')+figure('after/16x9-history-'+lang+'.webp','1920 × 1080 · в группе');
+ byId('natural').innerHTML=after('natural-51','Тик 51 · RU')+after('natural-en','Тик 51 · EN')+after('natural-200','Тик 200')+after('natural-300','Тик 300');
+ Array.from(byId('tabs').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current)));
+}
+subjects.forEach((s,i)=>{const button=document.createElement('button');button.textContent=s[1];button.onclick=()=>{current=i;show()};byId('tabs').append(button)});
+byId('size').onchange=byId('lang').onchange=show;
+show();
+</script>
+</html>

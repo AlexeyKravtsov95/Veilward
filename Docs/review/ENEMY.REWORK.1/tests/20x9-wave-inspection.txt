@@ -1,0 +1,6 @@
+warden 381 panel=(x:822.40, y:18.00, width:558.00, height:433.80) body=(x:577.40, y:249.14, width:114.35, height:123.51) hp=(x:604.29, y:395.59, width:59.45, height:6.61) badges=
+inset 1 panel=(x:778.40, y:40.00, width:558.00, height:433.80) body=(x:421.30, y:242.04, width:69.96, height:67.09) hp=(x:438.84, y:341.36, width:35.67, height:3.96) badges=
+natural-51 51 panel=(x:734.40, y:18.00, width:558.00, height:433.80) body=(x:500.69, y:247.54, width:88.72, height:85.96) hp=(x:528.41, y:348.25, width:35.67, height:3.96) badges=
+natural-en 51 panel=(x:734.40, y:18.00, width:558.00, height:433.80) body=(x:500.69, y:247.54, width:88.72, height:85.96) hp=(x:528.41, y:348.25, width:35.67, height:3.96) badges=
+natural-200 200 panel=(x:18.00, y:18.00, width:558.00, height:433.80) body=(x:770.08, y:269.07, width:86.12, height:81.91) hp=(x:795.30, y:368.81, width:35.67, height:3.96) badges=
+natural-300 300 panel=(x:18.00, y:18.00, width:558.00, height:433.80) body=(x:949.20, y:282.86, width:86.12, height:81.91) hp=(x:974.43, y:382.61, width:35.67, height:3.96) badges=

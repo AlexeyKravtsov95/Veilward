@@ -10,6 +10,7 @@ namespace Veilward.Presentation
         [SerializeField] private float[] groundOffsets;
         [SerializeField] private bool warden;
         [SerializeField] private bool flying;
+        [SerializeField, Min(.1f)] private float cyclesPerSecond = 3.5f;
         private static readonly int Tint = Shader.PropertyToID("_Tint");
         private MaterialPropertyBlock _approachProperties;
         internal bool HeartApproachVisible { get; private set; }
@@ -53,8 +54,7 @@ namespace Veilward.Presentation
 
         internal void Sample(float clock, bool moving, float hit, float tail, bool dead)
         {
-            var rate = flying ? 4.5f : warden ? 1.7f : 3.5f;
-            var stridePhase = Mathf.Repeat(clock * rate, 1f);
+            var stridePhase = Mathf.Repeat(clock * cyclesPerSecond, 1f);
             var swing = Mathf.Sin(2f * Mathf.PI * stridePhase);
             float lift = 0f, offset = 0f, stretch = 1f;
             float lean = moving ? _side * (warden ? 1f : 2f) * swing : Mathf.Sin(clock * 3f);

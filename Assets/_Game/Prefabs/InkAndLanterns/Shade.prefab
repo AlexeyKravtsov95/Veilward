@@ -423,12 +423,13 @@ MonoBehaviour:
   - {fileID: 21300000, guid: ac04ab77b60e34e94b538b668520a958, type: 3}
   - {fileID: 21300000, guid: 7f97c46059b8d4706bd9b04c0d866f4f, type: 3}
   groundOffsets:
-  - 0.005781252
-  - 0.0018750019
-  - 0.005781252
-  - 0.013593752
+  - 0.0721875
+  - 0.11125
+  - 0.0721875
+  - 0.09171875
   warden: 0
   flying: 0
+  cyclesPerSecond: 3.5
 --- !u!1 &2901756472831271736
 GameObject:
   m_ObjectHideFlags: 0

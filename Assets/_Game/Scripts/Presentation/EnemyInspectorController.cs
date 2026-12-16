@@ -5,6 +5,8 @@ using Veilward.Domain;
 
 namespace Veilward.Presentation
 {
+    // После SynchronizeViews, когда полоса и метки уже разнесены в группе.
+    [DefaultExecutionOrder(100)]
     public sealed class EnemyInspectorController : MonoBehaviour
     {
         [SerializeField] private BattleSceneController battle;
@@ -14,6 +16,10 @@ namespace Veilward.Presentation
         [SerializeField] private Text detailsText;
         [SerializeField] private Button closeButton;
         private readonly StringBuilder _text = new StringBuilder(512);
+        private RectTransform _card, _safe, _seal, _speed;
+        private Vector2 _size;
+        private Vector2 _labelMargins;
+        private const float Gap = 4;
         private long _displayedTick = -1;
         private UiLanguage _displayedLanguage;
         public EnemyId? SelectedEnemyId { get; private set; }
@@ -23,6 +29,14 @@ namespace Veilward.Presentation
         {
             if (battle == null || placement == null || worldCamera == null || panel == null || detailsText == null || closeButton == null)
                 throw new System.InvalidOperationException("Enemy inspector requires all scene references.");
+            _card = (RectTransform)panel.transform;
+            _safe = (RectTransform)_card.parent;
+            _seal = _safe.Find("Ability Button") as RectTransform;
+            _speed = _safe.Find("Battle Speed Button") as RectTransform;
+            _size = _card.rect.size;
+            var close = (RectTransform)closeButton.transform;
+            _labelMargins = new Vector2(_size.x - detailsText.rectTransform.rect.width,
+                Gap - detailsText.rectTransform.anchoredPosition.y + close.rect.height + close.anchoredPosition.y);
             closeButton.onClick.AddListener(Close);
             Close();
         }
@@ -37,29 +51,94 @@ namespace Veilward.Presentation
             placement.ClearSelection();
             SelectedEnemyId = id;
             _displayedTick = -1;
-            DockPanelAwayFrom(enemy);
             Refresh();
             return true;
         }
 
-        private void DockPanelAwayFrom(EnemyState enemy)
+        // HUD и панель — прямые дети Battle Safe Area в ScreenSpaceOverlay.
+        private static Rect InParent(RectTransform rect) =>
+            new Rect((Vector2)rect.localPosition + rect.rect.min, rect.rect.size);
+
+        private void DockPanelAwayFrom(EnemyId id)
         {
-            if (panel == null || worldCamera == null || battle?.Simulation == null) return;
-            var rect = panel.transform as RectTransform;
-            if (rect == null) return;
-            var anchor = InspectionAnchor(enemy, battle.GetFlyingBody(enemy.Id));
-            var onLeftHalf = worldCamera.WorldToViewportPoint(anchor).x < .5f;
-            if (onLeftHalf)
+            if (_card == null || !panel.activeInHierarchy || closeButton is VeilwardUiButton { IsHeld: true }) return;
+            if (!battle.TryGetInspectionBounds(id, out var screen)) return;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_safe, screen.min, null, out var low);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_safe, screen.max, null, out var high);
+            var target = Rect.MinMaxRect(low.x - Gap, low.y - Gap, high.x + Gap, high.y + Gap);
+            var safe = _safe.rect;
+            var current = InParent(_card);
+            if (Fits(current, target, safe) && detailsText.preferredHeight <=
+                Mathf.Min(detailsText.rectTransform.rect.height, current.height - _labelMargins.y)) return;
+
+            var left = safe.xMin + 10;
+            var right = safe.xMax - 10;
+            var besideSeal = _seal != null && _seal.gameObject.activeInHierarchy ? InParent(_seal).xMin - 8 : right;
+            // Слева от скорости над Печатью есть место для длинной истории реакций.
+            var besideSpeed = _speed != null && _speed.gameObject.activeInHierarchy ? InParent(_speed).xMin - Gap : right;
+            // Стабильная ширина, чтобы при каждом шаге цели не менялись переносы строк.
+            if (TryWidth(_size.x) || TryWidth(270) || TryWidth(240)) return;
+            // При нестандартных вырезах используем весь свободный столбец с каждой стороны.
+            var available = Mathf.Floor(target.xMin - left);
+            if (Place(left, available, target, safe) || PlaceRight(besideSeal) || PlaceRight(besideSpeed)) return;
+            PlaceRight(right);
+
+            bool TryWidth(float width) => Place(left, width, target, safe) ||
+                Place(besideSeal - width, width, target, safe) ||
+                Place(right - width, width, target, safe) ||
+                Place(besideSpeed - width, width, target, safe);
+
+            bool PlaceRight(float edge)
             {
-                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0f);
-                rect.anchoredPosition = new Vector2(-122f, 10f);
-            }
-            else
-            {
-                rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
-                rect.anchoredPosition = new Vector2(10f, 10f);
+                var width = Mathf.Floor(edge - target.xMax);
+                return Place(edge - width, width, target, safe);
             }
         }
+
+        private bool Fits(Rect card, Rect target, Rect safe)
+        {
+            if (card.Overlaps(target) || card.xMin < safe.xMin || card.xMax > safe.xMax ||
+                card.yMin < safe.yMin || card.yMax > safe.yMax) return false;
+            for (int i = 0; i < _safe.childCount; i++)
+            {
+                var hud = (RectTransform)_safe.GetChild(i);
+                if (hud != _card && hud.gameObject.activeInHierarchy && card.Overlaps(InParent(hud))) return false;
+            }
+            return true;
+        }
+
+        private bool Place(float x, float width, Rect target, Rect safe)
+        {
+            if (width < ((RectTransform)closeButton.transform).rect.width + _labelMargins.x) return false;
+            float bottom = safe.yMin + 10, top = safe.yMax - Gap;
+            for (int i = 0; i < _safe.childCount; i++)
+            {
+                var hud = (RectTransform)_safe.GetChild(i);
+                if (hud == _card || !hud.gameObject.activeInHierarchy) continue;
+                var area = InParent(hud);
+                if (area.xMin >= x + width || area.xMax <= x) continue;
+                if (area.center.y < safe.center.y) bottom = Mathf.Max(bottom, area.yMax + Gap);
+                else top = Mathf.Min(top, area.yMin - Gap);
+            }
+
+            if (top - bottom <= _labelMargins.y) return false;
+            // Измеряем перенос строк до изменения RectTransform, включая оба последних объяснения.
+            var settings = detailsText.GetGenerationSettings(new Vector2(width - _labelMargins.x, 0));
+            var textHeight = detailsText.cachedTextGeneratorForLayout.GetPreferredHeight(detailsText.text, settings)
+                / detailsText.pixelsPerUnit;
+            var needed = Mathf.Ceil(textHeight) + _labelMargins.y;
+            if (needed > top - bottom) return false;
+            var height = Mathf.Min(Mathf.Max(_size.y, needed), top - bottom);
+            var candidate = new Rect(x, bottom, width, height);
+            if (candidate.Overlaps(target)) candidate.y = top - height;
+            if (!Fits(candidate, target, safe)) return false;
+
+            detailsText.rectTransform.sizeDelta = candidate.size - _labelMargins;
+            _card.sizeDelta = candidate.size;
+            _card.anchoredPosition = candidate.min - safe.min;
+            return true;
+        }
+
         public bool TrySelectAt(Vector2 screenPosition)
         {
             if (!battle.CanAcceptInput(BattleInputOwner.Inspector)) return false;
@@ -120,7 +199,13 @@ namespace Veilward.Presentation
             if (enemy == null) { if (SelectedEnemyId.HasValue) ClearSelection(); return; }
             panel.SetActive(!battle.IsPaused && !placement.IsSellConfirmationVisible);
             var state = battle.Simulation.State;
-            if (_displayedTick == state.Tick && _displayedLanguage == UiStrings.Language) return;
+            if (_displayedTick != state.Tick || _displayedLanguage != UiStrings.Language)
+                RefreshDetails(enemy, state);
+            DockPanelAwayFrom(enemy.Id);
+        }
+
+        private void RefreshDetails(EnemyState enemy, BattleState state)
+        {
             _displayedTick = state.Tick;
             _displayedLanguage = UiStrings.Language;
             _text.Clear();
@@ -156,6 +241,7 @@ namespace Veilward.Presentation
             Append(memory?.Steam);
             Append(memory?.Storm);
             if (memory == null) _text.Append(UiStrings.Get("enemy.inspect.no_reactions"));
+            if (_text.Length > 0 && _text[_text.Length - 1] == '\n') _text.Length--;
             var text = _text.ToString();
             if (detailsText.text != text) detailsText.text = text;
         }

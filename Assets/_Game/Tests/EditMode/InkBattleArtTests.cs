@@ -90,6 +90,62 @@ namespace Veilward.Tests.EditMode
             Assert.That(sprites.Select(sprite => sprite.pivot).Distinct().Count(), Is.EqualTo(1));
         }
 
+        [TestCase("Shade", 3.5f, 1.19f)]
+        [TestCase("ArmoredShade", 1.95f, 1.24f)]
+        [TestCase("Flyer", 4.5f, .78f)]
+        [TestCase("Swarm", 4.15f, .63f)]
+        [TestCase("Warden", 1.7f, 1.83f)]
+        public void Procession_PosesKeepTheRegisteredCanvasAndReuseBothPasses(string family, float rate, float height)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(InkBattleArtBuilder.Prefabs + family + ".prefab");
+            var root = Object.Instantiate(prefab);
+            try
+            {
+                var ink = root.GetComponentInChildren<InkEnemyView>();
+                var passes = ink.GetComponentsInChildren<SpriteRenderer>();
+                var materials = passes.Select(r => r.sharedMaterial).ToArray();
+                var artwork = new System.Collections.Generic.HashSet<string>();
+                foreach (var phase in new[] { 0, 1, 2, 3 })
+                {
+                    ink.Sample((phase + .5f) / (4 * rate), true, 0, -1, false);
+                    var sprite = ink.Body.sprite;
+                    var index = new[] { 0, 1, 0, 2 }[phase];
+                    Assert.That(sprite.name, Is.EqualTo(family + "Stride" + index));
+                    Assert.That(passes[1].sprite, Is.SameAs(sprite));
+                    Assert.That(ink.transform.localScale.y * sprite.bounds.size.y, Is.EqualTo(height).Within(.0001f));
+                    if (phase == 2) continue;
+                    var png = new Texture2D(2, 2);
+                    try
+                    {
+                        png.LoadImage(System.IO.File.ReadAllBytes(AssetDatabase.GetAssetPath(sprite)));
+                        var pixels = png.GetPixels32();
+                        artwork.Add(Hash128.Compute(png.GetRawTextureData()).ToString());
+                        for (var x = 0; x < png.width; x++)
+                            if (pixels[x].a != 0 || pixels[pixels.Length - x - 1].a != 0) Assert.Fail(sprite.name);
+                        for (var y = 0; y < png.height; y++)
+                            if (pixels[y * png.width].a != 0 || pixels[(y + 1) * png.width - 1].a != 0) Assert.Fail(sprite.name);
+                        if (family == "Flyer")
+                        {
+                            Assert.That(png.GetPixel(96, 96).a, Is.GreaterThan(.9f));
+                            Assert.That(png.GetPixel(161, new[] { 112, 156, 62 }[index]).a, Is.GreaterThan(.5f));
+                        }
+                    }
+                    finally { Object.DestroyImmediate(png); }
+                }
+                Assert.That(artwork.Count, Is.EqualTo(3));
+                for (int i = 0; i < 32; i++) ink.Sample(i / 30f, true, 0, -1, false);
+                var start = System.GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 1000; i++) ink.Sample(i / 30f, true, 0, -1, false);
+                var bytes = System.GC.GetAllocatedBytesForCurrentThread() - start;
+                TestContext.WriteLine($"{family} 1000 samples: {bytes} B");
+                Assert.That(bytes, Is.Zero);
+                var after = ink.GetComponentsInChildren<SpriteRenderer>();
+                CollectionAssert.AreEqual(passes, after);
+                CollectionAssert.AreEqual(materials, after.Select(r => r.sharedMaterial));
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
         [Test]
         public void Ar0a01_ImportRetainsAlphaPivotAndMobileSettings()
         {
