@@ -764,10 +764,7 @@ namespace Veilward.Domain
             foreach (var recipe in TowerRecipe.Active)
             {
                 if (recipe.Result != target || !recipe.TryPartner(source.Definition.Id, out var partner)) continue;
-                long total = 0;
-                for (var level = 0; level < source.Level; level++) total += result.Levels[level].Price;
-                if (total > int.MaxValue || total <= source.InvestedGold) return false;
-                var price = (int)total - source.InvestedGold;
+                if (!result.TryEvolutionPrice(source.Level, source.InvestedGold, out var price)) return false;
                 TowerState partnerTower = null;
                 foreach (var other in State.Towers)
                     if (other.Definition.Id == partner) { partnerTower = other; break; }

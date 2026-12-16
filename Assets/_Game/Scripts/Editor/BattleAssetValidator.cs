@@ -68,7 +68,10 @@ namespace Veilward.Editor
                 }
                 else
                 {
-                    RequireReferences(menus[0], new[] { "continueButton", "statusText", "retryButton", "campaignMap" }, errors);
+                    RequireReferences(menus[0], new[] { "continueButton", "statusText", "retryButton", "campaignMap", "guide", "settings" }, errors);
+                    var guides = FindComponents<TowerGuide>(roots);
+                    if (guides.Count != 1) errors.Add("Main Menu requires exactly one tower guide.");
+                    else RequireReferences(guides[0], new[] { "overlay", "safe", "menu", "openButton", "backButton", "displayFont" }, errors);
                     using var data = new SerializedObject(menus[0]);
                     var missions = data.FindProperty("missions");
                     if (missions.arraySize != CampaignCatalog.MissionCount)

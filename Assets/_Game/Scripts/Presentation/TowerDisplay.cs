@@ -171,7 +171,7 @@ namespace Veilward.Presentation
         private static string NamedCooldown(ReactionKind kind, int ticks) =>
             UiStrings.Format("reaction.named_cooldown", ReactionExplanation.Name(kind), ticks);
 
-        private static float Seconds(int ticks) => (float)ticks / SimulationTiming.TicksPerSecond;
+        internal static float Seconds(int ticks) => (float)ticks / SimulationTiming.TicksPerSecond;
 
         public static void ApplyVisual(Transform view, TowerDefinition definition, int level)
         {

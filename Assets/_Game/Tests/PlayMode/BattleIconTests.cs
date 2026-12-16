@@ -148,7 +148,17 @@ namespace Veilward.Tests.PlayMode
                     if (frame == 50)
                     {
                         yield return IconFrame(path, name + "-inspect");
-                        if (!boss) Assert.That(sim.State.Tick, Is.EqualTo(51));
+                        if (!boss)
+                        {
+                            Assert.That(sim.State.Tick, Is.EqualTo(51));
+                            var label = GameObject.Find("Enemy Inspector Details").GetComponent<Text>();
+                            var suffix = UiStrings.Language == UiLanguage.Russian ? "1,7\u00a0с)" : "1.7s)";
+                            Assert.That(label.text, Does.Contain(suffix));
+                            Assert.That(label.font.HasCharacter(suffix[3]), Is.True);
+                            var start = label.text.IndexOf(suffix, StringComparison.Ordinal);
+                            Assert.That(label.cachedTextGenerator.lines.Any(line =>
+                                line.startCharIdx > start && line.startCharIdx < start + suffix.Length), Is.False);
+                        }
                         AssertUncovered(b, enemy, path, name);
                     }
                     Assert.That(inspector.Details.Contains(UiStrings.Get("status.crack")), Is.EqualTo(crack));

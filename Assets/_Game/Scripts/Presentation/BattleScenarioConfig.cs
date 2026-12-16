@@ -483,28 +483,7 @@ namespace Veilward.Presentation
                 shared.leakDamage,
                 enemyReward,
                 shared.enemyArmor);
-            var upgradeCount = shared.towerUpgrades?.Length ?? 0;
-            var towerLevels = new TowerDefinition[upgradeCount + 1];
-            towerLevels[0] = new TowerDefinition(
-                new TowerDefinitionId(shared.towerId),
-                shared.towerPrice,
-                shared.towerRange,
-                shared.towerFireRate,
-                shared.towerDamage);
-            for (var index = 0; index < upgradeCount; index++)
-            {
-                var upgrade = shared.towerUpgrades[index] ?? throw new ArgumentException(
-                    "Tower upgrades cannot contain null entries.",
-                    nameof(towerUpgrades));
-                towerLevels[index + 1] = new TowerDefinition(
-                    new TowerDefinitionId(shared.towerId),
-                    upgrade.price,
-                    upgrade.range,
-                    upgrade.fireRate,
-                    upgrade.damage);
-            }
-
-            var towerCatalog = CreateTowerCatalog(shared, towerLevels, upgradeBalance, rules);
+            var towerCatalog = CreateTowerCatalog(shared, upgradeBalance, rules);
             if (historical)
             {
                 // Только явный test path Empty выбирает прежние objects из уже validated каталога.
@@ -637,10 +616,37 @@ namespace Veilward.Presentation
             return new WaveDefinition(groups);
         }
 
-        private static TowerCatalog CreateTowerCatalog(
-            BattleScenarioConfig shared,
-            IReadOnlyList<TowerDefinition> legacyLevels, TowerUpgradeBalance upgradeBalance, ElementUnlockRules rules)
+        internal (TowerCatalog towers, ReactionCatalog reactions) CreateGuideCatalogs()
         {
+            var shared = sharedScenario != null ? sharedScenario : this;
+            var rules = CampaignCatalog.EvolutionFor(CurrentContentId);
+            return (CreateTowerCatalog(shared, TowerUpgradeBalance.Load(), rules), CreateReactionCatalog(shared));
+        }
+
+        private static TowerCatalog CreateTowerCatalog(
+            BattleScenarioConfig shared, TowerUpgradeBalance upgradeBalance, ElementUnlockRules rules)
+        {
+            var upgradeCount = shared.towerUpgrades?.Length ?? 0;
+            var legacyLevels = new TowerDefinition[upgradeCount + 1];
+            legacyLevels[0] = new TowerDefinition(
+                new TowerDefinitionId(shared.towerId),
+                shared.towerPrice,
+                shared.towerRange,
+                shared.towerFireRate,
+                shared.towerDamage);
+            for (var index = 0; index < upgradeCount; index++)
+            {
+                var upgrade = shared.towerUpgrades[index] ?? throw new ArgumentException(
+                    "Tower upgrades cannot contain null entries.",
+                    nameof(towerUpgrades));
+                legacyLevels[index + 1] = new TowerDefinition(
+                    new TowerDefinitionId(shared.towerId),
+                    upgrade.price,
+                    upgrade.range,
+                    upgrade.fireRate,
+                    upgrade.damage);
+            }
+
             var requiredIds = new[] { "flame", "tide", "gale", "stone", "steam", "storm" };
             var requirements = new[]
             {

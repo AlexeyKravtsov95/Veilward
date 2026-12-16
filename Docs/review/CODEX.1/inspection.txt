@@ -1,0 +1,2 @@
+armored 51 panel=(x:908.11, y:207.57, width:670.27, height:489.73) body=(x:661.68, y:368.94, width:119.49, height:115.77) hp=(x:699.00, y:504.58, width:48.04, height:5.34) badges=(x:689.39, y:511.51, width:32.38, height:32.38) (x:724.27, y:511.51, width:32.38, height:32.38)
+warden 381 panel=(x:665.95, y:21.62, width:670.27, height:521.08) body=(x:500.20, y:350.69, width:154.01, height:166.34) hp=(x:536.42, y:547.94, width:80.07, height:8.90) badges=

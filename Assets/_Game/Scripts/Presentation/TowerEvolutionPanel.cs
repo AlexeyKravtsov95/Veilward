@@ -298,7 +298,7 @@ namespace Veilward.Presentation
             return icon;
         }
 
-        private static Image[] Layers(Transform parent)
+        internal static Image[] Layers(Transform parent)
         {
             var images = new Image[3];
             for (int i = 0; i < images.Length; i++)
@@ -311,9 +311,11 @@ namespace Veilward.Presentation
         }
 
         // Слои префаба уже имеют авторские pivot, масштаб и глубину. Переносим их в плоскость uGUI.
-        private void Draw(Image[] art, TowerDefinitionId id, int level, float x, float y, float w, float h, bool dim)
+        private void Draw(Image[] art, TowerDefinitionId id, int level, float x, float y, float w, float h, bool dim) =>
+            Draw(art, _battle.TowerIllustration(id, level), x, y, w, h, dim);
+
+        internal static void Draw(Image[] art, SpriteRenderer[] layers, float x, float y, float w, float h, bool dim = false)
         {
-            var layers = _battle.TowerIllustration(id, level);
             var bounds = layers[0].bounds;
             foreach (var layer in layers) bounds.Encapsulate(layer.bounds);
             float scale = Mathf.Min(w / bounds.size.x, h / bounds.size.y);

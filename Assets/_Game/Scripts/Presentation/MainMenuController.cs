@@ -16,6 +16,9 @@ namespace Veilward.Presentation
         [SerializeField] private UnityEngine.UI.Button retryButton;
         [SerializeField] private CampaignMapView campaignMap;
 
+        [SerializeField] private TowerGuide guide;
+        [SerializeField] private MusicSettingsPanel settings;
+        private WaveCheckpointLoadResult _menuResult;
         private bool _leaving;
         private bool _victoryImportPending;
         private WaveCheckpointStore _store;
@@ -50,7 +53,8 @@ namespace Veilward.Presentation
             campaignMap.Initialize(missions, StartMission);
             continueButton.onClick.AddListener(Continue);
             retryButton.onClick.AddListener(RefreshCheckpointStatus);
-            UiStrings.LanguageChanged += RefreshCheckpointStatus;
+            guide.OpenButton.onClick.AddListener(OpenGuide);
+            UiStrings.LanguageChanged += RefreshLanguage;
             RefreshCheckpointStatus();
             if (finalMissionReturnStore != null)
                 campaignMap.OpenAtMission(CampaignCatalog.MissionIndex(WaveCheckpointCompatibility.LastSealContentId));
@@ -73,9 +77,22 @@ namespace Veilward.Presentation
 
         private void OnDestroy()
         {
-            UiStrings.LanguageChanged -= RefreshCheckpointStatus;
+            UiStrings.LanguageChanged -= RefreshLanguage;
+            if (guide != null && guide.OpenButton != null) guide.OpenButton.onClick.RemoveListener(OpenGuide);
             if (continueButton != null) continueButton.onClick.RemoveListener(Continue);
             if (retryButton != null) retryButton.onClick.RemoveListener(RefreshCheckpointStatus);
+        }
+
+        private void OpenGuide()
+        {
+            if (!_leaving && !campaignMap.IsOpen && !settings.IsOpen) guide.Open(FirstMission.Scenario);
+        }
+
+        private void RefreshLanguage()
+        {
+            if (_menuResult == null) return;
+            campaignMap.Refresh(new CampaignProgressStore(_store.RootDirectory));
+            ShowCheckpointStatus(_menuResult);
         }
 
         public void ConfigureStore(WaveCheckpointStore store)
@@ -100,6 +117,12 @@ namespace Veilward.Presentation
                 _store.TryLoadBackupForMenu(ResolveContentId, CreateCheckpointSimulation, out var backup))
                 _victoryImportPending |= !TryImportSavedVictory(backup, progress);
             campaignMap?.Refresh(progress);
+            _menuResult = result;
+            ShowCheckpointStatus(result);
+        }
+
+        private void ShowCheckpointStatus(WaveCheckpointLoadResult result)
+        {
             if (_victoryImportPending)
             {
                 continueButton.interactable = false;
@@ -108,7 +131,7 @@ namespace Veilward.Presentation
                 return;
             }
 
-            if (loaded)
+            if (result.Envelope != null)
             {
                 var phase = result.Envelope.state.phase;
                 if (phase == BattlePhase.Preparation || phase == BattlePhase.WaveComplete)
@@ -216,7 +239,7 @@ namespace Veilward.Presentation
 
         private bool StartMission(int index)
         {
-            if (_leaving) return false;
+            if (_leaving || guide.BlocksMenu) return false;
             var mission = missions[index];
             var progress = new CampaignProgressStore(_store.RootDirectory);
             if (!mission.IsUnlocked(progress, index == 0 ? null : missions[index - 1]))
@@ -233,7 +256,7 @@ namespace Veilward.Presentation
 
         public void Continue()
         {
-            if (!_leaving && PrepareContinueSession())
+            if (!_leaving && !guide.BlocksMenu && PrepareContinueSession())
             {
                 _leaving = true;
                 SceneManager.LoadScene(BattleSceneName, LoadSceneMode.Single);
