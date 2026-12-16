@@ -1,0 +1,6 @@
+codec_name=h264
+width=1600
+height=720
+avg_frame_rate=30/1
+duration=38.100000
+nb_frames=1143
