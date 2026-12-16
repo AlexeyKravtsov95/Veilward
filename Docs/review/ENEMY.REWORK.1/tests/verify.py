@@ -17,7 +17,8 @@ def check(condition, message):
         raise SystemExit(message)
 
 
-for suite in ('Base', 'Pair', 'Layout', 'Pose', 'Checks', 'After', 'Edit', 'Graphical'):
+for suite in ('Base', 'Pair', 'Layout', 'Pose', 'Checks', 'After', 'Edit', 'Graphical',
+              'History', 'Review', 'EditFinal', 'PlayFinal'):
     xml = ET.fromstring(gzip.decompress((tests / (suite + '.xml.gz')).read_bytes()))
     total = int(xml.get('total'))
     check(total > 0 and total == int(xml.get('passed')), suite)
@@ -57,10 +58,16 @@ for aspect, height in [('20x9', 720), ('16x10', 1000)]:
                 with Image.open(gallery / stage / f'{aspect}-{language}-armored-{shot}.webp') as image:
                     check(image.size == (1600, height), image.filename)
 
-for speed, count in [(1, 1143), (2, 574)]:
-    movie = gallery / f'battle-x{speed}.mp4'
+for aspect, size in [('16x10', (1600, 1000)), ('16x9', (1920, 1080))]:
+    for shot in ['two-effects', 'history-Russian', 'history-English']:
+        with Image.open(gallery / 'after' / f'{aspect}-{shot}.webp') as image:
+            check(image.size == size, image.filename)
+
+for filename, expected in [('battle-x1.mp4', '1600,720,30/1,1143'), ('battle-x2.mp4', '1600,720,30/1,574'),
+                           ('armored-step.mp4', '960,624,15/2,36')]:
+    movie = gallery / filename
     probe = subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0',
                                     '-show_entries', 'stream=width,height,avg_frame_rate,nb_frames',
                                     '-of', 'csv=p=0', str(movie)], text=True)
-    check(probe.strip() == f'1600,720,30/1,{count}', probe)
+    check(probe.strip() == expected, probe)
     print(movie.name, probe.strip())

@@ -37,9 +37,13 @@ figcaption{padding:7px 0}.pair,.cycle{display:grid;grid-template-columns:repeat(
 <div id="inspect" class="pair"></div>
 <h2>Обычное движение</h2>
 <div id="natural" class="pair"></div>
+<h2>После ревью · история Пара и Грозы</h2>
+<p>Обсерватория, волна 4. Слева тик 51 на планшете, справа тик 125 с имитацией выреза и системной панели. Язык меняется над контрольными кадрами.</p>
+<div id="history" class="pair"></div>
 <h2>Запись боя · 1600 × 720</h2>
 <div class="pair"><figure><figcaption>Скорость ×1</figcaption><video controls preload="metadata" src="battle-x1.mp4"></video></figure>
 <figure><figcaption>Скорость ×2</figcaption><video controls preload="metadata" src="battle-x2.mp4"></video></figure></div>
+<figure><figcaption>Шаг Латника · тики 190–225 · замедлено в 4 раза</figcaption><video controls preload="metadata" src="armored-step.mp4"></video></figure>
 <p>Тень, бой с башнями, Летун, Рой и Страж. Выбранные отрезки по игровым тикам при 30 кадрах в секунду.</p>
 </main>
 <script>
@@ -72,6 +76,7 @@ function show(){
   pair('rift-warden-1-342','У ворот')+pair('rift-warden-1-740','У Сердца')+pair('warden-inspect','Инспектор')
  ][current];
  byId('inspect').innerHTML=pair(lang+'-armored-50','Без карточки')+pair(lang+'-armored-inspect','С карточкой');
+ byId('history').innerHTML=figure('after/16x10-history-'+lang+'.webp','1600 × 1000 · две метки')+figure('after/16x9-history-'+lang+'.webp','1920 × 1080 · в группе');
  byId('natural').innerHTML=after('natural-51','Тик 51 · RU')+after('natural-en','Тик 51 · EN')+after('natural-200','Тик 200')+after('natural-300','Тик 300');
  Array.from(byId('tabs').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current)));
 }
