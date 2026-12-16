@@ -29,7 +29,7 @@ namespace Veilward.Tests.EditMode
                 var old = c.CreateSessionSimulation(Hybrid2[i]);
                 Assert.That(old.Blessings, Is.Null);
                 var fresh = c.CreateSessionSimulation(c.NewGameContentId);
-                Assert.That(fresh.Blessings.Wave, Is.EqualTo(i == 0 ? 4 : 3));
+                Assert.That(fresh.Blessings.Wave, Is.EqualTo(i < 6 ? 4 : 5));
                 Assert.That(fresh.BlessingState, Is.EqualTo(BlessingPhase.Before));
                 Assert.That(fresh.State.Gold, Is.EqualTo(old.State.Gold));
                 foreach (var id in fresh.Blessings.Options)

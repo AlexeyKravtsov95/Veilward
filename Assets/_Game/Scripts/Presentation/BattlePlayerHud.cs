@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -34,6 +35,9 @@ namespace Veilward.Presentation
         private int? _resultCampaignStars;
         private bool _showsFinalSaveError;
         private BlessingPanel _blessings;
+        private WaveDefinition _previewWave;
+        private UiLanguage _previewLanguage;
+        private string _previewText;
 
         private void OnEnable()
         {
@@ -190,11 +194,15 @@ namespace Veilward.Presentation
             {
                 _wave = state.WaveIndex;
                 _waveCount = state.WaveCount;
+                wave.fontSize = _waveCount >= 10 ? 19 : 22;
                 wave.text = UiStrings.Format("battle.wave.counter", _wave + 1, _waveCount);
             }
             if (changedPhase)
                 _shownPhase = state.Phase;
-            SetText(phase, state.Phase switch
+            var preview = state.Phase == BattlePhase.Preparation && state.WaveIndex > 0 &&
+                !battle.IsPaused && battle.ActiveModalOwner == BattleInputOwner.None &&
+                CampaignCatalog.ScheduleFor(battle.Simulation.Blessings?.ContentId) != null;
+            SetText(phase, preview ? Preview(battle.Simulation.Waves[state.WaveIndex]) : state.Phase switch
             {
                 BattlePhase.Preparation when !battle.IsPaused && battle.ActiveModalOwner == BattleInputOwner.None
                     => UiStrings.Get("battle.phase.place"),
@@ -204,6 +212,12 @@ namespace Veilward.Presentation
                 BattlePhase.Victory => UiStrings.Get("battle.victory"),
                 _ => UiStrings.Get("battle.defeat")
             });
+            if (!preview && _previewWave != null)
+            {
+                _previewWave = null;
+                phase.fontSize = 20;
+                ((RectTransform)phase.transform.parent).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 40);
+            }
             if (!terminal) return;
             var won = state.Phase == BattlePhase.Victory;
             var changedLanguage = _resultLanguage != UiStrings.Language;
@@ -269,6 +283,38 @@ namespace Veilward.Presentation
             panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
                 panel.rect.height + (visible ? rowHeight : -rowHeight));
             resultNextMission.gameObject.SetActive(visible);
+        }
+
+        // В подготовке показываем группы в порядке первого появления. Повторные пачки
+        // одного типа важны для выбора момента Печати. Состав пересчитывается только при смене волны или языка.
+        private string Preview(WaveDefinition definition)
+        {
+            if (_previewWave == definition && _previewLanguage == UiStrings.Language) return _previewText;
+            _previewWave = definition;
+            _previewLanguage = UiStrings.Language;
+            var groups = definition.Groups.OrderBy(g => g.FirstSpawnTick).Select(g =>
+            {
+                var key = g.Enemy.Id.Value switch
+                {
+                    "shade" => "wave.shade",
+                    BattleScenarioConfig.ArmoredShadeId => "wave.armored",
+                    BattleScenarioConfig.SwarmId => "wave.swarm",
+                    BattleScenarioConfig.FlyerId => "wave.flyer",
+                    BossHudController.BossId => "wave.warden",
+                    _ => throw new System.ArgumentException("Unknown campaign enemy.")
+                };
+                return UiStrings.Get(key) + (g.Count == 1 ? "" : " ×" + g.Count);
+            }).ToArray();
+            phase.fontSize = groups.Length == 1 ? 18 : 13;
+            ((RectTransform)phase.transform.parent).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, groups.Length == 1 ? 40 : 52);
+            _previewText = groups.Length switch
+            {
+                1 => groups[0],
+                2 => string.Join("\n", groups),
+                3 => groups[0] + " · " + groups[1] + "\n" + groups[2],
+                _ => groups[0] + " · " + groups[1] + "\n" + groups[2] + " · " + groups[3]
+            };
+            return _previewText;
         }
 
         private void ToggleSpeed()

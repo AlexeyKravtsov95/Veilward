@@ -116,7 +116,7 @@ namespace Veilward.Tests.PlayMode
                     yield return SceneManager.LoadSceneAsync("Battle");
                     yield return null;
                     var b = Battle;
-                    AssertFinalStart(b.Simulation, map);
+                    AssertFinalStart(b.Simulation, map, historical: true);
                     for (int wave = 1; wave <= 5; wave++)
                     {
                         b.OpeningFoxBanner.Dismiss();

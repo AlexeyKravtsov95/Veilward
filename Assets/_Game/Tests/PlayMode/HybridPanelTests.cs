@@ -490,9 +490,11 @@ namespace Veilward.Tests.PlayMode
                     {
                         Assert.That(sim.PendingBlessing, Is.Not.Null);
                         yield return null;
-                        Button("Blessing pact").onClick.Invoke();
+                        // На седьмой волне этой расстановке без гибридов нужна дальность.
+                        var blessing = plan == "GSGSGSGSG" ? Blessing.Sight : Blessing.Pact;
+                        Button("Blessing " + blessing).onClick.Invoke();
                         Button("Accept Blessing").onClick.Invoke();
-                        Assert.That(sim.ActiveBlessing, Is.EqualTo(Blessing.Pact));
+                        Assert.That(sim.ActiveBlessing, Is.EqualTo(blessing));
                     }
                     if (wave < 7) Assert.That(battle.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
                 }
@@ -508,6 +510,8 @@ namespace Veilward.Tests.PlayMode
                 Assert.That(Battle.Simulation.State.Towers, Is.Empty);
                 Assert.That(Battle.Simulation.BlessingState, Is.EqualTo(BlessingPhase.Before));
                 Assert.That(Battle.BattleSpeed, Is.EqualTo(1));
+                Assert.That(Battle.Simulation.Blessings.ContentId, Is.EqualTo(
+                    plan == "FTeGSGGGG" ? "bridge-between-islands-v8" : "eight-wave-ability-boss-v9"));
                 Assert.That(Battle.Simulation.State.BaseHealth, Is.EqualTo(plan == "FTeGSGGGG" ? 12 : 20));
                 Assert.That(Battle.Simulation.State.Gold, Is.EqualTo(plan == "FTeGSGGGG" ? 170 : 240));
             }

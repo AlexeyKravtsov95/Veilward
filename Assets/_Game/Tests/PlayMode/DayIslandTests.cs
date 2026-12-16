@@ -52,7 +52,7 @@ namespace Veilward.Tests.PlayMode
                 battle.OpeningFoxBanner.Dismiss();
                 yield return null;
                 var simulation = battle.Simulation;
-                Assert.That(simulation.Blessings.ContentId, Is.EqualTo(DayMissions[map - 1]));
+                Assert.That(simulation.Blessings.ContentId, Is.EqualTo(CampaignCatalog.Latest(DayMissions[map - 1])));
                 Assert.That(battle.ActiveEnvironment.GetComponentsInChildren<SpawnPortalView>().Length, Is.EqualTo(1));
                 var daySkies = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
                     .Where(r => r.enabled && r.sharedMaterial && r.sharedMaterial.HasProperty("_BaseMap") && r.sharedMaterial.mainTexture)

@@ -79,7 +79,7 @@ namespace Veilward.Tests.PlayMode
             Assert.That(Battle.Simulation.Waves[4].Enemy.Speed, Is.EqualTo(1.5f));
             var save = new WaveCheckpointStore(root);
             var envelope = WaveCheckpointJson.Deserialize(File.ReadAllText(save.PrimaryPath));
-            Assert.That(envelope.scenarioContentId, Is.EqualTo("eight-wave-ability-boss-v8"));
+            Assert.That(envelope.scenarioContentId, Is.EqualTo("eight-wave-ability-boss-v9"));
             Assert.That(envelope.schemaVersion, Is.EqualTo(WaveCheckpointStore.BlessingSchemaVersion));
             Assert.That(envelope.state.blessing.phase, Is.EqualTo(BlessingPhase.Before));
         }

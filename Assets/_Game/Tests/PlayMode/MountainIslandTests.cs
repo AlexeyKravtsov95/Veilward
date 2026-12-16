@@ -149,7 +149,7 @@ namespace Veilward.Tests.PlayMode
                     Assert.That(b.ContinueToNextWave(), Is.EqualTo(WaveTransitionResult.Continued));
                     // Нужна победа в живой сцене с активным бонусом, чтобы проверить сброс после обеих кнопок.
                     var cp = sim.ExportCheckpoint();
-                    cp.waveIndex = 5;
+                    cp.waveIndex = sim.Waves.Count - 1;
                     var cells = OpenCells(sim);
                     var types = new[] { new TowerDefinitionId("gale"), new TowerDefinitionId("stone") };
                     cp.gold = cells.Select((_, i) => sim.TowerCatalog.Get(types[i % 2]).Levels.Take(2)
@@ -171,7 +171,7 @@ namespace Veilward.Tests.PlayMode
                     yield return null;
                     yield return null;
                     var fresh = Battle.Simulation;
-                    Assert.That(fresh.Blessings.ContentId, Is.EqualTo(MountainTour[next ? map : map - 1]));
+                    Assert.That(fresh.Blessings.ContentId, Is.EqualTo(CampaignCatalog.Latest(MountainTour[next ? map : map - 1])));
                     Assert.That(fresh.State.Phase, Is.EqualTo(BattlePhase.Preparation));
                     Assert.That(fresh.State.WaveIndex, Is.Zero);
                     Assert.That(fresh.State.Towers, Is.Empty);
@@ -204,7 +204,7 @@ namespace Veilward.Tests.PlayMode
                 b.OpeningFoxBanner.Dismiss();
                 yield return null;
                 var sim = b.Simulation;
-                Assert.That(sim.Blessings.ContentId, Is.EqualTo(MountainTour[map - 1]));
+                Assert.That(sim.Blessings.ContentId, Is.EqualTo(CampaignCatalog.Latest(MountainTour[map - 1])));
                 Assert.That(sim.ActiveBlessing, Is.Null);
                 Assert.That(Object.FindObjectsByType<SealHeartView>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
                 Assert.That(Object.FindObjectsByType<SpawnPortalView>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
