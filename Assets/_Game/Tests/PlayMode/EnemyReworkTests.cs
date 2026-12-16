@@ -18,6 +18,82 @@ namespace Veilward.Tests.PlayMode
     public sealed partial class HybridPanelTests
     {
         [UnityTest, Timeout(120000)]
+        public IEnumerator InspectorWithReactions()
+        {
+            var scale = Time.timeScale;
+            try
+            {
+                Time.timeScale = 0;
+                yield return CampaignMenuTestUi.AtGameViewSizes(ReactionDetails,
+                    ("16x9", 1920, 1080), ("16x10", 1600, 1000));
+            }
+            finally { Time.timeScale = scale; }
+        }
+
+        private IEnumerator ReactionDetails(string aspect)
+        {
+            var narrow = aspect == "16x9";
+            var output = Environment.GetEnvironmentVariable("VEILWARD_ER1");
+            var path = string.IsNullOrEmpty(output) ? null : Path.Combine(output, aspect);
+            UiStrings.SetLanguage(UiLanguage.Russian);
+            yield return Load(Observatory7);
+            var b = Battle;
+            var inspector = b.GetComponent<EnemyInspectorController>();
+            PrepareFinalWaves(b.Simulation, 3);
+            Assert.That(b.StartWave(), Is.EqualTo(WaveTransitionResult.Started));
+            b.AdvanceFrame(1f / 30);
+            var state = b.Simulation.State;
+            var enemy = state.Enemies.First(e => e.Definition.Id.Value == "armored-shade");
+            if (!narrow) typeof(EnemyState).GetMethod("Advance", Internal).Invoke(enemy, new object[] { 3f });
+            int tick = narrow ? 125 : 51;
+            for (int i = 1; i < tick; i++)
+            {
+                if (i == tick - 40) MarkArmor(enemy, StatusKind.Crack, state.Tick, 60);
+                if (i == tick - 13) MarkArmor(enemy, StatusKind.Fracture, state.Tick, 66);
+                b.AdvanceFrame(1f / 30);
+            }
+            Assert.That(state.Tick, Is.EqualTo(tick));
+            var area = Object.FindFirstObjectByType<BattleHudSafeArea>();
+            if (narrow)
+            {
+                area.enabled = false;
+                typeof(BattleHudSafeArea).GetMethod("ApplySafeArea", Internal).Invoke(area,
+                    new object[] { new Rect(84, 0, 1692, 1080), new Vector2(1920, 1080), 1f });
+            }
+            try
+            {
+                Assert.That(inspector.Select(enemy.Id));
+                yield return IconFrame(path, "two-effects");
+                AssertUncovered(b, enemy, path, "two-effects");
+                inspector.Close();
+                foreach (var kind in new[] { ReactionKind.Steam, ReactionKind.Storm })
+                    b.Presentation.Consume(new ReactionEvent(tick, (int)kind + 1, kind, ReactionTriggerKind.StatusPair,
+                        new TowerId(1), enemy.Id, b.Simulation.Path.GetPosition(enemy.DistanceAlongPath),
+                        kind == ReactionKind.Steam ? StatusKind.Burn : StatusKind.Gust,
+                        StatusKind.Wet, 2, 2), Array.Empty<DamageResolvedEvent>());
+                foreach (var lang in new[] { UiLanguage.Russian, UiLanguage.English })
+                {
+                    UiStrings.SetLanguage(lang);
+                    Assert.That(inspector.Select(enemy.Id));
+                    var name = "history-" + lang;
+                    yield return IconFrame(path, name);
+                    AssertUncovered(b, enemy, path, name);
+                    var label = GameObject.Find("Enemy Inspector Details").GetComponent<UnityEngine.UI.Text>();
+                    Assert.That(label.text, Does.Contain(UiStrings.Get("reaction.steam.pair"))
+                        .And.Contain(UiStrings.Get("reaction.storm.pair")));
+                    Assert.That(label.cachedTextGenerator.characterCountVisible, Is.GreaterThanOrEqualTo(label.text.TrimEnd().Length));
+                    var close = (RectTransform)Button("Close Inspector Button").transform;
+                    Assert.That(label.rectTransform.anchoredPosition.y - label.preferredHeight,
+                        Is.GreaterThanOrEqualTo(InCardTop(close) - ((RectTransform)close.parent).rect.height));
+                    inspector.Close();
+                }
+            }
+            finally { area.enabled = true; }
+
+            static float InCardTop(RectTransform button) => button.anchoredPosition.y + button.rect.height;
+        }
+
+        [UnityTest, Timeout(120000)]
         public IEnumerator MovingInspector()
         {
             var output = Environment.GetEnvironmentVariable("VEILWARD_ER1");
